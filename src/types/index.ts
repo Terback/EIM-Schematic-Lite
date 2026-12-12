@@ -112,6 +112,8 @@ export interface Wire {
   id: string;
   a: Point;
   b: Point;
+  /** Optional colour (#rrggbb); undefined = theme wire colour. Never affects connectivity. */
+  color?: string;
 }
 
 export interface Junction {

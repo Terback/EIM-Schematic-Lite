@@ -11,6 +11,8 @@ interface Prefs {
   recent: string[];
   /** Grid & theme preferences (also saved in each project). */
   settings?: Settings;
+  /** Active colour for new wires (#rrggbb). */
+  wireColor?: string;
 }
 
 /** Restore UI preferences and the last autosaved document. Returns true if work was recovered. */
@@ -24,6 +26,7 @@ export function restoreSession(): boolean {
         recent: Array.isArray(prefs.recent) ? prefs.recent.filter((r) => typeof r === 'string').slice(0, 8) : [],
       });
       if (prefs.settings) s.setSettings(parseSettings(prefs.settings));
+      if (typeof prefs.wireColor === 'string' && /^#[0-9a-f]{6}$/i.test(prefs.wireColor)) s.setWireColor(prefs.wireColor.toLowerCase());
     }
   } catch {
     /* ignore corrupt prefs */
@@ -64,7 +67,10 @@ export function startAutosave(): () => void {
       }
     }
     try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify({ sidebarOpen: s.sidebarOpen, recent: s.recent, settings: s.settings } satisfies Prefs));
+      localStorage.setItem(
+        PREFS_KEY,
+        JSON.stringify({ sidebarOpen: s.sidebarOpen, recent: s.recent, settings: s.settings, wireColor: s.wireColor } satisfies Prefs),
+      );
     } catch {
       /* ignore */
     }
@@ -77,6 +83,7 @@ export function startAutosave(): () => void {
       s.dirty === prev.dirty &&
       s.sidebarOpen === prev.sidebarOpen &&
       s.recent === prev.recent &&
+      s.wireColor === prev.wireColor &&
       s.tool === prev.tool
     )
       return;

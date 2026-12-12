@@ -64,7 +64,7 @@ export function escape() {
   if (t.kind === 'wire') {
     if (t.points.length >= 2) {
       // Keep the clicked part, discard the live preview.
-      const { doc } = commitWirePath(s.doc, t.points);
+      const { doc } = commitWirePath(s.doc, t.points, s.wireColor);
       s.commit(doc);
     }
     if (t.points.length) s.setTool({ kind: 'wire', points: [], horizontalFirst: null });
@@ -437,7 +437,7 @@ export function wireClick(p: Point, isAnchor: boolean, finish = false) {
   // Finish on: explicit finish (double-click), a pin anchor, an existing wire, or clicking the same spot twice.
   const onWire = !sameAsLast && wireAt(s.doc, p) !== null;
   if (finish || sameAsLast || isAnchor || onWire) {
-    if (pts.length >= 2) s.commit(commitWirePath(s.doc, pts).doc);
+    if (pts.length >= 2) s.commit(commitWirePath(s.doc, pts, s.wireColor).doc);
     s.setTool({ kind: 'wire', points: [], horizontalFirst: null });
     return;
   }
@@ -472,13 +472,28 @@ export function createText(
   s.setSelection([]);
 }
 
+/** Open the wire colour editor for these wire ids (others = unaffected selected objects). */
+export function editWireColor(ids: string[], others = 0) {
+  const s = st();
+  if (s.tool.kind === 'move' || !ids.length) return;
+  s.setDialog({ type: 'wire-color', ids, others });
+}
+
 export function editTarget() {
   const s = st();
   const h = s.hover;
+  if (s.selection.length > 1) {
+    // Bulk edit: E with several objects selected edits the colour of the selected wires.
+    const wireSet = new Set(s.doc.wires.map((w) => w.id));
+    const wires = s.selection.filter((id) => wireSet.has(id));
+    if (wires.length) editWireColor(wires, s.selection.length - wires.length);
+    return;
+  }
   const ids = s.selection.length === 1 ? s.selection : h && h.type !== 'refimage' ? [h.id] : [];
   const id = ids[0];
   if (!id) return;
-  if (s.doc.components.some((c) => c.id === id)) s.setDialog({ type: 'props', id });
+  if (s.doc.wires.some((w) => w.id === id)) editWireColor([id]);
+  else if (s.doc.components.some((c) => c.id === id)) s.setDialog({ type: 'props', id });
   else {
     const t = s.doc.texts.find((x) => x.id === id);
     if (t) s.setDialog({ type: 'text', id, textKind: t.kind });

@@ -93,14 +93,39 @@ export function addComponent(doc: SchematicDoc, c: ComponentInstance, sym: Symbo
   return { ...doc, symbols, components: [...doc.components, c] };
 }
 
+/** A new segment carrying `src`'s colour (split pieces and inserted elbows inherit it). */
+export function wireLike(src: Wire | undefined, a: Point, b: Point, id = newId('w')): Wire {
+  const w: Wire = { id, a: { ...a }, b: { ...b } };
+  if (src?.color) w.color = src.color;
+  return w;
+}
+
+/** Colours are compatible when both are default or both are the same explicit colour. */
+export function sameWireColor(a: Wire, b: Wire): boolean {
+  return (a.color?.toLowerCase() ?? '') === (b.color?.toLowerCase() ?? '');
+}
+
+/** Set (or, with `undefined`, reset to the theme default) the colour of the given wires. */
+export function setWireColor(doc: SchematicDoc, ids: Iterable<string>, color: string | undefined): SchematicDoc {
+  const s = new Set(ids);
+  let changed = false;
+  const wires = doc.wires.map((w) => {
+    if (!s.has(w.id) || w.color === color) return w;
+    changed = true;
+    const rest: Wire = { id: w.id, a: w.a, b: w.b };
+    return color ? { ...rest, color } : rest;
+  });
+  return changed ? { ...doc, wires } : doc;
+}
+
 /** Add an orthogonal polyline as independent segments; zero-length segments are dropped. */
-export function addWirePath(doc: SchematicDoc, pts: Point[]): { doc: SchematicDoc; ids: string[] } {
+export function addWirePath(doc: SchematicDoc, pts: Point[], color?: string): { doc: SchematicDoc; ids: string[] } {
   const wires: Wire[] = [];
   for (let i = 0; i < pts.length - 1; i++) {
     const a = pts[i];
     const b = pts[i + 1];
     if (samePoint(a, b)) continue;
-    wires.push({ id: newId('w'), a: { ...a }, b: { ...b } });
+    wires.push(color ? { id: newId('w'), a: { ...a }, b: { ...b }, color } : { id: newId('w'), a: { ...a }, b: { ...b } });
   }
   return { doc: { ...doc, wires: [...doc.wires, ...wires] }, ids: wires.map((w) => w.id) };
 }
@@ -109,8 +134,8 @@ export function addWirePath(doc: SchematicDoc, pts: Point[]): { doc: SchematicDo
  * Add a drawn wire path and connect it: an end landing inside another segment splits that
  * segment (T-junction), and existing wire ends lying inside the new path split the new path.
  */
-export function commitWirePath(doc: SchematicDoc, pts: Point[]): { doc: SchematicDoc; ids: string[] } {
-  const r = addWirePath(doc, pts);
+export function commitWirePath(doc: SchematicDoc, pts: Point[], color?: string): { doc: SchematicDoc; ids: string[] } {
+  const r = addWirePath(doc, pts, color);
   return { doc: connectWires(r.doc, r.ids), ids: r.ids };
 }
 
@@ -143,7 +168,7 @@ export function splitWiresAt(doc: SchematicDoc, points: Point[], only?: Set<stri
     const t = (p: Point) => Math.abs(p.x - w.a.x) + Math.abs(p.y - w.a.y);
     const seq = [w.a, ...dedupePoints(cuts).sort((p, q) => t(p) - t(q)), w.b];
     for (let i = 0; i < seq.length - 1; i++) {
-      wires.push({ id: i === 0 ? w.id : newId('w'), a: { ...seq[i] }, b: { ...seq[i + 1] } });
+      wires.push({ ...w, id: i === 0 ? w.id : newId('w'), a: { ...seq[i] }, b: { ...seq[i + 1] } });
     }
   }
   return changed ? { ...doc, wires } : doc;
@@ -211,6 +236,8 @@ export function mergeCollinearAt(doc: SchematicDoc, points: Point[], getSym: Get
     if (d.wires.some((w) => inWireInterior(w, p))) continue;
     if (d.components.some((c) => pinWorldPositions(c, getSym(c.symbolId)).some((q) => samePoint(q, p)))) continue;
     const [w1, w2] = ends;
+    // Differently coloured segments stay separate so neither colour is lost.
+    if (!sameWireColor(w1, w2)) continue;
     const f1 = samePoint(w1.a, p) ? w1.b : w1.a;
     const f2 = samePoint(w2.a, p) ? w2.b : w2.a;
     const horiz = Math.abs(f1.y - p.y) < 0.01 && Math.abs(f2.y - p.y) < 0.01;
@@ -407,7 +434,7 @@ export function stretchWires(
         // Ends moved differently (e.g. pins of an edited IC): keep it orthogonal with an elbow.
         const C = horizontal ? { x: b2.x, y: a2.y } : { x: a2.x, y: b2.y };
         result.set(w.id, { ...w, a: a2, b: C });
-        extra.push({ id: newId('w'), a: { ...C }, b: b2 });
+        extra.push(wireLike(w, C, b2));
       }
       continue;
     }
@@ -439,7 +466,7 @@ export function stretchWires(
       const overlaps = neighbours.some((n) => (legH ? isH(n) && !isV(n) : isV(n) && !isH(n)));
       if (overlaps) C = horizontal ? { x: P2.x, y: Q.y } : { x: Q.x, y: P2.y };
       result.set(w.id, set(P2, C));
-      extra.push({ id: newId('w'), a: { ...C }, b: { ...Q } });
+      extra.push(wireLike(w, C, Q));
     }
   }
 

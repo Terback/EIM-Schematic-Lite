@@ -129,7 +129,11 @@ export function renderScene(doc: SchematicDoc, o: SceneOptions): string {
 
   s += `<g stroke="${t.wire}" stroke-width="${WIRE_STROKE}" stroke-linecap="round" fill="none">`;
   for (const w of doc.wires) {
-    const stroke = hl.has(w.id) ? ` stroke="${o.highlightColor}"` : '';
+    const stroke = hl.has(w.id)
+      ? ` stroke="${o.highlightColor}"`
+      : w.color && HEX.test(w.color)
+        ? ` stroke="${w.color.toLowerCase()}"`
+        : '';
     const data = o.editor ? ` data-id="${w.id}"` : '';
     s += `<line x1="${fmt(w.a.x)}" y1="${fmt(w.a.y)}" x2="${fmt(w.b.x)}" y2="${fmt(w.b.y)}"${stroke}${data}/>`;
   }
@@ -139,8 +143,9 @@ export function renderScene(doc: SchematicDoc, o: SceneOptions): string {
 
   s += `<g fill="${t.junction}" stroke="none">`;
   // Explicit (J) junctions plus automatic dots wherever ≥ 3 branches meet, never doubled.
-  for (const { p, id } of junctionDots(doc, o.getSym)) {
-    const fill = id && hl.has(id) ? ` fill="${o.highlightColor}"` : '';
+  for (const { p, id, color } of junctionDots(doc, o.getSym)) {
+    const fill =
+      id && hl.has(id) ? ` fill="${o.highlightColor}"` : color && HEX.test(color) ? ` fill="${color}"` : '';
     s += `<circle cx="${fmt(p.x)}" cy="${fmt(p.y)}" r="${JUNCTION_R}"${fill}/>`;
   }
   s += '</g>';

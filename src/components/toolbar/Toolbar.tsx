@@ -5,6 +5,7 @@ import * as A from '../../editor/actions';
 import { newProject, openProject, saveProject } from '../../persistence/projectFiles';
 import { THEMES } from '../../editor/renderer/themes';
 import type { ThemeId } from '../../types';
+import { ColorPicker, WIRE_COLORS } from '../ColorPicker';
 
 function ToolButton({
   title,
@@ -41,6 +42,54 @@ function ToolButton({
 }
 
 const Sep = () => <div className="mx-1.5 h-5 w-px bg-slate-200" />;
+
+/** Active colour for newly drawn wires (W is unchanged; the preview uses this colour). */
+function WireColorControl() {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const wireColor = useEditor((s) => s.wireColor);
+  const setWireColor = useEditor((s) => s.setWireColor);
+  const themeWire = THEMES[useEditor((s) => s.settings.theme)].wire;
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('pointerdown', close);
+    window.addEventListener('keydown', esc, true);
+    return () => {
+      window.removeEventListener('pointerdown', close);
+      window.removeEventListener('keydown', esc, true);
+    };
+  }, [open]);
+
+  const label = wireColor ? (WIRE_COLORS.find(([, h]) => h === wireColor)?.[0] ?? wireColor) : 'Default theme';
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        title={`New wire colour: ${label}`}
+        aria-label="New wire colour"
+        data-testid="wire-color-btn"
+        onClick={() => setOpen((o) => !o)}
+        className={`flex h-8 w-5 items-center justify-center rounded-md ${open ? 'bg-blue-100' : 'hover:bg-slate-100'}`}
+      >
+        <span
+          className="block h-3.5 w-3.5 rounded-full border border-slate-400"
+          style={{ background: wireColor ?? themeWire }}
+          data-testid="wire-color-swatch"
+          data-color={wireColor ?? ''}
+        />
+      </button>
+      {open && (
+        <div className="absolute left-0 top-9 z-40 w-[300px] rounded-lg border border-slate-200 bg-white p-2.5 shadow-xl" data-testid="wire-color-menu">
+          <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">New wire colour</div>
+          <ColorPicker value={wireColor} onChange={setWireColor} presets={WIRE_COLORS} noneLabel="Default theme" testId="draw-colors" />
+          <p className="mt-1.5 text-[11px] leading-snug text-slate-500">Used for wires you draw next. Press E on a wire to recolour it.</p>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function MoreMenu() {
   const [open, setOpen] = useState(false);
@@ -155,6 +204,7 @@ export function Toolbar() {
       >
         <Icon.Wire />
       </ToolButton>
+      <WireColorControl />
       <ToolButton
         title="Text"
         shortcut="T"

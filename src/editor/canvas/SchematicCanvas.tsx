@@ -86,6 +86,7 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
   const tool = useEditor((s) => s.tool);
   const cursor = useEditor((s) => s.cursor);
   const theme = THEMES[useEditor((s) => s.settings.theme)];
+  const wireColor = useEditor((s) => s.wireColor);
   const getSym = useEditor((s) => s.getSym);
   const z = view.zoom;
   const dangling = useMemo(() => danglingEnds(doc, getSym), [doc, getSym]);
@@ -151,7 +152,7 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
           key="wp"
           points={route.map((p) => `${p.x},${p.y}`).join(' ')}
           fill="none"
-          stroke={theme.wire}
+          stroke={wireColor ?? theme.wire}
           strokeWidth={1.5}
           strokeLinecap="round"
           strokeLinejoin="round"

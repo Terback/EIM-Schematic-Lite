@@ -228,6 +228,7 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
       const hit = hitTest(s.doc, raw, PICK_PX / s.view.zoom, s.getSym, null);
       if (!hit || hit.type === 'refimage') return;
       if (hit.type === 'component' || hit.type === 'label') s.setDialog({ type: 'props', id: hit.id });
+      else if (hit.type === 'wire') s.setDialog({ type: 'wire-color', ids: [hit.id] });
       else if (hit.type === 'text') {
         const t = s.doc.texts.find((x) => x.id === hit.id);
         if (t) s.setDialog({ type: 'text', id: t.id, textKind: t.kind });

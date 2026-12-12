@@ -239,7 +239,12 @@ export function parseProject(text: string): ParsedProject {
 
   const wires: Wire[] = arr(raw.wires)
     .filter(isObj)
-    .map((w) => ({ id: id(w.id, 'w'), a: pt(w.a), b: pt(w.b) }));
+    .map((w) => ({
+      id: id(w.id, 'w'),
+      a: pt(w.a),
+      b: pt(w.b),
+      ...(typeof w.color === 'string' && HEX_COLOR.test(w.color) ? { color: w.color.toLowerCase() } : {}),
+    }));
   const junctions: Junction[] = arr(raw.junctions)
     .filter(isObj)
     .map((j) => ({ id: id(j.id, 'j'), x: num(j.x), y: num(j.y) }));

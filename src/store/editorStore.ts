@@ -42,6 +42,8 @@ export type Dialog =
   | { type: 'import-svg' }
   /** componentId: edit the pins of a placed IC instead of creating a new symbol. */
   | { type: 'ic'; componentId?: string }
+  /** Wire colour editor; `others` = selected non-wire objects that are not affected. */
+  | { type: 'wire-color'; ids: string[]; others?: number }
   | { type: 'refimage' }
   | { type: 'help' };
 
@@ -70,6 +72,8 @@ export interface EditorState {
   recent: string[];
   clipboard: Clipboard | null;
   refImage: ReferenceImage | null;
+  /** Colour applied to newly drawn wires; undefined = theme default. */
+  wireColor: string | undefined;
 
   // ── actions ──
   getSym: GetSym;
@@ -97,6 +101,7 @@ export interface EditorState {
   pushRecent: (symbolId: string) => void;
   setClipboard: (c: Clipboard | null) => void;
   setRefImage: (r: ReferenceImage | null) => void;
+  setWireColor: (c: string | undefined) => void;
 }
 
 let toastId = 0;
@@ -132,6 +137,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   recent: [],
   clipboard: null,
   refImage: null,
+  wireColor: undefined,
 
   getSym: (id) => resolveSymbol(id, get().doc.symbols, get().customLibrary),
 
@@ -203,6 +209,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   pushRecent: (id) => set((s) => ({ recent: [id, ...s.recent.filter((r) => r !== id)].slice(0, 8) })),
   setClipboard: (clipboard) => set({ clipboard }),
   setRefImage: (refImage) => set({ refImage, dirty: true }),
+  setWireColor: (wireColor) => set({ wireColor }),
 }));
 
 function existsIn(doc: SchematicDoc, id: string): boolean {

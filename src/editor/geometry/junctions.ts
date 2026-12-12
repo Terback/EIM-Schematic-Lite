@@ -90,21 +90,54 @@ export function autoJunctionPoints(doc: SchematicDoc, getSym: GetSym): Point[] {
   return out;
 }
 
+/**
+ * Colour of a junction dot from the wires meeting there: the shared custom colour when every
+ * branch has the same one, otherwise undefined (theme junction colour — also used for mixed
+ * colours). Colour never decides whether a dot exists.
+ */
+export function dotColor(wires: Wire[]): string | undefined {
+  const colors = new Set(wires.map((w) => w.color?.toLowerCase() ?? ''));
+  if (colors.size !== 1) return undefined;
+  const [c] = colors;
+  return c || undefined;
+}
+
+export interface JunctionDot {
+  p: Point;
+  /** Explicit (J) junction id. */
+  id?: string;
+  /** Shared custom wire colour, if any. */
+  color?: string;
+}
+
 /** All dots to draw: automatic ones plus explicit (J) junctions, without duplicates. */
-export function junctionDots(doc: SchematicDoc, getSym: GetSym): { p: Point; id?: string }[] {
+export function junctionDots(doc: SchematicDoc, getSym: GetSym): JunctionDot[] {
   const seen = new Set<string>();
-  const out: { p: Point; id?: string }[] = [];
+  const out: JunctionDot[] = [];
+  const info = endpointInfo(doc, getSym);
+  let idx: WireIndex | null = null;
+  const wiresAt = (p: Point): Wire[] => {
+    const e = info.get(pointKey(p));
+    if (e) return [...e.ends, ...e.through];
+    idx ??= new WireIndex(doc.wires);
+    return idx.through(p);
+  };
+  const dot = (p: Point, id?: string): JunctionDot => {
+    const color = dotColor(wiresAt(p));
+    return { p, ...(id ? { id } : {}), ...(color ? { color } : {}) };
+  };
   for (const j of doc.junctions) {
     const k = pointKey(j);
     if (seen.has(k)) continue;
     seen.add(k);
-    out.push({ p: { x: j.x, y: j.y }, id: j.id });
+    out.push(dot({ x: j.x, y: j.y }, j.id));
   }
-  for (const p of autoJunctionPoints(doc, getSym)) {
-    const k = pointKey(p);
+  for (const e of info.values()) {
+    if (branchCount(e) < 3) continue;
+    const k = pointKey(e.p);
     if (seen.has(k)) continue;
     seen.add(k);
-    out.push({ p });
+    out.push(dot(e.p));
   }
   return out;
 }
