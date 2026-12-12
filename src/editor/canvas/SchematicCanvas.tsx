@@ -10,8 +10,10 @@ import {
   pinWorldPositions,
   textItemLayout,
 } from '../geometry/bounds';
-import type { ComponentInstance, Rect } from '../../types';
-import { wirePreview } from '../actions';
+import type { ComponentInstance, Rect, Shape } from '../../types';
+import { shapeDraft, wirePreview } from '../actions';
+import { boxCorners, isLine, lineEnds, shapeHandles } from '../geometry/shapes';
+import { renderShape } from '../renderer/shapeRender';
 import { allAnchors } from '../geometry/hitTest';
 import { samePoint } from '../geometry/snap';
 import { danglingEnds, onAnyWire } from '../geometry/junctions';
@@ -58,6 +60,25 @@ function Grid() {
         data-testid="grid"
       />
     </>
+  );
+}
+
+/** Outline of an annotation shape (rotated box or the line itself) for hover / selection. */
+function shapeOutline(s: Shape, z: number, color: string, dashed: boolean, key: string) {
+  if (isLine(s)) {
+    const [a, b] = lineEnds(s);
+    return <line key={key} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={color} strokeOpacity={dashed ? 0.35 : 0.3} strokeWidth={Math.max(6 / z, s.strokeWidth + 4 / z)} strokeLinecap="round" />;
+  }
+  const pts = boxCorners(s).map((p) => `${p.x},${p.y}`).join(' ');
+  return (
+    <polygon
+      key={key}
+      points={pts}
+      fill="none"
+      stroke={color}
+      strokeWidth={1 / z}
+      strokeDasharray={dashed ? `${4 / z} ${3 / z}` : undefined}
+    />
   );
 }
 
@@ -119,6 +140,8 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
     if (t) out.push(<g key="ht">{rectEl(inflate(textItemLayout(t).rect, 2), z, HOVER_COLOR, true)}</g>);
     const j = doc.junctions.find((x) => x.id === hover.id);
     if (j) out.push(<circle key="hj" cx={j.x} cy={j.y} r={6} fill="none" stroke={HOVER_COLOR} strokeWidth={1 / z} />);
+    const sh = (doc.shapes ?? []).find((x) => x.id === hover.id);
+    if (sh) out.push(shapeOutline(sh, z, HOVER_COLOR, true, 'hs'));
   }
 
   // Selection boxes.
@@ -137,6 +160,27 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
   }
   for (const j of doc.junctions) {
     if (sel.has(j.id)) out.push(<circle key={`s${j.id}`} cx={j.x} cy={j.y} r={6} fill="none" stroke={SELECTION_COLOR} strokeWidth={1 / z} />);
+  }
+  const selShapes = (doc.shapes ?? []).filter((x) => sel.has(x.id));
+  for (const sh of selShapes) out.push(shapeOutline(sh, z, SELECTION_COLOR, false, `s${sh.id}`));
+  // Resize handles: one selected shape only (keeps multi-selection simple and predictable).
+  if (selShapes.length === 1 && selection.length === 1 && tool.kind !== 'move') {
+    const hs = 4 / z;
+    for (const [i, { p }] of shapeHandles(selShapes[0]).entries()) {
+      out.push(
+        <rect
+          key={`h${i}`}
+          x={p.x - hs}
+          y={p.y - hs}
+          width={hs * 2}
+          height={hs * 2}
+          fill="#ffffff"
+          stroke={SELECTION_COLOR}
+          strokeWidth={1.2 / z}
+          data-testid="shape-handle"
+        />,
+      );
+    }
   }
 
   // Wire tool: preview, anchors and snap target.
@@ -186,8 +230,15 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
     );
   }
 
+  // Shape being drawn.
+  const draft = shapeDraft();
+  if (draft) {
+    out.push(<g key="draft" opacity={0.8} dangerouslySetInnerHTML={{ __html: renderShape(draft, theme.font, false) }} />);
+    if (!isLine(draft)) out.push(shapeOutline(draft, z, SELECTION_COLOR, true, 'draft-o'));
+  }
+
   // Crosshair cursor marker for precise tools.
-  if (tool.kind === 'wire' || tool.kind === 'place' || tool.kind === 'move' || tool.kind === 'text') {
+  if (tool.kind === 'wire' || tool.kind === 'place' || tool.kind === 'move' || tool.kind === 'text' || tool.kind === 'shape') {
     const s = 6 / z;
     out.push(
       <g key="cross" stroke="#64748b" strokeWidth={1 / z} opacity={0.8}>
@@ -281,7 +332,7 @@ export function SchematicCanvas() {
   }, [ix.onWheel]);
 
   const cursorStyle =
-    tool.kind === 'select' ? 'default' : tool.kind === 'move' ? 'move' : 'crosshair';
+    tool.kind === 'select' ? 'default' : tool.kind === 'move' || tool.kind === 'resize' ? 'move' : 'crosshair';
 
   return (
     <svg

@@ -1,7 +1,8 @@
-import type { Point, SchematicDoc } from '../types';
+import type { Point, SchematicDoc, TextAlign } from '../types';
 import { useEditor, type ToolState } from '../store/editorStore';
 import {
   addComponent,
+  addShape,
   addText,
   allIds,
   commitWirePath,
@@ -16,6 +17,7 @@ import {
   pasteClipboard,
   rotateItems,
   selectionRect,
+  stackShapes,
   transformPivot,
   translateItems,
   updateComponent,
@@ -27,6 +29,8 @@ import { fitRect, zoomAt } from './geometry/view';
 import { mirrorX, mirrorY, rotateCCW } from './geometry/orientation';
 import { distToSegment, nearestPoint, orthoRoute, pointKey, samePoint, snapPoint } from './geometry/snap';
 import { projectOnSegment, wireIntersections } from './geometry/junctions';
+import { createShape, isLine, resizeShape, shapeHandles, type ShapeHandle, type ShapePreset, type StackOp } from './geometry/shapes';
+import { newId } from '../utils/id';
 
 const st = () => useEditor.getState();
 
@@ -57,8 +61,13 @@ export function selectAll() {
 export function escape() {
   const s = st();
   const t = s.tool;
+  if (s.contextMenu) s.setContextMenu(null);
   if (t.kind === 'move') {
     cancelMove();
+    return;
+  }
+  if (t.kind === 'resize') {
+    finishResize(true);
     return;
   }
   if (t.kind === 'wire') {
@@ -459,12 +468,16 @@ export function openTextDialog(kind: 'text' | 'label') {
   s.setDialog({ type: 'text', at: { ...s.cursor }, textKind: kind });
 }
 
-export function createText(
-  at: Point,
-  text: string,
-  kind: 'text' | 'label',
-  opts: { size?: number; rotation?: 0 | 90 } = {},
-) {
+export interface TextStyle {
+  size?: number;
+  rotation?: 0 | 90;
+  color?: string;
+  bold?: boolean;
+  italic?: boolean;
+  align?: TextAlign;
+}
+
+export function createText(at: Point, text: string, kind: 'text' | 'label', opts: TextStyle = {}) {
   const s = st();
   if (!text.trim()) return;
   const r = addText(s.doc, at, text, kind);
@@ -483,7 +496,12 @@ export function editTarget() {
   const s = st();
   const h = s.hover;
   if (s.selection.length > 1) {
-    // Bulk edit: E with several objects selected edits the colour of the selected wires.
+    // Bulk edit: several shapes → shared shape style; otherwise the colour of the selected wires.
+    const shapes = selectedShapeIds(s.selection);
+    if (shapes.length) {
+      editShapes(shapes);
+      return;
+    }
     const wireSet = new Set(s.doc.wires.map((w) => w.id));
     const wires = s.selection.filter((id) => wireSet.has(id));
     if (wires.length) editWireColor(wires, s.selection.length - wires.length);
@@ -492,7 +510,8 @@ export function editTarget() {
   const ids = s.selection.length === 1 ? s.selection : h && h.type !== 'refimage' ? [h.id] : [];
   const id = ids[0];
   if (!id) return;
-  if (s.doc.wires.some((w) => w.id === id)) editWireColor([id]);
+  if ((s.doc.shapes ?? []).some((x) => x.id === id)) editShapes([id]);
+  else if (s.doc.wires.some((w) => w.id === id)) editWireColor([id]);
   else if (s.doc.components.some((c) => c.id === id)) s.setDialog({ type: 'props', id });
   else {
     const t = s.doc.texts.find((x) => x.id === id);
@@ -501,6 +520,147 @@ export function editTarget() {
 }
 
 export { updateComponent, updateText };
+
+// ───────────────────────── Annotation shapes ─────────────────────────
+
+const selectedShapeIds = (ids: string[]) => {
+  const set = new Set(ids);
+  return (st().doc.shapes ?? []).filter((x) => set.has(x.id)).map((x) => x.id);
+};
+
+/** Choose a shape from the Shapes menu: the next drag draws it. */
+export function startShapeTool(preset: ShapePreset) {
+  const s = st();
+  if (s.tool.kind === 'move') cancelMove();
+  if (s.tool.kind === 'wire' && s.tool.points.length >= 2) escape();
+  s.setSelection([]);
+  s.setHover(null);
+  s.setTool({ kind: 'shape', preset });
+}
+
+/** Shift while drawing: lines snap to 45° steps, boxes become squares. */
+function constrain(preset: ShapePreset, a: Point, b: Point, on: boolean): Point {
+  if (!on) return b;
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  if (preset === 'line' || preset === 'arrow' || preset === 'double-arrow') {
+    const ang = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+    const len = Math.hypot(dx, dy);
+    return { x: a.x + Math.round(Math.cos(ang) * len), y: a.y + Math.round(Math.sin(ang) * len) };
+  }
+  const m = Math.max(Math.abs(dx), Math.abs(dy));
+  return { x: a.x + Math.sign(dx || 1) * m, y: a.y + Math.sign(dy || 1) * m };
+}
+
+export function shapeDown(p: Point) {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'shape') return;
+  s.setTool({ ...t, draft: { a: { ...p }, b: { ...p } } });
+}
+
+export function shapeDrag(p: Point, shift: boolean) {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'shape' || !t.draft) return;
+  s.setTool({ ...t, draft: { a: t.draft.a, b: constrain(t.preset, t.draft.a, p, shift) } });
+}
+
+/** Mouse release: add the drawn shape, select it and return to the select tool. */
+export function shapeUp() {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'shape' || !t.draft) return;
+  const shape = createShape(t.preset, t.draft.a, t.draft.b, newId('s'));
+  const base = s.doc;
+  const doc = addShape(base, shape);
+  s.setTool({ kind: 'select' });
+  s.setSelection([shape.id]);
+  if (shape.type === 'textbox') {
+    // A new text box goes straight to its editor; Cancel removes it again.
+    s.setDocTransient(doc);
+    s.setDialog({ type: 'shape', ids: [shape.id], base });
+  } else {
+    s.commit(doc, base);
+  }
+}
+
+/** Draft shape for the overlay preview. */
+export function shapeDraft() {
+  const t = st().tool;
+  if (t.kind !== 'shape' || !t.draft) return null;
+  return createShape(t.preset, t.draft.a, t.draft.b, 'draft');
+}
+
+/** Resize handle of the single selected shape under a world point (tolerance in world units). */
+export function handleAt(p: Point, tol: number): { id: string; handle: ShapeHandle } | null {
+  const s = st();
+  if (s.selection.length !== 1) return null;
+  const shape = (s.doc.shapes ?? []).find((x) => x.id === s.selection[0]);
+  if (!shape) return null;
+  for (const { h, p: hp } of shapeHandles(shape)) {
+    if (Math.abs(hp.x - p.x) <= tol && Math.abs(hp.y - p.y) <= tol) return { id: shape.id, handle: h };
+  }
+  return null;
+}
+
+export function startResize(id: string, handle: ShapeHandle) {
+  const s = st();
+  s.setTool({ kind: 'resize', id, handle, orig: s.doc });
+}
+
+export function updateResize(p: Point) {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'resize') return;
+  const orig = (t.orig.shapes ?? []).find((x) => x.id === t.id);
+  if (!orig) return;
+  const next = resizeShape(orig, t.handle, p);
+  s.setDocTransient({ ...t.orig, shapes: (t.orig.shapes ?? []).map((x) => (x.id === t.id ? next : x)) });
+}
+
+export function finishResize(cancel = false) {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'resize') return;
+  s.setTool({ kind: 'select' });
+  if (cancel) s.setDocTransient(t.orig);
+  else if (s.doc !== t.orig) s.commit(s.doc, t.orig);
+}
+
+/** Open the shape editor (one shape, or the shared style of several). */
+export function editShapes(ids: string[]) {
+  const s = st();
+  if (s.tool.kind === 'move' || !ids.length) return;
+  s.setDialog({ type: 'shape', ids });
+}
+
+/** Shapes the stacking commands act on (selection if any, else the hovered shape). */
+export function stackTargets(): string[] {
+  return selectedShapeIds(targetIds());
+}
+
+export function stack(op: StackOp) {
+  const s = st();
+  const ids = stackTargets();
+  if (!ids.length) return;
+  const doc = stackShapes(s.doc, ids, op);
+  if (doc !== s.doc) s.commit(doc);
+}
+
+/** Right click on the canvas (select tool): open the shape menu if a shape is involved. */
+export function openContextMenu(screen: Point, hitId: string | null) {
+  const s = st();
+  if (hitId && !s.selection.includes(hitId)) s.setSelection([hitId]);
+  else if (!hitId && !s.selection.length) return;
+  if (!stackTargets().length) {
+    s.setContextMenu(null);
+    return;
+  }
+  s.setContextMenu({ x: screen.x, y: screen.y });
+}
+
+export { isLine };
 
 // ───────────────────────── View ─────────────────────────
 
@@ -532,5 +692,9 @@ export function toolLabel(t: ToolState): string {
       return t.label;
     case 'text':
       return t.textKind === 'label' ? 'Label' : 'Text';
+    case 'shape':
+      return t.draft ? 'Shape (drawing)' : 'Shape';
+    case 'resize':
+      return 'Resize';
   }
 }

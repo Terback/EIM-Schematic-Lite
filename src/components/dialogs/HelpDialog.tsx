@@ -24,6 +24,8 @@ const ROWS: [string, string][] = [
   ['Home', 'Fit all into view'],
   ['Wheel / Middle drag', 'Zoom / pan'],
   ['/', 'Flip wire elbow while drawing'],
+  ['Shift', 'While drawing a shape: square / circle / 45° line'],
+  ['Right-click', 'Shape menu: bring to front / forward, send backward / to back'],
 ];
 
 export function HelpDialog() {
@@ -32,6 +34,9 @@ export function HelpDialog() {
     <Modal title="Keyboard Shortcuts" onClose={() => setDialog(null)} width={460}>
       <p className="mb-3 text-[12px] text-slate-500">
         Single-key commands act on the selection — or, if nothing is selected, on the object under the mouse cursor.
+      </p>
+      <p className="mb-3 text-[12px] text-slate-500">
+        Shapes (toolbar Shapes menu): drag to draw; drag the handles of a selected shape to resize it; E edits its style.
       </p>
       <table className="w-full">
         <tbody>

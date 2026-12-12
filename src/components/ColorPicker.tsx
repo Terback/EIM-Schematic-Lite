@@ -24,8 +24,22 @@ export const WIRE_COLORS: ColorPreset[] = [
   ['Gray', '#757575'],
 ];
 
+/** Preset colours for annotation shapes and text. */
+export const ANNOTATION_COLORS: ColorPreset[] = [
+  ['Black', '#000000'],
+  ['Dark gray', '#1f2937'],
+  ['Red', '#e53935'],
+  ['Blue', '#1e88e5'],
+  ['Green', '#43a047'],
+  ['Yellow', '#fdd835'],
+  ['Orange', '#fb8c00'],
+  ['Purple', '#8e24aa'],
+  ['Gray', '#757575'],
+  ['White', '#ffffff'],
+];
+
 /**
- * Swatch row: a "none" swatch (undefined), presets and a custom hex colour.
+ * Swatch row: a "none" swatch (undefined; hidden with `allowNone={false}`), presets and a custom hex colour.
  * Shared by the LED colour field and the wire colour editors.
  */
 export function ColorPicker({
@@ -34,12 +48,14 @@ export function ColorPicker({
   presets = LED_COLORS,
   noneLabel = 'None',
   testId = 'led-colors',
+  allowNone = true,
 }: {
   value: string | undefined;
   onChange: (c: string | undefined) => void;
   presets?: ColorPreset[];
   noneLabel?: string;
   testId?: string;
+  allowNone?: boolean;
 }) {
   const v = value?.toLowerCase();
   const preset = presets.find(([, hex]) => hex === v);
@@ -48,15 +64,18 @@ export function ColorPicker({
     `h-6 w-6 shrink-0 rounded-full border ${active ? 'ring-2 ring-blue-500 ring-offset-1' : ''} border-slate-400`;
   return (
     <div className="flex flex-wrap items-center gap-1.5" data-testid={testId}>
-      <button
-        type="button"
-        className={`${swatch(!v)} bg-white text-[10px] text-slate-500`}
-        onClick={() => onChange(undefined)}
-        title={noneLabel}
-        aria-label={noneLabel}
-      >
-        ∅
-      </button>
+      {allowNone && (
+        <button
+          type="button"
+          className={`${swatch(!v)} bg-white text-[10px] text-slate-500`}
+          onClick={() => onChange(undefined)}
+          title={noneLabel}
+          aria-label={noneLabel}
+          data-testid={`${testId}-none`}
+        >
+          ∅
+        </button>
+      )}
       {presets.map(([label, hex]) => (
         <button
           key={hex}
@@ -66,6 +85,7 @@ export function ColorPicker({
           onClick={() => onChange(hex)}
           title={label}
           aria-label={label}
+          data-color={hex}
         />
       ))}
       <label

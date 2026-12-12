@@ -11,6 +11,7 @@ import type {
 } from '../types';
 import { emptyDoc, type GetSym } from '../editor/tools/docOps';
 import type { Hit } from '../editor/geometry/hitTest';
+import type { ShapeHandle, ShapePreset } from '../editor/geometry/shapes';
 import { resolveSymbol } from '../library/registry';
 import { GRID } from '../editor/geometry/snap';
 
@@ -31,7 +32,11 @@ export type ToolState =
       historyBase: SchematicDoc;
       label: string;
     }
-  | { kind: 'text'; textKind: 'text' | 'label' };
+  | { kind: 'text'; textKind: 'text' | 'label' }
+  /** Draw an annotation shape by dragging from `draft.a` to `draft.b`. */
+  | { kind: 'shape'; preset: ShapePreset; draft?: { a: Point; b: Point } }
+  /** Dragging a resize handle of one shape (mouse only; commits on release). */
+  | { kind: 'resize'; id: string; handle: ShapeHandle; orig: SchematicDoc };
 
 export type Dialog =
   | null
@@ -47,7 +52,16 @@ export type Dialog =
   | { type: 'library-import' }
   | { type: 'library-export' }
   | { type: 'refimage' }
+  /** Annotation shape style editor (several shapes: shared style fields). */
+  /** `base`: document to restore on Cancel and to record history against (a just-drawn text box). */
+  | { type: 'shape'; ids: string[]; base?: SchematicDoc }
   | { type: 'help' };
+
+/** Right-click menu for annotation shapes (screen coordinates inside the canvas). */
+export interface ContextMenu {
+  x: number;
+  y: number;
+}
 
 const HISTORY_LIMIT = 200;
 
@@ -67,6 +81,7 @@ export interface EditorState {
   cursor: Point;
   tool: ToolState;
   dialog: Dialog;
+  contextMenu: ContextMenu | null;
   toast: { text: string; id: number } | null;
   sidebarOpen: boolean;
 
@@ -100,6 +115,7 @@ export interface EditorState {
   setCursor: (p: Point) => void;
   setTool: (t: ToolState) => void;
   setDialog: (d: Dialog) => void;
+  setContextMenu: (m: ContextMenu | null) => void;
   showToast: (text: string) => void;
   toggleSidebar: () => void;
 
@@ -137,6 +153,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   cursor: { x: 0, y: 0 },
   tool: { kind: 'select' },
   dialog: null,
+  contextMenu: null,
   toast: null,
   sidebarOpen: true,
 
@@ -183,7 +200,8 @@ export const useEditor = create<EditorState>((set, get) => ({
     }),
   loadDocument: (doc, opts) =>
     set({
-      doc,
+      // Documents built before v0.4 have no shapes list.
+      doc: doc.shapes ? doc : { ...doc, shapes: [] },
       past: [],
       future: [],
       selection: [],
@@ -210,7 +228,8 @@ export const useEditor = create<EditorState>((set, get) => ({
     if (c.x !== cursor.x || c.y !== cursor.y) set({ cursor });
   },
   setTool: (tool) => set({ tool }),
-  setDialog: (dialog) => set({ dialog }),
+  setDialog: (dialog) => set({ dialog, contextMenu: null }),
+  setContextMenu: (contextMenu) => set({ contextMenu }),
   showToast: (text) => set({ toast: { text, id: ++toastId } }),
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
 
@@ -227,7 +246,8 @@ function existsIn(doc: SchematicDoc, id: string): boolean {
     doc.components.some((c) => c.id === id) ||
     doc.wires.some((w) => w.id === id) ||
     doc.junctions.some((j) => j.id === id) ||
-    doc.texts.some((t) => t.id === id)
+    doc.texts.some((t) => t.id === id) ||
+    (doc.shapes ?? []).some((s) => s.id === id)
   );
 }
 
