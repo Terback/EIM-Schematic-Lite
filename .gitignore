@@ -60,3 +60,7 @@ tmp/
 temp/
 *.tmp
 *.bak
+
+# Optional e2e checks: local install and output
+e2e/output/
+e2e/package-lock.json

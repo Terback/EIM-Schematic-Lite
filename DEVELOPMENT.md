@@ -1,6 +1,6 @@
 # EIM Schematic Lite — Development Roadmap
 
-Current release: **v0.2.0** (see [CHANGELOG.md](CHANGELOG.md)).
+Current release: **v0.2.0**; **v0.3.0** is in development on `develop/v0.3.0` (see [CHANGELOG.md](CHANGELOG.md)).
 Live application: **https://terback.github.io/EIM-Schematic-Lite/** (deployed automatically from `main`
 by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
 
@@ -59,17 +59,38 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
 - [x] Grid settings: show, snap, spacing (5/10/20/25/50/custom), dots/lines, opacity
 - [x] Branding: EIM Schematic Lite name, logo and favicon; version 0.2.0
 
+### V0.3: Wire colours, libraries, illustrations
+- [x] Optional colour per wire segment; `E` / double-click dialog (presets, custom, reset, live
+      preview, cancel); bulk edit of selected wires; toolbar colour for new wires
+- [x] Colour preserved through split, `J`, drag/`G` elbows, move, rotate, mirror, paste, undo/redo,
+      save/load and recovery; collinear halves only re-join when colours match
+- [x] Junction dot colour = shared branch colour, mixed → theme; never affects connectivity
+- [x] Standard Library (built-ins + `public/library` official symbols via `manifest.json`, loaded
+      from `BASE_URL`, non-blocking warnings) and My Library; new category list
+- [x] Read-only official symbols: place, duplicate to My Library, export
+- [x] `.symbol.json` export/import and `.library.json` packs with validation, conflict handling and
+      an import summary
+- [x] `npm run library:sync` / `library:validate`; validation in CI
+- [x] Representation types (schematic / illustration / block); full-colour artwork kept as authored;
+      SVG ids scoped per definition
+- [x] Per-instance size with wires following; optional product label
+- [x] Version metadata 0.3.0 (tag after review)
+
 ## Testing
 
 - **Unit (Vitest, `npm test`)**: view transform, orientation (all 8 orientations), snapping and
   routing, hit-testing, box selection, rubber-band drag, references, clipboard, label layout at every
   rotation for every symbol, serialization round-trip, malicious-file handling, SVG sanitiser, export,
   automatic junctions / wire splitting / branch deletion / T-joint dragging, IC generator and pin
-  edits, LED colours, settings compatibility (74 tests).
-- **Browser acceptance flow** (run ad hoc in Microsoft Edge with `playwright-core`; not checked in,
-  to keep dependencies minimal): A → resistor → R → battery/LED/GND → W → J → E → G → M/Esc →
-  undo/redo → duplicate/delete/select-all/box-select → mouse drag → T/L → save → reopen →
-  PNG 3× + SVG export → autosave recovery → themes, with no console errors.
+  edits, LED colours, settings compatibility, wire colours, symbol/library validation and
+  import/export, Standard Library loading (both base paths), SVG id scoping, resizing (111 tests).
+- **Standard Library**: `npm run library:validate` (also in CI).
+- **Browser acceptance** (optional, Microsoft Edge): [`e2e/acceptance.mjs`](e2e/acceptance.mjs) has
+  its own `package.json` (`cd e2e && npm install`), so `playwright-core` never becomes an app
+  dependency. It covers libraries and search, wire colours (draw, E, double-click, bulk, cancel,
+  undo, drag elbows, paste, recovery, export), illustrations (ids, themes, resize) and library
+  import/export, and fails on console errors or failed requests. Run it against `npm run dev` and
+  against `npm run preview` (`/EIM-Schematic-Lite/`).
 
 ## Known limitations / next steps
 
@@ -78,5 +99,12 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
 - Editing an IC re-centres pins on each edge, so a kept pin may land where a deleted pin used to be;
   a wire left on the deleted pin would then touch the new pin.
 - Reference image edits (move, scale, opacity) are not part of undo history.
+- Resizing scales stroke widths with the part, and non-integer sizes can put pins off the 10-unit
+  grid (wires still attach). The size is set in the Properties dialog; there are no canvas handles.
+- The product label is not auto-stacked with the reference/value labels; drag it if they overlap.
+- If the Standard Library cannot load (e.g. offline) when a project containing official symbols is
+  opened, those symbols are copied into My Library like any other project symbol.
+- A project keeps the copy of a Standard Library symbol it embedded; later library updates apply to
+  newly placed parts only.
 - Imported SVG symbols keep their own colours; themes apply to built-in and generated symbols.
 - PNG export uses system fonts (Arial/Helvetica, Segoe UI for the Modern theme).

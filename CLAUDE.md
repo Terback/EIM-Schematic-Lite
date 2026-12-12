@@ -16,7 +16,11 @@ npm run build      # tsc -b && vite build  → dist/ (static; base /EIM-Schemati
 npm run preview    # serve dist/ at /EIM-Schematic-Lite/ exactly as GitHub Pages does
 npm run typecheck  # TypeScript only
 npm test           # Vitest unit tests (src/**/*.test.ts)
+npm run library:sync      # validate public/library/**/*.symbol.json and rewrite manifest.json
+npm run library:validate  # read-only check; CI runs it before building
 ```
+
+Optional Edge acceptance checks: `e2e/acceptance.mjs` (own package.json; never a root dependency).
 
 ## Architecture
 
@@ -29,7 +33,11 @@ src/
   editor/interactions/ Mouse state machine for the canvas (useCanvasInteractions)
   editor/shortcuts/ Global keyboard handler (KiCad-style, hover-targeted)
   editor/canvas/    <SchematicCanvas/> — grid, scene layer, overlay layer
-  library/builtin/  Built-in SymbolDefs; library/custom/ IndexedDB store + IC generator + SVG import
+  library/builtin/  Built-in SymbolDefs (+ CATEGORIES = Standard Library category order)
+  library/custom/   My Library IndexedDB store + IC generator + SVG import/sanitiser
+  library/official.ts     Standard Library loader (BASE_URL/library/manifest.json, non-blocking)
+  library/symbolCheck.ts  DOM-free validator shared by the app and scripts/library.mts
+  library/symbolFiles.ts  .symbol.json / .library.json formats, conflict planning
   store/            Zustand store: document, history, view, tool state, settings
   export/           PNG (canvas raster of scene SVG) and SVG export
   persistence/      .schematic.json (de)serialization, autosave, file open/save
@@ -63,6 +71,18 @@ Key separations:
 - Generated ICs keep their `IcSpec` on the SymbolDef (`ic`); pin ids are stable so `swapSymbol` can
   carry wires to moved pins. Older IC symbols without `ic` are reconstructed by `icSpecFromSymbol`.
 - Stroke widths: symbol 1.5, wire 1.5, junction r = 3, text 10 (ref/value), pin text 7.
+- Wire colour is optional data (`Wire.color`, #rrggbb). New segments derived from a wire (splits,
+  elbows) must inherit it (`wireLike`, spread `...w`); collinear merge requires `sameWireColor`.
+  Colour never influences junction detection, snapping or connectivity. Dot colour = shared
+  branch colour, else theme (`dotColor`).
+- Instance size is `ComponentInstance.scale`, applied inside `orientPoint`/`orientTransform`
+  (scale first). Never scale pins by hand; resize with `scaleComponents` so wires follow.
+- Symbol body element ids are scoped per definition in `symbolDef` (`scopeSvgIds`); do not render
+  a body without going through it.
+- Libraries: Standard Library = built-ins + official (`official: true`, runtime only, stripped by
+  `portableSymbol`, never parsed from files). My Library may never hold a built-in/official id
+  (`saveCustomSymbol` refuses; `isProtectedId`). Untrusted symbol JSON: `checkSymbol` (reject) then
+  `parseSymbolDef` (sanitise). Manifest paths go through `checkLibraryPath`.
 - Keep dependencies minimal: React, Zustand, Tailwind. No backend.
 
 ## Interaction rules (do not break)
@@ -96,13 +116,15 @@ Key separations:
 
 - Live site: https://terback.github.io/EIM-Schematic-Lite/ — repo https://github.com/Terback/EIM-Schematic-Lite
 - `.github/workflows/deploy.yml` runs on every push to `main` (and manual dispatch): Node 24 LTS,
-  `npm ci` → `npm run typecheck` → `npm test` → `npm run build` → upload `dist/` → `actions/deploy-pages`.
+  `npm ci` → `npm run library:validate` → `npm run typecheck` → `npm test` → `npm run build` →
+  upload `dist/` → `actions/deploy-pages`.
   The deploy job needs the build job, so nothing deploys unless type check, tests and build pass.
   Pushing to `main` **is** a production release.
 - Repo setting required once: Settings → Pages → Build and deployment → Source = **GitHub Actions**.
 - Base path: `vite.config.ts` uses `/EIM-Schematic-Lite/` for `build` and `preview`, `/` for `dev`.
   Never hard-code root-absolute asset URLs in code: use `import.meta.env.BASE_URL` (e.g. the toolbar
-  logo). Root-relative `href`/`src` in `index.html` are fine; Vite rewrites them at build time.
+  logo, the Standard Library manifest). Root-relative `href`/`src` in `index.html` are fine; Vite
+  rewrites them at build time.
   For a root-domain host build with `vite build --base=/`.
 - Browser storage (autosave, prefs, custom symbols) is per origin: the Pages site does not see data
   saved on localhost or other hosts.

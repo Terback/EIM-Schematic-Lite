@@ -1,0 +1,13 @@
+{
+  "name": "eim-schematic-lite-e2e",
+  "private": true,
+  "description": "Optional browser acceptance checks (Microsoft Edge via playwright-core). Not part of the app build or CI.",
+  "type": "module",
+  "scripts": {
+    "dev": "node acceptance.mjs http://localhost:4317/ output",
+    "pages": "node acceptance.mjs http://localhost:4319/EIM-Schematic-Lite/ output"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0"
+  }
+}

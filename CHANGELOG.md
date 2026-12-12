@@ -3,6 +3,65 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - Unreleased (pending review)
+
+### Wire colours
+- Optional colour per wire segment. Press `E` on a wire, or double-click it, to pick Default theme,
+  Black, Red, Blue, Green, Yellow, Orange, Purple, Gray or a custom hex colour, with live preview,
+  **Reset to default** and Cancel (restores the previous colour).
+- `E` with several wires selected edits them all in one undo step; the dialog says how many wire
+  segments are affected and that selected components, text and junctions are not.
+- Toolbar colour control for newly drawn wires; the wire preview uses it. `W` is unchanged.
+- Colours survive splitting, `J`, drag and `G` (inserted elbows take the wire's colour), move,
+  rotate, mirror, copy/paste, duplicate, undo/redo, save/load and session recovery. Collinear
+  halves only re-join when their colours match.
+- Junction dots take the colour shared by all their wires; mixed colours use the theme colour.
+  Colour never changes connections, junctions or snapping.
+- PNG and SVG export match the screen. Older files load unchanged.
+
+### Libraries
+- Two libraries in the sidebar: **Standard Library** (built-in symbols plus official symbols from
+  `public/library/` listed in `manifest.json`) and **My Library** (your symbols, stored in the
+  browser under the existing storage keys).
+- New categories: Passive Components, Semiconductors, Integrated Circuits, Microcontrollers,
+  Development Boards, Sensors & Modules, Switches & Connectors, Power, Displays, EIM Instruments,
+  EIM Development Boards, EIM Circuit Modules, Other Components. Buzzer, speaker and motor moved to
+  Other Components. Symbol ids are unchanged.
+- The Standard Library loads at startup relative to the site path (localhost and
+  `/EIM-Schematic-Lite/`). Problems are shown as a non-blocking warning.
+- Standard Library symbols are read-only: place, **Duplicate to My Library**, **Export symbol…**.
+- Export / import single symbols (`.symbol.json`) and library packs (`.library.json`, all or
+  selected symbols). Imports are validated and sanitised (scripts, event handlers, external
+  references, bad numbers and unsafe paths are rejected). Id conflicts: Replace, Keep both or Skip;
+  Standard Library symbols are never replaced and nothing is deleted. A summary lists imported,
+  replaced, renamed, skipped and invalid symbols.
+- Search in the sidebar and the `A` dialog covers names, categories, manufacturer, product, family,
+  representation, description and keywords.
+- `npm run library:sync` (validate + deterministic manifest) and `npm run library:validate`
+  (read-only, run by CI before every deployment).
+- The Standard Library currently contains generic example symbols only (sensor module and I²C
+  module blocks, a generic module illustration).
+
+### Illustrations and sizing
+- Symbol types: schematic, illustration (full colour, kept exactly as authored in every theme) and
+  block. The SVG importer asks for the type.
+- SVG element ids are scoped per symbol definition, so gradients and clip paths never clash between
+  symbols, previews or instances.
+- Per-part size (25–800 %, aspect ratio kept) in the Properties dialog with live preview; pins,
+  labels and pin text scale, attached wires follow, one undo step.
+- Optional product label next to the reference / value visibility options.
+
+### Other
+- Optional Edge acceptance script in `e2e/` (separate package; not an app dependency).
+- Docs: [How to Add a New Official Symbol to Standard Library](docs/standard-library.md) and
+  [Moving My Library to another site or computer](docs/moving-my-library.md).
+
+### Known limitations
+- Size is set numerically (no canvas handles); stroke widths scale with the part and non-integer
+  sizes can put pins off the grid.
+- The product label is not auto-stacked with the reference / value labels.
+- See [DEVELOPMENT.md](DEVELOPMENT.md) for the full list.
+
 ## [0.2.0] - 2026-12-12
 
 First branded release of **EIM Schematic Lite**, a lightweight, client-side schematic drawing
