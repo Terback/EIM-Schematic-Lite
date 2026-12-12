@@ -12,7 +12,8 @@ It should feel like a fast, minimal schematic sketchbook.
 
 ```
 npm run dev        # Vite dev server
-npm run build      # tsc -b && vite build  → dist/ (static, Cloudflare Pages ready)
+npm run build      # tsc -b && vite build  → dist/ (static; base /EIM-Schematic-Lite/ for GitHub Pages)
+npm run preview    # serve dist/ at /EIM-Schematic-Lite/ exactly as GitHub Pages does
 npm run typecheck  # TypeScript only
 npm test           # Vitest unit tests (src/**/*.test.ts)
 ```
@@ -90,6 +91,23 @@ Key separations:
 - Do **not** rename the file-format id `schematic-lite` (`FORMAT` in `persistence/serialize.ts`) or the
   `schematic-lite:*` localStorage keys / `schematic-lite` IndexedDB name: existing projects and saved
   user data depend on them.
+
+## Production deployment (GitHub Pages)
+
+- Live site: https://terback.github.io/EIM-Schematic-Lite/ — repo https://github.com/Terback/EIM-Schematic-Lite
+- `.github/workflows/deploy.yml` runs on every push to `main` (and manual dispatch): Node 24 LTS,
+  `npm ci` → `npm run typecheck` → `npm test` → `npm run build` → upload `dist/` → `actions/deploy-pages`.
+  The deploy job needs the build job, so nothing deploys unless type check, tests and build pass.
+  Pushing to `main` **is** a production release.
+- Repo setting required once: Settings → Pages → Build and deployment → Source = **GitHub Actions**.
+- Base path: `vite.config.ts` uses `/EIM-Schematic-Lite/` for `build` and `preview`, `/` for `dev`.
+  Never hard-code root-absolute asset URLs in code: use `import.meta.env.BASE_URL` (e.g. the toolbar
+  logo). Root-relative `href`/`src` in `index.html` are fine; Vite rewrites them at build time.
+  For a root-domain host build with `vite build --base=/`.
+- Browser storage (autosave, prefs, custom symbols) is per origin: the Pages site does not see data
+  saved on localhost or other hosts.
+- Releases: bump `package.json` + `package-lock.json` versions, add a `CHANGELOG.md` entry, tag
+  `vX.Y.Z`. Never move or recreate an existing tag; never force-push `main`.
 
 ## Product constraints
 

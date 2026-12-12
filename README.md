@@ -2,6 +2,10 @@
 
 <img src="public/logoOnly.svg" alt="EIM logo" width="64" height="64" />
 
+### 🚀 [Launch EIM Schematic Lite Online](https://terback.github.io/EIM-Schematic-Lite/)
+
+**https://terback.github.io/EIM-Schematic-Lite/** — runs entirely in your browser; nothing to install.
+
 **Version 0.2.0** · [Changelog](CHANGELOG.md)
 
 A lightweight, browser-based schematic drawing application for educators, engineers, students and
@@ -35,12 +39,24 @@ Requires Node.js 20+.
 npm install
 npm run dev      # http://localhost:5173
 npm test         # unit tests
-npm run build    # static build in dist/
+npm run build    # static build in dist/ (for the GitHub Pages sub-path)
+npm run preview  # serve that build at http://localhost:4173/EIM-Schematic-Lite/
 ```
 
-## Deploying to Cloudflare Pages
+## Deployment (GitHub Pages)
 
-Build command `npm run build`, output directory `dist`. No server or environment variables needed.
+Every push to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): `npm ci` →
+type check → unit tests → build → deploy to
+[terback.github.io/EIM-Schematic-Lite](https://terback.github.io/EIM-Schematic-Lite/). It deploys only
+if all of these pass, and can also be started manually from the **Actions** tab ("Run workflow").
+
+Production builds use the base path `/EIM-Schematic-Lite/` (set in `vite.config.ts`); `npm run dev`
+still serves from `/`. To host at a domain root instead (e.g. Cloudflare Pages), build with
+`npx tsc -b && npx vite build --base=/` and publish `dist`.
+
+Note: saved work and the custom symbol library live in the browser's storage, which is per site.
+Work saved on `localhost` or another domain does not appear on the GitHub Pages site; move it with
+**Save** / **Open** (`.schematic.json` files).
 
 ## Keyboard shortcuts
 

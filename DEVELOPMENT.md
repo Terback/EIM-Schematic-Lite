@@ -1,6 +1,8 @@
 # EIM Schematic Lite — Development Roadmap
 
 Current release: **v0.2.0** (see [CHANGELOG.md](CHANGELOG.md)).
+Live application: **https://terback.github.io/EIM-Schematic-Lite/** (deployed automatically from `main`
+by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
 
 ## Implementation plan
 

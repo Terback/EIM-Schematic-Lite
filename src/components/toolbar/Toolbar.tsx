@@ -121,7 +121,7 @@ export function Toolbar() {
   return (
     <header className="flex h-11 shrink-0 items-center border-b border-slate-200 bg-white px-2">
       <div className="mr-3 flex items-center gap-2 pl-1">
-        <img src="/logoOnly.svg" alt="EIM" className="h-6 w-6 object-contain" />
+        <img src={`${import.meta.env.BASE_URL}logoOnly.svg`} alt="EIM" className="h-6 w-6 object-contain" />
         <span className="text-[14px] font-semibold tracking-tight text-slate-800">EIM Schematic Lite</span>
       </div>
       <ToolButton title="New project" shortcut="Ctrl+N" onClick={newProject}>
