@@ -1,14 +1,20 @@
 import type {
   ComponentInstance,
   IcSpec,
+  InstrumentDef,
+  InstrumentField,
   PinSide,
+  Rect,
   Junction,
   Point,
   ReferenceImage,
   Representation,
   SchematicDoc,
   Settings,
+  Shape,
+  ShapeText,
   SymbolDef,
+  TextAlign,
   TextItem,
   Wire,
 } from '../types';
@@ -20,6 +26,7 @@ import { newId } from '../utils/id';
 import { sanitizeFragment } from '../library/custom/svgSanitize';
 import { resolveSymbol } from '../library/registry';
 import { DEFAULT_SETTINGS } from '../store/editorStore';
+import { parseInstrumentConfig } from '../editor/instruments';
 
 // File-format id: kept as 'schematic-lite' (pre-rebrand) so existing project files stay compatible.
 export const FORMAT = 'schematic-lite';
@@ -42,6 +49,8 @@ export interface ProjectFileV1 {
   wires: (Wire & { attach?: { a?: Attachment; b?: Attachment } })[];
   junctions: Junction[];
   texts: TextItem[];
+  /** Annotation shapes (v0.4+; absent in older files). */
+  shapes?: Shape[];
   referenceImage?: ReferenceImage | null;
 }
 
@@ -61,10 +70,10 @@ export function computeAttachments(doc: SchematicDoc): Map<string, { a?: Attachm
   return out;
 }
 
-/** A symbol as written to files: runtime-only flags (`official`) removed. */
+/** A symbol as written to files: runtime-only flags (`official`, `library`) removed. */
 export function portableSymbol(sym: SymbolDef): SymbolDef {
-  if (!('official' in sym)) return sym;
-  const { official: _official, ...rest } = sym;
+  if (!('official' in sym) && !('library' in sym)) return sym;
+  const { official: _official, library: _library, ...rest } = sym;
   return rest;
 }
 
@@ -86,6 +95,7 @@ export function serializeProject(
     wires: doc.wires.map((w) => (att.has(w.id) ? { ...w, attach: att.get(w.id) } : w)),
     junctions: doc.junctions,
     texts: doc.texts,
+    shapes: doc.shapes ?? [],
     ...(includeRefImage && refImage ? { referenceImage: refImage } : {}),
   };
   return JSON.stringify(file, null, 2);
@@ -155,12 +165,45 @@ function parseSymbol(v: unknown): SymbolDef | null {
     ...(v.hideValue === true ? { hideValue: true } : {}),
     ...(typeof v.colorBody === 'string' && v.colorBody ? { colorBody: sanitizeFragment(v.colorBody) } : {}),
     ...(parseIcSpec(v.ic, sid) ? { ic: parseIcSpec(v.ic, sid) } : {}),
+    ...(parseInstrumentDef(v.instrument) ? { instrument: parseInstrumentDef(v.instrument) } : {}),
     ...(typeof v.representation === 'string' && REPS.has(v.representation) ? { representation: v.representation as Representation } : {}),
     ...meta(v, 'description', 2000),
     ...meta(v, 'manufacturer'),
     ...meta(v, 'product'),
     ...meta(v, 'family'),
     ...meta(v, 'version', 40),
+  };
+}
+
+const INSTRUMENT_TYPES = new Set(['mego', 'vego', 'zoolark']);
+const MODE_KEY = /^[a-z][a-z0-9-]{0,39}$/;
+
+const rect = (v: unknown): Rect | null =>
+  isObj(v) && [v.x, v.y, v.w, v.h].every((n) => typeof n === 'number' && Number.isFinite(n)) && (v.w as number) > 0 && (v.h as number) > 0
+    ? { x: v.x as number, y: v.y as number, w: v.w as number, h: v.h as number }
+    : null;
+
+/** Instrument description on a symbol (EIM Library products). Markup is sanitised. */
+function parseInstrumentDef(v: unknown): InstrumentDef | undefined {
+  if (!isObj(v) || !INSTRUMENT_TYPES.has(str(v.type))) return undefined;
+  const display = rect(v.display);
+  if (!display) return undefined;
+  const layers: Record<string, string> = {};
+  if (isObj(v.layers)) for (const [k, m] of Object.entries(v.layers)) if (MODE_KEY.test(k) && typeof m === 'string') layers[k] = sanitizeFragment(m);
+  const fields: Record<string, InstrumentField> = {};
+  if (isObj(v.fields)) {
+    for (const [k, f] of Object.entries(v.fields)) {
+      if (!/^[A-Za-z]{1,40}$/.test(k) || !isObj(f)) continue;
+      const [x, y, size, maxWidth] = [f.x, f.y, f.size, f.maxWidth].map((n) => (typeof n === 'number' && Number.isFinite(n) ? n : NaN));
+      if ([x, y, size, maxWidth].every(Number.isFinite) && size > 0 && maxWidth > 0) fields[k] = { x, y, size, maxWidth };
+    }
+  }
+  return {
+    type: str(v.type) as InstrumentDef['type'],
+    display,
+    ...(Object.keys(layers).length ? { layers } : {}),
+    ...(Object.keys(fields).length ? { fields } : {}),
+    ...(typeof v.terminals === 'string' && v.terminals.trim() ? { terminals: sanitizeFragment(v.terminals) } : {}),
   };
 }
 
@@ -188,6 +231,53 @@ function parseIcSpec(v: unknown, sid: string): IcSpec | undefined {
 }
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+const hex = (v: unknown): string | undefined => (typeof v === 'string' && HEX_COLOR.test(v) ? v.toLowerCase() : undefined);
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const align = (v: unknown): TextAlign => (v === 'center' || v === 'right' ? v : 'left');
+const SHAPE_TYPES = new Set(['rect', 'ellipse', 'line', 'textbox']);
+const MAX_TEXT = 5000;
+
+function parseShapeText(v: unknown): ShapeText {
+  const t = isObj(v) ? v : {};
+  return {
+    text: str(t.text).slice(0, MAX_TEXT),
+    size: clamp(num(t.size, 12), 2, 200),
+    color: hex(t.color) ?? '#1f2937',
+    ...(t.bold === true ? { bold: true } : {}),
+    ...(t.italic === true ? { italic: true } : {}),
+    align: align(t.align),
+  };
+}
+
+/** One annotation shape from untrusted JSON, or null when it cannot be used. */
+export function parseShape(v: unknown): Shape | null {
+  if (!isObj(v) || !SHAPE_TYPES.has(str(v.type))) return null;
+  const type = v.type as Shape['type'];
+  const line = type === 'line';
+  const w = clamp(num(v.w, 80), line ? -1e5 : 1, 1e5);
+  const h = clamp(num(v.h, line ? 0 : 50), line ? -1e5 : 1, 1e5);
+  const stroke = v.stroke === null ? null : hex(v.stroke) ?? (type === 'textbox' ? null : '#1e88e5');
+  return {
+    id: id(v.id, 's'),
+    type,
+    x: num(v.x),
+    y: num(v.y),
+    w,
+    h,
+    rotation: line ? 0 : ((Math.round(num(v.rotation)) % 360) + 360) % 360,
+    stroke: line && !stroke ? '#1f2937' : stroke,
+    strokeWidth: clamp(num(v.strokeWidth, 2), 0.5, 20),
+    dash: v.dash === 'dashed' || v.dash === 'dotted' ? v.dash : 'solid',
+    fill: line ? null : (hex(v.fill) ?? null),
+    fillOpacity: clamp(num(v.fillOpacity, 0.25), 0, 1),
+    ...(typeof v.radius === 'number' && v.radius > 0 ? { radius: clamp(v.radius, 0, 1000) } : {}),
+    ...(v.lockAspect === true ? { lockAspect: true } : {}),
+    ...(line && v.arrowStart === true ? { arrowStart: true } : {}),
+    ...(line && v.arrowEnd === true ? { arrowEnd: true } : {}),
+    ...(type === 'textbox' ? { label: parseShapeText(v.label) } : {}),
+    layer: v.layer === 'back' ? 'back' : 'front',
+  };
+}
 
 export function parseSettings(v: unknown): Settings {
   const s = isObj(v) ? v : {};
@@ -268,6 +358,7 @@ export function parseProject(text: string): ParsedProject {
       ...(typeof c.scale === 'number' && normScale(c.scale) !== 1 ? { scale: normScale(c.scale) } : {}),
       ...(c.showProduct === true ? { showProduct: true } : {}),
       ...(optPt(c.productPos) ? { productPos: optPt(c.productPos) } : {}),
+      ...(parseInstrumentConfig(c.config) ? { config: parseInstrumentConfig(c.config) } : {}),
     }));
 
   const wires: Wire[] = arr(raw.wires)
@@ -291,10 +382,17 @@ export function parseProject(text: string): ParsedProject {
       text: str(t.text),
       size: Math.min(200, Math.max(2, num(t.size, 10))),
       rotation: num(t.rotation) === 90 ? 90 : 0,
+      ...(hex(t.color) ? { color: hex(t.color) } : {}),
+      ...(t.bold === true ? { bold: true } : {}),
+      ...(t.italic === true ? { italic: true } : {}),
+      ...(t.align === 'center' || t.align === 'right' ? { align: t.align } : {}),
     }));
+  const shapes: Shape[] = arr(raw.shapes)
+    .map(parseShape)
+    .filter((s): s is Shape => !!s);
 
   return {
-    doc: { components, wires, junctions, texts, symbols },
+    doc: { components, wires, junctions, texts, shapes, symbols },
     settings: parseSettings(raw.settings),
     refImage: parseRefImage(raw.referenceImage),
   };

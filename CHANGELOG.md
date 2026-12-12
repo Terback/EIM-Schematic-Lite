@@ -3,6 +3,94 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-12
+
+### Libraries
+- Three top-level libraries in the sidebar, each collapsible: **Standard Library** (general
+  components and generic official symbols), **EIM Library** (official EIM Technology products:
+  Instruments, Development Boards, Circuit Modules) and **My Library** (unchanged, in the browser).
+  Sidebar search and **A** cover all three; EIM results are labelled "EIM · …".
+- EIM products live in `public/library/eim/` and use the existing manifest, validation and
+  `library:sync`. The former "EIM …" categories of the Standard Library are removed (they were
+  empty). Symbol ids, My Library data and project files are unchanged.
+
+### EIM instruments
+- **MEGO** (DC power supply): output voltage per placed instrument (presets 1.80, 3.30, 5.00, 6.00,
+  9.00, 12.0 V) on a red three-digit seven-segment display drawn along the original black screen (turned 90° counter-clockwise):
+  two decimals below 10 V, one from 10 V (rounding across 10 V handled), none from 100 V; negative
+  or invalid values are rejected. Four terminals on the right edge in two red/black pairs: 10 units apart within a pair, 100 between the pairs (near the top and bottom of the case).
+- **Zoolark**: one library item with a per-instance **Function Generator** or **Oscilloscope**
+  screen (the supplied screens); size, anchors and wires are unchanged when switching. Function
+  Generator amplitude, frequency (Hz / kHz / MHz) and DC offset, drawn on the screen when *Show
+  values on display* is on; hidden values stay saved and return after switching modes. Four fixed-colour
+  connection dots on the right: WAV (brown), CH1 (yellow), CH2 (cyan), GND (black).
+- **VEGO** (digital measurement instrument): mode **A / mA / V / Ω**, always shown on the LCD; an
+  optional reading (off by default) is shown with the unit. The three physical terminals are the
+  anchors: left and right red, centre black (**GND**, with a light outline on the black case).
+- **Opacity (%)** per placed instrument (0–100, default 100; slider and field below Size): fades
+  the product illustration, screen and displayed values; terminals, wires and labels stay fully
+  opaque. At 0 % the instrument can still be selected, edited and wired.
+- Settings are edited in the Properties dialog (**E**, double-click, or right-click → Edit) with
+  live preview, Cancel and one undo step; each placed instrument has its own settings. They are
+  saved in projects and autosave, copied with copy/paste and duplicate, and kept in PNG/SVG export
+  (only the screens in use are embedded). Themes never change the product colours.
+- Hovering an instrument terminal shows its name (editor only).
+- All values are illustrative: no simulation, measurement or real signal generation.
+
+### Assets
+- Original `MEGO.svg`, `VEGO.svg`, `Zoolark_FG.svg`, `Zoolark_Osc.svg` in
+  `public/library/eim/instruments/`, unchanged. The `.symbol.json` files are derived by
+  `scripts/eim-instruments.mts` (Inkscape metadata removed, placed on the grid, terminals drawn separately (VEGO rings recoloured),
+  the printed numbers of the Function Generator screenshot covered so user values can be drawn).
+
+### Development
+- `e2e/instruments.mjs`: optional Edge check of the libraries, the three instruments, a combined
+  educational diagram, themes, persistence and export. `acceptance.mjs` now expects the EIM Library.
+
+## [0.4.0] - Not released separately (included in 0.5.0)
+
+### Annotation shapes
+- New **Shapes** menu in the toolbar: Rectangle, Rounded rectangle, Ellipse, Circle, Line, Arrow,
+  Double arrow and Text box. Drag on the canvas to draw (grid snap applies; **Shift** keeps squares,
+  circles and 45° lines). A click without a drag makes a default-sized shape.
+- Shape style through **E**, double-click or right-click → Edit: outline colour (or none), fill
+  colour (or transparent), fill opacity, line width, solid / dashed / dotted, arrowheads at either
+  end, corner radius and rotation. Live preview; Cancel restores; OK is one undo step. With several
+  shapes selected, a change applies to every shape it suits. Dashed boxes and translucent highlights
+  are styles, not separate shape types.
+- Text boxes: multiline text with size, colour, bold, italic and left / centre / right alignment,
+  optional background fill and border. A new text box opens its editor; Cancel removes it again.
+- Select, move (mouse, **M**, **G**), resize with handles (8 on boxes, 2 on lines; circles stay
+  round), rotate (**R** 90° about the shape's centre, or any angle in the editor), mirror,
+  duplicate, copy/paste, delete and undo/redo work like other objects.
+- **Right-click** a shape: Bring to Front, Bring Forward, Send Backward, Send to Back (plus Edit,
+  Duplicate, Delete). The circuit counts as one layer, so a translucent box can sit behind the
+  components and wires while arrows and text stay above them. Shapes behind the circuit never
+  block clicks on it; shapes without a fill are picked on their outline only.
+- Shapes are annotations only: no pins, anchors or junctions, no effect on wire snapping,
+  connections or junction dots.
+- Shapes are saved in project files, autosaved, and included in PNG / SVG export and its bounds.
+  Older projects open unchanged (no shapes).
+
+### Text
+- Free text (**T**) gains colour, bold, italic and alignment; multiline text was already
+  supported. Existing text keeps the theme colour and left alignment. Net labels are unchanged.
+
+### Fixed (from the unreleased 0.3.1 fix)
+- Resized modules (e.g. the Generic I²C Module or generated ICs at any size other than 100 %) drew
+  their internal pin names, pin numbers and body text rotated by 90°, re-anchored and overlapping.
+  The text direction was computed from the scaled orientation, so a size factor made horizontal text
+  look vertical. Internal text now keeps its orientation and relative position and scales in
+  proportion with the module at every size, rotation and mirror state; reference and value labels
+  keep the normal schematic font size. Canvas, PNG and SVG export are fixed alike.
+- Regression tests cover 50 %, 100 %, 150 %, 200 % and 300 % for the official I²C module, a
+  generated IC and an imported SVG illustration, including rotation, mirroring, attached wires,
+  save/load and SVG export.
+
+### Development
+- `e2e/annotations.mjs`: optional Edge check that builds an annotated educational schematic
+  through the UI and verifies editing, stacking, recovery and export.
+
 ## [0.3.0] - 2026-12-12
 
 ### Wire colours

@@ -22,6 +22,8 @@ export function useShortcuts() {
       if (isTyping(e.target) || s.dialog) return;
       const key = e.key.toLowerCase();
       const ctrl = e.ctrlKey || e.metaKey;
+      // While a shape is being drawn or resized with the mouse, only Escape applies.
+      if ((s.tool.kind === 'resize' || (s.tool.kind === 'shape' && s.tool.draft)) && key !== 'escape') return;
 
       if (ctrl) {
         const handled = (() => {

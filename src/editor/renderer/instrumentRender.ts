@@ -1,0 +1,199 @@
+// Per-instance display content of the EIM instruments, as plain SVG markup in symbol-local
+// coordinates (drawn inside the component's orientation transform, so it moves, rotates and
+// scales with the product). Fixed product colours: themes never change them. No fonts are
+// embedded: numbers are seven-segment geometry; letters use common system sans-serif fonts.
+
+import type { ComponentInstance, InstrumentField, Rect, SymbolDef } from '../../types';
+import { componentConfig, formatVoltage } from '../instruments';
+
+const f2 = (v: number) => String(Math.round(v * 100) / 100);
+const DISPLAY_FONT = "'Segoe UI', Arial, Helvetica, sans-serif";
+
+const SEGMENTS: Record<string, string> = {
+  '0': 'abcdef',
+  '1': 'bc',
+  '2': 'abged',
+  '3': 'abgcd',
+  '4': 'fgbc',
+  '5': 'afgcd',
+  '6': 'afgedc',
+  '7': 'abc',
+  '8': 'abcdefg',
+  '9': 'abcdfg',
+  '-': 'g',
+};
+
+interface Cell {
+  ch: string;
+  dp: boolean;
+}
+
+/** "12.0" → cells 1, 2 (with point), 0. A leading point gets its own "0" cell. */
+export function segmentCells(text: string): Cell[] {
+  const cells: Cell[] = [];
+  for (const ch of text) {
+    if (ch === '.') {
+      if (!cells.length) cells.push({ ch: '0', dp: false });
+      cells[cells.length - 1].dp = true;
+    } else cells.push({ ch, dp: false });
+  }
+  return cells;
+}
+
+function hexH(x1: number, x2: number, y: number, t: number): string {
+  const h = t / 2;
+  return `${f2(x1)},${f2(y)} ${f2(x1 + h)},${f2(y - h)} ${f2(x2 - h)},${f2(y - h)} ${f2(x2)},${f2(y)} ${f2(x2 - h)},${f2(y + h)} ${f2(x1 + h)},${f2(y + h)}`;
+}
+function hexV(x: number, y1: number, y2: number, t: number): string {
+  const h = t / 2;
+  return `${f2(x)},${f2(y1)} ${f2(x + h)},${f2(y1 + h)} ${f2(x + h)},${f2(y2 - h)} ${f2(x)},${f2(y2)} ${f2(x - h)},${f2(y2 - h)} ${f2(x - h)},${f2(y1 + h)}`;
+}
+
+/** Polygons of one digit with its top-left at (x, y). */
+function digitSegments(x: number, y: number, w: number, h: number, t: number): Record<string, string> {
+  const g = t * 0.12;
+  const xl = x + t / 2;
+  const xr = x + w - t / 2;
+  const yt = y + t / 2;
+  const ym = y + h / 2;
+  const yb = y + h - t / 2;
+  return {
+    a: hexH(xl + g, xr - g, yt, t),
+    g: hexH(xl + g, xr - g, ym, t),
+    d: hexH(xl + g, xr - g, yb, t),
+    f: hexV(xl, yt + g, ym - g, t),
+    b: hexV(xr, yt + g, ym - g, t),
+    e: hexV(xl, ym + g, yb - g, t),
+    c: hexV(xr, ym + g, yb - g, t),
+  };
+}
+
+/**
+ * Seven-segment number fitted into `box` (centred). `ghost` draws the unlit segments faintly,
+ * like a real LED display. Returns markup and the used width.
+ */
+export function sevenSegment(text: string, box: Rect, color: string, ghost?: string, aspect = 2, align: 'center' | 'end' = 'center'): string {
+  const cells = segmentCells(text);
+  if (!cells.length) return '';
+  const gapR = 0.42; // gap between digits (holds the decimal point), in digit widths
+  const n = cells.length;
+  const w = Math.min(box.w / (n + (n - 1) * gapR + 0.25), box.h / aspect);
+  const h = w * aspect;
+  const t = w * 0.2;
+  const total = n * w + (n - 1) * gapR * w;
+  const x0 = align === 'end' ? box.x + box.w - total - gapR * w * 0.5 : box.x + (box.w - total) / 2;
+  const y0 = box.y + (box.h - h) / 2;
+  let lit = '';
+  let dim = '';
+  cells.forEach((cell, i) => {
+    const x = x0 + i * w * (1 + gapR);
+    const segs = digitSegments(x, y0, w, h, t);
+    const on = SEGMENTS[cell.ch] ?? '';
+    for (const k of 'abcdefg') {
+      const poly = `<polygon points="${segs[k]}"/>`;
+      if (on.includes(k)) lit += poly;
+      else if (ghost) dim += poly;
+    }
+    const dp = `<circle cx="${f2(x + w + (gapR * w) / 2)}" cy="${f2(y0 + h - t / 2)}" r="${f2(t * 0.62)}"/>`;
+    if (cell.dp) lit += dp;
+    else if (ghost) dim += dp;
+  });
+  // A slight forward slant, pivoting on the baseline so the digits stay inside the box.
+  const base = y0 + h;
+  const slant = `translate(${f2(base * 0.08)} 0) skewX(-4.6)`;
+  return (
+    `<g transform="${slant}" stroke="none">` +
+    (dim ? `<g fill="${ghost}">${dim}</g>` : '') +
+    `<g fill="${color}">${lit}</g></g>`
+  );
+}
+
+/** Text in the product's display font (fixed colour, never themed). */
+function text(x: number, y: number, s: string, size: number, fill: string, anchor: 'start' | 'middle' | 'end', bold = false): string {
+  const esc = s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]!);
+  return (
+    `<text x="${f2(x)}" y="${f2(y)}" font-size="${f2(size)}" font-family="${DISPLAY_FONT}" text-anchor="${anchor}" ` +
+    `fill="${fill}" stroke="none"${bold ? ' font-weight="bold"' : ''}>${esc}</text>`
+  );
+}
+
+/** Keep text readable on a mirrored instance: flip it back about its own centre line. */
+const unmirror = (markup: string, cx: number, mirrored: boolean) =>
+  mirrored ? `<g transform="matrix(-1 0 0 1 ${f2(2 * cx)} 0)">${markup}</g>` : markup;
+
+const MEGO_RED = '#ff3131';
+const MEGO_GHOST = '#45302f';
+const LCD_INK = '#1d1d1d';
+const FG_VALUE = '#9d6a05';
+
+/**
+ * MEGO's screen is upright-portrait; the number reads along its long side, i.e. turned 90°
+ * counter-clockwise (bottom to top). Laid out in the turned frame, then rotated about the centre.
+ */
+function megoDisplay(c: ComponentInstance, d: Rect): string {
+  const v = formatVoltage(componentConfig(c).outputVoltage) ?? '---';
+  const cx = d.x + d.w / 2;
+  const cy = d.y + d.h / 2;
+  // In the turned frame the screen is d.h wide and d.w tall.
+  const w = d.h * 0.84;
+  const h = d.w * 0.64;
+  const box = { x: cx - w / 2, y: cy - h / 2, w, h };
+  const digits = `<g transform="rotate(-90 ${f2(cx)} ${f2(cy)})">${sevenSegment(v, box, MEGO_RED, MEGO_GHOST, 2.1)}</g>`;
+  return unmirror(digits, cx, c.mirror);
+}
+
+function vegoDisplay(c: ComponentInstance, d: Rect): string {
+  const cfg = componentConfig(c);
+  const mode = cfg.measurementMode;
+  const reading = cfg.showReading ? cfg.displayReading.trim() : '';
+  let s: string;
+  if (!reading) {
+    // Mode only: large and centred.
+    const size = d.h * 0.56;
+    s = text(d.x + d.w / 2, d.y + d.h / 2 + size * 0.36, mode, size, LCD_INK, 'middle', true);
+  } else {
+    // Reading (seven-segment, right-aligned like a meter) followed by the unit (= the mode).
+    const unitSize = d.h * 0.32;
+    const right = d.x + d.w * 0.95;
+    const unitW = mode.length * unitSize * 0.7;
+    const top = d.y + d.h * 0.18;
+    const h = d.h * 0.64;
+    const box = { x: d.x + d.w * 0.05, y: top, w: right - unitW - d.w * 0.05 - (d.x + d.w * 0.05), h };
+    s = sevenSegment(reading, box, LCD_INK, undefined, 1.9, 'end') + text(right, top + h, mode, unitSize, LCD_INK, 'end', true);
+  }
+  return unmirror(s, d.x + d.w / 2, c.mirror);
+}
+
+function fieldText(f: InstrumentField | undefined, value: string, mirrored: boolean): string {
+  if (!f || !value) return '';
+  const size = Math.min(f.size, f.maxWidth / (value.length * 0.56));
+  return unmirror(text(f.x, f.y, value, size, FG_VALUE, 'middle'), f.x, mirrored);
+}
+
+function zoolarkDisplay(c: ComponentInstance, sym: SymbolDef): string {
+  const cfg = componentConfig(c);
+  if (cfg.instrumentMode !== 'function-generator') return '';
+  const fl = sym.instrument?.fields ?? {};
+  // The frequency unit is part of the page layout: always shown. The numbers only on request.
+  let s = fieldText(fl.frequencyUnit, cfg.frequencyUnit, c.mirror);
+  if (cfg.showValues) {
+    s += fieldText(fl.amplitude, cfg.amplitude.trim(), c.mirror);
+    s += fieldText(fl.frequency, cfg.frequency.trim(), c.mirror);
+    s += fieldText(fl.dcOffset, cfg.dcOffset.trim(), c.mirror);
+  }
+  return s;
+}
+
+/** Display content for an instrument instance (empty for other symbols). */
+export function instrumentDisplay(c: ComponentInstance, sym: SymbolDef): string {
+  const inst = sym.instrument;
+  if (!inst) return '';
+  switch (inst.type) {
+    case 'mego':
+      return megoDisplay(c, inst.display);
+    case 'vego':
+      return vegoDisplay(c, inst.display);
+    case 'zoolark':
+      return zoolarkDisplay(c, sym);
+  }
+}

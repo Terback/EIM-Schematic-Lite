@@ -1,0 +1,252 @@
+// Build the EIM Library instrument symbols from the original product SVGs.
+//
+//   node scripts/eim-instruments.mts      (then: npm run library:sync)
+//
+// Sources (never modified): public/library/eim/instruments/{MEGO,VEGO,Zoolark_FG,Zoolark_Osc}.svg
+// Output:                   public/library/eim/instruments/{mego,vego,zoolark}.symbol.json
+//
+// The artwork is copied as authored (Inkscape metadata removed) and placed in symbol-local
+// coordinates by one wrapping transform. All three products share one scale, chosen so VEGO's two
+// red terminals are exactly 60 units (6 grid steps) apart; every anchor sits on the 10-unit grid.
+// Derived content, all clearly separate from the source artwork:
+//  - terminals (drawn at full opacity, apart from the faded illustration): MEGO four dots (red,
+//    black, red, black) on the right edge; VEGO its three rings redrawn red, black (GND), red;
+//  - Zoolark: four connection dots on the right edge (WAV brown, CH1 yellow, CH2 cyan, GND black), and in the Function Generator screen
+//    four background-coloured patches over the numbers printed in the screenshot (1.0, 10.00, 0,
+//    kHz) so the app can draw the user's own values (or none) in their place.
+
+import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const DIR = fileURLToPath(new URL('../public/library/eim/instruments/', import.meta.url));
+const PX = 0.2645833333; // Inkscape: mm per source unit (96 dpi)
+const S = 60 / (247.9 - 195.2); // local units per source unit (VEGO red terminals 60 apart)
+const K = S / PX; // local units per mm (the SVG files' user unit)
+
+const r3 = (v: number) => Math.round(v * 1000) / 1000;
+type Pt = { x: number; y: number };
+
+/** Map from source units (after the files' own translations) to symbol-local coordinates. */
+function frame(off: Pt, c: Pt, p: Pt) {
+  // mm = PX * src + off  →  local = S * (src - c) + p = K * mm + t
+  const t = { x: -K * off.x - S * c.x + p.x, y: -K * off.y - S * c.y + p.y };
+  return {
+    src: (q: Pt): Pt => ({ x: r3(S * (q.x - c.x) + p.x), y: r3(S * (q.y - c.y) + p.y) }),
+    mm: (q: Pt): Pt => ({ x: r3(K * q.x + t.x), y: r3(K * q.y + t.y) }),
+    wrap: (markup: string) => `<g transform="matrix(${Math.round(K * 1e6) / 1e6} 0 0 ${Math.round(K * 1e6) / 1e6} ${r3(t.x)} ${r3(t.y)})">${markup}</g>`,
+  };
+}
+
+/** The drawing layer of an Inkscape file, without editor metadata or line breaks. */
+function layer(file: string): string {
+  const text = readFileSync(DIR + file, 'utf8');
+  const start = text.indexOf('<g', text.indexOf('</defs>'));
+  const end = text.lastIndexOf('</svg>');
+  if (start < 0 || end < 0) throw new Error(`${file}: drawing layer not found`);
+  return text
+    .slice(start, end)
+    .replace(/\s(?:inkscape|sodipodi):[\w-]+="[^"]*"/g, '')
+    .replace(/\sclass="[^"]*"/g, '')
+    .replace(/xlink:href=/g, 'href=')
+    .replace(/(data:image\/png;base64,)([^"]*)"/g, (_m, head: string, data: string) => head + data.replace(/&#10;|\s/g, '') + '"')
+    .replace(/>\s+</g, '><')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function image(markup: string): { tag: string; rest: string } {
+  const m = /<image\b[^>]*\/>/.exec(markup);
+  if (!m) throw new Error('no <image> in Zoolark artwork');
+  return { tag: m[0], rest: markup.replace(m[0], '') };
+}
+const attr = (tag: string, name: string) => Number(new RegExp(`\\s${name}="([^"]+)"`).exec(tag)?.[1]);
+const href = (tag: string) => /\shref="([^"]+)"/.exec(tag)![1];
+
+const rect = (a: Pt, b: Pt) => ({ x: r3(Math.min(a.x, b.x)), y: r3(Math.min(a.y, b.y)), w: r3(Math.abs(b.x - a.x)), h: r3(Math.abs(b.y - a.y)) });
+/** A ring (outer radius ro, hole ri) as one even-odd path. */
+const ring = (p: Pt, ro: number, ri: number, attrs: string) => {
+  const c = (r: number) => `M${r3(p.x - r)} ${r3(p.y)}a${r3(r)} ${r3(r)} 0 1 0 ${r3(2 * r)} 0a${r3(r)} ${r3(r)} 0 1 0 ${r3(-2 * r)} 0Z`;
+  return `<path d="${c(ro)}${c(ri)}" fill-rule="evenodd" ${attrs}/>`;
+};
+const dot = (p: Pt, fill: string, edge: string) => `<circle cx="${p.x}" cy="${p.y}" r="3.5" fill="${fill}" stroke="${edge}" stroke-width="0.8"/>`;
+
+function symbolFile(sym: Record<string, unknown>) {
+  return JSON.stringify({ format: 'schematic-lite-symbol', schemaVersion: 1, app: 'EIM Schematic Lite', symbol: sym }, null, 2) + '\n';
+}
+
+const common = {
+  category: 'Instruments',
+  representation: 'illustration',
+  manufacturer: 'EIM Technology',
+  family: 'EIM Instruments',
+  version: '1.0',
+  refPrefix: 'U',
+  kind: 'svg',
+  hideValue: true,
+};
+
+// ── MEGO (DC power supply) ──
+{
+  // Source units of group g58; its translations sum to (−1.2712, −139.0391) mm.
+  const f = frame({ x: -32.68323398 + 31.41202858, y: -6.515677973 - 132.5234281 }, { x: 101.805, y: 597.2 }, { x: 50, y: 0 });
+  // Dark outline (path52 in g57, offset −35.895 / +4.202): x 3.905…101.805, y 524.3…670.1.
+  const bounds = rect(f.src({ x: 3.905, y: 524.3 }), f.src({ x: 101.805, y: 670.1 }));
+  // Black screen (path53 in g57): x 21.105…46.105, y 611.302…650.902.
+  const display = rect(f.src({ x: 21.105, y: 611.302 }), f.src({ x: 46.105, y: 650.902 }));
+  const pins = [
+    // Two red/black pairs: 10 units within a pair, 100 between the pairs (inside the straight right edge, y -68..68).
+    { id: 'terminal-1', x: 50, y: -60, name: 'Terminal 1 (red)' },
+    { id: 'terminal-2', x: 50, y: -50, name: 'Terminal 2 (black)' },
+    { id: 'terminal-3', x: 50, y: 50, name: 'Terminal 3 (red)' },
+    { id: 'terminal-4', x: 50, y: 60, name: 'Terminal 4 (black)' },
+  ];
+  const colours = ['#de2c2c', '#1a1a1a', '#de2c2c', '#1a1a1a'];
+  const body = `<g stroke="none">${f.wrap(layer('MEGO.svg'))}</g>`;
+  const terminals = pins.map((p, i) => dot(p, colours[i], '#f2f2f2')).join('');
+  writeFileSync(
+    DIR + 'mego.symbol.json',
+    symbolFile({
+      id: 'eim-mego',
+      name: 'MEGO',
+      product: 'MEGO',
+      description: 'EIM MEGO DC power supply (product illustration). The output voltage shown on its display is set per instance and is illustrative only.',
+      keywords: ['MEGO', 'EIM', 'power supply', 'DC power supply', 'voltage source', 'instrument'],
+      ...common,
+      defaultValue: 'MEGO',
+      body,
+      pins,
+      bounds: { x: bounds.x, y: bounds.y, w: r3(bounds.w + 3.5), h: bounds.h },
+      refPos: { x: r3(bounds.x + bounds.w / 2), y: r3(bounds.y - 10) },
+      valuePos: { x: r3(bounds.x + bounds.w / 2), y: r3(bounds.y + bounds.h + 10) },
+      instrument: { type: 'mego', display, terminals },
+    }),
+  );
+}
+
+// ── VEGO (digital multimeter) ──
+{
+  // Source units of group g226; translations sum to (−47.6515, −136.4721) mm.
+  const f = frame({ x: -13.31142808 - 34.34003025, y: -6.492026416 - 129.980057 }, { x: 221.55, y: 638.4 }, { x: 0, y: 50 });
+  // Whole drawing = viewBox (0…21.960 × 0…40.534 mm).
+  const bounds = rect(f.mm({ x: 0, y: 0 }), f.mm({ x: 21.96041768, y: 40.53416485 }));
+  // LCD window (path219): x 189.4…253.7, y 530.7…570.8.
+  const display = rect(f.src({ x: 189.4, y: 530.7 }), f.src({ x: 253.7, y: 570.8 }));
+  // Terminal centres in the artwork: left (195.2, 638.4), right (247.9, 638.4), centre (221.6, 647.5).
+  const c = f.src({ x: 221.6, y: 647.5 });
+  const pins = [
+    { id: 'left-terminal', ...f.src({ x: 195.2, y: 638.4 }), name: 'Left terminal (red)' },
+    { id: 'center-terminal', x: Math.round(c.x / 10) * 10, y: Math.round(c.y / 10) * 10, name: 'GND' },
+    { id: 'right-terminal', ...f.src({ x: 247.9, y: 638.4 }), name: 'Right terminal (red)' },
+  ];
+  // The three terminal rings (outer radius 5.8, hole 3.2 source units) are redrawn in fixed
+  // colours as the instrument's terminals (never faded): left/right red, centre black (GND) with
+  // a light outline so it stays visible on the black case. The original rings leave the body.
+  let art = layer('VEGO.svg');
+  for (const g of [/<g id="g222"><path [^>]*\/><\/g>/, /<g id="g224"><g id="g223"><path [^>]*\/><\/g><\/g>/, /<g id="g225"><path [^>]*\/><\/g>/]) {
+    if ((art.match(new RegExp(g, 'g')) ?? []).length !== 1) throw new Error(`VEGO.svg: terminal ${g} not found`);
+    art = art.replace(g, '');
+  }
+  const ro = r3(5.8 * S);
+  const ri = r3(3.2 * S);
+  const terminals =
+    ring(f.src({ x: 195.2, y: 638.4 }), ro, ri, 'fill="#dc2626"') +
+    ring(c, ro, ri, 'fill="#111111" stroke="#9ca3af" stroke-width="0.6"') +
+    ring(f.src({ x: 247.9, y: 638.4 }), ro, ri, 'fill="#dc2626"');
+  writeFileSync(
+    DIR + 'vego.symbol.json',
+    symbolFile({
+      id: 'eim-vego',
+      name: 'VEGO',
+      product: 'VEGO',
+      description: 'EIM VEGO digital measurement instrument (product illustration). The measurement mode (A, mA, V, Ω) and an optional reading are set per instance and are illustrative only.',
+      keywords: ['VEGO', 'EIM', 'multimeter', 'meter', 'voltage', 'current', 'resistance', 'instrument'],
+      ...common,
+      defaultValue: 'VEGO',
+      body: `<g stroke="none">${f.wrap(art)}</g>`,
+      pins,
+      bounds,
+      refPos: { x: 0, y: r3(bounds.y - 10) },
+      valuePos: { x: 0, y: r3(bounds.y + bounds.h + 10) },
+      instrument: { type: 'vego', display, terminals },
+    }),
+  );
+}
+
+// ── Zoolark (function generator / oscilloscope) ──
+{
+  // Both files place the casing (group g218) at the same mm offset (−81.8356, −150.7596).
+  const f = frame({ x: -81.835625, y: -150.759583 }, { x: 427.0, y: 620.5 }, { x: 60, y: 0 });
+  const bounds = rect(f.mm({ x: 0, y: 0 }), f.mm({ x: 31.19437591, y: 26.82875141 }));
+  const fg = image(layer('Zoolark_FG.svg'));
+  const osc = image(layer('Zoolark_Osc.svg'));
+  // <image> positions are in each file's own frame: FG inside layer1 + g2, Osc inside layer1.
+  const screen = (tag: string, dx: number, dy: number) => {
+    const a = f.mm({ x: attr(tag, 'x') + dx, y: attr(tag, 'y') + dy });
+    const b = f.mm({ x: attr(tag, 'x') + dx + attr(tag, 'width'), y: attr(tag, 'y') + dy + attr(tag, 'height') });
+    return rect(a, b);
+  };
+  const fgRect = screen(fg.tag, -7.675154801 - 0.9655886466, -8.796419835 - 41.71248095);
+  const oscRect = screen(osc.tag, -29.46870756, -13.03061814);
+  const img = (r: { x: number; y: number; w: number; h: number }, tag: string) =>
+    `<image x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" preserveAspectRatio="none" href="${href(tag)}"/>`;
+
+  // Function Generator screenshot: 1120 × 1119 px; measured boxes of the printed numbers.
+  const PW = 1120;
+  const PH = 1119;
+  const px = (x: number, y: number): Pt => ({ x: r3(fgRect.x + (x * fgRect.w) / PW), y: r3(fgRect.y + (y * fgRect.h) / PH) });
+  const patch = (x0: number, y0: number, x1: number, y1: number) => {
+    const r = rect(px(x0 - 10, y0 - 8), px(x1 + 10, y1 + 8));
+    return `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="#262626"/>`;
+  };
+  const patches = [patch(662, 500, 755, 553), patch(625, 713, 802, 766), patch(697, 927, 732, 980), patch(926, 710, 1037, 765)].join('');
+  // Value text: centred where the original numbers were, baseline on their baseline; the
+  // digits were 53 px tall (≈ 74 px type). Free width: between the labels and the units.
+  const size = r3((74 * fgRect.w) / PW);
+  const field = (cx: number, base: number, maxPx: number) => ({ ...px(cx, base), size, maxWidth: r3((maxPx * fgRect.w) / PW) });
+  const fields = {
+    amplitude: field(711, 553, 300),
+    frequency: field(711, 766, 300),
+    dcOffset: field(711, 980, 300),
+    frequencyUnit: field(981.5, 765, 150),
+  };
+
+  const pins = [
+    { id: 'wav', x: 60, y: -30, name: 'WAV' },
+    { id: 'ch1', x: 60, y: -10, name: 'CH1' },
+    { id: 'ch2', x: 60, y: 10, name: 'CH2' },
+    { id: 'gnd', x: 60, y: 30, name: 'GND' },
+  ];
+  // Fixed dot colours, top to bottom: WAV brown, CH1 yellow, CH2 cyan, GND black.
+  const colours = ['#8b5a2b', '#f2c94c', '#27c7d9', '#222222'];
+  const body = `<g stroke="none">${f.wrap(fg.rest)}</g>`;
+  const terminals = pins.map((p, i) => dot(p, colours[i], '#f2f2f2')).join('');
+  writeFileSync(
+    DIR + 'zoolark.symbol.json',
+    symbolFile({
+      id: 'eim-zoolark',
+      name: 'Zoolark',
+      product: 'Zoolark',
+      description: 'EIM Zoolark instrument (product illustration) with a Function Generator or Oscilloscope screen, chosen per instance. Display values are illustrative only.',
+      keywords: ['Zoolark', 'EIM', 'function generator', 'signal generator', 'oscilloscope', 'instrument'],
+      ...common,
+      defaultValue: 'Zoolark',
+      body,
+      pins,
+      bounds: { x: bounds.x, y: bounds.y, w: r3(bounds.w + 2), h: bounds.h },
+      refPos: { x: r3(bounds.x + bounds.w / 2), y: r3(bounds.y - 10) },
+      valuePos: { x: r3(bounds.x + bounds.w / 2), y: r3(bounds.y + bounds.h + 10) },
+      instrument: {
+        type: 'zoolark',
+        display: fgRect,
+        layers: {
+          'function-generator': `<g stroke="none">${img(fgRect, fg.tag)}${patches}</g>`,
+          oscilloscope: `<g stroke="none">${img(oscRect, osc.tag)}</g>`,
+        },
+        fields,
+        terminals,
+      },
+    }),
+  );
+}
+
+console.log('EIM instruments: wrote mego, vego and zoolark .symbol.json');

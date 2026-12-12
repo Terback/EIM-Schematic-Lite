@@ -16,6 +16,8 @@ import { HelpDialog } from './components/dialogs/HelpDialog';
 import { WireColorDialog } from './components/dialogs/WireColorDialog';
 import { LibraryImportDialog } from './components/dialogs/LibraryImportDialog';
 import { LibraryExportDialog } from './components/dialogs/LibraryExportDialog';
+import { ShapeDialog } from './components/dialogs/ShapeDialog';
+import { ShapeContextMenu } from './components/ShapeContextMenu';
 import { screenToWorld } from './editor/geometry/view';
 import { snapPoint } from './editor/geometry/snap';
 import { addComponent, createComponent } from './editor/tools/docOps';
@@ -44,6 +46,8 @@ function DialogHost() {
       return <LibraryExportDialog />;
     case 'refimage':
       return <RefImageDialog />;
+    case 'shape':
+      return <ShapeDialog key={d.ids.join(',')} ids={d.ids} base={d.base} />;
     case 'help':
       return <HelpDialog />;
   }
@@ -99,6 +103,7 @@ export default function App() {
           onDrop={onDrop}
         >
           <SchematicCanvas />
+          <ShapeContextMenu />
         </main>
       </div>
       <StatusBar />

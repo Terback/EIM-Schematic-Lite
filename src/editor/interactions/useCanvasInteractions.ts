@@ -12,6 +12,8 @@ import * as A from '../actions';
 const PICK_PX = 5;
 /** Mouse travel (screen px) before a press becomes a drag. */
 const DRAG_PX = 4;
+/** Half-size of a shape resize handle's pick area (screen px). */
+const HANDLE_PX = 6;
 
 type Drag =
   | null
@@ -83,10 +85,15 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
         drag.current = { type: 'pan', last: sp };
         return;
       }
+      if (s.contextMenu) s.setContextMenu(null);
       if (e.button === 2) {
-        // Right click: finish/cancel the current operation (KiCad-like).
+        // Right click: finish/cancel the current operation (KiCad-like); in select mode,
+        // shapes get a small menu (stacking order, edit, duplicate, delete).
         if (s.tool.kind === 'move') A.finishMove();
-        else if (s.tool.kind !== 'select') A.escape();
+        else if (s.tool.kind === 'select') {
+          const hit = hitTest(s.doc, raw, PICK_PX / s.view.zoom, s.getSym, null);
+          A.openContextMenu(sp, hit && hit.type !== 'refimage' ? hit.id : null);
+        } else A.escape();
         return;
       }
       if (e.button !== 0) return;
@@ -105,6 +112,17 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
           s.setDialog({ type: 'text', at: p, textKind: s.tool.textKind });
           s.setTool({ kind: 'select' });
           return;
+        case 'shape':
+          A.shapeDown(p);
+          return;
+        case 'resize':
+          return;
+      }
+
+      const handle = A.handleAt(raw, HANDLE_PX / s.view.zoom);
+      if (handle && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+        A.startResize(handle.id, handle.handle);
+        return;
       }
 
       const hit = hitTest(s.doc, raw, PICK_PX / s.view.zoom, s.getSym, s.refImage);
@@ -144,6 +162,14 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
 
       if (s.tool.kind === 'move') {
         A.updateMove(p);
+        return;
+      }
+      if (s.tool.kind === 'shape') {
+        A.shapeDrag(p, e.shiftKey);
+        return;
+      }
+      if (s.tool.kind === 'resize') {
+        A.updateResize(p);
         return;
       }
       if (s.tool.kind === 'wire') A.wireTrack(p);
@@ -216,6 +242,8 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
         return;
       }
       if (s.tool.kind === 'move' && s.tool.viaMouse) A.finishMove();
+      else if (s.tool.kind === 'shape') A.shapeUp();
+      else if (s.tool.kind === 'resize') A.finishResize();
     },
     [screenPoint],
   );
@@ -229,6 +257,7 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
       if (!hit || hit.type === 'refimage') return;
       if (hit.type === 'component' || hit.type === 'label') s.setDialog({ type: 'props', id: hit.id });
       else if (hit.type === 'wire') s.setDialog({ type: 'wire-color', ids: [hit.id] });
+      else if (hit.type === 'shape') A.editShapes([hit.id]);
       else if (hit.type === 'text') {
         const t = s.doc.texts.find((x) => x.id === hit.id);
         if (t) s.setDialog({ type: 'text', id: t.id, textKind: t.kind });

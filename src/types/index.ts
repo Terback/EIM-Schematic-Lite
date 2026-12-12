@@ -46,6 +46,57 @@ export type Representation = 'schematic' | 'illustration' | 'block';
 
 export type PinSide = 'left' | 'right' | 'top' | 'bottom';
 
+// ── Configurable instruments (EIM Library) ──
+
+export type InstrumentType = 'mego' | 'vego' | 'zoolark';
+export type ZoolarkMode = 'function-generator' | 'oscilloscope';
+export type MeasurementMode = 'A' | 'mA' | 'V' | 'Ω';
+export type FrequencyUnit = 'Hz' | 'kHz' | 'MHz';
+
+/** Where a value is drawn on an instrument screen (symbol-local; baseline-centred text). */
+export interface InstrumentField {
+  x: number;
+  y: number;
+  size: number;
+  maxWidth: number;
+}
+
+/**
+ * Data describing a configurable instrument illustration. The artwork stays in `body`; the app
+ * draws the per-instance display content (`type` decides what) inside `display`.
+ */
+export interface InstrumentDef {
+  type: InstrumentType;
+  /** Screen area in symbol-local coordinates. */
+  display: Rect;
+  /** Mode-specific artwork drawn over the body (e.g. Zoolark screens), keyed by mode. */
+  layers?: Record<string, string>;
+  /** Text positions on the screen (Zoolark Function Generator values). */
+  fields?: Record<string, InstrumentField>;
+  /** Connection terminal artwork, drawn over everything at full opacity (never faded). */
+  terminals?: string;
+}
+
+/** Per-instance instrument settings. Missing values use the defaults (see editor/instruments). */
+export interface InstrumentConfig {
+  /** MEGO: illustrative output voltage shown on its display. */
+  outputVoltage?: number;
+  /** Zoolark: which screen is shown. */
+  instrumentMode?: ZoolarkMode;
+  /** Zoolark Function Generator values, as typed (numeric strings). */
+  amplitude?: string;
+  frequency?: string;
+  frequencyUnit?: FrequencyUnit;
+  dcOffset?: string;
+  showValues?: boolean;
+  /** VEGO */
+  measurementMode?: MeasurementMode;
+  showReading?: boolean;
+  displayReading?: string;
+  /** All instruments: opacity of the product illustration, 0–100 % (terminals stay opaque). */
+  opacity?: number;
+}
+
 /** One pin of a generated IC. `id` is stable across edits (it becomes the PinDef id). */
 export interface IcPinSpec {
   id?: string;
@@ -89,6 +140,8 @@ export interface SymbolDef {
   hideValue?: boolean;
   /** Generated ICs: the spec they were built from (enables pin editing). */
   ic?: IcSpec;
+  /** Configurable instrument (EIM Library products): display area, mode artwork, fields. */
+  instrument?: InstrumentDef;
   /**
    * Symbols with a per-instance colour (e.g. LEDs): alternative body markup used when the
    * instance has a colour. Tokens: {{accent}} = the colour, {{edge}} = outline for light colours.
@@ -108,6 +161,11 @@ export interface SymbolDef {
    * Never trusted from files: parsers drop it.
    */
   official?: boolean;
+  /**
+   * Runtime only, like `official`: 'eim' for symbols loaded from the EIM Library folder
+   * (public/library/eim/). Never written to or read from files.
+   */
+  library?: 'eim';
 }
 
 export interface ComponentInstance {
@@ -133,6 +191,8 @@ export interface ComponentInstance {
   /** Optional product label (symbol product name, else component name). */
   showProduct?: boolean;
   productPos?: Point;
+  /** Instrument settings (symbols with an `instrument`); belongs to this instance only. */
+  config?: InstrumentConfig;
 }
 
 export interface Wire {
@@ -151,6 +211,8 @@ export interface Junction {
 
 export type TextKind = 'text' | 'label';
 
+export type TextAlign = 'left' | 'center' | 'right';
+
 export interface TextItem {
   id: string;
   kind: TextKind;
@@ -160,6 +222,64 @@ export interface TextItem {
   size: number;
   /** 0 or 90 (90 = reads bottom-to-top). */
   rotation: 0 | 90;
+  // Free text only (net labels keep the theme style). All optional: older files omit them.
+  /** #rrggbb; undefined = theme text colour. */
+  color?: string;
+  bold?: boolean;
+  italic?: boolean;
+  /** Horizontal alignment relative to (x, y); undefined = left. */
+  align?: TextAlign;
+}
+
+// ───────────────────────── Annotation shapes ─────────────────────────
+// Purely graphical objects (PowerPoint-style). They never take part in wire connectivity,
+// junctions or pin snapping.
+
+export type ShapeType = 'rect' | 'ellipse' | 'line' | 'textbox';
+export type LineDash = 'solid' | 'dashed' | 'dotted';
+/** 'back' = drawn behind the circuit, 'front' = above it. Array order stacks within a layer. */
+export type ShapeLayer = 'back' | 'front';
+
+export interface ShapeText {
+  text: string;
+  size: number;
+  /** #rrggbb */
+  color: string;
+  bold?: boolean;
+  italic?: boolean;
+  align: TextAlign;
+}
+
+export interface Shape {
+  id: string;
+  type: ShapeType;
+  /**
+   * Box shapes (rect, ellipse, textbox): top-left corner and size before rotation (w, h > 0).
+   * Lines: start (x, y) and end (x + w, y + h); w / h may be negative.
+   */
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** Box shapes: clockwise degrees around the box centre (0–359). Lines: always 0. */
+  rotation: number;
+  /** Outline #rrggbb, or null for none. */
+  stroke: string | null;
+  strokeWidth: number;
+  dash: LineDash;
+  /** Fill #rrggbb, or null for transparent. */
+  fill: string | null;
+  /** 0–1 */
+  fillOpacity: number;
+  /** Rectangle / text box corner radius. */
+  radius?: number;
+  /** Keep w = h when resizing (circles). */
+  lockAspect?: boolean;
+  arrowStart?: boolean;
+  arrowEnd?: boolean;
+  /** Text boxes only. */
+  label?: ShapeText;
+  layer: ShapeLayer;
 }
 
 export interface SchematicDoc {
@@ -167,11 +287,13 @@ export interface SchematicDoc {
   wires: Wire[];
   junctions: Junction[];
   texts: TextItem[];
+  /** Annotation shapes, bottom to top within each layer. */
+  shapes: Shape[];
   /** Custom symbol definitions used by this document (built-ins are not embedded). */
   symbols: Record<string, SymbolDef>;
 }
 
-export type ItemType = 'component' | 'wire' | 'junction' | 'text';
+export type ItemType = 'component' | 'wire' | 'junction' | 'text' | 'shape';
 
 export interface ReferenceImage {
   dataUrl: string;
@@ -226,5 +348,6 @@ export interface Clipboard {
   wires: Wire[];
   junctions: Junction[];
   texts: TextItem[];
+  shapes: Shape[];
   symbols: Record<string, SymbolDef>;
 }

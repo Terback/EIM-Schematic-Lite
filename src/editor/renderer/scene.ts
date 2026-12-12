@@ -10,6 +10,10 @@ import { orientTransform } from '../geometry/orientation';
 import type { GetSym } from '../tools/docOps';
 import { junctionDots } from '../geometry/junctions';
 import { scopeSvgIds } from '../../library/svgIds';
+import { renderShape } from './shapeRender';
+import { shapesInLayer } from '../geometry/shapes';
+import { instrumentDisplay } from './instrumentRender';
+import { componentConfig, instrumentLayer, validOpacity } from '../instruments';
 
 export const SYMBOL_STROKE = 1.5;
 export const WIRE_STROKE = 1.5;
@@ -47,7 +51,7 @@ const defId = (sym: SymbolDef, color?: string) => symbolDomId(color ? `${sym.id}
  * Element ids inside the body are scoped to this definition, so two symbols (or two colour
  * variants, previews, the placement ghost …) never collide on gradient / clip-path ids.
  */
-export function symbolDef(sym: SymbolDef, color?: string): string {
+export function symbolDef(sym: SymbolDef, color?: string, layers?: string[]): string {
   const raw =
     color && sym.colorBody
       ? sym.colorBody.replace(/\{\{accent\}\}/g, color).replace(/\{\{edge\}\}/g, isLightColor(color) ? 'currentColor' : 'none')
@@ -56,8 +60,32 @@ export function symbolDef(sym: SymbolDef, color?: string): string {
   const body = scopeSvgIds(raw, `${id}-`);
   return (
     `<g id="${id}" fill="none" stroke="currentColor" stroke-width="${SYMBOL_STROKE}" ` +
-    `stroke-linecap="round" stroke-linejoin="round">${body}</g>`
+    `stroke-linecap="round" stroke-linejoin="round">${body}</g>` +
+    (color ? '' : instrumentLayerDefs(sym, layers))
   );
+}
+
+const layerDefId = (sym: SymbolDef, mode: string) => `${defId(sym)}__${mode.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+/** '--' never occurs in a layer id ('__' + mode), so the two cannot collide. */
+const terminalsDefId = (sym: SymbolDef) => `${defId(sym)}--terminals`;
+
+/**
+ * Instrument artwork that depends on the instance (e.g. Zoolark's two screens), one reusable
+ * definition per mode. `only` limits it to the modes in use (default: all).
+ */
+function instrumentLayerDefs(sym: SymbolDef, only?: string[]): string {
+  const terminals = sym.instrument?.terminals;
+  const tid = terminalsDefId(sym);
+  const t = terminals ? `<g id="${tid}" fill="none" stroke="none">${scopeSvgIds(terminals, `${tid}-`)}</g>` : '';
+  const layers = sym.instrument?.layers;
+  if (!layers) return t;
+  return t + Object.entries(layers)
+    .filter(([mode]) => !only || only.includes(mode))
+    .map(([mode, markup]) => {
+      const id = layerDefId(sym, mode);
+      return `<g id="${id}" fill="none" stroke="none">${scopeSvgIds(markup, `${id}-`)}</g>`;
+    })
+    .join('');
 }
 
 export function textEl(
@@ -99,7 +127,21 @@ export function renderComponent(c: ComponentInstance, sym: SymbolDef, o: SceneOp
   const color = hl ? o.highlightColor! : t.symbol;
   const data = o.editor ? ` data-id="${c.id}"` : '';
   let s = `<g${data}>`;
-  s += `<use href="#${defId(sym, instanceColor(c, sym))}" transform="${orientTransform(c)}" color="${color}"/>`;
+  let art = `<use href="#${defId(sym, instanceColor(c, sym))}" transform="${orientTransform(c)}" color="${color}"/>`;
+  if (sym.instrument) {
+    // Mode artwork and the instance's display content, in symbol-local coordinates.
+    const layer = instrumentLayer(c, sym);
+    art +=
+      `<g transform="${orientTransform(c)}">` +
+      (layer ? `<use href="#${layerDefId(sym, layer)}"/>` : '') +
+      instrumentDisplay(c, sym) +
+      '</g>';
+    // Object opacity for the illustration only: terminals, labels and wires stay opaque.
+    const op = componentConfig(c).opacity;
+    if (validOpacity(op) && op < 100) art = `<g opacity="${Math.round(op * 10) / 1000}">${art}</g>`;
+    if (sym.instrument.terminals) art += `<use href="#${terminalsDefId(sym)}" transform="${orientTransform(c)}"/>`;
+  }
+  s += art;
   for (const bt of componentBodyTexts(c, sym)) {
     s += textEl(bt.x, bt.y, bt.text, bt.size, bt.anchor, color, t.font, bt.angle);
   }
@@ -111,12 +153,17 @@ export function renderComponent(c: ComponentInstance, sym: SymbolDef, o: SceneOp
 }
 
 export function renderTextItem(tx: TextItem, o: SceneOptions, hl: boolean): string {
-  const fill = hl ? o.highlightColor! : tx.kind === 'label' ? o.theme.label : o.theme.text;
+  const isLabel = tx.kind === 'label';
+  // Explicit text colour wins over the theme (labels always use the theme style).
+  const own = !isLabel && tx.color && HEX.test(tx.color) ? tx.color.toLowerCase() : undefined;
+  const fill = hl ? o.highlightColor! : isLabel ? o.theme.label : (own ?? o.theme.text);
   const off = labelBaselineOffset(tx);
   const x = tx.rotation === 90 ? tx.x + off : tx.x;
   const y = tx.rotation === 90 ? tx.y : tx.y + off;
-  const extra = (tx.kind === 'label' ? ' font-weight="bold"' : '') + (o.editor ? ` data-id="${tx.id}"` : '');
-  return textEl(x, y, tx.text, tx.size, 'start', fill, o.theme.font, tx.rotation === 90 ? -90 : 0, extra);
+  const bold = isLabel || tx.bold;
+  const extra = (bold ? ' font-weight="bold"' : '') + (!isLabel && tx.italic ? ' font-style="italic"' : '') + (o.editor ? ` data-id="${tx.id}"` : '');
+  const anchor = isLabel ? 'start' : tx.align === 'center' ? 'middle' : tx.align === 'right' ? 'end' : 'start';
+  return textEl(x, y, tx.text, tx.size, anchor, fill, o.theme.font, tx.rotation === 90 ? -90 : 0, extra);
 }
 
 /** Render the whole document (without the reference image) to SVG markup. */
@@ -125,14 +172,25 @@ export function renderScene(doc: SchematicDoc, o: SceneOptions): string {
   const t = o.theme;
   const used = new Map<string, SymbolDef>();
   const variants = new Map<string, string>();
+  const layers = new Map<string, Set<string>>();
   for (const c of doc.components) {
     if (!used.has(c.symbolId)) used.set(c.symbolId, o.getSym(c.symbolId));
     const sym = used.get(c.symbolId)!;
     const col = instanceColor(c, sym);
     if (col && !variants.has(defId(sym, col))) variants.set(defId(sym, col), symbolDef(sym, col));
+    const layer = instrumentLayer(c, sym);
+    if (layer) layers.set(c.symbolId, (layers.get(c.symbolId) ?? new Set()).add(layer));
   }
 
-  let s = '<defs>' + [...used.values()].map((d) => symbolDef(d)).join('') + [...variants.values()].join('') + '</defs>';
+  // Only the instrument screens actually shown are written (keeps exports small).
+  let s =
+    '<defs>' +
+    [...used.entries()].map(([id, d]) => symbolDef(d, undefined, [...(layers.get(id) ?? [])])).join('') +
+    [...variants.values()].join('') +
+    '</defs>';
+
+  // Annotation shapes sent behind the circuit.
+  for (const sh of shapesInLayer(doc, 'back')) s += renderShape(sh, t.font, !!o.editor);
 
   s += `<g stroke="${t.wire}" stroke-width="${WIRE_STROKE}" stroke-linecap="round" fill="none">`;
   for (const w of doc.wires) {
@@ -158,6 +216,9 @@ export function renderScene(doc: SchematicDoc, o: SceneOptions): string {
   s += '</g>';
 
   for (const tx of doc.texts) s += renderTextItem(tx, o, hl.has(tx.id));
+
+  // Annotation shapes above the circuit.
+  for (const sh of shapesInLayer(doc, 'front')) s += renderShape(sh, t.font, !!o.editor);
   return s;
 }
 

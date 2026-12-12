@@ -7,6 +7,7 @@ import type {
   Rotation,
   SchematicDoc,
   SymbolDef,
+  Shape,
   TextItem,
   TextKind,
   Wire,
@@ -24,15 +25,16 @@ import {
 } from '../geometry/orientation';
 import { pointKey, samePoint, snapPoint } from '../geometry/snap';
 import { inWireInterior, onAnyWire } from '../geometry/junctions';
+import { mirrorShape, restack, rotateShape, shapeBounds, shapeCenter, translateShape, type StackOp } from '../geometry/shapes';
 
 export type GetSym = (id: string) => SymbolDef;
 
 export function emptyDoc(): SchematicDoc {
-  return { components: [], wires: [], junctions: [], texts: [], symbols: {} };
+  return { components: [], wires: [], junctions: [], texts: [], shapes: [], symbols: {} };
 }
 
 export function isEmptyDoc(d: SchematicDoc): boolean {
-  return !d.components.length && !d.wires.length && !d.junctions.length && !d.texts.length;
+  return !d.components.length && !d.wires.length && !d.junctions.length && !d.texts.length && !(d.shapes ?? []).length;
 }
 
 export function allIds(doc: SchematicDoc): string[] {
@@ -41,7 +43,23 @@ export function allIds(doc: SchematicDoc): string[] {
     ...doc.wires.map((w) => w.id),
     ...doc.junctions.map((j) => j.id),
     ...doc.texts.map((t) => t.id),
+    ...(doc.shapes ?? []).map((s) => s.id),
   ];
+}
+
+// ───────────────────────── Annotation shapes ─────────────────────────
+
+export function addShape(doc: SchematicDoc, shape: Shape): SchematicDoc {
+  return { ...doc, shapes: [...(doc.shapes ?? []), shape] };
+}
+
+export function updateShape(doc: SchematicDoc, id: string, patch: Partial<Shape>): SchematicDoc {
+  return { ...doc, shapes: (doc.shapes ?? []).map((s) => (s.id === id ? { ...s, ...patch } : s)) };
+}
+
+/** Bring to front / forward, send backward / to back (shapes only; the circuit is one block). */
+export function stackShapes(doc: SchematicDoc, ids: Iterable<string>, op: StackOp): SchematicDoc {
+  return restack(doc, new Set(ids), op);
 }
 
 export function findComponent(doc: SchematicDoc, id: string) {
@@ -307,6 +325,7 @@ export function deleteItems(doc: SchematicDoc, ids: Iterable<string>, getSym?: G
     wires: doc.wires.filter((w) => !s.has(w.id)),
     junctions: doc.junctions.filter((j) => !s.has(j.id)),
     texts: doc.texts.filter((t) => !s.has(t.id)),
+    shapes: (doc.shapes ?? []).filter((x) => !s.has(x.id)),
   };
   if (getSym) {
     const freed: Point[] = [];
@@ -340,6 +359,7 @@ export function translateItems(doc: SchematicDoc, ids: Set<string>, d: Point): S
     wires: doc.wires.map((w) => (ids.has(w.id) ? { ...w, a: add(w.a, d), b: add(w.b, d) } : w)),
     junctions: doc.junctions.map((j) => (ids.has(j.id) ? { ...j, x: j.x + d.x, y: j.y + d.y } : j)),
     texts: doc.texts.map((t) => (ids.has(t.id) ? { ...t, x: t.x + d.x, y: t.y + d.y } : t)),
+    shapes: (doc.shapes ?? []).map((s) => (ids.has(s.id) ? translateShape(s, d) : s)),
   };
 }
 
@@ -614,6 +634,7 @@ export function selectionRect(doc: SchematicDoc, ids: Set<string>, getSym: GetSy
   }
   for (const j of doc.junctions) if (ids.has(j.id)) r = unionRect(r, { x: j.x, y: j.y, w: 0, h: 0 });
   for (const t of doc.texts) if (ids.has(t.id)) r = unionRect(r, textItemLayout(t).rect);
+  for (const s of doc.shapes ?? []) if (ids.has(s.id)) r = unionRect(r, shapeBounds(s));
   return r;
 }
 
@@ -621,6 +642,9 @@ export function selectionRect(doc: SchematicDoc, ids: Set<string>, getSym: GetSy
 export function transformPivot(doc: SchematicDoc, ids: Set<string>, getSym: GetSym, grid: number): Point | null {
   const comps = doc.components.filter((c) => ids.has(c.id));
   if (ids.size === 1 && comps.length === 1) return { x: comps[0].x, y: comps[0].y };
+  // A single shape turns about its own centre (no grid snap, so it stays where it is).
+  const shape = (doc.shapes ?? []).find((s) => ids.has(s.id));
+  if (ids.size === 1 && shape) return shapeCenter(shape);
   const r = selectionRect(doc, ids, getSym);
   if (!r) return null;
   return snapPoint({ x: r.x + r.w / 2, y: r.y + r.h / 2 }, grid);
@@ -634,6 +658,7 @@ function transformItems(
   pf: PointFn,
   of: (o: { rotation: Rotation; mirror: boolean }) => { rotation: Rotation; mirror: boolean },
   tf: (t: TextItem) => Partial<TextItem>,
+  sf: (s: Shape) => Shape,
 ): SchematicDoc {
   return {
     ...doc,
@@ -645,6 +670,7 @@ function transformItems(
     wires: doc.wires.map((w) => (ids.has(w.id) ? { ...w, a: pf(w.a), b: pf(w.b) } : w)),
     junctions: doc.junctions.map((j) => (ids.has(j.id) ? { ...j, ...pf(j) } : j)),
     texts: doc.texts.map((t) => (ids.has(t.id) ? { ...t, ...pf(t), ...tf(t) } : t)),
+    shapes: (doc.shapes ?? []).map((s) => (ids.has(s.id) ? sf(s) : s)),
   };
 }
 
@@ -655,6 +681,7 @@ export function rotateItems(doc: SchematicDoc, ids: Set<string>, pivot: Point): 
     (p) => rotateAround(p, pivot),
     rotateCCW,
     (t) => ({ rotation: t.rotation === 0 ? 90 : 0 }),
+    (s) => rotateShape(s, (p) => rotateAround(p, pivot)),
   );
 }
 
@@ -665,6 +692,7 @@ export function mirrorItems(doc: SchematicDoc, ids: Set<string>, pivot: Point, a
     (p) => (axis === 'x' ? mirrorAroundX(p, pivot) : mirrorAroundY(p, pivot)),
     axis === 'x' ? mirrorX : mirrorY,
     () => ({}),
+    (s) => mirrorShape(s, (p) => (axis === 'x' ? mirrorAroundX(p, pivot) : mirrorAroundY(p, pivot))),
   );
 }
 
@@ -678,6 +706,7 @@ export function extractClipboard(doc: SchematicDoc, ids: Set<string>): Clipboard
     wires: doc.wires.filter((w) => ids.has(w.id)),
     junctions: doc.junctions.filter((j) => ids.has(j.id)),
     texts: doc.texts.filter((t) => ids.has(t.id)),
+    shapes: (doc.shapes ?? []).filter((s) => ids.has(s.id)),
     symbols: Object.fromEntries(Object.entries(doc.symbols).filter(([k]) => used.has(k))),
   };
 }
@@ -700,15 +729,17 @@ export function pasteClipboard(
   const wires = clip.wires.map((w) => ({ ...w, id: newId('w'), a: add(w.a, offset), b: add(w.b, offset) }));
   const junctions = clip.junctions.map((j) => ({ ...j, id: newId('j'), x: j.x + offset.x, y: j.y + offset.y }));
   const texts = clip.texts.map((t) => ({ ...t, id: newId('t'), x: t.x + offset.x, y: t.y + offset.y }));
+  const shapes = (clip.shapes ?? []).map((s) => ({ ...translateShape(s, offset), id: newId('s') }));
   return {
     doc: {
       components: [...doc.components, ...components],
       wires: [...doc.wires, ...wires],
       junctions: [...doc.junctions, ...junctions],
       texts: [...doc.texts, ...texts],
+      shapes: [...(doc.shapes ?? []), ...shapes],
       symbols: { ...doc.symbols, ...clip.symbols },
     },
-    ids: [...components, ...wires, ...junctions, ...texts].map((i) => i.id),
+    ids: [...components, ...wires, ...junctions, ...texts, ...shapes].map((i) => i.id),
   };
 }
 

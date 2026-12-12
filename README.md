@@ -18,9 +18,13 @@ technical writers who need clean, professional electronic schematic diagrams —
 
 - Infinite SVG canvas with a configurable grid (dots/lines, spacing, opacity; display and snap are
   independent), mouse-centred zoom and middle-mouse panning
-- **Standard Library** (built-in symbols plus official symbols published with the site) and
-  **My Library** (your own symbols, stored in the browser), with search across names, categories,
-  manufacturer, product, family, keywords and symbol type
+- Three libraries: **Standard Library** (built-in and generic official symbols), **EIM Library**
+  (official EIM Technology products) and **My Library** (your own symbols, stored in the browser),
+  with search across names, categories, manufacturer, product, family, keywords and symbol type
+- **Configurable EIM instruments**: MEGO (output voltage on a red three-digit display), VEGO
+  (measurement mode A / mA / V / Ω, optional reading) and Zoolark (Function Generator with
+  amplitude / frequency / offset, or Oscilloscope screen), each set per placed instrument with
+  **E**. Values are illustrative; nothing is simulated.
 - Schematic, **full-colour illustration** and block symbols, all wired the same way; optional
   per-part resizing (aspect ratio kept, wires follow)
 - Exchange symbols as `.symbol.json` and whole libraries as `.library.json` packs
@@ -32,6 +36,10 @@ technical writers who need clean, professional electronic schematic diagrams —
 - IC/module generator with any number of pins, bulk pin entry, and editing of placed ICs (**E**)
 - Per-LED colours and **individual wire colours** (press **E** on a wire, or pick a colour for new
   wires in the toolbar); junction dots take the shared colour of their wires
+- **Annotation shapes** (toolbar Shapes menu): rectangles, rounded rectangles, ellipses, circles,
+  lines, arrows and text boxes with outline / fill / opacity / dash / arrowhead styles, resize
+  handles and right-click stacking (behind or above the circuit). Free text has colour, bold,
+  italic and alignment. Shapes never affect connections.
 - Box / multi-selection, copy/paste, duplicate, undo/redo
 - PNG (1×–4×, white or transparent) and standalone SVG export, auto-cropped to content
 - `.schematic.json` project files, local autosave and recovery
@@ -77,12 +85,28 @@ Import…** — see [Moving My Library to another site or computer](docs/moving-
   [`public/library/`](public/library/) and listed in its `manifest.json`. They are read-only: place
   them, **Duplicate to My Library** to customise a copy, or **Export symbol…**. Maintainers: see
   [How to Add a New Official Symbol to Standard Library](docs/standard-library.md).
+- **EIM Library** — official EIM Technology products under
+  [`public/library/eim/`](public/library/eim/) (categories Instruments, Development Boards, Circuit
+  Modules). Read-only like the Standard Library. The instruments are configured per placed
+  instance:
+  - **MEGO** (DC power supply): output voltage, shown as 0.00–9.99 / 10.0–99.9 on its display; four
+    terminals on the right in two red/black pairs, with a wider gap between the pairs.
+  - **VEGO** (multimeter): mode A, mA, V or Ω, always visible on the LCD; an optional reading,
+    hidden by default; its three physical terminals are the anchors (red, black GND, red).
+  - **Zoolark**: Function Generator or Oscilloscope screen; Function Generator amplitude,
+    frequency (Hz / kHz / MHz) and DC offset, shown on the screen on request; four connection dots
+    (WAV brown, CH1 yellow, CH2 cyan, GND black — hover a dot to see its name).
+
+  Every instrument also has an **Opacity (%)** setting that fades the product illustration while
+  its terminals, wires and labels stay fully visible.
+
+  Open the settings with **E**, a double-click, or right-click → **Edit**.
 - **My Library** — symbols you create (Import SVG, IC Builder, duplicates, imports). Use the `⋯`
   button on a symbol (or right-click it) for Export / Delete, and **Import… / Export…** in the
   section header for `.symbol.json` files and `.library.json` packs. Imports are checked first:
   files with scripts, event handlers, external references or invalid numbers are rejected. When an
-  id already exists you choose *Replace*, *Keep both* or *Skip*; Standard Library symbols are never
-  replaced and nothing is deleted.
+  id already exists you choose *Replace*, *Keep both* or *Skip*; Standard and EIM Library symbols
+  are never replaced and nothing is deleted.
 
 Projects embed the definitions of the symbols they use, so they keep opening even if a library
 symbol later changes or disappears.
@@ -96,7 +120,7 @@ symbol later changes or disappears.
 | R | Rotate 90° CCW | Ctrl+D | Duplicate |
 | M | Move (detach wires) | Ctrl+Z | Undo |
 | G | Drag (keep wires) | Ctrl+Y / Ctrl+Shift+Z | Redo |
-| E | Edit properties / wire colour | Ctrl+S / Ctrl+O | Save / Open |
+| E | Edit properties / wire colour / shape style | Ctrl+S / Ctrl+O | Save / Open |
 | X / Y | Mirror | Ctrl+A | Select all |
 | J | Junction | Ctrl+C / Ctrl+V | Copy / Paste |
 | T / L | Text / Label | Home | Fit to view |
@@ -109,7 +133,11 @@ Shortcuts act on the selection, or on the object under the mouse cursor if nothi
 - **Click** selects; **Shift/Ctrl+click** adds to the selection; **drag** on an object moves it
   (wires follow). Drag a reference or value label to reposition it.
 - **Drag on empty canvas**: left→right selects enclosed objects; right→left selects anything touched.
-- **Double-click** a component, text or wire to edit it. **Right-click** finishes or cancels the current tool.
+- **Double-click** a component, text, wire or shape to edit it. **Right-click** finishes or cancels
+  the current tool; on a shape it opens the stacking menu (Bring to Front / Forward, Send
+  Backward / to Back).
+- **Shapes**: pick one from the toolbar Shapes menu and drag to draw (**Shift** for squares, circles
+  and 45° lines). Drag the handles of a selected shape to resize it.
 - Drag a symbol from the library onto the canvas, or click it and then click on the canvas
   (repeat clicks to place several; `Esc` when done).
 

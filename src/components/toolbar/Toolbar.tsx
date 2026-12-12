@@ -6,6 +6,7 @@ import { newProject, openProject, saveProject } from '../../persistence/projectF
 import { THEMES } from '../../editor/renderer/themes';
 import type { ThemeId } from '../../types';
 import { ColorPicker, WIRE_COLORS } from '../ColorPicker';
+import { SHAPE_PRESETS, type ShapePreset } from '../../editor/geometry/shapes';
 
 function ToolButton({
   title,
@@ -85,6 +86,113 @@ function WireColorControl() {
           <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">New wire colour</div>
           <ColorPicker value={wireColor} onChange={setWireColor} presets={WIRE_COLORS} noneLabel="Default theme" testId="draw-colors" />
           <p className="mt-1.5 text-[11px] leading-snug text-slate-500">Used for wires you draw next. Press E on a wire to recolour it.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Small line icon for each shape preset (16×16). */
+function ShapeIcon({ preset }: { preset: ShapePreset }) {
+  const p = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+  const head = (x: number, y: number, dir: 1 | -1) => <path d={`M${x - 4 * dir} ${y - 3} L${x} ${y} L${x - 4 * dir} ${y + 3}`} {...p} />;
+  let body: ReactNode;
+  switch (preset) {
+    case 'rect':
+      body = <rect x={2} y={4} width={12} height={8} {...p} />;
+      break;
+    case 'roundrect':
+      body = <rect x={2} y={4} width={12} height={8} rx={3} {...p} />;
+      break;
+    case 'ellipse':
+      body = <ellipse cx={8} cy={8} rx={6.5} ry={4.5} {...p} />;
+      break;
+    case 'circle':
+      body = <circle cx={8} cy={8} r={5.5} {...p} />;
+      break;
+    case 'line':
+      body = <line x1={2} y1={12} x2={14} y2={4} {...p} />;
+      break;
+    case 'arrow':
+      body = (
+        <>
+          <line x1={2} y1={8} x2={14} y2={8} {...p} />
+          {head(14, 8, 1)}
+        </>
+      );
+      break;
+    case 'double-arrow':
+      body = (
+        <>
+          <line x1={2} y1={8} x2={14} y2={8} {...p} />
+          {head(14, 8, 1)}
+          {head(2, 8, -1)}
+        </>
+      );
+      break;
+    case 'textbox':
+      body = (
+        <>
+          <rect x={1.5} y={3} width={13} height={10} rx={1.5} {...p} strokeDasharray="2 1.5" />
+          <path d="M5 6h6M8 6v5" {...p} />
+        </>
+      );
+      break;
+  }
+  return (
+    <svg width={16} height={16} viewBox="0 0 16 16" aria-hidden>
+      {body}
+    </svg>
+  );
+}
+
+/** Shapes dropdown: pick a shape, then drag on the canvas to draw it. */
+function ShapesMenu() {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const tool = useEditor((s) => s.tool);
+  const current = tool.kind === 'shape' ? tool.preset : null;
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('pointerdown', close);
+    window.addEventListener('keydown', esc, true);
+    return () => {
+      window.removeEventListener('pointerdown', close);
+      window.removeEventListener('keydown', esc, true);
+    };
+  }, [open]);
+
+  return (
+    <div className="relative" ref={ref}>
+      <ToolButton title="Shapes" active={open || !!current} onClick={() => setOpen((o) => !o)} testId="shapes-menu">
+        <ShapeIcon preset={current ?? 'rect'} />
+      </ToolButton>
+      {open && (
+        <div className="absolute left-0 top-9 z-40 w-52 rounded-lg border border-slate-200 bg-white p-1.5 shadow-xl" role="menu">
+          <div className="px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Shapes</div>
+          {SHAPE_PRESETS.map((s) => (
+            <button
+              key={s.id}
+              role="menuitem"
+              data-testid={`shape-${s.id}`}
+              className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] hover:bg-slate-100 ${
+                current === s.id ? 'font-semibold text-blue-700' : 'text-slate-700'
+              }`}
+              onClick={() => {
+                setOpen(false);
+                A.startShapeTool(s.id);
+              }}
+            >
+              <span className="text-slate-500">
+                <ShapeIcon preset={s.id} />
+              </span>
+              {s.label}
+            </button>
+          ))}
+          <p className="px-2 pb-1 pt-1.5 text-[11px] leading-snug text-slate-500">Drag on the canvas to draw. Shift keeps squares, circles and 45° lines.</p>
         </div>
       )}
     </div>
@@ -216,6 +324,7 @@ export function Toolbar() {
       >
         <Icon.Text />
       </ToolButton>
+      <ShapesMenu />
       <ToolButton title="Add component" shortcut="A" onClick={() => setDialog({ type: 'add' })}>
         <Icon.Plus />
       </ToolButton>

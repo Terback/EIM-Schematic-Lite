@@ -1,0 +1,114 @@
+import type { Point, Shape, TextAlign } from '../../types';
+import { arrowSize, isLine, lineEnds, shapeCenter } from '../geometry/shapes';
+
+const fmt = (v: number) => String(Math.round(v * 100) / 100);
+const HEX = /^#[0-9a-f]{6}$/i;
+const color = (c: string | null | undefined) => (c && HEX.test(c) ? c.toLowerCase() : null);
+
+function esc(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]!);
+}
+
+export function dashArray(dash: Shape['dash'], sw: number): string | null {
+  if (dash === 'dashed') return `${fmt(sw * 4)} ${fmt(sw * 3)}`;
+  if (dash === 'dotted') return `0 ${fmt(sw * 2.5)}`;
+  return null;
+}
+
+function strokeAttrs(s: Shape): string {
+  const c = color(s.stroke);
+  if (!c || s.strokeWidth <= 0) return ' stroke="none"';
+  const d = dashArray(s.dash, s.strokeWidth);
+  const cap = s.dash === 'dotted' || isLine(s) ? 'round' : 'butt';
+  return (
+    ` stroke="${c}" stroke-width="${fmt(s.strokeWidth)}" stroke-linecap="${cap}" stroke-linejoin="round"` +
+    (d ? ` stroke-dasharray="${d}"` : '')
+  );
+}
+
+function fillAttrs(s: Shape): string {
+  const c = color(s.fill);
+  if (!c || s.fillOpacity <= 0) return ' fill="none"';
+  return ` fill="${c}"` + (s.fillOpacity < 1 ? ` fill-opacity="${fmt(Math.max(0, Math.min(1, s.fillOpacity)))}"` : '');
+}
+
+/** Filled triangle at `tip`, pointing away from `from`. */
+function arrowHead(tip: Point, from: Point, size: number, fill: string): string {
+  const len = Math.hypot(tip.x - from.x, tip.y - from.y) || 1;
+  const ux = (tip.x - from.x) / len;
+  const uy = (tip.y - from.y) / len;
+  const bx = tip.x - ux * size;
+  const by = tip.y - uy * size;
+  const hw = size * 0.45;
+  const pts = [tip, { x: bx - uy * hw, y: by + ux * hw }, { x: bx + uy * hw, y: by - ux * hw }];
+  return `<polygon points="${pts.map((p) => `${fmt(p.x)},${fmt(p.y)}`).join(' ')}" fill="${fill}" stroke="none"/>`;
+}
+
+function renderLine(s: Shape, data: string): string {
+  let [a, b] = lineEnds(s);
+  const c = color(s.stroke);
+  const size = arrowSize(s);
+  const len = Math.hypot(b.x - a.x, b.y - a.y);
+  let heads = '';
+  if (c && len > 0.01) {
+    // Shorten the stroke under each arrowhead so the line never pokes through the tip.
+    const ux = (b.x - a.x) / len;
+    const uy = (b.y - a.y) / len;
+    const cut = Math.min(size * 0.8, len / 2.2);
+    if (s.arrowEnd) heads += arrowHead(b, a, size, c);
+    if (s.arrowStart) heads += arrowHead(a, b, size, c);
+    if (s.arrowEnd) b = { x: b.x - ux * cut, y: b.y - uy * cut };
+    if (s.arrowStart) a = { x: a.x + ux * cut, y: a.y + uy * cut };
+  }
+  return (
+    `<g${data}><line x1="${fmt(a.x)}" y1="${fmt(a.y)}" x2="${fmt(b.x)}" y2="${fmt(b.y)}"${strokeAttrs(s)} fill="none"/>` + heads + '</g>'
+  );
+}
+
+const anchorFor = (a: TextAlign) => (a === 'center' ? 'middle' : a === 'right' ? 'end' : 'start');
+
+/** Multi-line text block; `y` is the vertical centre of the block. */
+export function textBlock(
+  x: number,
+  y: number,
+  text: string,
+  size: number,
+  align: TextAlign,
+  fill: string,
+  font: string,
+  bold?: boolean,
+  italic?: boolean,
+): string {
+  const lines = text.split('\n');
+  const lh = size * 1.2;
+  const y0 = y - ((lines.length - 1) * lh) / 2;
+  const style = (bold ? ' font-weight="bold"' : '') + (italic ? ' font-style="italic"' : '');
+  const tspans = lines.map((l, i) => `<tspan x="${fmt(x)}" y="${fmt(y0 + i * lh)}" dy="0.35em">${esc(l) || ' '}</tspan>`).join('');
+  return (
+    `<text font-size="${fmt(size)}" font-family="${esc(font)}" text-anchor="${anchorFor(align)}" fill="${fill}" stroke="none"` +
+    ` xml:space="preserve"${style}>${tspans}</text>`
+  );
+}
+
+/** One annotation shape as SVG markup. `data` adds a data-id (editor only). */
+export function renderShape(s: Shape, font: string, editor: boolean): string {
+  const data = editor ? ` data-id="${s.id}"` : '';
+  if (isLine(s)) return renderLine(s, data);
+  const c = shapeCenter(s);
+  const rot = s.rotation ? ` transform="rotate(${fmt(s.rotation)} ${fmt(c.x)} ${fmt(c.y)})"` : '';
+  let body: string;
+  if (s.type === 'ellipse') {
+    body = `<ellipse cx="${fmt(c.x)}" cy="${fmt(c.y)}" rx="${fmt(s.w / 2)}" ry="${fmt(s.h / 2)}"${fillAttrs(s)}${strokeAttrs(s)}/>`;
+  } else {
+    const r = Math.max(0, Math.min(s.radius ?? 0, s.w / 2, s.h / 2));
+    const rr = r ? ` rx="${fmt(r)}" ry="${fmt(r)}"` : '';
+    body = `<rect x="${fmt(s.x)}" y="${fmt(s.y)}" width="${fmt(s.w)}" height="${fmt(s.h)}"${rr}${fillAttrs(s)}${strokeAttrs(s)}/>`;
+  }
+  if (s.type === 'textbox' && s.label && s.label.text) {
+    const L = s.label;
+    const pad = 4 + (s.stroke ? s.strokeWidth / 2 : 0);
+    const x = L.align === 'center' ? c.x : L.align === 'right' ? s.x + s.w - pad : s.x + pad;
+    body += textBlock(x, c.y, L.text, L.size, L.align, color(L.color) ?? '#1f2937', font, L.bold, L.italic);
+  }
+  return `<g${data}${rot}>${body}</g>`;
+}

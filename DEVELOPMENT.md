@@ -76,6 +76,29 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
 - [x] Per-instance size with wires following; optional product label
 - [x] Version 0.3.0 released
 
+### V0.4: Basic annotation tools
+- [x] Shapes menu: rectangle, rounded rectangle, ellipse, circle, line, arrow, double arrow, text box;
+      drag to draw with grid snap and Shift constraint
+- [x] Shape editor (E / double-click / right-click): outline, fill, opacity, width, dash, arrowheads,
+      radius, rotation; live preview, cancel, one undo step; bulk edit of several shapes
+- [x] Text boxes and free text: size, colour, bold, italic, alignment, multiline
+- [x] Move, resize handles, rotate, mirror, duplicate, copy/paste, delete, undo/redo
+- [x] Right-click stacking with the circuit as one layer (`doc.shapes[].layer`); hit order follows
+- [x] Shapes never touch connectivity (no anchors, junctions, snapping)
+- [x] Save/load (defensive parsing), autosave, PNG/SVG export and bounds; old files compatible
+
+### V0.5: EIM Library and configurable instruments
+- [x] Three top-level libraries (Standard, EIM, My Library), collapsible; EIM Library = official
+      symbols under `public/library/eim/` (runtime `library: 'eim'`); search and A cover all three
+- [x] Original MEGO / VEGO / Zoolark SVGs kept; symbol files derived by `scripts/eim-instruments.mts`
+- [x] MEGO: per-instance output voltage, red seven-segment display (3 digits), four terminal dots
+- [x] Zoolark: Function Generator / Oscilloscope per instance, FG values with show/hide, four dots
+      (WAV, CH1, CH2, GND), settings kept across mode switches
+- [x] VEGO: modes A / mA / V / Ω on the LCD, optional reading (hidden by default), three terminals
+- [x] Properties dialog controls (E, double-click, right-click → Edit), live preview, cancel, undo
+- [x] Settings survive save/load, autosave, copy/paste, duplicate; themes never recolour them;
+      PNG / SVG export with only the screens in use
+
 ## Testing
 
 - **Unit (Vitest, `npm test`)**: view transform, orientation (all 8 orientations), snapping and
@@ -83,7 +106,12 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
   rotation for every symbol, serialization round-trip, malicious-file handling, SVG sanitiser, export,
   automatic junctions / wire splitting / branch deletion / T-joint dragging, IC generator and pin
   edits, LED colours, settings compatibility, wire colours, symbol/library validation and
-  import/export, Standard Library loading (both base paths), SVG id scoping, resizing (111 tests).
+  import/export, Standard Library loading (both base paths), SVG id scoping, resizing, internal text
+  of resized modules (50–300 % × rotation × mirror), annotation
+  shapes (creation, style edits, resize / rotate / mirror, stacking and hit order, no effect on
+  connectivity, text styles, save/load and sanitising, undo/redo, SVG export and bounds), EIM
+  instruments (library files and loader, voltage formatting, displays, modes, transformations
+  with attached wires, settings persistence and sanitising, themes, export) (201 tests).
 - **Standard Library**: `npm run library:validate` (also in CI).
 - **Browser acceptance** (optional, Microsoft Edge): [`e2e/acceptance.mjs`](e2e/acceptance.mjs) has
   its own `package.json` (`cd e2e && npm install`), so `playwright-core` never becomes an app
@@ -91,6 +119,13 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
   undo, drag elbows, paste, recovery, export), illustrations (ids, themes, resize) and library
   import/export, and fails on console errors or failed requests. Run it against `npm run dev` and
   against `npm run preview` (`/EIM-Schematic-Lite/`).
+  [`e2e/annotations.mjs`](e2e/annotations.mjs) (`npm run annotations` in `e2e/`) annotates an
+  educational schematic through the UI and checks drawing, editing, handles, stacking, clipboard,
+  undo/redo, autosave recovery and PNG/SVG export.
+  [`e2e/instruments.mjs`](e2e/instruments.mjs) (`npm run instruments` in `e2e/`) builds a diagram
+  with two MEGO, two Zoolark, VEGO, standard parts, coloured wires, shapes and text through the UI
+  and checks the libraries, settings dialogs, displays, wiring through rotate / resize / mode
+  switches, undo/redo, themes, autosave, save/open and PNG/SVG export.
 
 ## Known limitations / next steps
 
@@ -102,9 +137,17 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
 - Resizing scales stroke widths with the part, and non-integer sizes can put pins off the 10-unit
   grid (wires still attach). The size is set in the Properties dialog; there are no canvas handles.
 - The product label is not auto-stacked with the reference/value labels; drag it if they overlap.
-- If the Standard Library cannot load (e.g. offline) when a project containing official symbols is
-  opened, those symbols are copied into My Library like any other project symbol.
+- If the Standard / EIM Library cannot load (e.g. offline) when a project containing official
+  symbols is opened, those symbols are copied into My Library like any other project symbol.
 - A project keeps the copy of a Standard Library symbol it embedded; later library updates apply to
   newly placed parts only.
 - Imported SVG symbols keep their own colours; themes apply to built-in and generated symbols.
 - PNG export uses system fonts (Arial/Helvetica, Segoe UI for the Modern theme).
+- Shapes: resize handles appear for one selected shape at a time; rotation is about the shape's
+  centre (R: 90°, any angle in the editor), with no rotation handle. Text inside a text box does not
+  wrap automatically; use line breaks. Grid snap applies while drawing and resizing.
+- EIM instruments are illustrations: values are typed in, never calculated. The Zoolark screens are
+  the supplied bitmaps (sharp at normal zoom, soft when greatly enlarged); the Oscilloscope screen
+  is static. VEGO's terminals sit on the front of the meter, so a wire arriving from above runs
+  under the artwork; route wires to them from below. VEGO's centre terminal anchor is on the grid
+  point nearest the drawn terminal centre (0.4 units away). Display text uses system fonts.

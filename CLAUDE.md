@@ -29,13 +29,14 @@ src/
   types/            Shared data model (SchematicDoc, ComponentInstance, Wire, SymbolDef …)
   editor/geometry/  Pure math: view transform, orientation (D4 group), snapping, bounds, hit-testing
   editor/renderer/  scene.ts — the ONE renderer: document → SVG markup (editor and export share it)
-  editor/tools/     Pure document operations (place, rotate, mirror, rubber-band drag, delete, paste …)
+  editor/tools/     Pure document operations (place, rotate, mirror, rubber-band drag, delete, paste, shapes …)
+  editor/instruments.ts  EIM instrument settings: defaults, formatting, validation (renderer/instrumentRender.ts draws them)
   editor/interactions/ Mouse state machine for the canvas (useCanvasInteractions)
   editor/shortcuts/ Global keyboard handler (KiCad-style, hover-targeted)
   editor/canvas/    <SchematicCanvas/> — grid, scene layer, overlay layer
   library/builtin/  Built-in SymbolDefs (+ CATEGORIES = Standard Library category order)
   library/custom/   My Library IndexedDB store + IC generator + SVG import/sanitiser
-  library/official.ts     Standard Library loader (BASE_URL/library/manifest.json, non-blocking)
+  library/official.ts     Standard + EIM Library loader (BASE_URL/library/manifest.json, non-blocking)
   library/symbolCheck.ts  DOM-free validator shared by the app and scripts/library.mts
   library/symbolFiles.ts  .symbol.json / .library.json formats, conflict planning
   store/            Zustand store: document, history, view, tool state, settings
@@ -79,10 +80,28 @@ Key separations:
   (scale first). Never scale pins by hand; resize with `scaleComponents` so wires follow.
 - Symbol body element ids are scoped per definition in `symbolDef` (`scopeSvgIds`); do not render
   a body without going through it.
+- Annotation shapes (`doc.shapes`, `editor/geometry/shapes.ts`, `renderer/shapeRender.ts`) are
+  graphics only: never add them to anchors, junction detection, wire snapping or connectivity.
+  Stacking: `layer` 'back' draws before the circuit, 'front' after; array order within a layer.
+  `restack` treats the circuit as one token. Hit order: front shapes (topmost first) → circuit →
+  back shapes; unfilled shapes hit on their outline only. Box shapes rotate clockwise in degrees
+  about their centre; lines store start (x, y) and end (x + w, y + h). Untrusted shape JSON goes
+  through `parseShape`. `doc.shapes` may be missing in data from older code paths: use `?? []`.
 - Libraries: Standard Library = built-ins + official (`official: true`, runtime only, stripped by
-  `portableSymbol`, never parsed from files). My Library may never hold a built-in/official id
+  `portableSymbol`, never parsed from files). EIM Library = official symbols whose manifest path
+  starts with `eim/` (`library: 'eim'`, runtime only like `official`); one manifest serves both.
+  My Library may never hold a built-in/official id
   (`saveCustomSymbol` refuses; `isProtectedId`). Untrusted symbol JSON: `checkSymbol` (reject) then
   `parseSymbolDef` (sanitise). Manifest paths go through `checkLibraryPath`.
+- EIM instruments (MEGO, VEGO, Zoolark) are data: `SymbolDef.instrument` (type, display rect, mode
+  `layers`, text `fields`) + per-instance `ComponentInstance.config` (parsed by
+  `parseInstrumentConfig`; defaults in `DEFAULT_CONFIG`, so a missing config is valid). Display
+  content is drawn inside the component's `orientTransform` group (moves/rotates/scales with the
+  product; text un-mirrored), in fixed colours, never themed. Values are illustrative: no
+  simulation. Only screens in use go into `<defs>`. Terminal artwork lives in `instrument.terminals`
+  and is drawn after the illustration; `config.opacity` (0–100, stored only when not 100) wraps the
+  body, layer and display in one `<g opacity>` and never the terminals, labels or wires. The symbol files are generated from the original
+  SVGs by `scripts/eim-instruments.mts`; never edit those SVGs.
 - Keep dependencies minimal: React, Zustand, Tailwind. No backend.
 
 ## Interaction rules (do not break)

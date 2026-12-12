@@ -1,0 +1,227 @@
+import { useState } from 'react';
+import type { LineDash, SchematicDoc } from '../../types';
+import { useEditor } from '../../store/editorStore';
+import { applyShapeStyle, isLine, styleShapes, type ShapeStyle } from '../../editor/geometry/shapes';
+import { ANNOTATION_COLORS, ColorPicker } from '../ColorPicker';
+import { Modal } from './Modal';
+import { TextStyleFields } from './TextStyleFields';
+
+const WIDTHS = [0.5, 1, 1.5, 2, 3, 4, 6, 8];
+const DASHES: { id: LineDash; label: string }[] = [
+  { id: 'solid', label: 'Solid' },
+  { id: 'dashed', label: 'Dashed' },
+  { id: 'dotted', label: 'Dotted' },
+];
+const TYPE_NAMES = { rect: 'Rectangle', ellipse: 'Ellipse', line: 'Line', textbox: 'Text box' };
+
+/**
+ * E / double-click / right-click → Edit on annotation shapes. Every change previews live on the
+ * document; Cancel restores it and OK records one undo step. With several shapes selected the
+ * fields show the first shape and a change applies to every shape it suits.
+ * `base`: the document before a just-drawn text box (Cancel then removes the box again).
+ */
+export function ShapeDialog({ ids, base }: { ids: string[]; base?: SchematicDoc }) {
+  const commit = useEditor((s) => s.commit);
+  const setDocTransient = useEditor((s) => s.setDocTransient);
+  const setDialog = useEditor((s) => s.setDialog);
+  const [open] = useState(() => useEditor.getState().doc);
+  const start = base ?? open;
+  const [patch, setPatch] = useState<ShapeStyle>({});
+  const shapes = (open.shapes ?? []).filter((s) => ids.includes(s.id));
+  if (!shapes.length) return null;
+
+  const first = applyShapeStyle(shapes[0], patch);
+  const anyLine = shapes.some(isLine);
+  const anyBox = shapes.some((s) => !isLine(s));
+  const anyRadius = shapes.some((s) => s.type === 'rect' || s.type === 'textbox');
+  const textbox = shapes.length === 1 && first.type === 'textbox' ? first : null;
+  const n = shapes.length;
+
+  const result = (p: ShapeStyle) => styleShapes(open, ids, p);
+  const update = (p: ShapeStyle) => {
+    const next = { ...patch, ...p, ...(p.label ? { label: { ...patch.label, ...p.label } } : {}) };
+    setPatch(next);
+    setDocTransient(result(next));
+  };
+  const close = () => {
+    if (useEditor.getState().doc !== start) setDocTransient(start);
+    setDialog(null);
+  };
+  const apply = () => {
+    const next = result(patch);
+    // A new text box left empty and invisible is not worth keeping.
+    const empty = base && textbox && !textbox.label?.text.trim() && !textbox.stroke && !textbox.fill;
+    if (empty || next === start) close();
+    else {
+      commit(next, start);
+      setDialog(null);
+    }
+  };
+
+  const row = 'grid grid-cols-[88px_1fr] items-center gap-x-2 gap-y-2.5';
+  const lab = 'text-[12px] text-slate-600';
+
+  return (
+    <Modal
+      title={n === 1 ? `${TYPE_NAMES[first.type]}${textbox ? '' : ' style'}` : `Shape style — ${n} shapes`}
+      onClose={close}
+      width={470}
+      footer={
+        <>
+          <button className="btn" onClick={close} data-testid="shape-cancel">
+            Cancel
+          </button>
+          <button className="btn-primary" onClick={apply} data-testid="shape-ok">
+            OK
+          </button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {textbox && (
+          <div>
+            <label className="label">Text</label>
+            <textarea
+              className="input min-h-20 resize-y"
+              autoFocus
+              value={textbox.label?.text ?? ''}
+              onChange={(e) => update({ label: { text: e.target.value } })}
+              onKeyDown={(e) => e.key === 'Enter' && e.ctrlKey && (e.preventDefault(), apply())}
+              placeholder="Text (Enter for a new line, Ctrl+Enter for OK)"
+              data-testid="shape-text"
+            />
+            <div className="mt-2">
+              <TextStyleFields
+                value={{
+                  size: textbox.label?.size ?? 12,
+                  color: textbox.label?.color,
+                  bold: !!textbox.label?.bold,
+                  italic: !!textbox.label?.italic,
+                  align: textbox.label?.align ?? 'left',
+                }}
+                onChange={(p) => update({ label: { ...p, ...(p.color === undefined && 'color' in p ? { color: '#1f2937' } : {}) } })}
+                noneLabel="Dark gray"
+                testId="shape-text-style"
+              />
+            </div>
+          </div>
+        )}
+
+        <div className={row}>
+          <span className={lab}>{anyLine && !anyBox ? 'Colour' : 'Outline'}</span>
+          <ColorPicker
+            value={first.stroke ?? undefined}
+            onChange={(c) => update({ stroke: c ?? null })}
+            presets={ANNOTATION_COLORS}
+            noneLabel="No outline"
+            allowNone={!(anyLine && !anyBox)}
+            testId="shape-stroke"
+          />
+          <span className={lab}>Width</span>
+          <div className="flex items-center gap-3">
+            <select
+              className="input w-20 py-1"
+              value={first.strokeWidth}
+              onChange={(e) => update({ strokeWidth: Number(e.target.value) })}
+              data-testid="shape-width"
+            >
+              {(WIDTHS.includes(first.strokeWidth) ? WIDTHS : [...WIDTHS, first.strokeWidth].sort((a, b) => a - b)).map((w) => (
+                <option key={w} value={w}>
+                  {w}
+                </option>
+              ))}
+            </select>
+            <div className="flex overflow-hidden rounded border border-slate-300" role="group" aria-label="Line style">
+              {DASHES.map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  className={`px-2.5 py-1 text-[12px] ${first.dash === d.id ? 'bg-blue-50 font-semibold text-blue-700' : 'text-slate-600 hover:bg-slate-50'}`}
+                  aria-pressed={first.dash === d.id}
+                  onClick={() => update({ dash: d.id })}
+                  data-testid={`shape-dash-${d.id}`}
+                >
+                  {d.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {anyLine && (
+            <>
+              <span className={lab}>Arrowheads</span>
+              <div className="flex gap-4 text-[12px] text-slate-600">
+                <label className="flex items-center gap-1.5">
+                  <input type="checkbox" checked={!!first.arrowStart} onChange={(e) => update({ arrowStart: e.target.checked })} data-testid="shape-arrow-start" />
+                  Start
+                </label>
+                <label className="flex items-center gap-1.5">
+                  <input type="checkbox" checked={!!first.arrowEnd} onChange={(e) => update({ arrowEnd: e.target.checked })} data-testid="shape-arrow-end" />
+                  End
+                </label>
+              </div>
+            </>
+          )}
+
+          {anyBox && (
+            <>
+              <span className={lab}>Fill</span>
+              <ColorPicker
+                value={first.fill ?? undefined}
+                onChange={(c) => update({ fill: c ?? null })}
+                presets={ANNOTATION_COLORS}
+                noneLabel="Transparent"
+                testId="shape-fill"
+              />
+              <span className={lab}>Fill opacity</span>
+              <div className="flex items-center gap-2">
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  className="w-48"
+                  disabled={!first.fill}
+                  value={Math.round(first.fillOpacity * 100)}
+                  onChange={(e) => update({ fillOpacity: e.target.valueAsNumber / 100 })}
+                  data-testid="shape-opacity"
+                />
+                <span className="w-10 text-[12px] text-slate-600">{Math.round(first.fillOpacity * 100)}%</span>
+              </div>
+              <span className={lab}>Rotation</span>
+              <div className="flex items-center gap-2">
+                <input
+                  type="number"
+                  className="input w-20 py-1"
+                  step={15}
+                  value={first.rotation}
+                  onChange={(e) => Number.isFinite(e.target.valueAsNumber) && update({ rotation: e.target.valueAsNumber })}
+                  data-testid="shape-rotation"
+                />
+                <span className="text-[11.5px] text-slate-500">degrees, clockwise (R turns 90°)</span>
+              </div>
+            </>
+          )}
+
+          {anyRadius && (
+            <>
+              <span className={lab}>Corner radius</span>
+              <input
+                type="number"
+                className="input w-20 py-1"
+                min={0}
+                step={2}
+                value={first.radius ?? 0}
+                onChange={(e) => Number.isFinite(e.target.valueAsNumber) && update({ radius: e.target.valueAsNumber })}
+                data-testid="shape-radius"
+              />
+            </>
+          )}
+        </div>
+        <p className="text-[11.5px] leading-snug text-slate-400">
+          Shapes are annotations only: they never connect to pins or wires. Right-click a shape to change its stacking order.
+        </p>
+      </div>
+    </Modal>
+  );
+}

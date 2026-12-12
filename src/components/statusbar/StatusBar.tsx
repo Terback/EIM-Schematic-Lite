@@ -18,6 +18,13 @@ function hintsFor(tool: ToolState, hover: Hit | null, hasSelection: boolean): Hi
       return [['Click', 'confirm'], ['R', 'rotate'], ['X/Y', 'mirror'], ['Esc', 'cancel']];
     case 'text':
       return [['Click', 'place text'], ['Esc', 'cancel']];
+    case 'shape':
+      return [['Drag', 'draw shape'], ['Shift', 'square / 45°'], ['Esc', 'cancel']];
+    case 'resize':
+      return [['Release', 'finish resize'], ['Esc', 'cancel']];
+  }
+  if (hover?.type === 'shape' && !hasSelection) {
+    return [['E', 'style'], ['Right-click', 'order'], ['R', 'rotate'], ['M', 'move'], ['Del', 'delete'], ['Ctrl+D', 'duplicate']];
   }
   if (hasSelection || (hover && hover.type !== 'refimage')) {
     return [['R', 'rotate'], ['M', 'move'], ['G', 'drag'], ['E', 'edit'], ['X/Y', 'mirror'], ['Del', 'delete'], ['Ctrl+D', 'duplicate']];
