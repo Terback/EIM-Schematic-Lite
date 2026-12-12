@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useEditor } from '../../store/editorStore';
 import * as A from '../actions';
+import { POWER_CATEGORY } from '../../library/builtin/symbols';
 import { newProject, openProject, saveProject } from '../../persistence/projectFiles';
 
 function isTyping(target: EventTarget | null): boolean {
@@ -74,7 +75,7 @@ export function useShortcuts() {
         case 'a':
           return run(() => s.setDialog({ type: 'add' }));
         case 'p':
-          return run(() => s.setDialog({ type: 'add', category: 'Power & Sources' }));
+          return run(() => s.setDialog({ type: 'add', category: POWER_CATEGORY }));
         case 'w':
           return run(A.startWireTool);
         case 'r':

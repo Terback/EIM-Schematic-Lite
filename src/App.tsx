@@ -14,6 +14,8 @@ import { IcGeneratorDialog } from './components/dialogs/IcGeneratorDialog';
 import { RefImageDialog } from './components/dialogs/RefImageDialog';
 import { HelpDialog } from './components/dialogs/HelpDialog';
 import { WireColorDialog } from './components/dialogs/WireColorDialog';
+import { LibraryImportDialog } from './components/dialogs/LibraryImportDialog';
+import { LibraryExportDialog } from './components/dialogs/LibraryExportDialog';
 import { screenToWorld } from './editor/geometry/view';
 import { snapPoint } from './editor/geometry/snap';
 import { addComponent, createComponent } from './editor/tools/docOps';
@@ -36,6 +38,10 @@ function DialogHost() {
       return <IcGeneratorDialog key={d.componentId ?? 'new'} componentId={d.componentId} />;
     case 'wire-color':
       return <WireColorDialog key={d.ids.join(',')} ids={d.ids} others={d.others} />;
+    case 'library-import':
+      return <LibraryImportDialog />;
+    case 'library-export':
+      return <LibraryExportDialog />;
     case 'refimage':
       return <RefImageDialog />;
     case 'help':

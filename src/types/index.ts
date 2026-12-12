@@ -36,6 +36,14 @@ export interface SymbolText {
 
 export type SymbolKind = 'builtin' | 'svg' | 'ic';
 
+/**
+ * How a symbol looks; all use the same engine (pins, wires, rotation, export).
+ *  - schematic: monochrome symbol drawn in the theme colour;
+ *  - illustration: full-colour artwork kept exactly as authored (themes never recolour it);
+ *  - block: a simplified labelled module/board block.
+ */
+export type Representation = 'schematic' | 'illustration' | 'block';
+
 export type PinSide = 'left' | 'right' | 'top' | 'bottom';
 
 /** One pin of a generated IC. `id` is stable across edits (it becomes the PinDef id). */
@@ -86,6 +94,20 @@ export interface SymbolDef {
    * instance has a colour. Tokens: {{accent}} = the colour, {{edge}} = outline for light colours.
    */
   colorBody?: string;
+
+  // ── Library metadata (all optional; used for search and the library browser) ──
+  representation?: Representation;
+  description?: string;
+  manufacturer?: string;
+  product?: string;
+  family?: string;
+  /** Version of the symbol definition (free text, e.g. "1.0"). */
+  version?: string;
+  /**
+   * Set at runtime on symbols loaded from the Standard Library on the server (read-only).
+   * Never trusted from files: parsers drop it.
+   */
+  official?: boolean;
 }
 
 export interface ComponentInstance {
@@ -106,6 +128,8 @@ export interface ComponentInstance {
   valuePos?: Point;
   /** Per-instance colour (#rrggbb) for symbols with a colorBody; undefined = monochrome. */
   color?: string;
+  /** Uniform size factor (1 = as defined). Pins, labels anchors and bounds scale with it. */
+  scale?: number;
 }
 
 export interface Wire {

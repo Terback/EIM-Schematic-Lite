@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useEditor } from '../../store/editorStore';
-import { BUILTIN_SYMBOLS } from '../../library/builtin/symbols';
+import { POWER_CATEGORY } from '../../library/builtin/symbols';
+import { useLibraryLists } from '../../library/useLibrary';
 import { searchSymbols } from '../../library/search';
 import { SymbolPreview } from '../SymbolPreview';
 import { Modal } from './Modal';
@@ -10,13 +11,12 @@ import type { SymbolDef } from '../../types';
 /** A / P: searchable component chooser. Enter places the highlighted symbol at the cursor. */
 export function AddComponentDialog({ category }: { category?: string }) {
   const setDialog = useEditor((s) => s.setDialog);
-  const custom = useEditor((s) => s.customLibrary);
   const recent = useEditor((s) => s.recent);
   const [q, setQ] = useState('');
   const [idx, setIdx] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
 
-  const all = useMemo(() => [...BUILTIN_SYMBOLS, ...Object.values(custom)], [custom]);
+  const { all } = useLibraryLists();
   const results = useMemo(() => {
     const base = category ? all.filter((s) => s.category === category) : all;
     if (q.trim()) return searchSymbols(q, base);
@@ -39,7 +39,7 @@ export function AddComponentDialog({ category }: { category?: string }) {
   const current = results[idx];
 
   return (
-    <Modal title={category ? `Add ${category === 'Power & Sources' ? 'Power Symbol' : category}` : 'Add Component'} onClose={close} width={560}>
+    <Modal title={category ? `Add ${category === POWER_CATEGORY ? 'Power Symbol' : category}` : 'Add Component'} onClose={close} width={560}>
       <input
         autoFocus
         className="input mb-3"

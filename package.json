@@ -15,7 +15,9 @@
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "library:sync": "node scripts/library.mts sync",
+    "library:validate": "node scripts/library.mts validate"
   },
   "dependencies": {
     "react": "^19.3.1",

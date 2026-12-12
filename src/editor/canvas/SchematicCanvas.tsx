@@ -209,7 +209,8 @@ function PlacementGhost() {
   const getSym = useEditor((s) => s.getSym);
   const html = useMemo(() => {
     if (tool.kind !== 'place') return '';
-    const sym = getSym(tool.symbolId);
+    // Own def id so the ghost never shares element ids with the placed symbols' defs.
+    const sym = { ...getSym(tool.symbolId), id: `ghost__${tool.symbolId}` };
     const ref = `${sym.refPrefix}?`;
     const c: ComponentInstance = {
       id: 'ghost',
@@ -224,7 +225,7 @@ function PlacementGhost() {
       showRef: !sym.hideRef && !sym.isPower,
       showValue: !sym.hideValue,
     };
-    return `<defs>${symbolDef(sym)}</defs>` + renderComponent(c, sym, { theme: THEMES[themeId], getSym }, false);
+    return `<defs>${symbolDef(sym)}</defs>` + renderComponent(c, sym, { theme: THEMES[themeId], getSym: () => sym }, false);
   }, [tool, cursor, themeId, getSym, doc.symbols]);
   if (!html) return null;
   return <g opacity={0.55} pointerEvents="none" dangerouslySetInnerHTML={{ __html: html }} />;
