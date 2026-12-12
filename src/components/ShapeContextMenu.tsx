@@ -11,7 +11,8 @@ const STACK: { op: StackOp; label: string }[] = [
 ];
 
 /**
- * Right-click menu for annotation shapes: stacking order plus a few common commands.
+ * Right-click menu for annotation shapes (stacking order plus a few common commands) and for
+ * configurable instruments (Edit, Duplicate, Delete).
  * The circuit counts as one object in the order, so "Send Backward" from just above it
  * places the shape behind the components and wires.
  */
@@ -44,13 +45,22 @@ export function ShapeContextMenu() {
       onContextMenu={(e) => e.preventDefault()}
       data-testid="shape-menu"
     >
-      {STACK.map((s) => (
-        <button key={s.op} role="menuitem" className={item} onClick={run(() => A.stack(s.op))} data-testid={`stack-${s.op}`}>
-          {s.label}
-        </button>
-      ))}
-      <div className="my-1 border-t border-slate-200" />
-      <button role="menuitem" className={item} onClick={run(() => A.editShapes(A.stackTargets()))} data-testid="menu-edit">
+      {!menu.component && (
+        <>
+          {STACK.map((s) => (
+            <button key={s.op} role="menuitem" className={item} onClick={run(() => A.stack(s.op))} data-testid={`stack-${s.op}`}>
+              {s.label}
+            </button>
+          ))}
+          <div className="my-1 border-t border-slate-200" />
+        </>
+      )}
+      <button
+        role="menuitem"
+        className={item}
+        onClick={run(() => (menu.component ? useEditor.getState().setDialog({ type: 'props', id: menu.component }) : A.editShapes(A.stackTargets())))}
+        data-testid="menu-edit"
+      >
         Edit…<span className="float-right text-slate-400">E</span>
       </button>
       <button role="menuitem" className={item} onClick={run(A.duplicate)} data-testid="menu-duplicate">

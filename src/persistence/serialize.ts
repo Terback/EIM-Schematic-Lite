@@ -26,6 +26,7 @@ import { newId } from '../utils/id';
 import { sanitizeFragment } from '../library/custom/svgSanitize';
 import { resolveSymbol } from '../library/registry';
 import { DEFAULT_SETTINGS } from '../store/editorStore';
+import { parseInstrumentConfig } from '../editor/instruments';
 
 // File-format id: kept as 'schematic-lite' (pre-rebrand) so existing project files stay compatible.
 export const FORMAT = 'schematic-lite';
@@ -356,6 +357,7 @@ export function parseProject(text: string): ParsedProject {
       ...(typeof c.scale === 'number' && normScale(c.scale) !== 1 ? { scale: normScale(c.scale) } : {}),
       ...(c.showProduct === true ? { showProduct: true } : {}),
       ...(optPt(c.productPos) ? { productPos: optPt(c.productPos) } : {}),
+      ...(parseInstrumentConfig(c.config) ? { config: parseInstrumentConfig(c.config) } : {}),
     }));
 
   const wires: Wire[] = arr(raw.wires)

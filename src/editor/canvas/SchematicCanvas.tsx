@@ -10,7 +10,7 @@ import {
   pinWorldPositions,
   textItemLayout,
 } from '../geometry/bounds';
-import type { ComponentInstance, Rect, Shape } from '../../types';
+import type { ComponentInstance, Point, Rect, SchematicDoc, Shape, SymbolDef } from '../../types';
 import { shapeDraft, wirePreview } from '../actions';
 import { boxCorners, isLine, lineEnds, shapeHandles } from '../geometry/shapes';
 import { renderShape } from '../renderer/shapeRender';
@@ -237,6 +237,31 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
     if (!isLine(draft)) out.push(shapeOutline(draft, z, SELECTION_COLOR, true, 'draft-o'));
   }
 
+  // Instrument terminals: name of the terminal under the cursor (editor-only hint).
+  if (tool.kind === 'select' || tool.kind === 'wire') {
+    const tip = terminalAt(doc, getSym, cursor, 5 / z + 1);
+    if (tip) {
+      const fs = 11 / z;
+      out.push(
+        <g key="pin-tip" data-testid="pin-tip">
+          <circle cx={tip.p.x} cy={tip.p.y} r={4.5 / z + 1} fill="none" stroke={HOVER_COLOR} strokeWidth={1.5 / z} />
+          <text
+            x={tip.p.x + 8 / z}
+            y={tip.p.y - 8 / z}
+            fontSize={fs}
+            fontFamily={theme.font}
+            fill="#0f172a"
+            stroke="#ffffff"
+            strokeWidth={3 / z}
+            paintOrder="stroke"
+          >
+            {tip.name}
+          </text>
+        </g>,
+      );
+    }
+  }
+
   // Crosshair cursor marker for precise tools.
   if (tool.kind === 'wire' || tool.kind === 'place' || tool.kind === 'move' || tool.kind === 'text' || tool.kind === 'shape') {
     const s = 6 / z;
@@ -249,6 +274,20 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
   }
 
   return <g pointerEvents="none">{out}</g>;
+}
+
+/** A named terminal of an instrument (EIM Library products) within `tol` of `p`. */
+function terminalAt(doc: SchematicDoc, getSym: (id: string) => SymbolDef, p: Point, tol: number): { p: Point; name: string } | null {
+  for (const c of doc.components) {
+    const sym = getSym(c.symbolId);
+    if (!sym.instrument) continue;
+    const pins = pinWorldPositions(c, sym);
+    for (const [i, q] of pins.entries()) {
+      const name = sym.pins[i]?.name;
+      if (name && Math.abs(q.x - p.x) <= tol && Math.abs(q.y - p.y) <= tol) return { p: q, name };
+    }
+  }
+  return null;
 }
 
 /** Cursor-following ghost of the component being placed. */

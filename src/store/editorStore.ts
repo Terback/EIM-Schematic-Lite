@@ -61,6 +61,8 @@ export type Dialog =
 export interface ContextMenu {
   x: number;
   y: number;
+  /** Set for a configurable instrument (no stacking commands, Edit opens its properties). */
+  component?: string;
 }
 
 const HISTORY_LIMIT = 200;

@@ -1,0 +1,356 @@
+// v0.5.0: configurable EIM instruments (MEGO, VEGO, Zoolark) and the EIM Library.
+import { describe, expect, it } from 'vitest';
+import type { ComponentInstance, SchematicDoc, SymbolDef } from '../types';
+import { checkManifest, checkSymbol, checkSymbolFile } from '../library/symbolCheck';
+import { parseSymbolFile } from '../library/symbolFiles';
+import { libraryOfPath, loadOfficialLibrary } from '../library/official';
+import { CATEGORIES, EIM_CATEGORIES } from '../library/builtin/symbols';
+import { parseProject, parseSymbolDef, portableSymbol, serializeProject } from '../persistence/serialize';
+import { DEFAULT_SETTINGS } from '../store/editorStore';
+import {
+  addComponent,
+  createComponent,
+  emptyDoc,
+  extractClipboard,
+  mirrorItems,
+  pasteClipboard,
+  rotateItems,
+  scaleComponents,
+  updateComponent,
+} from './tools/docOps';
+import { pinWorldPositions } from './geometry/bounds';
+import { renderScene } from './renderer/scene';
+import { THEMES } from './renderer/themes';
+import { buildExportSvg } from '../export/exporters';
+import { instrumentDisplay, segmentCells } from './renderer/instrumentRender';
+import { configErrors, formatVoltage, instrumentLayer, parseInstrumentConfig, resolveConfig, storedConfig, validNumberText } from './instruments';
+import { junctionDots } from './geometry/junctions';
+
+const RAW = Object.fromEntries(
+  Object.entries(import.meta.glob('/public/library/**/*.json', { query: '?raw', import: 'default', eager: true }) as Record<string, string>).map(
+    ([k, v]) => [k.replace(/^\/public\//, ''), v],
+  ),
+);
+const load = (name: string): SymbolDef => parseSymbolFile(RAW[`library/eim/instruments/${name}.symbol.json`]);
+const MEGO = load('mego');
+const VEGO = load('vego');
+const ZOOLARK = load('zoolark');
+const SYMS: Record<string, SymbolDef> = { [MEGO.id]: MEGO, [VEGO.id]: VEGO, [ZOOLARK.id]: ZOOLARK };
+const getSym = (id: string) => SYMS[id];
+
+function place(doc: SchematicDoc, sym: SymbolDef, x: number, y: number, o: Partial<ComponentInstance> = {}): { doc: SchematicDoc; c: ComponentInstance } {
+  const c = { ...createComponent(doc, sym, { x, y }), ...o };
+  return { doc: addComponent(doc, c, sym), c };
+}
+/** One wire per pin, 40 units out to the right of the pin. */
+function wireAll(doc: SchematicDoc, c: ComponentInstance, sym: SymbolDef): SchematicDoc {
+  const wires = pinWorldPositions(c, sym).map((p, i) => ({ id: `w-${c.id}-${i}`, a: { ...p }, b: { x: p.x + 40, y: p.y } }));
+  return { ...doc, wires: [...doc.wires, ...wires] };
+}
+const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
+const scene = (doc: SchematicDoc, theme = THEMES.monochrome) => renderScene(doc, { theme, getSym });
+
+describe('EIM Library files', () => {
+  it('three instrument symbols validate and are listed in the manifest under eim/', () => {
+    for (const name of ['mego', 'vego', 'zoolark']) {
+      const raw = JSON.parse(RAW[`library/eim/instruments/${name}.symbol.json`]);
+      expect(checkSymbolFile(raw).errors, name).toEqual([]);
+    }
+    const { errors, entries } = checkManifest(JSON.parse(RAW['library/manifest.json']));
+    expect(errors).toEqual([]);
+    const eim = entries.filter((e) => libraryOfPath(e.path) === 'eim').map((e) => e.id).sort();
+    expect(eim).toEqual(['eim-mego', 'eim-vego', 'eim-zoolark']);
+    expect(entries.filter((e) => libraryOfPath(e.path) === 'eim').every((e) => e.category === 'Instruments')).toBe(true);
+  });
+
+  it('symbol data: illustrations with stable anchors on the 10-unit grid', () => {
+    expect(MEGO.pins.map((p) => p.id)).toEqual(['terminal-1', 'terminal-2', 'terminal-3', 'terminal-4']);
+    expect(VEGO.pins.map((p) => p.id)).toEqual(['left-terminal', 'center-terminal', 'right-terminal']);
+    expect(ZOOLARK.pins.map((p) => [p.id, p.name])).toEqual([
+      ['wav', 'WAV'],
+      ['ch1', 'CH1'],
+      ['ch2', 'CH2'],
+      ['gnd', 'GND'],
+    ]);
+    for (const s of [MEGO, VEGO, ZOOLARK]) {
+      expect(s.representation).toBe('illustration');
+      expect(s.manufacturer).toBe('EIM Technology');
+      for (const p of s.pins) expect([p.x % 10, p.y % 10].map(Math.abs), `${s.id} ${p.id}`).toEqual([0, 0]);
+    }
+    // MEGO: four terminals in one column on the right edge, top to bottom.
+    expect(new Set(MEGO.pins.map((p) => p.x)).size).toBe(1);
+    expect(MEGO.pins.map((p) => p.y)).toEqual([...MEGO.pins.map((p) => p.y)].sort((a, b) => a - b));
+    expect(MEGO.pins[0].x).toBeCloseTo(MEGO.bounds.x + MEGO.bounds.w - 3.5, 0);
+    // Zoolark: four dots in one column on the right, top to bottom WAV, CH1, CH2, GND.
+    expect(new Set(ZOOLARK.pins.map((p) => p.x)).size).toBe(1);
+    expect(ZOOLARK.pins.map((p) => p.y)).toEqual([-30, -10, 10, 30]);
+    // MEGO dots are part of the artwork, in red / black / red / black.
+    const dots = [...MEGO.body.matchAll(/<circle cx="50" cy="(-?\d+)" r="3.5" fill="(#[0-9a-f]+)"/g)].map((m) => [Number(m[1]), m[2]]);
+    expect(dots).toEqual([
+      [-30, '#de2c2c'],
+      [-20, '#1a1a1a'],
+      [20, '#de2c2c'],
+      [30, '#1a1a1a'],
+    ]);
+    expect((ZOOLARK.body.match(/fill="#2fb34a"/g) ?? []).length).toBe(4);
+  });
+
+  it('Zoolark has both screens as layers; no external references anywhere', () => {
+    expect(Object.keys(ZOOLARK.instrument!.layers!)).toEqual(['function-generator', 'oscilloscope']);
+    for (const m of Object.values(ZOOLARK.instrument!.layers!)) expect(m).toMatch(/<image [^>]*href="data:image\/png;base64,/);
+    for (const s of [MEGO, VEGO, ZOOLARK]) expect(s.body + JSON.stringify(s.instrument)).not.toMatch(/https?:|inkscape:|sodipodi:/);
+  });
+
+  it('library categories: EIM categories are separate from the Standard Library', () => {
+    expect(EIM_CATEGORIES).toEqual(['Instruments', 'Development Boards', 'Circuit Modules']);
+    expect(CATEGORIES.some((c) => c.startsWith('EIM'))).toBe(false);
+  });
+
+  it('the loader marks EIM Library symbols (runtime only) and files never carry the flag', async () => {
+    const fetchFn = async (url: string) => {
+      const text = RAW[url.slice(1)];
+      return text === undefined ? { ok: false, status: 404, text: async () => '' } : { ok: true, status: 200, text: async () => text };
+    };
+    const r = await loadOfficialLibrary('/', fetchFn);
+    expect(r.warnings).toEqual([]);
+    expect(r.symbols['eim-mego'].library).toBe('eim');
+    expect(r.symbols['eim-zoolark'].official).toBe(true);
+    expect(r.symbols['std-generic-i2c-module'].library).toBeUndefined();
+    expect('library' in portableSymbol(r.symbols['eim-vego'])).toBe(false);
+    // A file claiming to be official / EIM is not trusted.
+    const forged = parseSymbolDef({ ...JSON.parse(RAW['library/eim/instruments/mego.symbol.json']).symbol, official: true, library: 'eim' })!;
+    expect(forged.official).toBeUndefined();
+    expect(forged.library).toBeUndefined();
+  });
+
+  it('unsafe instrument data is rejected', () => {
+    const base = JSON.parse(RAW['library/eim/instruments/vego.symbol.json']).symbol;
+    expect(checkSymbol({ ...base, instrument: { type: 'scope3000', display: base.instrument.display } }).join()).toMatch(/instrument type/);
+    expect(checkSymbol({ ...base, instrument: { ...base.instrument, layers: { x: '<script>alert(1)</script>' } } }).join()).toMatch(/script/);
+    expect(checkSymbol({ ...base, instrument: { ...base.instrument, layers: { x: '<image href="https://evil.example/a.png"/>' } } }).join()).toMatch(/external/);
+    expect(checkSymbol({ ...base, instrument: { type: 'vego', display: { x: 0, y: 0, w: -1, h: 2 } } }).join()).toMatch(/display/);
+  });
+});
+
+describe('MEGO voltage display', () => {
+  it('formats three digits with the decimal point in the right place', () => {
+    const table: [number, string][] = [
+      [0, '0.00'],
+      [1.8, '1.80'],
+      [3.3, '3.30'],
+      [5, '5.00'],
+      [9, '9.00'],
+      [10, '10.0'],
+      [12, '12.0'],
+      [9.996, '10.0'], // rounding crosses the 10 V boundary
+      [9.994, '9.99'],
+      [99.96, '100'],
+      [123.4, '123'],
+    ];
+    for (const [v, s] of table) expect(formatVoltage(v), String(v)).toBe(s);
+    for (const bad of [-0.01, -5, NaN, Infinity, 999.5, 1000]) expect(formatVoltage(bad), String(bad)).toBeNull();
+  });
+
+  it('seven-segment cells: three digits, point attached to the right digit', () => {
+    expect(segmentCells('3.30')).toEqual([
+      { ch: '3', dp: true },
+      { ch: '3', dp: false },
+      { ch: '0', dp: false },
+    ]);
+    expect(segmentCells('12.0').map((c) => c.dp)).toEqual([false, true, false]);
+  });
+
+  it('instances are independent: 3.30 V and 12.0 V side by side; the definition is unchanged', () => {
+    let { doc, c: a } = place(emptyDoc(), MEGO, 0, 0, { config: { outputVoltage: 3.3 } });
+    const r = place(doc, MEGO, 200, 0, { config: { outputVoltage: 12 } });
+    doc = r.doc;
+    const da = instrumentDisplay(a, MEGO);
+    const db = instrumentDisplay(r.c, MEGO);
+    expect(da).not.toBe(db);
+    // Lit red segments: 3.30 = 5+5+6 segments + 1 point; 12.0 = 2+5+6 segments + 1 point.
+    const lit = (m: string) => (/<g fill="#ff3131">(.*?)<\/g><\/g>$/.exec(m)?.[1].match(/<(polygon|circle)/g) ?? []).length;
+    expect(lit(da)).toBe(17);
+    expect(lit(db)).toBe(14);
+    expect(doc.symbols[MEGO.id]).toBe(MEGO);
+    expect(MEGO.instrument).toEqual(load('mego').instrument);
+  });
+
+  it('invalid voltages are rejected by the editor checks and by the file parser', () => {
+    const errs = (v: number) => configErrors('mego', resolveConfig({ outputVoltage: v }));
+    expect(errs(5)).toEqual([]);
+    expect(errs(-1).length).toBe(1);
+    expect(errs(NaN).length).toBe(1);
+    expect(errs(1000).length).toBe(1);
+    expect(parseInstrumentConfig({ outputVoltage: -3 })).toBeUndefined();
+    expect(parseInstrumentConfig({ outputVoltage: 'five' })).toBeUndefined();
+  });
+});
+
+describe('Zoolark', () => {
+  it('mode switching changes only the screen: same pins, wires stay attached', () => {
+    let { doc, c } = place(emptyDoc(), ZOOLARK, 100, 50);
+    doc = wireAll(doc, c, ZOOLARK);
+    const before = pinWorldPositions(c, ZOOLARK);
+    expect(instrumentLayer(c, ZOOLARK)).toBe('function-generator');
+    doc = updateComponent(doc, c.id, { config: { ...c.config, instrumentMode: 'oscilloscope' } });
+    const osc = doc.components[0];
+    expect(instrumentLayer(osc, ZOOLARK)).toBe('oscilloscope');
+    expect(pinWorldPositions(osc, ZOOLARK)).toEqual(before);
+    for (const w of doc.wires) expect(before.some((p) => near(p.x, w.a.x) && near(p.y, w.a.y))).toBe(true);
+    const svg = scene(doc);
+    expect(svg).toContain('__oscilloscope');
+    expect(svg).not.toContain('__function-generator"'); // unused screens are not written
+  });
+
+  it('Function Generator values: shown on request, hidden values stay stored, settings survive Oscilloscope mode', () => {
+    const cfg = { amplitude: '2.5', frequency: '440', frequencyUnit: 'Hz' as const, dcOffset: '-0.5', showValues: true };
+    const { c } = place(emptyDoc(), ZOOLARK, 0, 0, { config: cfg });
+    const shown = instrumentDisplay(c, ZOOLARK);
+    for (const s of ['>2.5<', '>440<', '>-0.5<', '>Hz<']) expect(shown).toContain(s);
+
+    const hidden = instrumentDisplay({ ...c, config: { ...cfg, showValues: false } }, ZOOLARK);
+    for (const s of ['>2.5<', '>440<', '>-0.5<']) expect(hidden).not.toContain(s);
+    expect(hidden).toContain('>Hz<'); // unit is part of the page layout
+    // The printed numbers of the original screenshot are covered in this mode (no stale 1.0 / 10.00).
+    expect((ZOOLARK.instrument!.layers!['function-generator'].match(/fill="#262626"/g) ?? []).length).toBe(4);
+
+    const osc = storedConfig('zoolark', resolveConfig({ ...cfg, instrumentMode: 'oscilloscope' }));
+    expect(instrumentDisplay({ ...c, config: osc }, ZOOLARK)).toBe('');
+    const back = { ...c, config: { ...osc, instrumentMode: 'function-generator' as const } };
+    expect(instrumentDisplay(back, ZOOLARK)).toBe(shown);
+  });
+
+  it('defaults and validation of the illustrative values', () => {
+    const d = resolveConfig(undefined);
+    expect([d.instrumentMode, d.amplitude, d.frequency, d.frequencyUnit, d.dcOffset]).toEqual(['function-generator', '1.0', '10.00', 'kHz', '0']);
+    expect(configErrors('zoolark', resolveConfig({ amplitude: '-1' })).length).toBe(1);
+    expect(configErrors('zoolark', resolveConfig({ frequency: 'fast' })).length).toBe(1);
+    expect(configErrors('zoolark', resolveConfig({ dcOffset: '-2.5' }))).toEqual([]);
+    expect(validNumberText('1234567')).toBe(false);
+  });
+});
+
+describe('VEGO', () => {
+  it('shows the selected mode; the reading is hidden by default', () => {
+    const { c } = place(emptyDoc(), VEGO, 0, 0);
+    const d = resolveConfig(c.config);
+    expect(d.measurementMode).toBe('V');
+    expect(d.showReading).toBe(false);
+    const m = instrumentDisplay(c, VEGO);
+    expect(m).toContain('>V<');
+    expect(m).not.toContain('<polygon');
+    for (const mode of ['A', 'mA', 'V', 'Ω'] as const) {
+      const out = instrumentDisplay({ ...c, config: { measurementMode: mode } }, VEGO);
+      expect(out).toContain(`>${mode}<`);
+    }
+  });
+
+  it('an optional reading is drawn with the unit; the mode stays visible', () => {
+    const { c } = place(emptyDoc(), VEGO, 0, 0, { config: { measurementMode: 'mA', showReading: true, displayReading: '35.2' } });
+    const out = instrumentDisplay(c, VEGO);
+    expect(out).toContain('<polygon');
+    expect(out).toContain('>mA<');
+    // Turned off again: no number, the stored value is kept.
+    const off = { ...c, config: { ...c.config, showReading: false } };
+    expect(instrumentDisplay(off, VEGO)).not.toContain('<polygon');
+    expect(off.config.displayReading).toBe('35.2');
+    expect(configErrors('vego', resolveConfig({ showReading: true, displayReading: '12a' })).length).toBe(1);
+  });
+
+  it('changing the mode never moves the terminals', () => {
+    const { c } = place(emptyDoc(), VEGO, 30, 40);
+    const p = pinWorldPositions(c, VEGO);
+    for (const mode of ['A', 'mA', 'Ω'] as const) expect(pinWorldPositions({ ...c, config: { measurementMode: mode } }, VEGO)).toEqual(p);
+  });
+});
+
+describe('Instruments in documents', () => {
+  function threeInstruments() {
+    let doc = emptyDoc();
+    const out: ComponentInstance[] = [];
+    for (const [sym, x] of [
+      [MEGO, 0],
+      [VEGO, 300],
+      [ZOOLARK, 600],
+    ] as const) {
+      const r = place(doc, sym, x, 0);
+      doc = wireAll(r.doc, r.c, sym);
+      out.push(r.c);
+    }
+    return { doc, comps: out };
+  }
+
+  it('rotate, mirror and resize keep wires on the terminals and no junctions between terminals', () => {
+    const { doc: d0, comps } = threeInstruments();
+    let doc = d0;
+    for (const c of comps) {
+      const ids = new Set([c.id, ...doc.wires.filter((w) => w.id.startsWith(`w-${c.id}-`)).map((w) => w.id)]);
+      doc = scaleComponents(doc, [c.id], 1.5, getSym);
+      doc = rotateItems(doc, ids, { x: c.x, y: c.y });
+      doc = mirrorItems(doc, ids, { x: c.x, y: c.y }, 'y');
+    }
+    for (const c of doc.components) {
+      const pins = pinWorldPositions(c, getSym(c.symbolId));
+      const wires = doc.wires.filter((w) => w.id.startsWith(`w-${c.id}-`));
+      expect(wires.length).toBe(pins.length);
+      wires.forEach((w, i) => expect(near(w.a.x, pins[i].x) && near(w.a.y, pins[i].y), `${c.id} pin ${i}`).toBe(true));
+    }
+    expect(junctionDots(doc, getSym)).toEqual([]);
+  });
+
+  it('display content follows the product: inside the orientation transform, un-mirrored text', () => {
+    const r = place(emptyDoc(), VEGO, 10, 20, { rotation: 90, mirror: true, scale: 2 });
+    const svg = scene(r.doc);
+    expect(svg).toMatch(/<g transform="[^"]*rotate\([^"]*"><text[^>]*>V<\/text>|<g transform="[^"]*"><g transform="matrix\(-1 0 0 1 /);
+    expect(instrumentDisplay(r.c, VEGO)).toMatch(/^<g transform="matrix\(-1 0 0 1 /);
+  });
+
+  it('settings survive save/load, copy/paste and duplication; bad settings are dropped', () => {
+    let { doc } = threeInstruments();
+    doc = updateComponent(doc, doc.components[0].id, { config: { outputVoltage: 3.3 } });
+    doc = updateComponent(doc, doc.components[1].id, { config: { measurementMode: 'Ω', showReading: true, displayReading: '220' } });
+    doc = updateComponent(doc, doc.components[2].id, { config: { instrumentMode: 'oscilloscope', amplitude: '2.0', frequency: '1.5', frequencyUnit: 'MHz', dcOffset: '0', showValues: false } });
+    const back = parseProject(serializeProject(doc, DEFAULT_SETTINGS, null)).doc;
+    expect(back.components.map((c) => c.config)).toEqual(doc.components.map((c) => c.config));
+    // The project embeds the instrument definitions: it does not depend on a later library.
+    expect(back.symbols['eim-zoolark'].instrument?.layers?.oscilloscope).toBeTruthy();
+
+    const clip = extractClipboard(doc, new Set(doc.components.map((c) => c.id)));
+    const pasted = pasteClipboard(doc, clip, { x: 0, y: 400 }, getSym).doc;
+    expect(pasted.components.slice(3).map((c) => c.config)).toEqual(doc.components.map((c) => c.config));
+
+    const raw = JSON.parse(serializeProject(doc, DEFAULT_SETTINGS, null));
+    raw.components[0].config = { outputVoltage: -5, evil: '<script>' };
+    raw.components[1].config = { measurementMode: 'kV', displayReading: 'NaN' };
+    const bad = parseProject(JSON.stringify(raw)).doc;
+    expect(bad.components[0].config).toBeUndefined();
+    expect(bad.components[1].config).toBeUndefined();
+  });
+
+  it('older projects without instrument settings load with the defaults', () => {
+    const { doc } = threeInstruments();
+    const raw = JSON.parse(serializeProject(doc, DEFAULT_SETTINGS, null));
+    for (const c of raw.components) delete c.config;
+    const back = parseProject(JSON.stringify(raw)).doc;
+    expect(back.components.every((c) => c.config === undefined)).toBe(true);
+    expect(instrumentDisplay(back.components[0], MEGO)).toContain('#ff3131');
+  });
+
+  it('themes never recolour the instruments; export holds the rendered content', () => {
+    const { doc } = threeInstruments();
+    const strip = (s: string) => s.replace(/<g stroke="[^"]*" stroke-width="1.5" stroke-linecap="round" fill="none">.*?<\/g>/, '');
+    const inst = (svg: string) => [...svg.matchAll(/<g transform="[^"]*">(<use href="#sym-eim[^"]*"\/>)?(.*?)<\/g><\/g>/g)].map((m) => m[2]).join('|');
+    const a = inst(strip(scene(doc, THEMES.monochrome)));
+    const b = inst(strip(scene(doc, THEMES.kicad)));
+    expect(a.length).toBeGreaterThan(100);
+    expect(a).toBe(b);
+
+    const exp = buildExportSvg(doc, { theme: THEMES.kicad, getSym, background: 'white', padding: 10, includeRefImage: false, refImage: null })!;
+    expect(exp.svg).toContain('#ff3131'); // MEGO digits
+    expect(exp.svg).toContain('>V<'); // VEGO mode
+    expect(exp.svg).toContain('data:image/png;base64'); // Zoolark screen
+    expect(exp.svg).toContain('fill="#2fb34a"'); // Zoolark dots
+    expect(exp.svg).toContain('fill="#de2c2c"'); // MEGO red terminals
+    expect(exp.svg).not.toMatch(/data-id|<script|https?:\/\/(?!www\.w3\.org)/);
+  });
+});

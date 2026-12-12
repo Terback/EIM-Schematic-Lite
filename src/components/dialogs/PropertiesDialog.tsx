@@ -4,6 +4,9 @@ import { MAX_SCALE, MIN_SCALE, normScale, scaleComponents, updateComponent } fro
 import { isIcSymbol } from '../../library/custom/icGenerator';
 import { Modal } from './Modal';
 import { ColorPicker, LED_COLORS } from '../ColorPicker';
+import { InstrumentFields } from './InstrumentFields';
+import { configErrors, resolveConfig, storedConfig, type ResolvedConfig } from '../../editor/instruments';
+import type { InstrumentConfig } from '../../types';
 
 /** E / double-click: compact component property editor. */
 export function PropertiesDialog({ id }: { id: string }) {
@@ -23,8 +26,14 @@ export function PropertiesDialog({ id }: { id: string }) {
   const [color, setColorState] = useState<string | undefined>(c?.color);
   const [showProduct, setShowProduct] = useState(!!c?.showProduct);
   const [sizePct, setSizePct] = useState(Math.round((c?.scale ?? 1) * 100));
+  const [cfg, setCfgState] = useState<ResolvedConfig>(() => resolveConfig(c?.config));
+  const [voltageText, setVoltageText] = useState(() => String(resolveConfig(c?.config).outputVoltage));
   if (!c) return null;
   const sym = getSym(c.symbolId);
+  const inst = sym.instrument?.type ?? null;
+  const errors = inst ? configErrors(inst, cfg) : [];
+  /** The instance settings to store, or undefined while the draft is invalid / not an instrument. */
+  const configFor = (d: ResolvedConfig): InstrumentConfig | undefined => (inst && !configErrors(inst, d).length ? storedConfig(inst, d) : undefined);
   /** Base document with the dialog's size applied (wires follow the moved pins). */
   const sized = (pct: number) => (normScale(pct / 100) === normScale(c.scale ?? 1) ? doc : scaleComponents(doc, [id], pct / 100, getSym));
   const restore = () => {
@@ -34,9 +43,13 @@ export function PropertiesDialog({ id }: { id: string }) {
     restore();
     setDialog(null);
   };
-  const preview = (pct: number, col: string | undefined) => {
-    const base = sized(pct);
-    setDocTransient(sym.colorBody && col !== c.color ? updateComponent(base, id, { color: col }) : base);
+  const preview = (pct: number, col: string | undefined, d: ResolvedConfig = cfg) => {
+    let next = sized(pct);
+    if (sym.colorBody && col !== c.color) next = updateComponent(next, id, { color: col });
+    // Instrument settings preview live; an invalid draft shows the last valid state.
+    const conf = configFor(d);
+    if (conf) next = updateComponent(next, id, { config: conf });
+    setDocTransient(next);
   };
   const setColor = (v: string | undefined) => {
     setColorState(v);
@@ -46,13 +59,25 @@ export function PropertiesDialog({ id }: { id: string }) {
     setSizePct(pct);
     if (Number.isFinite(pct) && pct > 0) preview(pct, color);
   };
+  const setCfg = (patch: Partial<ResolvedConfig>) => {
+    const d = { ...cfg, ...patch };
+    setCfgState(d);
+    preview(Number.isFinite(sizePct) && sizePct > 0 ? sizePct : Math.round((c.scale ?? 1) * 100), color, d);
+  };
+  const onVoltageText = (s: string) => {
+    setVoltageText(s);
+    setCfg({ outputVoltage: s.trim() === '' ? NaN : Number(s) });
+  };
   const commitPatch = (patch: Partial<typeof c>) => {
     const base = Number.isFinite(sizePct) && sizePct > 0 ? sized(sizePct) : doc;
-    const changed = base !== doc || Object.entries(patch).some(([k, v]) => c[k as keyof typeof c] !== v);
+    const same = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
+    const changed = base !== doc || Object.entries(patch).some(([k, v]) => !same(c[k as keyof typeof c], v));
     if (changed) commit(updateComponent(base, id, patch), doc);
     else restore();
   };
   const hasCustomLabels = !!(c.refPos || c.valuePos || c.productPos);
+  /** Settings equal to what the instance shows already (so OK alone adds no undo step). */
+  const unchangedConfig = () => !!inst && JSON.stringify(configFor(cfg)) === JSON.stringify(storedConfig(inst, resolveConfig(c.config)));
 
   const buildPatch = () => ({
     ref: ref.trim(),
@@ -62,6 +87,7 @@ export function PropertiesDialog({ id }: { id: string }) {
     showValue,
     showProduct: showProduct || undefined,
     ...(sym.colorBody ? { color } : {}),
+    ...(inst ? { config: unchangedConfig() ? c.config : configFor(cfg) } : {}),
     ...(resetLabels ? { refPos: undefined, valuePos: undefined, productPos: undefined } : {}),
   });
 
@@ -72,6 +98,7 @@ export function PropertiesDialog({ id }: { id: string }) {
   };
 
   const apply = () => {
+    if (errors.length) return;
     commitPatch(buildPatch());
     setDialog(null);
   };
@@ -88,7 +115,7 @@ export function PropertiesDialog({ id }: { id: string }) {
           <button className="btn" onClick={close}>
             Cancel
           </button>
-          <button className="btn-primary" onClick={apply} data-testid="props-ok">
+          <button className="btn-primary" onClick={apply} disabled={errors.length > 0} data-testid="props-ok">
             OK
           </button>
         </>
@@ -151,6 +178,14 @@ export function PropertiesDialog({ id }: { id: string }) {
           <input type="checkbox" checked={showProduct} onChange={(e) => setShowProduct(e.target.checked)} data-testid="props-show-product" />
           Show product label <span className="text-slate-400">({sym.product || name || sym.name})</span>
         </label>
+        {inst && <InstrumentFields type={inst} cfg={cfg} voltageText={voltageText} onVoltageText={onVoltageText} onChange={setCfg} />}
+        {errors.length > 0 && (
+          <ul className="col-span-2 -mt-1 list-disc pl-4 text-[11.5px] text-red-600" data-testid="inst-errors">
+            {errors.map((e) => (
+              <li key={e}>{e}</li>
+            ))}
+          </ul>
+        )}
         {sym.colorBody && (
           <div className="col-span-2">
             <label className="label">LED colour</label>

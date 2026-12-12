@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node acceptance.mjs http://localhost:4317/ output",
     "pages": "node acceptance.mjs http://localhost:4319/EIM-Schematic-Lite/ output",
-    "annotations": "node annotations.mjs http://localhost:4317/ output/annotations"
+    "annotations": "node annotations.mjs http://localhost:4317/ output/annotations",
+    "instruments": "node instruments.mjs http://localhost:4317/ output/instruments"
   },
   "devDependencies": {
     "playwright-core": "^1.66.0"

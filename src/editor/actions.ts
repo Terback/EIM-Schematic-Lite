@@ -648,16 +648,22 @@ export function stack(op: StackOp) {
   if (doc !== s.doc) s.commit(doc);
 }
 
-/** Right click on the canvas (select tool): open the shape menu if a shape is involved. */
+/**
+ * Right click on the canvas (select tool): the shape menu if a shape is involved, or the
+ * Edit / Duplicate / Delete menu for a single configurable instrument.
+ */
 export function openContextMenu(screen: Point, hitId: string | null) {
   const s = st();
   if (hitId && !s.selection.includes(hitId)) s.setSelection([hitId]);
   else if (!hitId && !s.selection.length) return;
-  if (!stackTargets().length) {
-    s.setContextMenu(null);
+  if (stackTargets().length) {
+    s.setContextMenu({ x: screen.x, y: screen.y });
     return;
   }
-  s.setContextMenu({ x: screen.x, y: screen.y });
+  const ids = targetIds();
+  const c = ids.length === 1 ? s.doc.components.find((k) => k.id === ids[0]) : undefined;
+  if (c && s.getSym(c.symbolId).instrument) s.setContextMenu({ x: screen.x, y: screen.y, component: c.id });
+  else s.setContextMenu(null);
 }
 
 export { isLine };
