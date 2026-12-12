@@ -33,6 +33,8 @@ export interface ResolvedConfig {
   measurementMode: MeasurementMode;
   showReading: boolean;
   displayReading: string;
+  /** Illustration opacity in percent (0–100). */
+  opacity: number;
 }
 
 export const DEFAULT_CONFIG: ResolvedConfig = {
@@ -46,6 +48,7 @@ export const DEFAULT_CONFIG: ResolvedConfig = {
   measurementMode: 'V',
   showReading: false,
   displayReading: '',
+  opacity: 100,
 };
 
 export function instrumentType(sym: SymbolDef | undefined): InstrumentType | null {
@@ -91,9 +94,13 @@ export function validNumberText(s: string, opts: { negative?: boolean; maxDigits
   return d >= 1 && d <= (opts.maxDigits ?? 6);
 }
 
+/** Illustration opacity in percent: a number from 0 to 100. */
+export const validOpacity = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100;
+
 /** Problems with a draft configuration for this instrument (empty = valid). */
 export function configErrors(type: InstrumentType, cfg: ResolvedConfig): string[] {
   const e: string[] = [];
+  if (!validOpacity(cfg.opacity)) e.push('Opacity must be a number from 0 to 100 %.');
   if (type === 'mego' && formatVoltage(cfg.outputVoltage) === null) {
     e.push('Output voltage must be a number from 0 to 999 V.');
   }
@@ -113,6 +120,12 @@ export function configErrors(type: InstrumentType, cfg: ResolvedConfig): string[
  * instances stay small. Zoolark keeps its Function Generator values in Oscilloscope mode.
  */
 export function storedConfig(type: InstrumentType, cfg: ResolvedConfig): InstrumentConfig {
+  // Opacity is stored only when it differs from the default (100 %).
+  const op = validOpacity(cfg.opacity) && cfg.opacity !== 100 ? { opacity: cfg.opacity } : {};
+  return { ...typeConfig(type, cfg), ...op };
+}
+
+function typeConfig(type: InstrumentType, cfg: ResolvedConfig): InstrumentConfig {
   const t = (s: string) => s.trim();
   switch (type) {
     case 'mego':
@@ -151,6 +164,7 @@ export function parseInstrumentConfig(v: unknown): InstrumentConfig | undefined 
   if ((MEASUREMENT_MODES as unknown[]).includes(v.measurementMode)) out.measurementMode = v.measurementMode as MeasurementMode;
   if (typeof v.showReading === 'boolean') out.showReading = v.showReading;
   if (typeof v.displayReading === 'string' && validNumberText(v.displayReading, { negative: true })) out.displayReading = v.displayReading.trim();
+  if (validOpacity(v.opacity)) out.opacity = v.opacity;
   return Object.keys(out).length ? out : undefined;
 }
 

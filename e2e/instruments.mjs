@@ -314,6 +314,54 @@ check('undo reverts the last instrument setting', (await comp('U5')).config.show
 await key('Control+y');
 check('redo re-applies it', canon((await comp('U5')).config) === canon(beforeUndo));
 
+// ── VEGO GND terminal and instrument opacity ──
+await key('Escape');
+await move(330, 120);
+await page.waitForTimeout(100);
+check('VEGO centre terminal is named GND', (await page.locator('[data-testid=pin-tip]').textContent().catch(() => null)) === 'GND');
+const m2p = await comp(m2.ref);
+const openProps = async () => {
+  await key('Escape');
+  await move(m2p.x, m2p.y);
+  await key('e');
+  await page.waitForSelector('[data-testid=props-opacity]');
+};
+await openProps();
+check('opacity defaults to 100 %', (await page.inputValue('[data-testid=props-opacity]')) === '100' && (await page.inputValue('[data-testid=props-opacity-slider]')) === '100');
+await page.locator('[data-testid=props-opacity-slider]').fill('30');
+let oh = await compHtml(m2.id);
+check('slider fades the product immediately; field follows', oh.includes('<g opacity="0.3">') && (await page.inputValue('[data-testid=props-opacity]')) === '30');
+check('terminals and labels drawn outside the faded group', /<g opacity="0.3">.*<\/g><use href="#sym-eim-mego--terminals"/.test(oh) && /--terminals"[^>]*(\/>|><\/use>)<text/.test(oh));
+await page.getByRole('button', { name: 'Cancel' }).click();
+oh = await compHtml(m2.id);
+check('Cancel restores the previous opacity', !oh.includes('opacity=') && (await comp(m2.ref)).config.opacity === undefined);
+const undoDepth = await page.evaluate(() => window.__schematic.getState().past.length);
+await openProps();
+await page.fill('[data-testid=props-opacity]', '0');
+check('typed 0 % previews live', (await compHtml(m2.id)).includes('<g opacity="0">') && (await page.inputValue('[data-testid=props-opacity-slider]')) === '0');
+await page.fill('[data-testid=props-opacity]', '');
+check('empty opacity blocks OK', await page.isDisabled('[data-testid=props-ok]'));
+await page.fill('[data-testid=props-opacity]', '0');
+await page.click('[data-testid=props-ok]');
+check('OK stores 0 % as one undo step', (await comp(m2.ref)).config.opacity === 0 && (await page.evaluate(() => window.__schematic.getState().past.length)) === undoDepth + 1);
+check('other instances keep 100 %', (await comp(m1.ref)).config.opacity === undefined && !(await compHtml(m1.id)).includes('opacity='));
+await key('Escape');
+await clickAt(m2p.x - 20, m2p.y + 20);
+check('0 % instrument is still selectable by clicking its body', (await state()).selection.includes(m2.id));
+check('0 % instrument keeps its wires on the terminals', allOne(await wiredPins(m2.ref)));
+await key('Escape');
+await move(m2p.x + 50, m2p.y - 60);
+await page.waitForTimeout(100);
+check('0 % instrument terminals still respond (name tip)', (await page.locator('[data-testid=pin-tip]').textContent().catch(() => null)) === 'Terminal 1 (red)');
+await key('Control+z');
+check('undo restores full opacity', (await comp(m2.ref)).config.opacity === undefined);
+await key('Control+y');
+check('redo returns to 0 %', (await comp(m2.ref)).config.opacity === 0);
+await openProps();
+await page.fill('[data-testid=props-opacity]', '35');
+await page.click('[data-testid=props-ok]');
+check('0 % instrument is still editable: now 35 %, voltage kept', (await comp(m2.ref)).config.opacity === 35 && (await comp(m2.ref)).config.outputVoltage === 12);
+
 // ── Annotations and text ──
 await key('Escape');
 const pickShape = async (preset) => {
@@ -365,7 +413,7 @@ await page.waitForTimeout(400);
 await page.screenshot({ path: `${OUT}/diagram.png` });
 
 // ── Theme switching: instruments keep their colours ──
-const instMarkup = () => page.evaluate(() => [...document.querySelectorAll('[data-testid=canvas] g[data-id]')].filter((g) => g.innerHTML.includes('sym-eim')).map((g) => [...g.querySelectorAll(':scope > g')].map((x) => x.outerHTML).join('')).join(''));
+const instMarkup = () => page.evaluate(() => [...document.querySelectorAll('[data-testid=canvas] g[data-id]')].filter((g) => g.innerHTML.includes('sym-eim')).map((g) => [...g.querySelectorAll(':scope > g')].map((x) => x.outerHTML).join('')).join('').replace(/ color="[^"]*"/g, '')); // the body <use> carries the theme colour; instrument artwork uses fixed fills
 const mono = await instMarkup();
 await page.click('[data-testid=more-menu]');
 for (const name of ['KiCad Inspired', 'Modern']) {
@@ -421,6 +469,7 @@ let [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-t
 await dl.saveAs(`${OUT}/instruments.svg`);
 const svg = fs.readFileSync(`${OUT}/instruments.svg`, 'utf8');
 check('SVG export: MEGO digits, terminals, VEGO mode, Zoolark screens and dots', svg.includes('fill="#ff3131"') && svg.includes('fill="#de2c2c"') && svg.includes('>mA<') && svg.includes('__oscilloscope') && svg.includes('__function-generator') && ['#8b5a2b', '#f2c94c', '#27c7d9', '#222222'].every((c) => svg.includes(`fill="${c}"`)) && svg.includes('>440<'));
+check('SVG export: per-instance opacity on the MEGO illustration; VEGO terminals red / black / red', svg.includes('<g opacity="0.35"><use href="#sym-eim-mego"') && svg.includes('sym-eim-mego--terminals') && svg.includes('fill="#dc2626"') && svg.includes('fill="#111111"'));
 check('SVG export: no editor ids, scripts or remote assets', !/data-id|<script|pin-tip/.test(svg) && !/href="(?!#|data:image)/.test(svg));
 check('SVG export: highlight drawn before the instruments', svg.indexOf('fill="#fdd835"') < svg.indexOf('<use href="#sym-eim'));
 await key('Control+e');

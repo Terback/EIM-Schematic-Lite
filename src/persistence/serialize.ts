@@ -203,6 +203,7 @@ function parseInstrumentDef(v: unknown): InstrumentDef | undefined {
     display,
     ...(Object.keys(layers).length ? { layers } : {}),
     ...(Object.keys(fields).length ? { fields } : {}),
+    ...(typeof v.terminals === 'string' && v.terminals.trim() ? { terminals: sanitizeFragment(v.terminals) } : {}),
   };
 }
 

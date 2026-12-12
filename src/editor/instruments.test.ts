@@ -25,6 +25,7 @@ import { buildExportSvg } from '../export/exporters';
 import { instrumentDisplay, segmentCells } from './renderer/instrumentRender';
 import { configErrors, formatVoltage, instrumentLayer, parseInstrumentConfig, resolveConfig, storedConfig, validNumberText } from './instruments';
 import { junctionDots } from './geometry/junctions';
+import { hitTest } from './geometry/hitTest';
 
 const RAW = Object.fromEntries(
   Object.entries(import.meta.glob('/public/library/**/*.json', { query: '?raw', import: 'default', eager: true }) as Record<string, string>).map(
@@ -91,8 +92,8 @@ describe('EIM Library files', () => {
     // Zoolark: four dots in one column on the right, top to bottom WAV, CH1, CH2, GND.
     expect(new Set(ZOOLARK.pins.map((p) => p.x)).size).toBe(1);
     expect(ZOOLARK.pins.map((p) => p.y)).toEqual([-30, -10, 10, 30]);
-    // MEGO dots are part of the artwork, in red / black / red / black.
-    const dots = [...MEGO.body.matchAll(/<circle cx="50" cy="(-?\d+)" r="3.5" fill="(#[0-9a-f]+)"/g)].map((m) => [Number(m[1]), m[2]]);
+    // MEGO dots are the instrument's terminals (not in the faded body), red / black / red / black.
+    const dots = [...MEGO.instrument!.terminals!.matchAll(/<circle cx="50" cy="(-?\d+)" r="3.5" fill="(#[0-9a-f]+)"/g)].map((m) => [Number(m[1]), m[2]]);
     expect(dots).toEqual([
       [-60, '#de2c2c'],
       [-50, '#1a1a1a'],
@@ -104,7 +105,7 @@ describe('EIM Library files', () => {
     expect([y[1] - y[0], y[3] - y[2]]).toEqual([10, 10]);
     expect(y[2] - y[1]).toBe(100);
     // Zoolark dots, top to bottom: WAV brown, CH1 yellow, CH2 cyan, GND black (fixed colours).
-    const zDots = [...ZOOLARK.body.matchAll(/<circle cx="60" cy="(-?\d+)" r="3.5" fill="(#[0-9a-f]{6})"/g)].map((m) => [Number(m[1]), m[2]]);
+    const zDots = [...ZOOLARK.instrument!.terminals!.matchAll(/<circle cx="60" cy="(-?\d+)" r="3.5" fill="(#[0-9a-f]{6})"/g)].map((m) => [Number(m[1]), m[2]]);
     expect(zDots).toEqual([
       [-30, '#8b5a2b'],
       [-10, '#f2c94c'],
@@ -112,6 +113,25 @@ describe('EIM Library files', () => {
       [30, '#222222'],
     ]);
     expect(ZOOLARK.pins.map((p) => [p.id, p.y])).toEqual([['wav', -30], ['ch1', -10], ['ch2', 10], ['gnd', 30]]);
+    for (const sym of [MEGO, ZOOLARK]) expect(sym.body, sym.id).not.toMatch(/<circle cx="(50|60)"/);
+  });
+
+  it('VEGO terminals: red, black (GND, light outline), red at the original rings; ids and positions unchanged', () => {
+    expect(VEGO.pins.map((p) => [p.id, p.x, p.y, p.name])).toEqual([
+      ['left-terminal', -30, 50, 'Left terminal (red)'],
+      ['center-terminal', 0, 60, 'GND'],
+      ['right-terminal', 30, 50, 'Right terminal (red)'],
+    ]);
+    const rings = [...VEGO.instrument!.terminals!.matchAll(/<path d="M(-?[\d.]+) (-?[\d.]+)a([\d.]+) [^"]*" fill-rule="evenodd" fill="(#[0-9a-f]{6})"( stroke="(#[0-9a-f]{6})")?/g)];
+    expect(rings.map((m) => m[4])).toEqual(['#dc2626', '#111111', '#dc2626']);
+    expect(rings.map((m) => m[6] ?? null)).toEqual([null, '#9ca3af', null]);
+    // Ring centres (start x + radius) sit on the anchors (centre ring: the artwork's own spot, < 0.5 off).
+    rings.forEach((m, i) => {
+      const [x, y] = [Number(m[1]) + Number(m[3]), Number(m[2])];
+      expect(Math.hypot(x - VEGO.pins[i].x, y - VEGO.pins[i].y)).toBeLessThan(0.5);
+    });
+    // The original rings (red / white / red) are no longer part of the body.
+    expect(VEGO.body).not.toMatch(/fill:#de2c2c|fill:#ffffff/);
   });
 
   it('Zoolark has both screens as layers; no external references anywhere', () => {
@@ -148,6 +168,11 @@ describe('EIM Library files', () => {
     expect(checkSymbol({ ...base, instrument: { ...base.instrument, layers: { x: '<script>alert(1)</script>' } } }).join()).toMatch(/script/);
     expect(checkSymbol({ ...base, instrument: { ...base.instrument, layers: { x: '<image href="https://evil.example/a.png"/>' } } }).join()).toMatch(/external/);
     expect(checkSymbol({ ...base, instrument: { type: 'vego', display: { x: 0, y: 0, w: -1, h: 2 } } }).join()).toMatch(/display/);
+    expect(checkSymbol({ ...base, instrument: { ...base.instrument, terminals: '<script>alert(1)</script>' } }).join()).toMatch(/terminals.*script/);
+    expect(checkSymbol({ ...base, instrument: { ...base.instrument, terminals: 7 } }).join()).toMatch(/terminals must be SVG markup/);
+    // The parser sanitises terminal markup like any other artwork.
+    const parsed = parseSymbolDef({ ...base, instrument: { ...base.instrument, terminals: '<circle r="3" onclick="x()"/><script>y()</script>' } });
+    expect(parsed?.instrument?.terminals).toBe('<circle r="3"/>');
   });
 });
 
@@ -356,6 +381,65 @@ describe('Instruments in documents', () => {
     const bad = parseProject(JSON.stringify(raw)).doc;
     expect(bad.components[0].config).toBeUndefined();
     expect(bad.components[1].config).toBeUndefined();
+  });
+
+  it('opacity: default 100 %, stored per instance only when changed, invalid values rejected', () => {
+    expect(resolveConfig(undefined).opacity).toBe(100);
+    expect(storedConfig('mego', resolveConfig({ outputVoltage: 5 }))).toEqual({ outputVoltage: 5 });
+    expect(storedConfig('vego', resolveConfig({ opacity: 0 }))).toEqual({ measurementMode: 'V', showReading: false, opacity: 0 });
+    expect(storedConfig('zoolark', resolveConfig({ opacity: 35 })).opacity).toBe(35);
+    for (const bad of [NaN, -1, 100.5, 250]) expect(configErrors('mego', resolveConfig({ opacity: bad }))).toContain('Opacity must be a number from 0 to 100 %.');
+    expect(configErrors('mego', resolveConfig({ opacity: 0 }))).toEqual([]);
+    expect(parseInstrumentConfig({ opacity: 40 })).toEqual({ opacity: 40 });
+    for (const bad of [-5, 101, '50', null, Infinity]) expect(parseInstrumentConfig({ opacity: bad })).toBeUndefined();
+  });
+
+  it('opacity fades the illustration and display only: terminals, labels and other instances stay opaque', () => {
+    let { doc } = threeInstruments();
+    const [m, v, z] = doc.components;
+    doc = updateComponent(doc, m.id, { config: { outputVoltage: 12, opacity: 40 } });
+    doc = updateComponent(doc, z.id, { config: { instrumentMode: 'oscilloscope', opacity: 0 } });
+    const svg = scene(doc);
+    const part = (id: string) => {
+      const c = doc.components.find((x) => x.id === id)!;
+      const s = renderScene({ ...doc, components: [c], wires: [] }, { theme: THEMES.monochrome, getSym });
+      return s.slice(s.indexOf('<g data-id') >= 0 ? s.indexOf('<g data-id') : s.lastIndexOf('</defs>'));
+    };
+    const mego = part(m.id);
+    // Body, display and screen inside the opacity group; terminals and labels after it.
+    const g = /<g opacity="0.4">(.*?)<\/g><use href="#([^"]+--terminals)" transform="[^"]+"\/>/.exec(mego);
+    expect(g).not.toBeNull();
+    expect(g![1]).toContain('<use href="#sym-eim-mego"');
+    expect(g![1]).toContain('#ff3131'); // digits faded with the product
+    expect(mego.slice(mego.indexOf('--terminals'))).toMatch(/<text[^>]*>U\d<\/text>/); // label outside the group
+    expect(part(z.id)).toMatch(/<g opacity="0"><use href="#sym-eim-zoolark".*__oscilloscope.*<\/g><use href="#sym-eim-zoolark--terminals"/);
+    // VEGO at the default: no opacity group at all; still has its terminals.
+    expect(part(v.id)).not.toContain('opacity=');
+    expect(part(v.id)).toContain('sym-eim-vego--terminals');
+    // The terminals definitions are emitted once each.
+    for (const id of ['mego', 'vego', 'zoolark']) expect(svg.split(`id="sym-eim-${id}--terminals"`).length).toBe(2);
+    // Wires are never inside an opacity group.
+    expect(svg).not.toMatch(/<g opacity="[^"]*">[^]*?<line/);
+  });
+
+  it('at 0 % an instrument is still hit, moved, rotated, resized and keeps its terminals and opacity', () => {
+    let { doc } = threeInstruments();
+    const m = doc.components[0];
+    doc = updateComponent(doc, m.id, { config: { outputVoltage: 5, opacity: 0 } });
+    expect(hitTest(doc, { x: m.x - 20, y: m.y }, 2, getSym)).toEqual({ type: 'component', id: m.id });
+    const ids = new Set([m.id, ...doc.wires.filter((w) => w.id.startsWith(`w-${m.id}-`)).map((w) => w.id)]);
+    doc = scaleComponents(doc, [m.id], 1.5, getSym);
+    doc = rotateItems(doc, ids, { x: m.x, y: m.y });
+    doc = mirrorItems(doc, ids, { x: m.x, y: m.y }, 'y');
+    const after = doc.components.find((c) => c.id === m.id)!;
+    expect(after.config?.opacity).toBe(0);
+    const pins = pinWorldPositions(after, MEGO);
+    doc.wires.filter((w) => w.id.startsWith(`w-${m.id}-`)).forEach((w, i) => expect(near(w.a.x, pins[i].x) && near(w.a.y, pins[i].y)).toBe(true));
+    const back = parseProject(serializeProject(doc, DEFAULT_SETTINGS, null)).doc;
+    expect(back.components[0].config).toEqual({ outputVoltage: 5, opacity: 0 });
+    expect(back.symbols['eim-mego'].instrument?.terminals).toBe(MEGO.instrument!.terminals);
+    const clip = extractClipboard(doc, new Set([m.id]));
+    expect(pasteClipboard(doc, clip, { x: 0, y: 400 }, getSym).doc.components.at(-1)!.config?.opacity).toBe(0);
   });
 
   it('older projects without instrument settings load with the defaults', () => {

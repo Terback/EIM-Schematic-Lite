@@ -158,6 +158,13 @@ function checkInstrument(v: unknown, e: string[]): void {
         }
       }
   }
+  if (v.terminals !== undefined) {
+    if (typeof v.terminals !== 'string') e.push('instrument terminals must be SVG markup');
+    else {
+      if (v.terminals.length > MAX_MARKUP) e.push('instrument terminals are too large');
+      for (const r of unsafeMarkupReasons(v.terminals)) e.push(`instrument terminals ${r}`);
+    }
+  }
   if (v.fields !== undefined) {
     if (!isObj(v.fields)) e.push('instrument fields must be an object');
     else

@@ -9,7 +9,8 @@
 // coordinates by one wrapping transform. All three products share one scale, chosen so VEGO's two
 // red terminals are exactly 60 units (6 grid steps) apart; every anchor sits on the 10-unit grid.
 // Derived content, all clearly separate from the source artwork:
-//  - MEGO: four terminal dots (red, black, red, black) on the right edge;
+//  - terminals (drawn at full opacity, apart from the faded illustration): MEGO four dots (red,
+//    black, red, black) on the right edge; VEGO its three rings redrawn red, black (GND), red;
 //  - Zoolark: four connection dots on the right edge (WAV brown, CH1 yellow, CH2 cyan, GND black), and in the Function Generator screen
 //    four background-coloured patches over the numbers printed in the screenshot (1.0, 10.00, 0,
 //    kHz) so the app can draw the user's own values (or none) in their place.
@@ -62,6 +63,11 @@ const attr = (tag: string, name: string) => Number(new RegExp(`\\s${name}="([^"]
 const href = (tag: string) => /\shref="([^"]+)"/.exec(tag)![1];
 
 const rect = (a: Pt, b: Pt) => ({ x: r3(Math.min(a.x, b.x)), y: r3(Math.min(a.y, b.y)), w: r3(Math.abs(b.x - a.x)), h: r3(Math.abs(b.y - a.y)) });
+/** A ring (outer radius ro, hole ri) as one even-odd path. */
+const ring = (p: Pt, ro: number, ri: number, attrs: string) => {
+  const c = (r: number) => `M${r3(p.x - r)} ${r3(p.y)}a${r3(r)} ${r3(r)} 0 1 0 ${r3(2 * r)} 0a${r3(r)} ${r3(r)} 0 1 0 ${r3(-2 * r)} 0Z`;
+  return `<path d="${c(ro)}${c(ri)}" fill-rule="evenodd" ${attrs}/>`;
+};
 const dot = (p: Pt, fill: string, edge: string) => `<circle cx="${p.x}" cy="${p.y}" r="3.5" fill="${fill}" stroke="${edge}" stroke-width="0.8"/>`;
 
 function symbolFile(sym: Record<string, unknown>) {
@@ -95,10 +101,8 @@ const common = {
     { id: 'terminal-4', x: 50, y: 60, name: 'Terminal 4 (black)' },
   ];
   const colours = ['#de2c2c', '#1a1a1a', '#de2c2c', '#1a1a1a'];
-  const body =
-    `<g stroke="none">${f.wrap(layer('MEGO.svg'))}` +
-    pins.map((p, i) => dot(p, colours[i], '#f2f2f2')).join('') +
-    '</g>';
+  const body = `<g stroke="none">${f.wrap(layer('MEGO.svg'))}</g>`;
+  const terminals = pins.map((p, i) => dot(p, colours[i], '#f2f2f2')).join('');
   writeFileSync(
     DIR + 'mego.symbol.json',
     symbolFile({
@@ -114,7 +118,7 @@ const common = {
       bounds: { x: bounds.x, y: bounds.y, w: r3(bounds.w + 3.5), h: bounds.h },
       refPos: { x: r3(bounds.x + bounds.w / 2), y: r3(bounds.y - 10) },
       valuePos: { x: r3(bounds.x + bounds.w / 2), y: r3(bounds.y + bounds.h + 10) },
-      instrument: { type: 'mego', display },
+      instrument: { type: 'mego', display, terminals },
     }),
   );
 }
@@ -131,9 +135,23 @@ const common = {
   const c = f.src({ x: 221.6, y: 647.5 });
   const pins = [
     { id: 'left-terminal', ...f.src({ x: 195.2, y: 638.4 }), name: 'Left terminal (red)' },
-    { id: 'center-terminal', x: Math.round(c.x / 10) * 10, y: Math.round(c.y / 10) * 10, name: 'Centre terminal' },
+    { id: 'center-terminal', x: Math.round(c.x / 10) * 10, y: Math.round(c.y / 10) * 10, name: 'GND' },
     { id: 'right-terminal', ...f.src({ x: 247.9, y: 638.4 }), name: 'Right terminal (red)' },
   ];
+  // The three terminal rings (outer radius 5.8, hole 3.2 source units) are redrawn in fixed
+  // colours as the instrument's terminals (never faded): left/right red, centre black (GND) with
+  // a light outline so it stays visible on the black case. The original rings leave the body.
+  let art = layer('VEGO.svg');
+  for (const g of [/<g id="g222"><path [^>]*\/><\/g>/, /<g id="g224"><g id="g223"><path [^>]*\/><\/g><\/g>/, /<g id="g225"><path [^>]*\/><\/g>/]) {
+    if ((art.match(new RegExp(g, 'g')) ?? []).length !== 1) throw new Error(`VEGO.svg: terminal ${g} not found`);
+    art = art.replace(g, '');
+  }
+  const ro = r3(5.8 * S);
+  const ri = r3(3.2 * S);
+  const terminals =
+    ring(f.src({ x: 195.2, y: 638.4 }), ro, ri, 'fill="#dc2626"') +
+    ring(c, ro, ri, 'fill="#111111" stroke="#9ca3af" stroke-width="0.6"') +
+    ring(f.src({ x: 247.9, y: 638.4 }), ro, ri, 'fill="#dc2626"');
   writeFileSync(
     DIR + 'vego.symbol.json',
     symbolFile({
@@ -144,12 +162,12 @@ const common = {
       keywords: ['VEGO', 'EIM', 'multimeter', 'meter', 'voltage', 'current', 'resistance', 'instrument'],
       ...common,
       defaultValue: 'VEGO',
-      body: `<g stroke="none">${f.wrap(layer('VEGO.svg'))}</g>`,
+      body: `<g stroke="none">${f.wrap(art)}</g>`,
       pins,
       bounds,
       refPos: { x: 0, y: r3(bounds.y - 10) },
       valuePos: { x: 0, y: r3(bounds.y + bounds.h + 10) },
-      instrument: { type: 'vego', display },
+      instrument: { type: 'vego', display, terminals },
     }),
   );
 }
@@ -200,7 +218,8 @@ const common = {
   ];
   // Fixed dot colours, top to bottom: WAV brown, CH1 yellow, CH2 cyan, GND black.
   const colours = ['#8b5a2b', '#f2c94c', '#27c7d9', '#222222'];
-  const body = `<g stroke="none">${f.wrap(fg.rest)}${pins.map((p, i) => dot(p, colours[i], '#f2f2f2')).join('')}</g>`;
+  const body = `<g stroke="none">${f.wrap(fg.rest)}</g>`;
+  const terminals = pins.map((p, i) => dot(p, colours[i], '#f2f2f2')).join('');
   writeFileSync(
     DIR + 'zoolark.symbol.json',
     symbolFile({
@@ -224,6 +243,7 @@ const common = {
           oscilloscope: `<g stroke="none">${img(oscRect, osc.tag)}</g>`,
         },
         fields,
+        terminals,
       },
     }),
   );

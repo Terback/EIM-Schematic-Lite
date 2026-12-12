@@ -13,7 +13,7 @@ import { scopeSvgIds } from '../../library/svgIds';
 import { renderShape } from './shapeRender';
 import { shapesInLayer } from '../geometry/shapes';
 import { instrumentDisplay } from './instrumentRender';
-import { instrumentLayer } from '../instruments';
+import { componentConfig, instrumentLayer, validOpacity } from '../instruments';
 
 export const SYMBOL_STROKE = 1.5;
 export const WIRE_STROKE = 1.5;
@@ -66,15 +66,20 @@ export function symbolDef(sym: SymbolDef, color?: string, layers?: string[]): st
 }
 
 const layerDefId = (sym: SymbolDef, mode: string) => `${defId(sym)}__${mode.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+/** '--' never occurs in a layer id ('__' + mode), so the two cannot collide. */
+const terminalsDefId = (sym: SymbolDef) => `${defId(sym)}--terminals`;
 
 /**
  * Instrument artwork that depends on the instance (e.g. Zoolark's two screens), one reusable
  * definition per mode. `only` limits it to the modes in use (default: all).
  */
 function instrumentLayerDefs(sym: SymbolDef, only?: string[]): string {
+  const terminals = sym.instrument?.terminals;
+  const tid = terminalsDefId(sym);
+  const t = terminals ? `<g id="${tid}" fill="none" stroke="none">${scopeSvgIds(terminals, `${tid}-`)}</g>` : '';
   const layers = sym.instrument?.layers;
-  if (!layers) return '';
-  return Object.entries(layers)
+  if (!layers) return t;
+  return t + Object.entries(layers)
     .filter(([mode]) => !only || only.includes(mode))
     .map(([mode, markup]) => {
       const id = layerDefId(sym, mode);
@@ -122,16 +127,21 @@ export function renderComponent(c: ComponentInstance, sym: SymbolDef, o: SceneOp
   const color = hl ? o.highlightColor! : t.symbol;
   const data = o.editor ? ` data-id="${c.id}"` : '';
   let s = `<g${data}>`;
-  s += `<use href="#${defId(sym, instanceColor(c, sym))}" transform="${orientTransform(c)}" color="${color}"/>`;
+  let art = `<use href="#${defId(sym, instanceColor(c, sym))}" transform="${orientTransform(c)}" color="${color}"/>`;
   if (sym.instrument) {
     // Mode artwork and the instance's display content, in symbol-local coordinates.
     const layer = instrumentLayer(c, sym);
-    s +=
+    art +=
       `<g transform="${orientTransform(c)}">` +
       (layer ? `<use href="#${layerDefId(sym, layer)}"/>` : '') +
       instrumentDisplay(c, sym) +
       '</g>';
+    // Object opacity for the illustration only: terminals, labels and wires stay opaque.
+    const op = componentConfig(c).opacity;
+    if (validOpacity(op) && op < 100) art = `<g opacity="${Math.round(op * 10) / 1000}">${art}</g>`;
+    if (sym.instrument.terminals) art += `<use href="#${terminalsDefId(sym)}" transform="${orientTransform(c)}"/>`;
   }
+  s += art;
   for (const bt of componentBodyTexts(c, sym)) {
     s += textEl(bt.x, bt.y, bt.text, bt.size, bt.anchor, color, t.font, bt.angle);
   }

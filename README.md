@@ -92,10 +92,13 @@ Import…** — see [Moving My Library to another site or computer](docs/moving-
   - **MEGO** (DC power supply): output voltage, shown as 0.00–9.99 / 10.0–99.9 on its display; four
     terminals on the right in two red/black pairs, with a wider gap between the pairs.
   - **VEGO** (multimeter): mode A, mA, V or Ω, always visible on the LCD; an optional reading,
-    hidden by default; its three physical terminals are the anchors.
+    hidden by default; its three physical terminals are the anchors (red, black GND, red).
   - **Zoolark**: Function Generator or Oscilloscope screen; Function Generator amplitude,
     frequency (Hz / kHz / MHz) and DC offset, shown on the screen on request; four connection dots
     (WAV brown, CH1 yellow, CH2 cyan, GND black — hover a dot to see its name).
+
+  Every instrument also has an **Opacity (%)** setting that fades the product illustration while
+  its terminals, wires and labels stay fully visible.
 
   Open the settings with **E**, a double-click, or right-click → **Edit**.
 - **My Library** — symbols you create (Import SVG, IC Builder, duplicates, imports). Use the `⋯`

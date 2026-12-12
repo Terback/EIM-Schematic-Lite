@@ -73,6 +73,8 @@ export interface InstrumentDef {
   layers?: Record<string, string>;
   /** Text positions on the screen (Zoolark Function Generator values). */
   fields?: Record<string, InstrumentField>;
+  /** Connection terminal artwork, drawn over everything at full opacity (never faded). */
+  terminals?: string;
 }
 
 /** Per-instance instrument settings. Missing values use the defaults (see editor/instruments). */
@@ -91,6 +93,8 @@ export interface InstrumentConfig {
   measurementMode?: MeasurementMode;
   showReading?: boolean;
   displayReading?: string;
+  /** All instruments: opacity of the product illustration, 0–100 % (terminals stay opaque). */
+  opacity?: number;
 }
 
 /** One pin of a generated IC. `id` is stable across edits (it becomes the PinDef id). */

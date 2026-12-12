@@ -26,7 +26,10 @@ The project follows [Semantic Versioning](https://semver.org/).
   connection dots on the right: WAV (brown), CH1 (yellow), CH2 (cyan), GND (black).
 - **VEGO** (digital measurement instrument): mode **A / mA / V / Ω**, always shown on the LCD; an
   optional reading (off by default) is shown with the unit. The three physical terminals are the
-  anchors.
+  anchors: left and right red, centre black (**GND**, with a light outline on the black case).
+- **Opacity (%)** per placed instrument (0–100, default 100; slider and field below Size): fades
+  the product illustration, screen and displayed values; terminals, wires and labels stay fully
+  opaque. At 0 % the instrument can still be selected, edited and wired.
 - Settings are edited in the Properties dialog (**E**, double-click, or right-click → Edit) with
   live preview, Cancel and one undo step; each placed instrument has its own settings. They are
   saved in projects and autosave, copied with copy/paste and duplicate, and kept in PNG/SVG export
@@ -37,7 +40,7 @@ The project follows [Semantic Versioning](https://semver.org/).
 ### Assets
 - Original `MEGO.svg`, `VEGO.svg`, `Zoolark_FG.svg`, `Zoolark_Osc.svg` in
   `public/library/eim/instruments/`, unchanged. The `.symbol.json` files are derived by
-  `scripts/eim-instruments.mts` (Inkscape metadata removed, placed on the grid, terminal dots added,
+  `scripts/eim-instruments.mts` (Inkscape metadata removed, placed on the grid, terminals drawn separately (VEGO rings recoloured),
   the printed numbers of the Function Generator screenshot covered so user values can be drawn).
 
 ### Development

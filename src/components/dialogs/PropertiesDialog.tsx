@@ -174,6 +174,38 @@ export function PropertiesDialog({ id }: { id: string }) {
           )}
           <span className="pb-2 text-[11.5px] text-slate-500">Aspect ratio kept; wires follow the pins.</span>
         </div>
+        {inst && (
+          <div className="col-span-2">
+            <label className="label" htmlFor="props-opacity">
+              Opacity (%)
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={Number.isFinite(cfg.opacity) ? cfg.opacity : 100}
+                onChange={(e) => setCfg({ opacity: e.target.valueAsNumber })}
+                className="flex-1"
+                aria-label="Opacity slider"
+                data-testid="props-opacity-slider"
+              />
+              <input
+                id="props-opacity"
+                type="number"
+                className="input w-20"
+                min={0}
+                max={100}
+                step={1}
+                value={Number.isFinite(cfg.opacity) ? cfg.opacity : ''}
+                onChange={(e) => setCfg({ opacity: e.target.valueAsNumber })}
+                data-testid="props-opacity"
+              />
+            </div>
+            <p className="mt-1 text-[11.5px] text-slate-500">Fades the product illustration; terminals, wires and labels stay visible.</p>
+          </div>
+        )}
         <label className="col-span-2 flex items-center gap-1.5 text-[12px] text-slate-600">
           <input type="checkbox" checked={showProduct} onChange={(e) => setShowProduct(e.target.checked)} data-testid="props-show-product" />
           Show product label <span className="text-slate-400">({sym.product || name || sym.name})</span>

@@ -98,7 +98,9 @@ Key separations:
   `parseInstrumentConfig`; defaults in `DEFAULT_CONFIG`, so a missing config is valid). Display
   content is drawn inside the component's `orientTransform` group (moves/rotates/scales with the
   product; text un-mirrored), in fixed colours, never themed. Values are illustrative: no
-  simulation. Only screens in use go into `<defs>`. The symbol files are generated from the original
+  simulation. Only screens in use go into `<defs>`. Terminal artwork lives in `instrument.terminals`
+  and is drawn after the illustration; `config.opacity` (0–100, stored only when not 100) wraps the
+  body, layer and display in one `<g opacity>` and never the terminals, labels or wires. The symbol files are generated from the original
   SVGs by `scripts/eim-instruments.mts`; never edit those SVGs.
 - Keep dependencies minimal: React, Zustand, Tailwind. No backend.
 
