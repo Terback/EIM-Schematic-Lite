@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  @apply bg-slate-100 text-slate-800 antialiased;
+  font-size: 13px;
+}
+
+/* Component classes live in a layer so utilities (e.g. pl-7) can override them. */
+@layer components {
+  .kbd {
+    @apply inline-block rounded border border-slate-300 bg-white px-1 font-mono text-[10px] leading-4 text-slate-600 shadow-[0_1px_0_rgba(0,0,0,0.08)];
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-[13px] font-medium text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-md bg-blue-600 px-3 py-1.5 text-[13px] font-medium text-white shadow-sm hover:bg-blue-700 disabled:opacity-50;
+  }
+
+  .input {
+    @apply w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-[13px] outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20;
+  }
+
+  .label {
+    @apply mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500;
+  }
+}

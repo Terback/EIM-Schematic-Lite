@@ -1,0 +1,217 @@
+import { create } from 'zustand';
+import type {
+  Clipboard,
+  Point,
+  ReferenceImage,
+  Rotation,
+  SchematicDoc,
+  Settings,
+  SymbolDef,
+  ViewState,
+} from '../types';
+import { emptyDoc, type GetSym } from '../editor/tools/docOps';
+import type { Hit } from '../editor/geometry/hitTest';
+import { resolveSymbol } from '../library/registry';
+import { GRID } from '../editor/geometry/snap';
+
+export type ToolState =
+  | { kind: 'select' }
+  | { kind: 'place'; symbolId: string; rotation: Rotation; mirror: boolean }
+  /** points = committed polyline (start + corners); empty until the first click. */
+  | { kind: 'wire'; points: Point[]; horizontalFirst: boolean | null }
+  | {
+      kind: 'move';
+      ids: string[];
+      origin: Point;
+      orig: SchematicDoc;
+      keepWires: boolean;
+      /** Started by a mouse drag: ends on mouse-up instead of click. */
+      viaMouse: boolean;
+      /** Doc before the operation began (for history; differs from orig for paste/duplicate). */
+      historyBase: SchematicDoc;
+      label: string;
+    }
+  | { kind: 'text'; textKind: 'text' | 'label' };
+
+export type Dialog =
+  | null
+  | { type: 'add'; category?: string }
+  | { type: 'props'; id: string }
+  | { type: 'text'; id?: string; at?: Point; textKind: 'text' | 'label' }
+  | { type: 'export' }
+  | { type: 'import-svg' }
+  /** componentId: edit the pins of a placed IC instead of creating a new symbol. */
+  | { type: 'ic'; componentId?: string }
+  | { type: 'refimage' }
+  | { type: 'help' };
+
+const HISTORY_LIMIT = 200;
+
+export interface EditorState {
+  doc: SchematicDoc;
+  past: SchematicDoc[];
+  future: SchematicDoc[];
+  dirty: boolean;
+  fileName: string | null;
+
+  view: ViewState;
+  viewport: { width: number; height: number };
+  settings: Settings;
+  selection: string[];
+  hover: Hit | null;
+  /** Cursor in world coordinates (snapped). */
+  cursor: Point;
+  tool: ToolState;
+  dialog: Dialog;
+  toast: { text: string; id: number } | null;
+  sidebarOpen: boolean;
+
+  customLibrary: Record<string, SymbolDef>;
+  recent: string[];
+  clipboard: Clipboard | null;
+  refImage: ReferenceImage | null;
+
+  // ── actions ──
+  getSym: GetSym;
+  /** Replace the document and record history. */
+  commit: (doc: SchematicDoc, base?: SchematicDoc) => void;
+  /** Replace the document without history (live drag previews). */
+  setDocTransient: (doc: SchematicDoc) => void;
+  undo: () => void;
+  redo: () => void;
+  loadDocument: (doc: SchematicDoc, opts?: { fileName?: string | null; dirty?: boolean }) => void;
+  markSaved: (fileName?: string | null) => void;
+
+  setView: (v: ViewState) => void;
+  setViewport: (w: number, h: number) => void;
+  setSettings: (s: Partial<Settings>) => void;
+  setSelection: (ids: string[]) => void;
+  setHover: (h: Hit | null) => void;
+  setCursor: (p: Point) => void;
+  setTool: (t: ToolState) => void;
+  setDialog: (d: Dialog) => void;
+  showToast: (text: string) => void;
+  toggleSidebar: () => void;
+
+  setCustomLibrary: (lib: Record<string, SymbolDef>) => void;
+  pushRecent: (symbolId: string) => void;
+  setClipboard: (c: Clipboard | null) => void;
+  setRefImage: (r: ReferenceImage | null) => void;
+}
+
+let toastId = 0;
+
+export const DEFAULT_SETTINGS: Settings = {
+  theme: 'monochrome',
+  gridSize: GRID,
+  gridVisible: true,
+  snap: true,
+  gridStyle: 'dots',
+  gridOpacity: 1,
+};
+
+export const useEditor = create<EditorState>((set, get) => ({
+  doc: emptyDoc(),
+  past: [],
+  future: [],
+  dirty: false,
+  fileName: null,
+
+  view: { offsetX: 400, offsetY: 300, zoom: 1.5 },
+  viewport: { width: 800, height: 600 },
+  settings: { ...DEFAULT_SETTINGS },
+  selection: [],
+  hover: null,
+  cursor: { x: 0, y: 0 },
+  tool: { kind: 'select' },
+  dialog: null,
+  toast: null,
+  sidebarOpen: true,
+
+  customLibrary: {},
+  recent: [],
+  clipboard: null,
+  refImage: null,
+
+  getSym: (id) => resolveSymbol(id, get().doc.symbols, get().customLibrary),
+
+  commit: (doc, base) =>
+    set((s) => {
+      const prev = base ?? s.doc;
+      if (prev === doc) return {};
+      return { doc, past: [...s.past, prev].slice(-HISTORY_LIMIT), future: [], dirty: true };
+    }),
+  setDocTransient: (doc) => set({ doc }),
+  undo: () =>
+    set((s) => {
+      if (!s.past.length || s.tool.kind === 'move') return {};
+      const prev = s.past[s.past.length - 1];
+      return {
+        doc: prev,
+        past: s.past.slice(0, -1),
+        future: [s.doc, ...s.future],
+        selection: s.selection.filter((id) => existsIn(prev, id)),
+        dirty: true,
+      };
+    }),
+  redo: () =>
+    set((s) => {
+      if (!s.future.length || s.tool.kind === 'move') return {};
+      const next = s.future[0];
+      return {
+        doc: next,
+        past: [...s.past, s.doc],
+        future: s.future.slice(1),
+        selection: s.selection.filter((id) => existsIn(next, id)),
+        dirty: true,
+      };
+    }),
+  loadDocument: (doc, opts) =>
+    set({
+      doc,
+      past: [],
+      future: [],
+      selection: [],
+      hover: null,
+      tool: { kind: 'select' },
+      dirty: opts?.dirty ?? false,
+      fileName: opts?.fileName ?? null,
+    }),
+  markSaved: (fileName) => set((s) => ({ dirty: false, fileName: fileName === undefined ? s.fileName : fileName })),
+
+  setView: (view) => set({ view }),
+  setViewport: (width, height) => set({ viewport: { width, height } }),
+  setSettings: (p) => set((s) => ({ settings: { ...s.settings, ...p } })),
+  setSelection: (selection) => set({ selection }),
+  setHover: (hover) => {
+    const h = get().hover;
+    if (h === hover) return;
+    if (h && hover && h.type === hover.type && 'id' in h && 'id' in hover && h.id === hover.id &&
+      (h.type !== 'label' || (hover.type === 'label' && h.which === hover.which))) return;
+    set({ hover });
+  },
+  setCursor: (cursor) => {
+    const c = get().cursor;
+    if (c.x !== cursor.x || c.y !== cursor.y) set({ cursor });
+  },
+  setTool: (tool) => set({ tool }),
+  setDialog: (dialog) => set({ dialog }),
+  showToast: (text) => set({ toast: { text, id: ++toastId } }),
+  toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
+
+  setCustomLibrary: (customLibrary) => set({ customLibrary }),
+  pushRecent: (id) => set((s) => ({ recent: [id, ...s.recent.filter((r) => r !== id)].slice(0, 8) })),
+  setClipboard: (clipboard) => set({ clipboard }),
+  setRefImage: (refImage) => set({ refImage, dirty: true }),
+}));
+
+function existsIn(doc: SchematicDoc, id: string): boolean {
+  return (
+    doc.components.some((c) => c.id === id) ||
+    doc.wires.some((w) => w.id === id) ||
+    doc.junctions.some((j) => j.id === id) ||
+    doc.texts.some((t) => t.id === id)
+  );
+}
+
+export const getSym: GetSym = (id) => useEditor.getState().getSym(id);

@@ -1,0 +1,68 @@
+import { useEditor } from '../../store/editorStore';
+import { toolLabel } from '../../editor/actions';
+import type { ToolState } from '../../store/editorStore';
+import type { Hit } from '../../editor/geometry/hitTest';
+import { GridSettings } from './GridSettings';
+
+type Hint = [string, string];
+
+function hintsFor(tool: ToolState, hover: Hit | null, hasSelection: boolean): Hint[] {
+  switch (tool.kind) {
+    case 'place':
+      return [['Click', 'place'], ['R', 'rotate'], ['X/Y', 'mirror'], ['Esc', 'done']];
+    case 'wire':
+      return tool.points.length
+        ? [['Click', 'corner'], ['Click pin', 'finish'], ['Dbl-click', 'finish here'], ['/', 'flip elbow'], ['Esc', 'end wire']]
+        : [['Click', 'start wire'], ['Esc', 'exit wire tool']];
+    case 'move':
+      return [['Click', 'confirm'], ['R', 'rotate'], ['X/Y', 'mirror'], ['Esc', 'cancel']];
+    case 'text':
+      return [['Click', 'place text'], ['Esc', 'cancel']];
+  }
+  if (hasSelection || (hover && hover.type !== 'refimage')) {
+    return [['R', 'rotate'], ['M', 'move'], ['G', 'drag'], ['E', 'edit'], ['X/Y', 'mirror'], ['Del', 'delete'], ['Ctrl+D', 'duplicate']];
+  }
+  return [['A', 'add'], ['W', 'wire'], ['P', 'power'], ['T', 'text'], ['L', 'label'], ['J', 'junction'], ['Home', 'fit']];
+}
+
+export function StatusBar() {
+  const tool = useEditor((s) => s.tool);
+  const zoom = useEditor((s) => s.view.zoom);
+  const settings = useEditor((s) => s.settings);
+  const setSettings = useEditor((s) => s.setSettings);
+  const cursor = useEditor((s) => s.cursor);
+  const hover = useEditor((s) => s.hover);
+  const selCount = useEditor((s) => s.selection.length);
+
+  const toolColor =
+    tool.kind === 'select' ? 'bg-slate-100 text-slate-700' : tool.kind === 'move' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800';
+
+  return (
+    <footer className="flex h-7 shrink-0 items-center gap-4 border-t border-slate-200 bg-white px-3 text-[11.5px] text-slate-600">
+      <span className={`rounded px-2 py-0.5 font-semibold ${toolColor}`} data-testid="tool-indicator">
+        {toolLabel(tool)}
+      </span>
+      <span className="tabular-nums" title="Zoom">{Math.round(zoom * 100)}%</span>
+      <GridSettings />
+      <button
+        className={`rounded px-1.5 py-0.5 ${settings.snap ? 'text-emerald-700 hover:bg-emerald-50' : 'text-slate-400 hover:bg-slate-100'}`}
+        onClick={() => setSettings({ snap: !settings.snap })}
+        title="Toggle snap to grid"
+      >
+        Snap {settings.snap ? 'on' : 'off'}
+      </button>
+      <span className="w-28 tabular-nums text-slate-400">
+        X {cursor.x} Y {cursor.y}
+      </span>
+      {selCount > 0 && <span className="text-blue-700">{selCount} selected</span>}
+      <div className="ml-auto flex items-center gap-3 overflow-hidden whitespace-nowrap">
+        {hintsFor(tool, hover, selCount > 0).map(([k, v]) => (
+          <span key={k + v} className="flex items-center gap-1">
+            <kbd className="kbd">{k}</kbd>
+            <span className="text-slate-500">{v}</span>
+          </span>
+        ))}
+      </div>
+    </footer>
+  );
+}

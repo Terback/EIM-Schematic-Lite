@@ -1,0 +1,120 @@
+import { useEffect } from 'react';
+import { useEditor } from '../../store/editorStore';
+import * as A from '../actions';
+import { newProject, openProject, saveProject } from '../../persistence/projectFiles';
+
+function isTyping(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null;
+  if (!el) return false;
+  const tag = el.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable;
+}
+
+/**
+ * Global KiCad-style shortcuts. Single-key commands act on the selection, or on the object
+ * under the cursor if nothing is selected. Ignored while typing or while a dialog is open.
+ */
+export function useShortcuts() {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const s = useEditor.getState();
+      if (isTyping(e.target) || s.dialog) return;
+      const key = e.key.toLowerCase();
+      const ctrl = e.ctrlKey || e.metaKey;
+
+      if (ctrl) {
+        const handled = (() => {
+          switch (key) {
+            case 'z':
+              if (e.shiftKey) s.redo();
+              else s.undo();
+              return true;
+            case 'y':
+              s.redo();
+              return true;
+            case 's':
+              void saveProject(e.shiftKey);
+              return true;
+            case 'o':
+              void openProject();
+              return true;
+            case 'a':
+              A.selectAll();
+              return true;
+            case 'c':
+              A.copy();
+              return true;
+            case 'v':
+              A.paste();
+              return true;
+            case 'd':
+              A.duplicate();
+              return true;
+            case 'n':
+              newProject();
+              return true;
+            case 'e':
+              s.setDialog({ type: 'export' });
+              return true;
+          }
+          return false;
+        })();
+        if (handled) e.preventDefault();
+        return;
+      }
+      if (e.altKey) return;
+
+      const run = (fn: () => void) => {
+        e.preventDefault();
+        fn();
+      };
+      switch (key) {
+        case 'escape':
+          return run(A.escape);
+        case 'a':
+          return run(() => s.setDialog({ type: 'add' }));
+        case 'p':
+          return run(() => s.setDialog({ type: 'add', category: 'Power & Sources' }));
+        case 'w':
+          return run(A.startWireTool);
+        case 'r':
+          return run(A.rotate);
+        case 'm':
+          return run(() => A.startMove(false));
+        case 'g':
+          return run(() => A.startMove(true));
+        case 'e':
+          return run(A.editTarget);
+        case 'x':
+          return run(() => A.mirror('x'));
+        case 'y':
+          return run(() => A.mirror('y'));
+        case 'j':
+          return run(A.addJunctionAtCursor);
+        case 't':
+          return run(() => A.openTextDialog('text'));
+        case 'l':
+          return run(() => A.openTextDialog('label'));
+        case 'delete':
+        case 'backspace':
+          return run(A.deleteTargets);
+        case 'home':
+          return run(A.fitAll);
+        case '/':
+          return run(A.toggleWirePosture);
+        case '+':
+        case '=':
+          return run(() => A.zoomBy(1.25));
+        case '-':
+          return run(() => A.zoomBy(0.8));
+        case 'enter':
+          if (s.tool.kind === 'wire') return run(() => A.wireClick(s.cursor, false, true));
+          return;
+        case '?':
+          return run(() => s.setDialog({ type: 'help' }));
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+}

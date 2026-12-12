@@ -1,0 +1,62 @@
+# Dependencies
+node_modules/
+
+# Build output and caches
+dist/
+dist-ssr/
+*.tsbuildinfo
+.vite/
+.cache/
+.eslintcache
+coverage/
+.vitest/
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Environment, secrets and credentials
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+*.p12
+*.pfx
+.npmrc
+.git-credentials
+credentials.json
+secrets.json
+
+# Portable Node.js / tool binaries and temporary browser-testing tools
+node-v*/
+node-portable/
+*.zip
+*.7z
+playwright-report/
+test-results/
+e2e-local/
+*.mjs.local
+
+# Editor, OS and machine-specific files
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# AI assistant local settings (machine-specific)
+.claude/settings.local.json
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.bak

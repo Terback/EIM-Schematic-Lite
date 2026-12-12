@@ -1,0 +1,158 @@
+import type { ComponentInstance, ReferenceImage, SchematicDoc, SymbolDef, TextItem, Theme } from '../../types';
+import {
+  componentBodyTexts,
+  componentLabels,
+  JUNCTION_R,
+  LABEL_SIZE,
+  labelBaselineOffset,
+} from '../geometry/bounds';
+import { orientTransform } from '../geometry/orientation';
+import type { GetSym } from '../tools/docOps';
+import { junctionDots } from '../geometry/junctions';
+
+export const SYMBOL_STROKE = 1.5;
+export const WIRE_STROKE = 1.5;
+
+export function escapeXml(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]!);
+}
+
+export function symbolDomId(symbolId: string): string {
+  return 'sym-' + symbolId.replace(/[^a-zA-Z0-9_-]/g, '_');
+}
+
+const fmt = (v: number) => String(Math.round(v * 100) / 100);
+
+const HEX = /^#[0-9a-f]{6}$/i;
+
+/** A valid per-instance colour for this symbol, or undefined (monochrome / legacy look). */
+export function instanceColor(c: ComponentInstance, sym: SymbolDef): string | undefined {
+  return sym.colorBody && c.color && HEX.test(c.color) ? c.color.toLowerCase() : undefined;
+}
+
+/** Light colours (e.g. white, yellow) get a dark edge on their arrows so they stay visible. */
+export function isLightColor(hex: string): boolean {
+  const v = (i: number) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * v(1) + 0.7152 * v(3) + 0.0722 * v(5) > 0.45;
+}
+
+const defId = (sym: SymbolDef, color?: string) => symbolDomId(color ? `${sym.id}__${color.slice(1)}` : sym.id);
+
+/** A reusable symbol definition for <defs>. Colour comes from the `color` of the <use>. */
+export function symbolDef(sym: SymbolDef, color?: string): string {
+  const body =
+    color && sym.colorBody
+      ? sym.colorBody.replace(/\{\{accent\}\}/g, color).replace(/\{\{edge\}\}/g, isLightColor(color) ? 'currentColor' : 'none')
+      : sym.body;
+  return (
+    `<g id="${defId(sym, color)}" fill="none" stroke="currentColor" stroke-width="${SYMBOL_STROKE}" ` +
+    `stroke-linecap="round" stroke-linejoin="round">${body}</g>`
+  );
+}
+
+export function textEl(
+  x: number,
+  y: number,
+  text: string,
+  size: number,
+  anchor: string,
+  fill: string,
+  font: string,
+  angle = 0,
+  extra = '',
+): string {
+  const lines = text.split('\n');
+  const rot = angle ? ` transform="rotate(${angle} ${fmt(x)} ${fmt(y)})"` : '';
+  const body =
+    lines.length === 1
+      ? escapeXml(text)
+      : lines.map((l, i) => `<tspan x="${fmt(x)}" dy="${i === 0 ? '0.35em' : '1.2em'}">${escapeXml(l)}</tspan>`).join('');
+  const dy = lines.length === 1 ? ' dy="0.35em"' : '';
+  return (
+    `<text x="${fmt(x)}" y="${fmt(y)}"${dy} font-size="${size}" font-family="${escapeXml(font)}" ` +
+    `text-anchor="${anchor}" fill="${fill}" stroke="none"${rot}${extra}>${body}</text>`
+  );
+}
+
+export interface SceneOptions {
+  theme: Theme;
+  getSym: GetSym;
+  /** Editor-only: ids drawn in the highlight colour. */
+  highlight?: Set<string>;
+  highlightColor?: string;
+  /** Add data-id attributes (editor). */
+  editor?: boolean;
+}
+
+export function renderComponent(c: ComponentInstance, sym: SymbolDef, o: SceneOptions, hl: boolean): string {
+  const t = o.theme;
+  const color = hl ? o.highlightColor! : t.symbol;
+  const data = o.editor ? ` data-id="${c.id}"` : '';
+  let s = `<g${data}>`;
+  s += `<use href="#${defId(sym, instanceColor(c, sym))}" transform="${orientTransform(c)}" color="${color}"/>`;
+  for (const bt of componentBodyTexts(c, sym)) {
+    s += textEl(bt.x, bt.y, bt.text, bt.size, bt.anchor, color, t.font, bt.angle);
+  }
+  for (const l of componentLabels(c, sym)) {
+    const fill = hl ? o.highlightColor! : l.kind === 'ref' ? t.refText : t.valueText;
+    s += textEl(l.x, l.y, l.text, LABEL_SIZE, l.anchor, fill, t.font);
+  }
+  return s + '</g>';
+}
+
+export function renderTextItem(tx: TextItem, o: SceneOptions, hl: boolean): string {
+  const fill = hl ? o.highlightColor! : tx.kind === 'label' ? o.theme.label : o.theme.text;
+  const off = labelBaselineOffset(tx);
+  const x = tx.rotation === 90 ? tx.x + off : tx.x;
+  const y = tx.rotation === 90 ? tx.y : tx.y + off;
+  const extra = (tx.kind === 'label' ? ' font-weight="bold"' : '') + (o.editor ? ` data-id="${tx.id}"` : '');
+  return textEl(x, y, tx.text, tx.size, 'start', fill, o.theme.font, tx.rotation === 90 ? -90 : 0, extra);
+}
+
+/** Render the whole document (without the reference image) to SVG markup. */
+export function renderScene(doc: SchematicDoc, o: SceneOptions): string {
+  const hl = o.highlight ?? new Set<string>();
+  const t = o.theme;
+  const used = new Map<string, SymbolDef>();
+  const variants = new Map<string, string>();
+  for (const c of doc.components) {
+    if (!used.has(c.symbolId)) used.set(c.symbolId, o.getSym(c.symbolId));
+    const sym = used.get(c.symbolId)!;
+    const col = instanceColor(c, sym);
+    if (col && !variants.has(defId(sym, col))) variants.set(defId(sym, col), symbolDef(sym, col));
+  }
+
+  let s = '<defs>' + [...used.values()].map((d) => symbolDef(d)).join('') + [...variants.values()].join('') + '</defs>';
+
+  s += `<g stroke="${t.wire}" stroke-width="${WIRE_STROKE}" stroke-linecap="round" fill="none">`;
+  for (const w of doc.wires) {
+    const stroke = hl.has(w.id) ? ` stroke="${o.highlightColor}"` : '';
+    const data = o.editor ? ` data-id="${w.id}"` : '';
+    s += `<line x1="${fmt(w.a.x)}" y1="${fmt(w.a.y)}" x2="${fmt(w.b.x)}" y2="${fmt(w.b.y)}"${stroke}${data}/>`;
+  }
+  s += '</g>';
+
+  for (const c of doc.components) s += renderComponent(c, used.get(c.symbolId)!, o, hl.has(c.id));
+
+  s += `<g fill="${t.junction}" stroke="none">`;
+  // Explicit (J) junctions plus automatic dots wherever ≥ 3 branches meet, never doubled.
+  for (const { p, id } of junctionDots(doc, o.getSym)) {
+    const fill = id && hl.has(id) ? ` fill="${o.highlightColor}"` : '';
+    s += `<circle cx="${fmt(p.x)}" cy="${fmt(p.y)}" r="${JUNCTION_R}"${fill}/>`;
+  }
+  s += '</g>';
+
+  for (const tx of doc.texts) s += renderTextItem(tx, o, hl.has(tx.id));
+  return s;
+}
+
+export function renderReferenceImage(img: ReferenceImage): string {
+  return (
+    `<image href="${escapeXml(img.dataUrl)}" x="${fmt(img.x)}" y="${fmt(img.y)}" ` +
+    `width="${fmt(img.naturalWidth * img.scale)}" height="${fmt(img.naturalHeight * img.scale)}" ` +
+    `opacity="${img.opacity}" preserveAspectRatio="none"/>`
+  );
+}

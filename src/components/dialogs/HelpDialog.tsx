@@ -1,0 +1,55 @@
+import { useEditor } from '../../store/editorStore';
+import { Modal } from './Modal';
+
+const ROWS: [string, string][] = [
+  ['A', 'Add component (search)'],
+  ['P', 'Add power symbol'],
+  ['W', 'Draw wire from cursor'],
+  ['R', 'Rotate 90° CCW (also while placing/moving)'],
+  ['M', 'Move (wires stay)'],
+  ['G', 'Drag (wires follow)'],
+  ['E / Double-click', 'Edit properties'],
+  ['X / Y', 'Mirror across X / Y axis'],
+  ['J', 'Connect wires at cursor (junction)'],
+  ['T / L', 'Text / net label'],
+  ['Delete', 'Delete hovered or selected'],
+  ['Esc', 'Cancel / finish current operation'],
+  ['Ctrl+D', 'Duplicate'],
+  ['Ctrl+C / Ctrl+V', 'Copy / paste'],
+  ['Ctrl+A', 'Select all'],
+  ['Ctrl+Z', 'Undo'],
+  ['Ctrl+Y / Ctrl+Shift+Z', 'Redo'],
+  ['Ctrl+S / Ctrl+O', 'Save / open project'],
+  ['Ctrl+E', 'Export'],
+  ['Home', 'Fit all into view'],
+  ['Wheel / Middle drag', 'Zoom / pan'],
+  ['/', 'Flip wire elbow while drawing'],
+];
+
+export function HelpDialog() {
+  const setDialog = useEditor((s) => s.setDialog);
+  return (
+    <Modal title="Keyboard Shortcuts" onClose={() => setDialog(null)} width={460}>
+      <p className="mb-3 text-[12px] text-slate-500">
+        Single-key commands act on the selection — or, if nothing is selected, on the object under the mouse cursor.
+      </p>
+      <table className="w-full">
+        <tbody>
+          {ROWS.map(([k, v]) => (
+            <tr key={k} className="border-b border-slate-100 last:border-0">
+              <td className="py-1 pr-3">
+                {k.split(' / ').map((part, i) => (
+                  <span key={part}>
+                    {i > 0 && <span className="text-slate-400"> / </span>}
+                    <kbd className="kbd">{part}</kbd>
+                  </span>
+                ))}
+              </td>
+              <td className="py-1 text-slate-600">{v}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Modal>
+  );
+}

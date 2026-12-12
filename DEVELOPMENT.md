@@ -1,0 +1,80 @@
+# EIM Schematic Lite — Development Roadmap
+
+Current release: **v0.2.0** (see [CHANGELOG.md](CHANGELOG.md)).
+
+## Implementation plan
+
+1. **Foundation**: Vite/React/TS/Tailwind scaffold, data model (`src/types`), and pure geometry
+   (view transform, orientation, snapping, bounds, hit-testing) with unit tests.
+2. **Rendering**: a single `renderScene()` that turns the document into SVG markup. The editor
+   canvas and the SVG/PNG export both use it, so the output matches the screen.
+3. **Editor core**: Zustand store with snapshot history; canvas with grid, zoom, pan; mouse state
+   machine (select, box-select, drag, place, wire, move); KiCad-style keyboard layer.
+4. **UI**: toolbar, collapsible library sidebar, status bar, add-component popup, property dialog.
+5. **MVP completion**: copy/paste/duplicate, save/open, autosave, PNG/SVG export.
+6. **Extended**: SVG import (sanitised, IndexedDB), IC generator, reference image, themes.
+
+## Progress checklist
+
+### Phase 1: Core drawing engine
+- [x] Application layout
+- [x] SVG canvas, dotted grid, snapping
+- [x] Mouse-centred zoom, middle-mouse pan, Home = fit
+- [x] Built-in component library
+- [x] Component placement (click or drag from the sidebar, `A` popup, ghost follows the cursor)
+- [x] Selection, box selection (window L→R / crossing R→L), multi-selection, highlighting
+- [x] Move (`M`), drag with wires (`G` and mouse drag), rotate (`R`)
+- [x] Keyboard shortcuts layer (hover-targeted)
+- [x] Orthogonal wire drawing with anchor snapping
+- [x] Junction dots
+- [x] Component reference/value labels
+
+### Phase 2: MVP
+- [x] Property editor (`E` / double-click), draggable labels, reset label positions
+- [x] Mirror (`X`/`Y`) and duplicate (`Ctrl+D`)
+- [x] Undo / redo
+- [x] Copy / paste
+- [x] Project save / open (`.schematic.json`, File System Access API with download fallback)
+- [x] Autosave and recovery, unsaved-changes prompt
+- [x] PNG export (1–4×, white/transparent, padding)
+- [x] SVG export
+- [x] Complete standard library (35 symbols)
+
+### Phase 3: Extended
+- [x] Custom SVG import with sanitisation and anchor editing
+- [x] Persistent custom library (IndexedDB, localStorage fallback)
+- [x] IC / module generator
+- [x] Reference image tracing mode
+- [x] Global themes (Monochrome, KiCad-inspired, Modern)
+
+### V0.2: Drawing and usability
+- [x] Automatic junction dots derived from geometry (T-joints, connected 4-ways), order-independent
+- [x] Wire splitting when a wire starts/ends mid-segment; `J` at a crossing connects it
+- [x] `G` slides T-joints along their bar; elbows never overlap the bar
+- [x] Branch deletion re-joins split segments; orphaned explicit junctions removed
+- [x] IC generator: any pin count, order/duplicate/reorder, bulk entry, edit placed instances (`E`)
+- [x] LED colour per instance (presets, custom, none), kept across themes and exports
+- [x] Grid settings: show, snap, spacing (5/10/20/25/50/custom), dots/lines, opacity
+- [x] Branding: EIM Schematic Lite name, logo and favicon; version 0.2.0
+
+## Testing
+
+- **Unit (Vitest, `npm test`)**: view transform, orientation (all 8 orientations), snapping and
+  routing, hit-testing, box selection, rubber-band drag, references, clipboard, label layout at every
+  rotation for every symbol, serialization round-trip, malicious-file handling, SVG sanitiser, export,
+  automatic junctions / wire splitting / branch deletion / T-joint dragging, IC generator and pin
+  edits, LED colours, settings compatibility (74 tests).
+- **Browser acceptance flow** (run ad hoc in Microsoft Edge with `playwright-core`; not checked in,
+  to keep dependencies minimal): A → resistor → R → battery/LED/GND → W → J → E → G → M/Esc →
+  undo/redo → duplicate/delete/select-all/box-select → mouse drag → T/L → save → reopen →
+  PNG 3× + SVG export → autosave recovery → themes, with no console errors.
+
+## Known limitations / next steps
+
+- `G` keeps routing orthogonal by sliding one adjacent corner / T-joint or adding an elbow. It does
+  not re-route complex paths.
+- Editing an IC re-centres pins on each edge, so a kept pin may land where a deleted pin used to be;
+  a wire left on the deleted pin would then touch the new pin.
+- Reference image edits (move, scale, opacity) are not part of undo history.
+- Imported SVG symbols keep their own colours; themes apply to built-in and generated symbols.
+- PNG export uses system fonts (Arial/Helvetica, Segoe UI for the Modern theme).

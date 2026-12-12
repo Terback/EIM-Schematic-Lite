@@ -1,0 +1,192 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEditor } from '../../store/editorStore';
+import { Icon } from '../Icons';
+import * as A from '../../editor/actions';
+import { newProject, openProject, saveProject } from '../../persistence/projectFiles';
+import { THEMES } from '../../editor/renderer/themes';
+import type { ThemeId } from '../../types';
+
+function ToolButton({
+  title,
+  shortcut,
+  active,
+  disabled,
+  onClick,
+  children,
+  testId,
+}: {
+  title: string;
+  shortcut?: string;
+  active?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+  testId?: string;
+}) {
+  return (
+    <button
+      title={shortcut ? `${title} (${shortcut})` : title}
+      aria-label={title}
+      aria-pressed={active}
+      data-testid={testId}
+      disabled={disabled}
+      onClick={onClick}
+      className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors disabled:opacity-35 ${
+        active ? 'bg-blue-100 text-blue-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+const Sep = () => <div className="mx-1.5 h-5 w-px bg-slate-200" />;
+
+function MoreMenu() {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const theme = useEditor((s) => s.settings.theme);
+  const setSettings = useEditor((s) => s.setSettings);
+  const setDialog = useEditor((s) => s.setDialog);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    window.addEventListener('pointerdown', close);
+    return () => window.removeEventListener('pointerdown', close);
+  }, [open]);
+
+  const item = (label: string, icon: ReactNode, fn: () => void) => (
+    <button
+      className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] text-slate-700 hover:bg-slate-100"
+      onClick={() => {
+        setOpen(false);
+        fn();
+      }}
+    >
+      <span className="text-slate-500">{icon}</span>
+      {label}
+    </button>
+  );
+
+  return (
+    <div className="relative" ref={ref}>
+      <ToolButton title="More" onClick={() => setOpen((o) => !o)} active={open} testId="more-menu">
+        <Icon.More />
+      </ToolButton>
+      {open && (
+        <div className="absolute right-0 top-9 z-40 w-60 rounded-lg border border-slate-200 bg-white p-1.5 shadow-xl">
+          <div className="px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Theme</div>
+          {(Object.keys(THEMES) as ThemeId[]).map((id) => (
+            <button
+              key={id}
+              className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] hover:bg-slate-100 ${
+                theme === id ? 'font-semibold text-blue-700' : 'text-slate-700'
+              }`}
+              onClick={() => setSettings({ theme: id })}
+            >
+              <span className="flex gap-0.5">
+                <span className="h-3 w-3 rounded-sm border border-slate-200" style={{ background: THEMES[id].symbol }} />
+                <span className="h-3 w-3 rounded-sm border border-slate-200" style={{ background: THEMES[id].wire }} />
+              </span>
+              {THEMES[id].name}
+            </button>
+          ))}
+          <div className="my-1 h-px bg-slate-200" />
+          {item('Reference image…', <Icon.Image />, () => setDialog({ type: 'refimage' }))}
+          {item('IC / module generator…', <Icon.Chip />, () => setDialog({ type: 'ic' }))}
+          {item('Import SVG symbol…', <Icon.Upload />, () => setDialog({ type: 'import-svg' }))}
+          <div className="my-1 h-px bg-slate-200" />
+          {item('Save as…', <Icon.Save />, () => void saveProject(true))}
+          {item('Keyboard shortcuts', <Icon.Keyboard />, () => setDialog({ type: 'help' }))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function Toolbar() {
+  const tool = useEditor((s) => s.tool);
+  const canUndo = useEditor((s) => s.past.length > 0);
+  const canRedo = useEditor((s) => s.future.length > 0);
+  const gridVisible = useEditor((s) => s.settings.gridVisible);
+  const setSettings = useEditor((s) => s.setSettings);
+  const setDialog = useEditor((s) => s.setDialog);
+  const setTool = useEditor((s) => s.setTool);
+  const fileName = useEditor((s) => s.fileName);
+  const dirty = useEditor((s) => s.dirty);
+  const undo = useEditor((s) => s.undo);
+  const redo = useEditor((s) => s.redo);
+
+  return (
+    <header className="flex h-11 shrink-0 items-center border-b border-slate-200 bg-white px-2">
+      <div className="mr-3 flex items-center gap-2 pl-1">
+        <img src="/logoOnly.svg" alt="EIM" className="h-6 w-6 object-contain" />
+        <span className="text-[14px] font-semibold tracking-tight text-slate-800">EIM Schematic Lite</span>
+      </div>
+      <ToolButton title="New project" shortcut="Ctrl+N" onClick={newProject}>
+        <Icon.New />
+      </ToolButton>
+      <ToolButton title="Open project" shortcut="Ctrl+O" onClick={() => void openProject()}>
+        <Icon.Open />
+      </ToolButton>
+      <ToolButton title="Save project" shortcut="Ctrl+S" onClick={() => void saveProject()} testId="save">
+        <Icon.Save />
+      </ToolButton>
+      <Sep />
+      <ToolButton title="Undo" shortcut="Ctrl+Z" disabled={!canUndo} onClick={undo} testId="undo">
+        <Icon.Undo />
+      </ToolButton>
+      <ToolButton title="Redo" shortcut="Ctrl+Y" disabled={!canRedo} onClick={redo} testId="redo">
+        <Icon.Redo />
+      </ToolButton>
+      <Sep />
+      <ToolButton title="Select" shortcut="Esc" active={tool.kind === 'select' || tool.kind === 'move'} onClick={A.setSelectTool}>
+        <Icon.Select />
+      </ToolButton>
+      <ToolButton
+        title="Wire"
+        shortcut="W"
+        active={tool.kind === 'wire'}
+        onClick={() => {
+          A.setSelectTool();
+          setTool({ kind: 'wire', points: [], horizontalFirst: null });
+        }}
+      >
+        <Icon.Wire />
+      </ToolButton>
+      <ToolButton
+        title="Text"
+        shortcut="T"
+        active={tool.kind === 'text'}
+        onClick={() => {
+          A.setSelectTool();
+          setTool({ kind: 'text', textKind: 'text' });
+        }}
+      >
+        <Icon.Text />
+      </ToolButton>
+      <ToolButton title="Add component" shortcut="A" onClick={() => setDialog({ type: 'add' })}>
+        <Icon.Plus />
+      </ToolButton>
+      <Sep />
+      <ToolButton title="Toggle grid" active={gridVisible} onClick={() => setSettings({ gridVisible: !gridVisible })}>
+        <Icon.Grid />
+      </ToolButton>
+      <ToolButton title="Fit to view" shortcut="Home" onClick={A.fitAll}>
+        <Icon.Fit />
+      </ToolButton>
+
+      <div className="mx-auto truncate px-4 text-[12px] text-slate-500" title={fileName ?? 'Untitled'}>
+        {fileName ?? 'Untitled'}
+        {dirty && <span className="ml-1 text-slate-400">•</span>}
+      </div>
+
+      <MoreMenu />
+      <button className="btn-primary ml-2" onClick={() => setDialog({ type: 'export' })} data-testid="export" title="Export (Ctrl+E)">
+        <Icon.Export />
+        Export
+      </button>
+    </header>
+  );
+}

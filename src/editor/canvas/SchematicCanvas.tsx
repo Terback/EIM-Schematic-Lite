@@ -1,0 +1,308 @@
+import { useEffect, useMemo, useRef } from 'react';
+import { useEditor } from '../../store/editorStore';
+import { renderComponent, renderReferenceImage, renderScene, symbolDef } from '../renderer/scene';
+import { HOVER_COLOR, SELECTION_COLOR, THEMES } from '../renderer/themes';
+import { useCanvasInteractions } from '../interactions/useCanvasInteractions';
+import {
+  componentBodyRect,
+  componentLabels,
+  inflate,
+  pinWorldPositions,
+  textItemLayout,
+} from '../geometry/bounds';
+import type { ComponentInstance, Rect } from '../../types';
+import { wirePreview } from '../actions';
+import { allAnchors } from '../geometry/hitTest';
+import { samePoint } from '../geometry/snap';
+import { danglingEnds, onAnyWire } from '../geometry/junctions';
+
+function Grid() {
+  const view = useEditor((s) => s.view);
+  const settings = useEditor((s) => s.settings);
+  if (!settings.gridVisible) return null;
+  let step = settings.gridSize * view.zoom;
+  // Too dense to see: show every 2nd / 5th line instead (display only; snapping is unaffected).
+  while (step < 8) step *= step * 2 < 8 ? 5 : 2;
+  const ox = ((view.offsetX % step) + step) % step;
+  const oy = ((view.offsetY % step) + step) % step;
+  const r = Math.min(1.2, Math.max(0.7, step / 14));
+  const lines = settings.gridStyle === 'lines';
+  return (
+    <>
+      <defs>
+        <pattern
+          id="grid-pattern"
+          width={step}
+          height={step}
+          patternUnits="userSpaceOnUse"
+          patternTransform={`translate(${ox} ${oy})`}
+        >
+          {lines ? (
+            <path d={`M ${step} 0 L 0 0 0 ${step}`} fill="none" stroke="#d5dbe3" strokeWidth={1} />
+          ) : (
+            <>
+              <circle cx={0} cy={0} r={r} fill="#b8c0cc" />
+              <circle cx={step} cy={0} r={r} fill="#b8c0cc" />
+              <circle cx={0} cy={step} r={r} fill="#b8c0cc" />
+              <circle cx={step} cy={step} r={r} fill="#b8c0cc" />
+            </>
+          )}
+        </pattern>
+      </defs>
+      <rect
+        width="100%"
+        height="100%"
+        fill="url(#grid-pattern)"
+        opacity={settings.gridOpacity ?? 1}
+        pointerEvents="none"
+        data-testid="grid"
+      />
+    </>
+  );
+}
+
+function rectEl(r: Rect, zoom: number, color: string, dashed = false, fill = 'none') {
+  return (
+    <rect
+      x={r.x}
+      y={r.y}
+      width={r.w}
+      height={r.h}
+      fill={fill}
+      stroke={color}
+      strokeWidth={1 / zoom}
+      strokeDasharray={dashed ? `${4 / zoom} ${3 / zoom}` : undefined}
+      rx={2 / zoom}
+    />
+  );
+}
+
+/** Editor-only decorations: hover / selection boxes, pin anchors, previews. Never exported. */
+function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box'] }) {
+  const doc = useEditor((s) => s.doc);
+  const view = useEditor((s) => s.view);
+  const selection = useEditor((s) => s.selection);
+  const hover = useEditor((s) => s.hover);
+  const tool = useEditor((s) => s.tool);
+  const cursor = useEditor((s) => s.cursor);
+  const theme = THEMES[useEditor((s) => s.settings.theme)];
+  const getSym = useEditor((s) => s.getSym);
+  const z = view.zoom;
+  const dangling = useMemo(() => danglingEnds(doc, getSym), [doc, getSym]);
+
+  const sel = new Set(selection);
+  const out: React.ReactNode[] = [];
+
+  const compRect = (c: ComponentInstance) => inflate(componentBodyRect(c, getSym(c.symbolId)), 3);
+
+  // Hover highlight (KiCad-style "what will a shortcut act on").
+  if (hover && hover.type !== 'refimage' && !sel.has(hover.id) && tool.kind !== 'move') {
+    const c = doc.components.find((x) => x.id === hover.id);
+    if (c && hover.type === 'component') {
+      out.push(<g key="hv">{rectEl(compRect(c), z, HOVER_COLOR, true, 'rgba(14,165,233,0.05)')}</g>);
+      for (const [i, p] of pinWorldPositions(c, getSym(c.symbolId)).entries()) {
+        out.push(<circle key={`hp${i}`} cx={p.x} cy={p.y} r={2.5 / z + 0.8} fill="none" stroke={HOVER_COLOR} strokeWidth={1 / z} />);
+      }
+    }
+    if (c && hover.type === 'label') {
+      const l = componentLabels(c, getSym(c.symbolId)).find((x) => x.kind === hover.which);
+      if (l) out.push(<g key="hl">{rectEl(inflate(l.rect, 1.5), z, HOVER_COLOR, true)}</g>);
+    }
+    const w = doc.wires.find((x) => x.id === hover.id);
+    if (w) {
+      out.push(
+        <line key="hw" x1={w.a.x} y1={w.a.y} x2={w.b.x} y2={w.b.y} stroke={HOVER_COLOR} strokeOpacity={0.35} strokeWidth={6 / z} strokeLinecap="round" />,
+      );
+    }
+    const t = doc.texts.find((x) => x.id === hover.id);
+    if (t) out.push(<g key="ht">{rectEl(inflate(textItemLayout(t).rect, 2), z, HOVER_COLOR, true)}</g>);
+    const j = doc.junctions.find((x) => x.id === hover.id);
+    if (j) out.push(<circle key="hj" cx={j.x} cy={j.y} r={6} fill="none" stroke={HOVER_COLOR} strokeWidth={1 / z} />);
+  }
+
+  // Selection boxes.
+  for (const c of doc.components) {
+    if (sel.has(c.id)) out.push(<g key={`s${c.id}`}>{rectEl(compRect(c), z, SELECTION_COLOR, false, 'rgba(37,99,235,0.06)')}</g>);
+  }
+  for (const w of doc.wires) {
+    if (sel.has(w.id)) {
+      out.push(
+        <line key={`s${w.id}`} x1={w.a.x} y1={w.a.y} x2={w.b.x} y2={w.b.y} stroke={SELECTION_COLOR} strokeOpacity={0.25} strokeWidth={6 / z} strokeLinecap="round" />,
+      );
+    }
+  }
+  for (const t of doc.texts) {
+    if (sel.has(t.id)) out.push(<g key={`s${t.id}`}>{rectEl(inflate(textItemLayout(t).rect, 2), z, SELECTION_COLOR)}</g>);
+  }
+  for (const j of doc.junctions) {
+    if (sel.has(j.id)) out.push(<circle key={`s${j.id}`} cx={j.x} cy={j.y} r={6} fill="none" stroke={SELECTION_COLOR} strokeWidth={1 / z} />);
+  }
+
+  // Wire tool: preview, anchors and snap target.
+  if (tool.kind === 'wire') {
+    const anchors = allAnchors(doc, getSym);
+    for (const [i, p] of anchors.entries()) {
+      out.push(<circle key={`a${i}`} cx={p.x} cy={p.y} r={2 / z + 0.5} fill="none" stroke="#94a3b8" strokeWidth={1 / z} />);
+    }
+    const route = tool.points.length ? [...tool.points, ...wirePreview(cursor).slice(1)] : [];
+    if (route.length > 1) {
+      out.push(
+        <polyline
+          key="wp"
+          points={route.map((p) => `${p.x},${p.y}`).join(' ')}
+          fill="none"
+          stroke={theme.wire}
+          strokeWidth={1.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          opacity={0.75}
+        />,
+      );
+    }
+    const onAnchor = anchors.some((a) => samePoint(a, cursor));
+    if (onAnchor) out.push(<circle key="snap" cx={cursor.x} cy={cursor.y} r={4} fill="none" stroke="#16a34a" strokeWidth={1.5 / z} />);
+    else if (onAnyWire(doc, cursor)) {
+      // Will connect to this wire (splitting it if the point is mid-segment).
+      const s = 3.5;
+      out.push(<rect key="snapw" x={cursor.x - s} y={cursor.y - s} width={s * 2} height={s * 2} fill="none" stroke="#16a34a" strokeWidth={1.5 / z} transform={`rotate(45 ${cursor.x} ${cursor.y})`} />);
+    }
+  }
+
+  // Unconnected wire ends (e.g. left behind when an IC pin was deleted): small open squares.
+  if (tool.kind !== 'move') {
+    const s = 2 / z + 1;
+    for (const [i, p] of dangling.entries()) {
+      out.push(<rect key={`de${i}`} x={p.x - s} y={p.y - s} width={s * 2} height={s * 2} fill="none" stroke="#f59e0b" strokeWidth={1 / z} />);
+    }
+  }
+
+  // Box selection.
+  if (box) {
+    out.push(
+      <g key="box">
+        {rectEl(box.rect, z, box.crossing ? '#16a34a' : SELECTION_COLOR, box.crossing, box.crossing ? 'rgba(22,163,74,0.06)' : 'rgba(37,99,235,0.06)')}
+      </g>,
+    );
+  }
+
+  // Crosshair cursor marker for precise tools.
+  if (tool.kind === 'wire' || tool.kind === 'place' || tool.kind === 'move' || tool.kind === 'text') {
+    const s = 6 / z;
+    out.push(
+      <g key="cross" stroke="#64748b" strokeWidth={1 / z} opacity={0.8}>
+        <line x1={cursor.x - s} y1={cursor.y} x2={cursor.x + s} y2={cursor.y} />
+        <line x1={cursor.x} y1={cursor.y - s} x2={cursor.x} y2={cursor.y + s} />
+      </g>,
+    );
+  }
+
+  return <g pointerEvents="none">{out}</g>;
+}
+
+/** Cursor-following ghost of the component being placed. */
+function PlacementGhost() {
+  const tool = useEditor((s) => s.tool);
+  const cursor = useEditor((s) => s.cursor);
+  const doc = useEditor((s) => s.doc);
+  const themeId = useEditor((s) => s.settings.theme);
+  const getSym = useEditor((s) => s.getSym);
+  const html = useMemo(() => {
+    if (tool.kind !== 'place') return '';
+    const sym = getSym(tool.symbolId);
+    const ref = `${sym.refPrefix}?`;
+    const c: ComponentInstance = {
+      id: 'ghost',
+      symbolId: sym.id,
+      name: sym.name,
+      ref,
+      value: sym.defaultValue,
+      x: cursor.x,
+      y: cursor.y,
+      rotation: tool.rotation,
+      mirror: tool.mirror,
+      showRef: !sym.hideRef && !sym.isPower,
+      showValue: !sym.hideValue,
+    };
+    return `<defs>${symbolDef(sym)}</defs>` + renderComponent(c, sym, { theme: THEMES[themeId], getSym }, false);
+  }, [tool, cursor, themeId, getSym, doc.symbols]);
+  if (!html) return null;
+  return <g opacity={0.55} pointerEvents="none" dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
+export function SchematicCanvas() {
+  const svgRef = useRef<SVGSVGElement>(null);
+  const doc = useEditor((s) => s.doc);
+  const view = useEditor((s) => s.view);
+  const selection = useEditor((s) => s.selection);
+  const themeId = useEditor((s) => s.settings.theme);
+  const getSym = useEditor((s) => s.getSym);
+  const customLibrary = useEditor((s) => s.customLibrary);
+  const tool = useEditor((s) => s.tool);
+  const refImage = useEditor((s) => s.refImage);
+  const setViewport = useEditor((s) => s.setViewport);
+  const theme = THEMES[themeId];
+  const ix = useCanvasInteractions(svgRef);
+
+  const sceneHtml = useMemo(
+    () =>
+      renderScene(doc, {
+        theme,
+        getSym,
+        highlight: new Set(selection),
+        highlightColor: SELECTION_COLOR,
+        editor: true,
+      }),
+    // customLibrary is included so symbols re-resolve after the library loads.
+    [doc, theme, selection, getSym, customLibrary],
+  );
+
+  const refHtml = useMemo(() => (refImage?.visible ? renderReferenceImage(refImage) : ''), [refImage]);
+
+  // Track viewport size.
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      const r = el.getBoundingClientRect();
+      setViewport(r.width, r.height);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [setViewport]);
+
+  // Non-passive wheel listener so we can prevent page scroll.
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!el) return;
+    el.addEventListener('wheel', ix.onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', ix.onWheel);
+  }, [ix.onWheel]);
+
+  const cursorStyle =
+    tool.kind === 'select' ? 'default' : tool.kind === 'move' ? 'move' : 'crosshair';
+
+  return (
+    <svg
+      ref={svgRef}
+      className="block h-full w-full select-none outline-none"
+      style={{ background: theme.background, cursor: cursorStyle, touchAction: 'none' }}
+      onPointerDown={ix.onPointerDown}
+      onPointerMove={ix.onPointerMove}
+      onPointerUp={ix.onPointerUp}
+      onPointerLeave={ix.onPointerLeave}
+      onDoubleClick={ix.onDoubleClick}
+      onMouseDown={(e) => e.button === 1 && e.preventDefault()}
+      onContextMenu={(e) => e.preventDefault()}
+      onAuxClick={(e) => e.preventDefault()}
+      data-testid="canvas"
+    >
+      <Grid />
+      <g transform={`translate(${view.offsetX} ${view.offsetY}) scale(${view.zoom})`}>
+        {refHtml && <g pointerEvents="none" dangerouslySetInnerHTML={{ __html: refHtml }} />}
+        <g pointerEvents="none" dangerouslySetInnerHTML={{ __html: sceneHtml }} />
+        <PlacementGhost />
+        <Overlay box={ix.box} />
+      </g>
+    </svg>
+  );
+}

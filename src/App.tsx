@@ -1,0 +1,100 @@
+import { useEffect, useState } from 'react';
+import { useEditor } from './store/editorStore';
+import { Toolbar } from './components/toolbar/Toolbar';
+import { Sidebar, DRAG_MIME } from './components/sidebar/Sidebar';
+import { StatusBar } from './components/statusbar/StatusBar';
+import { SchematicCanvas } from './editor/canvas/SchematicCanvas';
+import { useShortcuts } from './editor/shortcuts/useShortcuts';
+import { AddComponentDialog } from './components/dialogs/AddComponentDialog';
+import { PropertiesDialog } from './components/dialogs/PropertiesDialog';
+import { TextDialog } from './components/dialogs/TextDialog';
+import { ExportDialog } from './components/dialogs/ExportDialog';
+import { ImportSvgDialog } from './components/dialogs/ImportSvgDialog';
+import { IcGeneratorDialog } from './components/dialogs/IcGeneratorDialog';
+import { RefImageDialog } from './components/dialogs/RefImageDialog';
+import { HelpDialog } from './components/dialogs/HelpDialog';
+import { screenToWorld } from './editor/geometry/view';
+import { snapPoint } from './editor/geometry/snap';
+import { addComponent, createComponent } from './editor/tools/docOps';
+
+function DialogHost() {
+  const d = useEditor((s) => s.dialog);
+  if (!d) return null;
+  switch (d.type) {
+    case 'add':
+      return <AddComponentDialog category={d.category} />;
+    case 'props':
+      return <PropertiesDialog key={d.id} id={d.id} />;
+    case 'text':
+      return <TextDialog key={d.id ?? 'new'} id={d.id} at={d.at} textKind={d.textKind} />;
+    case 'export':
+      return <ExportDialog />;
+    case 'import-svg':
+      return <ImportSvgDialog />;
+    case 'ic':
+      return <IcGeneratorDialog key={d.componentId ?? 'new'} componentId={d.componentId} />;
+    case 'refimage':
+      return <RefImageDialog />;
+    case 'help':
+      return <HelpDialog />;
+  }
+}
+
+function Toast() {
+  const toast = useEditor((s) => s.toast);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    if (!toast) return;
+    setVisible(true);
+    const t = setTimeout(() => setVisible(false), 2200);
+    return () => clearTimeout(t);
+  }, [toast]);
+  if (!toast || !visible) return null;
+  return (
+    <div className="pointer-events-none fixed bottom-10 left-1/2 z-50 -translate-x-1/2 rounded-md bg-slate-800 px-3 py-1.5 text-[12.5px] text-white shadow-lg" role="status">
+      {toast.text}
+    </div>
+  );
+}
+
+/** Drop a symbol dragged from the sidebar onto the canvas. */
+function onDrop(e: React.DragEvent<HTMLDivElement>) {
+  const id = e.dataTransfer.getData(DRAG_MIME);
+  if (!id) return;
+  e.preventDefault();
+  const s = useEditor.getState();
+  const r = e.currentTarget.getBoundingClientRect();
+  const p = snapPoint(screenToWorld(s.view, { x: e.clientX - r.left, y: e.clientY - r.top }), s.settings.gridSize, s.settings.snap);
+  const sym = s.getSym(id);
+  const c = createComponent(s.doc, sym, p);
+  s.commit(addComponent(s.doc, c, sym));
+  s.setSelection([c.id]);
+  s.pushRecent(id);
+}
+
+export default function App() {
+  useShortcuts();
+  return (
+    <div className="flex h-full flex-col">
+      <Toolbar />
+      <div className="flex min-h-0 flex-1">
+        <Sidebar />
+        <main
+          className="relative min-w-0 flex-1"
+          onDragOver={(e) => {
+            if (e.dataTransfer.types.includes(DRAG_MIME)) {
+              e.preventDefault();
+              e.dataTransfer.dropEffect = 'copy';
+            }
+          }}
+          onDrop={onDrop}
+        >
+          <SchematicCanvas />
+        </main>
+      </div>
+      <StatusBar />
+      <DialogHost />
+      <Toast />
+    </div>
+  );
+}

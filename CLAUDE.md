@@ -1,0 +1,97 @@
+# CLAUDE.md — EIM Schematic Lite
+
+Guidance for AI assistants and contributors working in this repository.
+
+## What this is
+
+A client-side, browser-based **schematic drawing** tool (not EDA). Philosophy:
+KiCad-style keyboard controls + PowerPoint-style editing flexibility + simple image export.
+It should feel like a fast, minimal schematic sketchbook.
+
+## Commands
+
+```
+npm run dev        # Vite dev server
+npm run build      # tsc -b && vite build  → dist/ (static, Cloudflare Pages ready)
+npm run typecheck  # TypeScript only
+npm test           # Vitest unit tests (src/**/*.test.ts)
+```
+
+## Architecture
+
+```
+src/
+  types/            Shared data model (SchematicDoc, ComponentInstance, Wire, SymbolDef …)
+  editor/geometry/  Pure math: view transform, orientation (D4 group), snapping, bounds, hit-testing
+  editor/renderer/  scene.ts — the ONE renderer: document → SVG markup (editor and export share it)
+  editor/tools/     Pure document operations (place, rotate, mirror, rubber-band drag, delete, paste …)
+  editor/interactions/ Mouse state machine for the canvas (useCanvasInteractions)
+  editor/shortcuts/ Global keyboard handler (KiCad-style, hover-targeted)
+  editor/canvas/    <SchematicCanvas/> — grid, scene layer, overlay layer
+  library/builtin/  Built-in SymbolDefs; library/custom/ IndexedDB store + IC generator + SVG import
+  store/            Zustand store: document, history, view, tool state, settings
+  export/           PNG (canvas raster of scene SVG) and SVG export
+  persistence/      .schematic.json (de)serialization, autosave, file open/save
+  components/       React UI: toolbar, sidebar, statusbar, dialogs
+```
+
+Key separations:
+- **Document** (`SchematicDoc`) is immutable data. Every edit produces a new doc; history stores whole doc
+  snapshots (`commit`). Drags update the doc transiently and commit once at the end.
+- **Geometry is pure** and unit-tested. No DOM access in `editor/geometry` or `editor/tools`.
+- **Rendering is a pure function** (`renderScene`) returning an SVG string. The editor injects it; export
+  wraps it in a standalone `<svg>`. Editor-only decoration (selection, hover, anchors) lives in the overlay.
+
+## Coordinate system & units
+
+- World units: 1 unit = 1 CSS px at 100 % zoom. `GRID = 10` units. All pins sit on multiples of 10.
+- Screen ↔ world only via `editor/geometry/view.ts` (`screenToWorld`, `worldToScreen`, `zoomAt`).
+- Component orientation = `rotation` (0/90/180/270, **counter-clockwise**, screen y-down) + `mirror`
+  (local x → −x, applied before rotation). Use `orientPoint` / `orientTransform` — never hand-roll.
+  World mirror operations are composed in `orientation.ts` (`mirrorX`, `mirrorY`).
+- Label positions are stored in symbol-local coordinates so they follow rotation; text is always drawn
+  upright (anchor chosen from the rotated direction).
+
+## Conventions
+
+- TypeScript strict. No `any` unless interfacing with the DOM/untyped JSON (then narrow immediately).
+- Symbols are data (`SymbolDef`), never special-cased in the engine. Add a symbol = add a def.
+- Symbol body markup uses `currentColor` for strokes/solid fills so themes apply globally.
+- Per-instance colour (LEDs) is data, not a special case: a symbol with `colorBody` (tokens
+  `{{accent}}`, `{{edge}}`) is rendered from a per-colour `<defs>` variant when the instance has `color`.
+- Generated ICs keep their `IcSpec` on the SymbolDef (`ic`); pin ids are stable so `swapSymbol` can
+  carry wires to moved pins. Older IC symbols without `ic` are reconstructed by `icSpecFromSymbol`.
+- Stroke widths: symbol 1.5, wire 1.5, junction r = 3, text 10 (ref/value), pin text 7.
+- Keep dependencies minimal: React, Zustand, Tailwind. No backend.
+
+## Interaction rules (do not break)
+
+- Shortcuts target **selection if non-empty, otherwise the hovered object** (KiCad style).
+- Shortcuts are ignored while focus is in an input/textarea/select or a dialog is open.
+- `Escape` always cancels the current operation and returns to the select tool safely.
+- `R` works on placed parts, during placement, and during moves.
+- `M` moves without wires; `G` (and mouse drag) moves with rubber-banded wires.
+- Wires are orthogonal segments; each segment is an independent object. No netlist, no ERC.
+- Junction dots are **derived from geometry** at render time (`editor/geometry/junctions.ts`), never
+  stored: at a point where at least one wire *ends*, branches = wire ends + 2 × wires passing through
+  + pins; ≥ 3 → dot. So plain crossings (no end there) never connect, and dots are order-independent
+  and correct after undo/redo/load automatically. `doc.junctions` holds only explicit `J` junctions.
+- A wire end landing mid-segment splits that segment (`commitWirePath` / `connectWires`); `J` at a
+  crossing splits both wires (`connectAt`). Deleting re-joins collinear halves (`mergeCollinearAt`)
+  and drops explicit junctions left touching nothing.
+- Wire "attachment" is purely geometric (endpoint coincides with a pin); computed when needed.
+- Pin and wire connection snapping stays active when grid snap is off.
+- The current mode is always shown in the status bar.
+
+## Branding & compatibility
+
+- Product name: **EIM Schematic Lite** (package `eim-schematic-lite`). Logo/favicon: `public/logoOnly.svg`
+  (PNG fallback `public/logoOnly.png`). Versions are recorded in `CHANGELOG.md`.
+- Do **not** rename the file-format id `schematic-lite` (`FORMAT` in `persistence/serialize.ts`) or the
+  `schematic-lite:*` localStorage keys / `schematic-lite` IndexedDB name: existing projects and saved
+  user data depend on them.
+
+## Product constraints
+
+Excluded on purpose: simulation, SPICE, ERC, PCB, footprints, netlists, auto-routing, collaboration,
+accounts, servers, AI recognition, hierarchy. Prefer simplicity over features.

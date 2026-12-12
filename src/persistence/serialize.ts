@@ -1,0 +1,263 @@
+import type {
+  ComponentInstance,
+  IcSpec,
+  PinSide,
+  Junction,
+  Point,
+  ReferenceImage,
+  SchematicDoc,
+  Settings,
+  SymbolDef,
+  TextItem,
+  Wire,
+} from '../types';
+import { normRot } from '../editor/geometry/orientation';
+import { pinWorldPositions } from '../editor/geometry/bounds';
+import { samePoint } from '../editor/geometry/snap';
+import { newId } from '../utils/id';
+import { sanitizeFragment } from '../library/custom/svgSanitize';
+import { resolveSymbol } from '../library/registry';
+import { DEFAULT_SETTINGS } from '../store/editorStore';
+
+// File-format id: kept as 'schematic-lite' (pre-rebrand) so existing project files stay compatible.
+export const FORMAT = 'schematic-lite';
+export const SCHEMA_VERSION = 1;
+export const FILE_EXTENSION = '.schematic.json';
+
+export interface Attachment {
+  component: string;
+  pin: string;
+}
+
+export interface ProjectFileV1 {
+  format: typeof FORMAT;
+  version: number;
+  app: string;
+  savedAt: string;
+  settings: Settings;
+  symbols: Record<string, SymbolDef>;
+  components: ComponentInstance[];
+  wires: (Wire & { attach?: { a?: Attachment; b?: Attachment } })[];
+  junctions: Junction[];
+  texts: TextItem[];
+  referenceImage?: ReferenceImage | null;
+}
+
+/** Geometric pin attachments of wire endpoints (informational; recomputed on load). */
+export function computeAttachments(doc: SchematicDoc): Map<string, { a?: Attachment; b?: Attachment }> {
+  const pins: { p: Point; at: Attachment }[] = [];
+  for (const c of doc.components) {
+    const sym = resolveSymbol(c.symbolId, doc.symbols);
+    pinWorldPositions(c, sym).forEach((p, i) => pins.push({ p, at: { component: c.id, pin: sym.pins[i].id } }));
+  }
+  const out = new Map<string, { a?: Attachment; b?: Attachment }>();
+  for (const w of doc.wires) {
+    const a = pins.find((x) => samePoint(x.p, w.a))?.at;
+    const b = pins.find((x) => samePoint(x.p, w.b))?.at;
+    if (a || b) out.set(w.id, { ...(a && { a }), ...(b && { b }) });
+  }
+  return out;
+}
+
+export function serializeProject(
+  doc: SchematicDoc,
+  settings: Settings,
+  refImage: ReferenceImage | null,
+  includeRefImage = true,
+): string {
+  const att = computeAttachments(doc);
+  const file: ProjectFileV1 = {
+    format: FORMAT,
+    version: SCHEMA_VERSION,
+    app: 'EIM Schematic Lite',
+    savedAt: new Date().toISOString(),
+    settings,
+    symbols: doc.symbols,
+    components: doc.components,
+    wires: doc.wires.map((w) => (att.has(w.id) ? { ...w, attach: att.get(w.id) } : w)),
+    junctions: doc.junctions,
+    texts: doc.texts,
+    ...(includeRefImage && refImage ? { referenceImage: refImage } : {}),
+  };
+  return JSON.stringify(file, null, 2);
+}
+
+// ───────────────────────── Parsing (defensive) ─────────────────────────
+
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
+const num = (v: unknown, d = 0): number => {
+  const n = typeof v === 'number' ? v : Number(v);
+  return Number.isFinite(n) ? n : d;
+};
+const str = (v: unknown, d = ''): string => (typeof v === 'string' ? v : d);
+const bool = (v: unknown, d = false): boolean => (typeof v === 'boolean' ? v : d);
+const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+const SAFE_ID = /^[A-Za-z0-9_\-:.]{1,80}$/;
+const id = (v: unknown, prefix: string): string => (typeof v === 'string' && SAFE_ID.test(v) ? v : newId(prefix));
+const pt = (v: unknown): Point => (isObj(v) ? { x: num(v.x), y: num(v.y) } : { x: 0, y: 0 });
+const optPt = (v: unknown): Point | undefined => (isObj(v) ? pt(v) : undefined);
+const anchor = (v: unknown) => (v === 'start' || v === 'end' ? v : 'middle');
+
+function parseSymbol(v: unknown): SymbolDef | null {
+  if (!isObj(v)) return null;
+  const sid = str(v.id);
+  if (!SAFE_ID.test(sid)) return null;
+  const b = isObj(v.bounds) ? v.bounds : {};
+  return {
+    id: sid,
+    name: str(v.name, sid),
+    category: str(v.category, 'Custom'),
+    refPrefix: str(v.refPrefix, 'U').replace(/[^\w#]/g, '') || 'U',
+    defaultValue: str(v.defaultValue),
+    body: sanitizeFragment(str(v.body)),
+    pins: arr(v.pins)
+      .filter(isObj)
+      .map((p, i) => ({ id: str(p.id, String(i + 1)), x: num(p.x), y: num(p.y), ...(p.name ? { name: str(p.name) } : {}) })),
+    bounds: { x: num(b.x, -20), y: num(b.y, -20), w: num(b.w, 40), h: num(b.h, 40) },
+    refPos: pt(v.refPos),
+    valuePos: pt(v.valuePos),
+    texts: arr(v.texts)
+      .filter(isObj)
+      .map((t) => ({
+        x: num(t.x),
+        y: num(t.y),
+        text: str(t.text),
+        size: num(t.size, 7),
+        anchor: anchor(t.anchor),
+        ...(t.vertical ? { vertical: true } : {}),
+      })),
+    keywords: arr(v.keywords).filter((k): k is string => typeof k === 'string'),
+    kind: v.kind === 'ic' ? 'ic' : 'svg',
+    ...(v.isPower ? { isPower: true } : {}),
+    ...(parseIcSpec(v.ic, sid) ? { ic: parseIcSpec(v.ic, sid) } : {}),
+  };
+}
+
+const SIDES = new Set(['left', 'right', 'top', 'bottom']);
+
+/** The IC generator spec stored on generated symbols (optional; older files lack it). */
+function parseIcSpec(v: unknown, sid: string): IcSpec | undefined {
+  if (!isObj(v)) return undefined;
+  const pins = arr(v.pins)
+    .filter(isObj)
+    .map((p) => ({
+      ...(typeof p.id === 'string' && SAFE_ID.test(p.id) ? { id: p.id } : {}),
+      number: str(p.number).slice(0, 40),
+      name: str(p.name).slice(0, 80),
+      side: (SIDES.has(str(p.side)) ? str(p.side) : 'left') as PinSide,
+    }));
+  return {
+    id: sid,
+    name: str(v.name, sid),
+    refPrefix: str(v.refPrefix, 'U').replace(/[^\w#]/g, '') || 'U',
+    ...(typeof v.category === 'string' ? { category: v.category } : {}),
+    ...(typeof v.defaultValue === 'string' ? { defaultValue: v.defaultValue } : {}),
+    pins,
+  };
+}
+
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+
+export function parseSettings(v: unknown): Settings {
+  const s = isObj(v) ? v : {};
+  const theme = s.theme === 'kicad' || s.theme === 'modern' ? s.theme : 'monochrome';
+  return {
+    theme,
+    gridSize: Math.min(100, Math.max(1, num(s.gridSize, DEFAULT_SETTINGS.gridSize))),
+    gridVisible: bool(s.gridVisible, true),
+    snap: bool(s.snap, true),
+    gridStyle: s.gridStyle === 'lines' ? 'lines' : 'dots',
+    gridOpacity: Math.min(1, Math.max(0.1, num(s.gridOpacity, 1))),
+  };
+}
+
+function parseRefImage(v: unknown): ReferenceImage | null {
+  if (!isObj(v)) return null;
+  const url = str(v.dataUrl);
+  if (!/^data:image\/(png|jpe?g|gif|webp);base64,/i.test(url)) return null;
+  return {
+    dataUrl: url,
+    x: num(v.x),
+    y: num(v.y),
+    naturalWidth: Math.max(1, num(v.naturalWidth, 100)),
+    naturalHeight: Math.max(1, num(v.naturalHeight, 100)),
+    scale: Math.max(0.01, num(v.scale, 1)),
+    opacity: Math.min(1, Math.max(0, num(v.opacity, 0.5))),
+    locked: bool(v.locked, false),
+    visible: bool(v.visible, true),
+  };
+}
+
+export interface ParsedProject {
+  doc: SchematicDoc;
+  settings: Settings;
+  refImage: ReferenceImage | null;
+}
+
+/** Parse and validate a project file. Throws a user-readable Error on invalid input. */
+export function parseProject(text: string): ParsedProject {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    throw new Error('The file is not valid JSON.');
+  }
+  if (!isObj(raw) || raw.format !== FORMAT) throw new Error('This is not an EIM Schematic Lite project file.');
+  const version = num(raw.version, 0);
+  if (version > SCHEMA_VERSION) {
+    throw new Error(`This project was saved by a newer version (schema ${version}). Please update EIM Schematic Lite.`);
+  }
+  // Future migrations: if (version < 2) raw = migrateV1toV2(raw);
+
+  const symbols: Record<string, SymbolDef> = {};
+  if (isObj(raw.symbols)) {
+    for (const v of Object.values(raw.symbols)) {
+      const s = parseSymbol(v);
+      if (s) symbols[s.id] = s;
+    }
+  }
+
+  const components: ComponentInstance[] = arr(raw.components)
+    .filter(isObj)
+    .map((c) => ({
+      id: id(c.id, 'c'),
+      symbolId: str(c.symbolId).replace(/[^\w\-:.]/g, '_'),
+      name: str(c.name),
+      ref: str(c.ref),
+      value: str(c.value),
+      x: num(c.x),
+      y: num(c.y),
+      rotation: normRot(num(c.rotation)),
+      mirror: bool(c.mirror),
+      showRef: bool(c.showRef, true),
+      showValue: bool(c.showValue, true),
+      ...(optPt(c.refPos) ? { refPos: optPt(c.refPos) } : {}),
+      ...(optPt(c.valuePos) ? { valuePos: optPt(c.valuePos) } : {}),
+      ...(typeof c.color === 'string' && HEX_COLOR.test(c.color) ? { color: c.color.toLowerCase() } : {}),
+    }));
+
+  const wires: Wire[] = arr(raw.wires)
+    .filter(isObj)
+    .map((w) => ({ id: id(w.id, 'w'), a: pt(w.a), b: pt(w.b) }));
+  const junctions: Junction[] = arr(raw.junctions)
+    .filter(isObj)
+    .map((j) => ({ id: id(j.id, 'j'), x: num(j.x), y: num(j.y) }));
+  const texts: TextItem[] = arr(raw.texts)
+    .filter(isObj)
+    .map((t) => ({
+      id: id(t.id, 't'),
+      kind: t.kind === 'label' ? 'label' : 'text',
+      x: num(t.x),
+      y: num(t.y),
+      text: str(t.text),
+      size: Math.min(200, Math.max(2, num(t.size, 10))),
+      rotation: num(t.rotation) === 90 ? 90 : 0,
+    }));
+
+  return {
+    doc: { components, wires, junctions, texts, symbols },
+    settings: parseSettings(raw.settings),
+    refImage: parseRefImage(raw.referenceImage),
+  };
+}

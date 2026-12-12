@@ -1,0 +1,98 @@
+import { useEditor } from '../store/editorStore';
+import { isEmptyDoc } from '../editor/tools/docOps';
+import { parseProject, parseSettings, serializeProject } from './serialize';
+import type { Settings } from '../types';
+
+const AUTOSAVE_KEY = 'schematic-lite:autosave';
+const PREFS_KEY = 'schematic-lite:prefs';
+
+interface Prefs {
+  sidebarOpen: boolean;
+  recent: string[];
+  /** Grid & theme preferences (also saved in each project). */
+  settings?: Settings;
+}
+
+/** Restore UI preferences and the last autosaved document. Returns true if work was recovered. */
+export function restoreSession(): boolean {
+  const s = useEditor.getState();
+  try {
+    const prefs = JSON.parse(localStorage.getItem(PREFS_KEY) ?? 'null') as Partial<Prefs> | null;
+    if (prefs) {
+      useEditor.setState({
+        sidebarOpen: prefs.sidebarOpen ?? true,
+        recent: Array.isArray(prefs.recent) ? prefs.recent.filter((r) => typeof r === 'string').slice(0, 8) : [],
+      });
+      if (prefs.settings) s.setSettings(parseSettings(prefs.settings));
+    }
+  } catch {
+    /* ignore corrupt prefs */
+  }
+  try {
+    const raw = localStorage.getItem(AUTOSAVE_KEY);
+    if (!raw) return false;
+    const meta = JSON.parse(raw) as { project: string; fileName: string | null; dirty: boolean };
+    const p = parseProject(meta.project);
+    s.loadDocument(p.doc, { fileName: meta.fileName, dirty: meta.dirty });
+    s.setSettings(p.settings);
+    useEditor.setState({ refImage: p.refImage, dirty: meta.dirty });
+    return !isEmptyDoc(p.doc);
+  } catch {
+    return false;
+  }
+}
+
+/** Debounced autosave of the document and preferences to localStorage. */
+export function startAutosave(): () => void {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const save = () => {
+    const s = useEditor.getState();
+    if (s.tool.kind === 'move') return; // never persist a half-finished drag
+    const write = (includeImage: boolean) =>
+      localStorage.setItem(
+        AUTOSAVE_KEY,
+        JSON.stringify({ project: serializeProject(s.doc, s.settings, s.refImage, includeImage), fileName: s.fileName, dirty: s.dirty }),
+      );
+    try {
+      write(true);
+    } catch {
+      // Quota exceeded (large reference image): retry without it.
+      try {
+        write(false);
+      } catch {
+        /* give up silently */
+      }
+    }
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify({ sidebarOpen: s.sidebarOpen, recent: s.recent, settings: s.settings } satisfies Prefs));
+    } catch {
+      /* ignore */
+    }
+  };
+  const unsub = useEditor.subscribe((s, prev) => {
+    if (
+      s.doc === prev.doc &&
+      s.settings === prev.settings &&
+      s.refImage === prev.refImage &&
+      s.dirty === prev.dirty &&
+      s.sidebarOpen === prev.sidebarOpen &&
+      s.recent === prev.recent &&
+      s.tool === prev.tool
+    )
+      return;
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(save, 500);
+  });
+  const onUnload = (e: BeforeUnloadEvent) => {
+    save();
+    if (useEditor.getState().dirty) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  };
+  window.addEventListener('beforeunload', onUnload);
+  return () => {
+    unsub();
+    window.removeEventListener('beforeunload', onUnload);
+  };
+}

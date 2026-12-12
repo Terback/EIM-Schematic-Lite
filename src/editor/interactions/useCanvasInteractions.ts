@@ -1,0 +1,257 @@
+import { useCallback, useRef, useState } from 'react';
+import type { Point, Rect, ReferenceImage, SchematicDoc } from '../../types';
+import { useEditor } from '../../store/editorStore';
+import { screenToWorld, zoomAt, panBy } from '../geometry/view';
+import { snapPoint } from '../geometry/snap';
+import { boxSelect, hitTest, type Hit } from '../geometry/hitTest';
+import { componentLabels, rectFromPoints } from '../geometry/bounds';
+import { labelLocalFromWorld, updateComponent } from '../tools/docOps';
+import * as A from '../actions';
+
+/** Pick tolerance in screen pixels. */
+const PICK_PX = 5;
+/** Mouse travel (screen px) before a press becomes a drag. */
+const DRAG_PX = 4;
+
+type Drag =
+  | null
+  | { type: 'pan'; last: Point }
+  | { type: 'box'; start: Point; startScreen: Point }
+  | { type: 'pending'; hit: Hit; startScreen: Point; startWorld: Point }
+  | { type: 'label'; compId: string; which: 'ref' | 'value'; startWorld: Point; center: Point; orig: SchematicDoc }
+  | { type: 'refimage'; startWorld: Point; orig: ReferenceImage };
+
+export interface BoxState {
+  rect: Rect;
+  crossing: boolean;
+}
+
+const st = () => useEditor.getState();
+
+export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | null>) {
+  const drag = useRef<Drag>(null);
+  const [box, setBox] = useState<BoxState | null>(null);
+
+  const screenPoint = useCallback(
+    (e: { clientX: number; clientY: number }): Point => {
+      const r = svgRef.current!.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    },
+    [svgRef],
+  );
+
+  /** Update the store cursor (snapped) and return raw + snapped world positions. */
+  const track = useCallback(
+    (sp: Point) => {
+      const s = st();
+      const raw = screenToWorld(s.view, sp);
+      let p: Point;
+      let anchor = false;
+      if (s.tool.kind === 'wire') {
+        const w = A.wireSnap(raw);
+        p = w.p;
+        anchor = w.anchor;
+      } else if (s.tool.kind === 'place') {
+        p = A.placeSnap(raw);
+      } else {
+        p = snapPoint(raw, s.settings.gridSize, s.settings.snap);
+      }
+      s.setCursor(p);
+      return { raw, p, anchor };
+    },
+    [],
+  );
+
+  const updateHover = useCallback((raw: Point) => {
+    const s = st();
+    if (s.tool.kind !== 'select' && s.tool.kind !== 'wire') {
+      s.setHover(null);
+      return;
+    }
+    s.setHover(hitTest(s.doc, raw, PICK_PX / s.view.zoom, s.getSym, s.refImage));
+  }, []);
+
+  const onPointerDown = useCallback(
+    (e: React.PointerEvent) => {
+      const s = st();
+      const sp = screenPoint(e);
+      const { raw, p, anchor } = track(sp);
+      (e.target as Element).setPointerCapture?.(e.pointerId);
+
+      if (e.button === 1) {
+        e.preventDefault();
+        drag.current = { type: 'pan', last: sp };
+        return;
+      }
+      if (e.button === 2) {
+        // Right click: finish/cancel the current operation (KiCad-like).
+        if (s.tool.kind === 'move') A.finishMove();
+        else if (s.tool.kind !== 'select') A.escape();
+        return;
+      }
+      if (e.button !== 0) return;
+
+      switch (s.tool.kind) {
+        case 'place':
+          A.placeAt(p);
+          return;
+        case 'wire':
+          A.wireClick(p, anchor, e.detail >= 2);
+          return;
+        case 'move':
+          A.finishMove();
+          return;
+        case 'text':
+          s.setDialog({ type: 'text', at: p, textKind: s.tool.textKind });
+          s.setTool({ kind: 'select' });
+          return;
+      }
+
+      const hit = hitTest(s.doc, raw, PICK_PX / s.view.zoom, s.getSym, s.refImage);
+      const additive = e.shiftKey || e.ctrlKey || e.metaKey;
+      if (hit && hit.type !== 'refimage') {
+        const id = hit.id;
+        if (additive) {
+          s.setSelection(s.selection.includes(id) ? s.selection.filter((x) => x !== id) : [...s.selection, id]);
+        } else if (!s.selection.includes(id)) {
+          s.setSelection([id]);
+        }
+        drag.current = { type: 'pending', hit, startScreen: sp, startWorld: p };
+        return;
+      }
+      if (hit?.type === 'refimage' && !additive) {
+        s.setSelection([]);
+        drag.current = { type: 'pending', hit, startScreen: sp, startWorld: raw };
+        return;
+      }
+      if (!additive) s.setSelection([]);
+      drag.current = { type: 'box', start: raw, startScreen: sp };
+    },
+    [screenPoint, track],
+  );
+
+  const onPointerMove = useCallback(
+    (e: React.PointerEvent) => {
+      const s = st();
+      const sp = screenPoint(e);
+      const d = drag.current;
+      if (d?.type === 'pan') {
+        s.setView(panBy(s.view, sp.x - d.last.x, sp.y - d.last.y));
+        d.last = sp;
+        return;
+      }
+      const { raw, p } = track(sp);
+
+      if (s.tool.kind === 'move') {
+        A.updateMove(p);
+        return;
+      }
+      if (s.tool.kind === 'wire') A.wireTrack(p);
+
+      if (d?.type === 'box') {
+        const crossing = sp.x < d.startScreen.x;
+        setBox({ rect: rectFromPoints(d.start, raw), crossing });
+        return;
+      }
+      if (d?.type === 'pending') {
+        if (Math.hypot(sp.x - d.startScreen.x, sp.y - d.startScreen.y) < DRAG_PX) return;
+        const hit = d.hit;
+        if (hit.type === 'label') {
+          const c = s.doc.components.find((x) => x.id === hit.id);
+          const l = c && componentLabels(c, s.getSym(c.symbolId)).find((x) => x.kind === hit.which);
+          if (!c || !l) return;
+          drag.current = {
+            type: 'label',
+            compId: c.id,
+            which: hit.which,
+            startWorld: raw,
+            center: { x: l.rect.x + l.rect.w / 2, y: l.rect.y + l.rect.h / 2 },
+            orig: s.doc,
+          };
+        } else if (hit.type === 'refimage') {
+          if (s.refImage) drag.current = { type: 'refimage', startWorld: d.startWorld, orig: s.refImage };
+        } else {
+          drag.current = null;
+          // Mouse drag behaves like G: wires stay attached.
+          A.startMove(true, true, s.selection, d.startWorld);
+          A.updateMove(p);
+        }
+        return;
+      }
+      if (d?.type === 'label') {
+        const c = d.orig.components.find((x) => x.id === d.compId)!;
+        const world = { x: d.center.x + raw.x - d.startWorld.x, y: d.center.y + raw.y - d.startWorld.y };
+        const local = labelLocalFromWorld(c, world);
+        s.setDocTransient(updateComponent(d.orig, c.id, d.which === 'ref' ? { refPos: local } : { valuePos: local }));
+        return;
+      }
+      if (d?.type === 'refimage') {
+        s.setRefImage({ ...d.orig, x: d.orig.x + raw.x - d.startWorld.x, y: d.orig.y + raw.y - d.startWorld.y });
+        return;
+      }
+      updateHover(raw);
+    },
+    [screenPoint, track, updateHover],
+  );
+
+  const onPointerUp = useCallback(
+    (e: React.PointerEvent) => {
+      const s = st();
+      const d = drag.current;
+      drag.current = null;
+      if (d?.type === 'box') {
+        setBox(null);
+        const raw = screenToWorld(s.view, screenPoint(e));
+        const rect = rectFromPoints(d.start, raw);
+        if (rect.w * s.view.zoom > 2 || rect.h * s.view.zoom > 2) {
+          const crossing = screenPoint(e).x < d.startScreen.x;
+          const ids = boxSelect(s.doc, rect, crossing, s.getSym);
+          const additive = e.shiftKey || e.ctrlKey || e.metaKey;
+          s.setSelection(additive ? [...new Set([...s.selection, ...ids])] : ids);
+        }
+        return;
+      }
+      if (d?.type === 'label') {
+        if (s.doc !== d.orig) s.commit(s.doc, d.orig);
+        return;
+      }
+      if (s.tool.kind === 'move' && s.tool.viaMouse) A.finishMove();
+    },
+    [screenPoint],
+  );
+
+  const onDoubleClick = useCallback(
+    (e: React.MouseEvent) => {
+      const s = st();
+      if (s.tool.kind !== 'select') return;
+      const raw = screenToWorld(s.view, screenPoint(e));
+      const hit = hitTest(s.doc, raw, PICK_PX / s.view.zoom, s.getSym, null);
+      if (!hit || hit.type === 'refimage') return;
+      if (hit.type === 'component' || hit.type === 'label') s.setDialog({ type: 'props', id: hit.id });
+      else if (hit.type === 'text') {
+        const t = s.doc.texts.find((x) => x.id === hit.id);
+        if (t) s.setDialog({ type: 'text', id: t.id, textKind: t.kind });
+      }
+    },
+    [screenPoint],
+  );
+
+  const onWheel = useCallback(
+    (e: WheelEvent) => {
+      e.preventDefault();
+      const s = st();
+      const sp = screenPoint(e);
+      // Normalise line/page deltas to pixels.
+      const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+      s.setView(zoomAt(s.view, sp, Math.exp(-dy * 0.0015)));
+      track(sp);
+    },
+    [screenPoint, track],
+  );
+
+  const onPointerLeave = useCallback(() => {
+    if (!drag.current) st().setHover(null);
+  }, []);
+
+  return { box, onPointerDown, onPointerMove, onPointerUp, onDoubleClick, onWheel, onPointerLeave };
+}
