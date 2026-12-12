@@ -132,7 +132,39 @@ export function checkSymbol(raw: unknown): string[] {
       });
   }
   if (raw.ic !== undefined && (!isObj(raw.ic) || !Array.isArray(raw.ic.pins))) e.push('ic must be an IC spec with a pins list');
+  if (raw.instrument !== undefined) checkInstrument(raw.instrument, e);
   return e;
+}
+
+export const INSTRUMENT_TYPES = ['mego', 'vego', 'zoolark'] as const;
+
+/** Configurable instrument data: known type, a display rectangle, safe mode artwork. */
+function checkInstrument(v: unknown, e: string[]): void {
+  if (!isObj(v)) return void e.push('instrument must be an object');
+  if (!(INSTRUMENT_TYPES as readonly unknown[]).includes(v.type)) e.push(`instrument type must be one of ${INSTRUMENT_TYPES.join(', ')}`);
+  const d = v.display;
+  if (!isObj(d) || ![d.x, d.y, d.w, d.h].every(finite) || (d.w as number) <= 0 || (d.h as number) <= 0) {
+    e.push('instrument display must be {x, y, w, h} with a positive size');
+  }
+  if (v.layers !== undefined) {
+    if (!isObj(v.layers)) e.push('instrument layers must be an object of SVG markup');
+    else
+      for (const [k, m] of Object.entries(v.layers)) {
+        if (!/^[a-z][a-z0-9-]{0,39}$/.test(k)) e.push(`instrument layer name "${k.slice(0, 40)}" is invalid`);
+        if (typeof m !== 'string') e.push(`instrument layer ${k} must be SVG markup`);
+        else {
+          if (m.length > MAX_MARKUP) e.push(`instrument layer ${k} is too large`);
+          for (const r of unsafeMarkupReasons(m)) e.push(`instrument layer ${k} ${r}`);
+        }
+      }
+  }
+  if (v.fields !== undefined) {
+    if (!isObj(v.fields)) e.push('instrument fields must be an object');
+    else
+      for (const [k, f] of Object.entries(v.fields)) {
+        if (!isObj(f) || ![f.x, f.y, f.size, f.maxWidth].every(finite)) e.push(`instrument field ${k.slice(0, 40)} is malformed`);
+      }
+  }
 }
 
 /**

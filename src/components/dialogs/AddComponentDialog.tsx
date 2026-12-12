@@ -71,7 +71,9 @@ export function AddComponentDialog({ category }: { category?: string }) {
               onClick={() => choose(s)}
             >
               <span className="flex-1 truncate">{s.name}</span>
-              <span className={`text-[11px] ${i === idx ? 'text-blue-100' : 'text-slate-400'}`}>{s.category}</span>
+              <span className={`text-[11px] ${i === idx ? 'text-blue-100' : 'text-slate-400'}`}>
+                {s.library === 'eim' ? `EIM · ${s.category}` : s.category}
+              </span>
             </button>
           ))}
           {!results.length && <p className="p-4 text-center text-slate-400">No matches</p>}

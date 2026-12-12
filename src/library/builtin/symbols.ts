@@ -16,11 +16,11 @@ export const CATEGORIES = [
   'Switches & Connectors',
   'Power',
   'Displays',
-  'EIM Instruments',
-  'EIM Development Boards',
-  'EIM Circuit Modules',
   'Other Components',
 ];
+
+/** EIM Library categories (official EIM products, public/library/eim/), in display order. */
+export const EIM_CATEGORIES = ['Instruments', 'Development Boards', 'Circuit Modules'];
 
 /** Category used for power symbols (P shortcut). */
 export const POWER_CATEGORY = 'Power';

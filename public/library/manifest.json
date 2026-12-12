@@ -4,6 +4,68 @@
   "library": "Standard Library",
   "symbols": [
     {
+      "id": "eim-mego",
+      "name": "MEGO",
+      "category": "Instruments",
+      "path": "eim/instruments/mego.symbol.json",
+      "description": "EIM MEGO DC power supply (product illustration). The output voltage shown on its display is set per instance and is illustrative only.",
+      "manufacturer": "EIM Technology",
+      "product": "MEGO",
+      "family": "EIM Instruments",
+      "representation": "illustration",
+      "keywords": [
+        "MEGO",
+        "EIM",
+        "power supply",
+        "DC power supply",
+        "voltage source",
+        "instrument"
+      ],
+      "version": "1.0"
+    },
+    {
+      "id": "eim-vego",
+      "name": "VEGO",
+      "category": "Instruments",
+      "path": "eim/instruments/vego.symbol.json",
+      "description": "EIM VEGO digital measurement instrument (product illustration). The measurement mode (A, mA, V, Ω) and an optional reading are set per instance and are illustrative only.",
+      "manufacturer": "EIM Technology",
+      "product": "VEGO",
+      "family": "EIM Instruments",
+      "representation": "illustration",
+      "keywords": [
+        "VEGO",
+        "EIM",
+        "multimeter",
+        "meter",
+        "voltage",
+        "current",
+        "resistance",
+        "instrument"
+      ],
+      "version": "1.0"
+    },
+    {
+      "id": "eim-zoolark",
+      "name": "Zoolark",
+      "category": "Instruments",
+      "path": "eim/instruments/zoolark.symbol.json",
+      "description": "EIM Zoolark instrument (product illustration) with a Function Generator or Oscilloscope screen, chosen per instance. Display values are illustrative only.",
+      "manufacturer": "EIM Technology",
+      "product": "Zoolark",
+      "family": "EIM Instruments",
+      "representation": "illustration",
+      "keywords": [
+        "Zoolark",
+        "EIM",
+        "function generator",
+        "signal generator",
+        "oscilloscope",
+        "instrument"
+      ],
+      "version": "1.0"
+    },
+    {
       "id": "std-generic-3pin-module-illustration",
       "name": "Generic 3-Pin Module (Illustration)",
       "category": "Other Components",

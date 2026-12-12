@@ -1,7 +1,10 @@
 import type {
   ComponentInstance,
   IcSpec,
+  InstrumentDef,
+  InstrumentField,
   PinSide,
+  Rect,
   Junction,
   Point,
   ReferenceImage,
@@ -66,10 +69,10 @@ export function computeAttachments(doc: SchematicDoc): Map<string, { a?: Attachm
   return out;
 }
 
-/** A symbol as written to files: runtime-only flags (`official`) removed. */
+/** A symbol as written to files: runtime-only flags (`official`, `library`) removed. */
 export function portableSymbol(sym: SymbolDef): SymbolDef {
-  if (!('official' in sym)) return sym;
-  const { official: _official, ...rest } = sym;
+  if (!('official' in sym) && !('library' in sym)) return sym;
+  const { official: _official, library: _library, ...rest } = sym;
   return rest;
 }
 
@@ -161,12 +164,44 @@ function parseSymbol(v: unknown): SymbolDef | null {
     ...(v.hideValue === true ? { hideValue: true } : {}),
     ...(typeof v.colorBody === 'string' && v.colorBody ? { colorBody: sanitizeFragment(v.colorBody) } : {}),
     ...(parseIcSpec(v.ic, sid) ? { ic: parseIcSpec(v.ic, sid) } : {}),
+    ...(parseInstrumentDef(v.instrument) ? { instrument: parseInstrumentDef(v.instrument) } : {}),
     ...(typeof v.representation === 'string' && REPS.has(v.representation) ? { representation: v.representation as Representation } : {}),
     ...meta(v, 'description', 2000),
     ...meta(v, 'manufacturer'),
     ...meta(v, 'product'),
     ...meta(v, 'family'),
     ...meta(v, 'version', 40),
+  };
+}
+
+const INSTRUMENT_TYPES = new Set(['mego', 'vego', 'zoolark']);
+const MODE_KEY = /^[a-z][a-z0-9-]{0,39}$/;
+
+const rect = (v: unknown): Rect | null =>
+  isObj(v) && [v.x, v.y, v.w, v.h].every((n) => typeof n === 'number' && Number.isFinite(n)) && (v.w as number) > 0 && (v.h as number) > 0
+    ? { x: v.x as number, y: v.y as number, w: v.w as number, h: v.h as number }
+    : null;
+
+/** Instrument description on a symbol (EIM Library products). Markup is sanitised. */
+function parseInstrumentDef(v: unknown): InstrumentDef | undefined {
+  if (!isObj(v) || !INSTRUMENT_TYPES.has(str(v.type))) return undefined;
+  const display = rect(v.display);
+  if (!display) return undefined;
+  const layers: Record<string, string> = {};
+  if (isObj(v.layers)) for (const [k, m] of Object.entries(v.layers)) if (MODE_KEY.test(k) && typeof m === 'string') layers[k] = sanitizeFragment(m);
+  const fields: Record<string, InstrumentField> = {};
+  if (isObj(v.fields)) {
+    for (const [k, f] of Object.entries(v.fields)) {
+      if (!/^[A-Za-z]{1,40}$/.test(k) || !isObj(f)) continue;
+      const [x, y, size, maxWidth] = [f.x, f.y, f.size, f.maxWidth].map((n) => (typeof n === 'number' && Number.isFinite(n) ? n : NaN));
+      if ([x, y, size, maxWidth].every(Number.isFinite) && size > 0 && maxWidth > 0) fields[k] = { x, y, size, maxWidth };
+    }
+  }
+  return {
+    type: str(v.type) as InstrumentDef['type'],
+    display,
+    ...(Object.keys(layers).length ? { layers } : {}),
+    ...(Object.keys(fields).length ? { fields } : {}),
   };
 }
 

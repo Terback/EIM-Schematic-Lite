@@ -46,6 +46,53 @@ export type Representation = 'schematic' | 'illustration' | 'block';
 
 export type PinSide = 'left' | 'right' | 'top' | 'bottom';
 
+// ── Configurable instruments (EIM Library) ──
+
+export type InstrumentType = 'mego' | 'vego' | 'zoolark';
+export type ZoolarkMode = 'function-generator' | 'oscilloscope';
+export type MeasurementMode = 'A' | 'mA' | 'V' | 'Ω';
+export type FrequencyUnit = 'Hz' | 'kHz' | 'MHz';
+
+/** Where a value is drawn on an instrument screen (symbol-local; baseline-centred text). */
+export interface InstrumentField {
+  x: number;
+  y: number;
+  size: number;
+  maxWidth: number;
+}
+
+/**
+ * Data describing a configurable instrument illustration. The artwork stays in `body`; the app
+ * draws the per-instance display content (`type` decides what) inside `display`.
+ */
+export interface InstrumentDef {
+  type: InstrumentType;
+  /** Screen area in symbol-local coordinates. */
+  display: Rect;
+  /** Mode-specific artwork drawn over the body (e.g. Zoolark screens), keyed by mode. */
+  layers?: Record<string, string>;
+  /** Text positions on the screen (Zoolark Function Generator values). */
+  fields?: Record<string, InstrumentField>;
+}
+
+/** Per-instance instrument settings. Missing values use the defaults (see editor/instruments). */
+export interface InstrumentConfig {
+  /** MEGO: illustrative output voltage shown on its display. */
+  outputVoltage?: number;
+  /** Zoolark: which screen is shown. */
+  instrumentMode?: ZoolarkMode;
+  /** Zoolark Function Generator values, as typed (numeric strings). */
+  amplitude?: string;
+  frequency?: string;
+  frequencyUnit?: FrequencyUnit;
+  dcOffset?: string;
+  showValues?: boolean;
+  /** VEGO */
+  measurementMode?: MeasurementMode;
+  showReading?: boolean;
+  displayReading?: string;
+}
+
 /** One pin of a generated IC. `id` is stable across edits (it becomes the PinDef id). */
 export interface IcPinSpec {
   id?: string;
@@ -89,6 +136,8 @@ export interface SymbolDef {
   hideValue?: boolean;
   /** Generated ICs: the spec they were built from (enables pin editing). */
   ic?: IcSpec;
+  /** Configurable instrument (EIM Library products): display area, mode artwork, fields. */
+  instrument?: InstrumentDef;
   /**
    * Symbols with a per-instance colour (e.g. LEDs): alternative body markup used when the
    * instance has a colour. Tokens: {{accent}} = the colour, {{edge}} = outline for light colours.
@@ -108,6 +157,11 @@ export interface SymbolDef {
    * Never trusted from files: parsers drop it.
    */
   official?: boolean;
+  /**
+   * Runtime only, like `official`: 'eim' for symbols loaded from the EIM Library folder
+   * (public/library/eim/). Never written to or read from files.
+   */
+  library?: 'eim';
 }
 
 export interface ComponentInstance {
@@ -133,6 +187,8 @@ export interface ComponentInstance {
   /** Optional product label (symbol product name, else component name). */
   showProduct?: boolean;
   productPos?: Point;
+  /** Instrument settings (symbols with an `instrument`); belongs to this instance only. */
+  config?: InstrumentConfig;
 }
 
 export interface Wire {

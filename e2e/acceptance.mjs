@@ -94,7 +94,7 @@ await page.waitForSelector('[data-testid="sym-std-generic-sensor-module"]', { ti
 check('official symbols loaded from the manifest', await page.locator('[data-testid="sym-std-generic-sensor-module"]').count() === 1);
 check('no library warnings', (await page.evaluate(() => window.__schematic.getState().libraryWarnings)).length === 0);
 check('built-in categories renamed', await page.locator('[data-testid="cat-Passive Components"]').count() === 1);
-check('no separate EIM top-level library', (await page.locator('aside >> text=/^EIM Library$/').count()) === 0);
+check('EIM Library is its own top-level library (v0.5)', (await page.locator('[data-testid=lib-eim]').count()) === 1);
 await page.screenshot({ path: `${SHOTS}/v03-${TAG}-sidebar.png` });
 
 await page.fill('[data-testid=sidebar-search]', 'i2c');
