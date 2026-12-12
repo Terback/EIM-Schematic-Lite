@@ -42,9 +42,9 @@ function place(doc: SchematicDoc, sym: SymbolDef, x: number, y: number, o: Parti
   const c = { ...createComponent(doc, sym, { x, y }), ...o };
   return { doc: addComponent(doc, c, sym), c };
 }
-/** One wire per pin, 40 units out to the right of the pin. */
+/** One wire per pin out to the right; staggered lengths so resize elbows never land on another stub. */
 function wireAll(doc: SchematicDoc, c: ComponentInstance, sym: SymbolDef): SchematicDoc {
-  const wires = pinWorldPositions(c, sym).map((p, i) => ({ id: `w-${c.id}-${i}`, a: { ...p }, b: { x: p.x + 40, y: p.y } }));
+  const wires = pinWorldPositions(c, sym).map((p, i) => ({ id: `w-${c.id}-${i}`, a: { ...p }, b: { x: p.x + 40 + 20 * i, y: p.y } }));
   return { ...doc, wires: [...doc.wires, ...wires] };
 }
 const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
@@ -87,11 +87,15 @@ describe('EIM Library files', () => {
     // MEGO dots are part of the artwork, in red / black / red / black.
     const dots = [...MEGO.body.matchAll(/<circle cx="50" cy="(-?\d+)" r="3.5" fill="(#[0-9a-f]+)"/g)].map((m) => [Number(m[1]), m[2]]);
     expect(dots).toEqual([
-      [-30, '#de2c2c'],
-      [-20, '#1a1a1a'],
-      [20, '#de2c2c'],
-      [30, '#1a1a1a'],
+      [-40, '#de2c2c'],
+      [-30, '#1a1a1a'],
+      [30, '#de2c2c'],
+      [40, '#1a1a1a'],
     ]);
+    // Two close pairs, a larger gap between them.
+    const y = MEGO.pins.map((p) => p.y);
+    expect([y[1] - y[0], y[3] - y[2]]).toEqual([10, 10]);
+    expect(y[2] - y[1]).toBe(60);
     expect((ZOOLARK.body.match(/fill="#2fb34a"/g) ?? []).length).toBe(4);
   });
 
@@ -173,6 +177,18 @@ describe('MEGO voltage display', () => {
     expect(lit(db)).toBe(14);
     expect(doc.symbols[MEGO.id]).toBe(MEGO);
     expect(MEGO.instrument).toEqual(load('mego').instrument);
+  });
+
+  it('the number reads along the screen: turned 90° counter-clockwise about the screen centre', () => {
+    const d = MEGO.instrument!.display;
+    const { c } = place(emptyDoc(), MEGO, 0, 0, { config: { outputVoltage: 12 } });
+    const out = instrumentDisplay(c, MEGO);
+    const m = /^<g transform="rotate\(-90 ([-\d.]+) ([-\d.]+)\)">/.exec(out);
+    expect(m).not.toBeNull();
+    expect(Number(m![1])).toBeCloseTo(d.x + d.w / 2, 1);
+    expect(Number(m![2])).toBeCloseTo(d.y + d.h / 2, 1);
+    // Mirrored instance: flipped back about the screen centre line, still turned the same way.
+    expect(instrumentDisplay({ ...c, mirror: true }, MEGO)).toMatch(/^<g transform="matrix\(-1 0 0 1 [-\d.]+ 0\)"><g transform="rotate\(-90 /);
   });
 
   it('invalid voltages are rejected by the editor checks and by the file parser', () => {

@@ -16,9 +16,9 @@ The project follows [Semantic Versioning](https://semver.org/).
 
 ### EIM instruments
 - **MEGO** (DC power supply): output voltage per placed instrument (presets 1.80, 3.30, 5.00, 6.00,
-  9.00, 12.0 V) on a red three-digit seven-segment display drawn in the original black screen:
+  9.00, 12.0 V) on a red three-digit seven-segment display drawn along the original black screen (turned 90° counter-clockwise):
   two decimals below 10 V, one from 10 V (rounding across 10 V handled), none from 100 V; negative
-  or invalid values are rejected. Four terminals on the right edge: red, black, red, black.
+  or invalid values are rejected. Four terminals on the right edge in two red/black pairs: 10 units apart within a pair, 60 between the pairs.
 - **Zoolark**: one library item with a per-instance **Function Generator** or **Oscilloscope**
   screen (the supplied screens); size, anchors and wires are unchanged when switching. Function
   Generator amplitude, frequency (Hz / kHz / MHz) and DC offset, drawn on the screen when *Show

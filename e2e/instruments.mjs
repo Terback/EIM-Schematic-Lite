@@ -160,16 +160,16 @@ check('displays: 3.30 (5+5+6 segments + point) and 12.0 (2+5+6 + point)', litSeg
 check('official MEGO definition unchanged', (await page.evaluate(() => JSON.stringify(window.__schematic.getState().officialLibrary['eim-mego'].instrument))) === JSON.stringify(st.doc.symbols['eim-mego'].instrument));
 
 // Wires on all four terminals of the second MEGO, then rotate and resize it with its wires.
-for (const p of await pins(m2.ref)) await wire([p.x, p.y], [p.x + 40, p.y]);
+{ let i = 0; for (const p of await pins(m2.ref)) await wire([p.x, p.y], [p.x + 40 + 20 * i++, p.y]); } // staggered stubs
 check('second MEGO: a wire on each of the four terminals', allOne(await wiredPins(m2.ref)), (await wiredPins(m2.ref)).join(' '));
 await move(-260 + 10, -10);
 const tipM = await (async () => {
-  await move(-210, -30);
+  await move(-210, -40);
   await page.waitForTimeout(100);
   return page.locator('[data-testid=pin-tip]').textContent().catch(() => null);
 })();
 check('terminal name shown when hovering a terminal', tipM === 'Terminal 1 (red)', String(tipM));
-await drag([-340, -110], [-140, 110]); // box-select the MEGO and its wires
+await drag([-340, -110], [-90, 110]); // box-select the MEGO and its wires
 const selCount = (await state()).selection.length;
 await key('r');
 check('rotate MEGO with its wires: wires stay on the terminals', selCount === 5 && allOne(await wiredPins(m2.ref)) && (await comp(m2.ref)).rotation === 90, `sel=${selCount} ${(await wiredPins(m2.ref)).join(' ')}`);
@@ -257,18 +257,18 @@ check('independent Zoolark modes', (await comp('U3')).config.instrumentMode === 
 
 // ── VEGO + standard parts: a series circuit measured by VEGO ──
 await page.evaluate(() => window.__schematic.getState().setWireColor('#e53935'));
-await placeFromSidebar('resistor_us', 120, -30);
-await placeFromSidebar('led', 240, -30);
+await placeFromSidebar('resistor_us', 120, -40);
+await placeFromSidebar('led', 240, -40);
 await placeFromSidebar('eim-vego', 330, 60);
 const v1 = await comp('U5');
 check('VEGO placed from the EIM Library', v1?.symbolId === 'eim-vego');
 let vh = await compHtml(v1.id);
 check('VEGO default: mode V shown, no reading', vh.includes('>V<') && !vh.includes('<polygon'));
-await wire([50, -30], [90, -30]); // MEGO terminal 1 → R1
-await wire([150, -30], [210, -30]); // R1 → D1
-await wire([270, -30], [300, -30], [300, 110]); // D1 → VEGO left terminal
+await wire([50, -40], [90, -40]); // MEGO terminal 1 → R1
+await wire([150, -40], [210, -40]); // R1 → D1
+await wire([270, -40], [300, -40], [300, 110]); // D1 → VEGO left terminal
 await page.evaluate(() => window.__schematic.getState().setWireColor('#212121'));
-await wire([330, 120], [330, 160], [70, 160], [70, -20], [50, -20]); // VEGO centre → MEGO terminal 2
+await wire([330, 120], [330, 160], [70, 160], [70, -30], [50, -30]); // VEGO centre → MEGO terminal 2
 await page.evaluate(() => window.__schematic.getState().setWireColor('#43a047'));
 await wire([360, 110], [400, 110]); // right terminal
 check('wires on all three VEGO terminals', allOne(await wiredPins('U5')), (await wiredPins('U5')).join(' '));

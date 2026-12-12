@@ -90,7 +90,7 @@ Import…** — see [Moving My Library to another site or computer](docs/moving-
   Modules). Read-only like the Standard Library. The instruments are configured per placed
   instance:
   - **MEGO** (DC power supply): output voltage, shown as 0.00–9.99 / 10.0–99.9 on its display; four
-    terminals (red, black, red, black) on the right.
+    terminals on the right in two red/black pairs, with a wider gap between the pairs.
   - **VEGO** (multimeter): mode A, mA, V or Ω, always visible on the LCD; an optional reading,
     hidden by default; its three physical terminals are the anchors.
   - **Zoolark**: Function Generator or Oscilloscope screen; Function Generator amplitude,
