@@ -86,6 +86,7 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
   const tool = useEditor((s) => s.tool);
   const cursor = useEditor((s) => s.cursor);
   const theme = THEMES[useEditor((s) => s.settings.theme)];
+  const wireColor = useEditor((s) => s.wireColor);
   const getSym = useEditor((s) => s.getSym);
   const z = view.zoom;
   const dangling = useMemo(() => danglingEnds(doc, getSym), [doc, getSym]);
@@ -151,7 +152,7 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
           key="wp"
           points={route.map((p) => `${p.x},${p.y}`).join(' ')}
           fill="none"
-          stroke={theme.wire}
+          stroke={wireColor ?? theme.wire}
           strokeWidth={1.5}
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -208,7 +209,8 @@ function PlacementGhost() {
   const getSym = useEditor((s) => s.getSym);
   const html = useMemo(() => {
     if (tool.kind !== 'place') return '';
-    const sym = getSym(tool.symbolId);
+    // Own def id so the ghost never shares element ids with the placed symbols' defs.
+    const sym = { ...getSym(tool.symbolId), id: `ghost__${tool.symbolId}` };
     const ref = `${sym.refPrefix}?`;
     const c: ComponentInstance = {
       id: 'ghost',
@@ -223,7 +225,7 @@ function PlacementGhost() {
       showRef: !sym.hideRef && !sym.isPower,
       showValue: !sym.hideValue,
     };
-    return `<defs>${symbolDef(sym)}</defs>` + renderComponent(c, sym, { theme: THEMES[themeId], getSym }, false);
+    return `<defs>${symbolDef(sym)}</defs>` + renderComponent(c, sym, { theme: THEMES[themeId], getSym: () => sym }, false);
   }, [tool, cursor, themeId, getSym, doc.symbols]);
   if (!html) return null;
   return <g opacity={0.55} pointerEvents="none" dangerouslySetInnerHTML={{ __html: html }} />;

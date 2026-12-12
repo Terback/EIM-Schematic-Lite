@@ -8,7 +8,7 @@ const ROWS: [string, string][] = [
   ['R', 'Rotate 90° CCW (also while placing/moving)'],
   ['M', 'Move (wires stay)'],
   ['G', 'Drag (wires follow)'],
-  ['E / Double-click', 'Edit properties'],
+  ['E / Double-click', 'Edit properties (wires: colour; E with several wires selected edits them all)'],
   ['X / Y', 'Mirror across X / Y axis'],
   ['J', 'Connect wires at cursor (junction)'],
   ['T / L', 'Text / net label'],

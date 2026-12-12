@@ -1,0 +1,26 @@
+{
+  "format": "schematic-lite-symbol",
+  "schemaVersion": 1,
+  "symbol": {
+    "id": "std-generic-3pin-module-illustration",
+    "name": "Generic 3-Pin Module (Illustration)",
+    "category": "Other Components",
+    "representation": "illustration",
+    "description": "Full-colour illustration of a generic three-pin breakout module. A neutral example of an illustration symbol, not a specific product.",
+    "family": "Generic modules",
+    "version": "1.0",
+    "keywords": ["illustration", "module", "breakout", "board", "colour", "picture"],
+    "refPrefix": "U",
+    "defaultValue": "Module",
+    "kind": "svg",
+    "body": "<defs><linearGradient id=\"pcb\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#2e7d32\"/><stop offset=\"1\" stop-color=\"#1b5e20\"/></linearGradient></defs><g stroke=\"none\"><rect x=\"-25\" y=\"-30\" width=\"50\" height=\"60\" rx=\"4\" fill=\"url(#pcb)\"/><circle cx=\"-17\" cy=\"-22\" r=\"3\" fill=\"#cfd8dc\"/><circle cx=\"17\" cy=\"-22\" r=\"3\" fill=\"#cfd8dc\"/><rect x=\"-12\" y=\"-10\" width=\"24\" height=\"16\" rx=\"2\" fill=\"#263238\"/><circle cx=\"0\" cy=\"-2\" r=\"5\" fill=\"#ffca28\"/><rect x=\"-15\" y=\"21\" width=\"30\" height=\"9\" fill=\"#212121\"/><rect x=\"-11.5\" y=\"24\" width=\"3\" height=\"3\" fill=\"#ffd54f\"/><rect x=\"-1.5\" y=\"24\" width=\"3\" height=\"3\" fill=\"#ffd54f\"/><rect x=\"8.5\" y=\"24\" width=\"3\" height=\"3\" fill=\"#ffd54f\"/><text x=\"-10\" y=\"17\" font-size=\"5\" fill=\"#ffffff\" text-anchor=\"middle\" font-family=\"sans-serif\">IN</text><text x=\"0\" y=\"17\" font-size=\"5\" fill=\"#ffffff\" text-anchor=\"middle\" font-family=\"sans-serif\">V+</text><text x=\"10\" y=\"17\" font-size=\"5\" fill=\"#ffffff\" text-anchor=\"middle\" font-family=\"sans-serif\">G</text></g><g stroke=\"#9e9e9e\" stroke-width=\"1.5\"><line x1=\"-10\" y1=\"30\" x2=\"-10\" y2=\"40\"/><line x1=\"0\" y1=\"30\" x2=\"0\" y2=\"40\"/><line x1=\"10\" y1=\"30\" x2=\"10\" y2=\"40\"/></g>",
+    "pins": [
+      { "id": "1", "x": -10, "y": 40, "name": "IN" },
+      { "id": "2", "x": 0, "y": 40, "name": "V+" },
+      { "id": "3", "x": 10, "y": 40, "name": "GND" }
+    ],
+    "bounds": { "x": -25, "y": -30, "w": 50, "h": 70 },
+    "refPos": { "x": 0, "y": -45 },
+    "valuePos": { "x": 0, "y": -36 }
+  }
+}

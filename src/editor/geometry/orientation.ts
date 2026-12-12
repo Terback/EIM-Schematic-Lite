@@ -7,7 +7,11 @@ import type { Point, Rect, Rotation, TextAnchor } from '../../types';
 export interface Orientation {
   rotation: Rotation;
   mirror: boolean;
+  /** Uniform size factor applied first (local p → s·p); undefined = 1. */
+  scale?: number;
 }
+
+const sc = (o: Orientation) => (o.scale && o.scale > 0 ? o.scale : 1);
 
 export function normRot(r: number): Rotation {
   return ((((Math.round(r / 90) * 90) % 360) + 360) % 360) as Rotation;
@@ -28,7 +32,9 @@ export function rotatePoint(p: Point, rotation: Rotation): Point {
 
 /** Apply orientation (no translation). Results are normalised to avoid −0. */
 export function orientPoint(p: Point, o: Orientation): Point {
-  const m = o.mirror ? { x: -p.x, y: p.y } : p;
+  const s = sc(o);
+  const q = s === 1 ? p : { x: p.x * s, y: p.y * s };
+  const m = o.mirror ? { x: -q.x, y: q.y } : q;
   const r = rotatePoint(m, o.rotation);
   return { x: r.x + 0, y: r.y + 0 };
 }
@@ -36,7 +42,8 @@ export function orientPoint(p: Point, o: Orientation): Point {
 export function inverseOrientPoint(p: Point, o: Orientation): Point {
   const r = rotatePoint(p, normRot(360 - o.rotation));
   const m = o.mirror ? { x: -r.x, y: r.y } : r;
-  return { x: m.x + 0, y: m.y + 0 };
+  const s = sc(o);
+  return { x: m.x / s + 0, y: m.y / s + 0 };
 }
 
 /** Local → world for a placed item at (x, y). */
@@ -54,6 +61,8 @@ export function orientTransform(o: Orientation & Point): string {
   const parts = [`translate(${o.x} ${o.y})`];
   if (o.rotation) parts.push(`rotate(${-o.rotation})`);
   if (o.mirror) parts.push('scale(-1 1)');
+  const s = sc(o);
+  if (s !== 1) parts.push(`scale(${Math.round(s * 10000) / 10000})`);
   return parts.join(' ');
 }
 

@@ -2,7 +2,28 @@ import type { PinDef, Point, Rect, SymbolDef, SymbolText } from '../../types';
 import { arrow, arrowHead, circle, line, minus, path, plus, poly, rect } from '../../symbols/draw';
 import { generateIcSymbol } from '../custom/icGenerator';
 
-export const CATEGORIES = ['Passive', 'Semiconductor', 'IC & Analog', 'Switches & Connectors', 'Power & Sources'];
+/**
+ * Standard Library categories, in display order. Built-in and official (repository) symbols
+ * share them; a symbol with an unknown category is shown under "Other Components".
+ */
+export const CATEGORIES = [
+  'Passive Components',
+  'Semiconductors',
+  'Integrated Circuits',
+  'Microcontrollers',
+  'Development Boards',
+  'Sensors & Modules',
+  'Switches & Connectors',
+  'Power',
+  'Displays',
+  'EIM Instruments',
+  'EIM Development Boards',
+  'EIM Circuit Modules',
+  'Other Components',
+];
+
+/** Category used for power symbols (P shortcut). */
+export const POWER_CATEGORY = 'Power';
 
 interface Def {
   id: string;
@@ -123,51 +144,51 @@ const genericIc = generateIcSymbol({
 export const BUILTIN_SYMBOLS: SymbolDef[] = [
   // ───────────── Passive ─────────────
   def({
-    id: 'resistor_us', name: 'Resistor (US)', category: 'Passive', refPrefix: 'R', defaultValue: '10k',
+    id: 'resistor_us', name: 'Resistor (US)', category: 'Passive Components', refPrefix: 'R', defaultValue: '10k',
     body: leads(15) + zigzag, pins: H2, bounds: { x: -30, y: -6, w: 60, h: 12 },
     refPos: { x: 0, y: -13 }, valuePos: { x: 0, y: 13 }, keywords: ['resistor', 'zigzag', 'ohm'],
   }),
   def({
-    id: 'resistor_iec', name: 'Resistor (IEC)', category: 'Passive', refPrefix: 'R', defaultValue: '10k',
+    id: 'resistor_iec', name: 'Resistor (IEC)', category: 'Passive Components', refPrefix: 'R', defaultValue: '10k',
     body: leads(15) + iecBody, pins: H2, bounds: { x: -30, y: -6, w: 60, h: 12 },
     refPos: { x: 0, y: -14 }, valuePos: { x: 0, y: 14 }, keywords: ['resistor', 'rectangle', 'ohm'],
   }),
   def({
-    id: 'capacitor', name: 'Capacitor', category: 'Passive', refPrefix: 'C', defaultValue: '100n',
+    id: 'capacitor', name: 'Capacitor', category: 'Passive Components', refPrefix: 'C', defaultValue: '100n',
     body: leads(3) + capPlates, pins: H2, bounds: { x: -30, y: -10, w: 60, h: 20 },
     refPos: { x: 0, y: -17 }, valuePos: { x: 0, y: 17 }, keywords: ['capacitor', 'cap', 'ceramic'],
   }),
   def({
-    id: 'capacitor_pol', name: 'Polarized Capacitor', category: 'Passive', refPrefix: 'C', defaultValue: '10u',
+    id: 'capacitor_pol', name: 'Polarized Capacitor', category: 'Passive Components', refPrefix: 'C', defaultValue: '10u',
     body: line(-30, 0, -3, 0) + line(4, 0, 30, 0) + line(-3, -10, -3, 10) + path('M 6 -10 Q 2 0 6 10') + plus(-10, -8, 2.5),
     pins: H2, bounds: { x: -30, y: -11, w: 60, h: 22 },
     refPos: { x: 0, y: -17 }, valuePos: { x: 0, y: 17 }, keywords: ['capacitor', 'electrolytic', 'polarized'],
   }),
   def({
-    id: 'capacitor_var', name: 'Variable Capacitor', category: 'Passive', refPrefix: 'C', defaultValue: '10-100p',
+    id: 'capacitor_var', name: 'Variable Capacitor', category: 'Passive Components', refPrefix: 'C', defaultValue: '10-100p',
     body: leads(3) + capPlates + arrow(-10, 10, 10, -12), pins: H2, bounds: { x: -30, y: -12, w: 60, h: 24 },
     refPos: { x: 0, y: -19 }, valuePos: { x: 0, y: 18 }, keywords: ['capacitor', 'trimmer', 'variable'],
   }),
   def({
-    id: 'inductor', name: 'Inductor', category: 'Passive', refPrefix: 'L', defaultValue: '10u',
+    id: 'inductor', name: 'Inductor', category: 'Passive Components', refPrefix: 'L', defaultValue: '10u',
     body: line(-30, 0, -20, 0) + line(20, 0, 30, 0) + path('M -20 0 a 5 5 0 0 1 10 0 a 5 5 0 0 1 10 0 a 5 5 0 0 1 10 0 a 5 5 0 0 1 10 0'),
     pins: H2, bounds: { x: -30, y: -6, w: 60, h: 7 },
     refPos: { x: 0, y: -13 }, valuePos: { x: 0, y: 9 }, keywords: ['inductor', 'coil', 'choke'],
   }),
   def({
-    id: 'potentiometer', name: 'Potentiometer', category: 'Passive', refPrefix: 'RV', defaultValue: '10k',
+    id: 'potentiometer', name: 'Potentiometer', category: 'Passive Components', refPrefix: 'RV', defaultValue: '10k',
     body: leads(15) + iecBody + line(0, -30, 0, -14) + arrowHead(0, -20, 0, -7, 7, 3),
     pins: [...H2, { id: '3', x: 0, y: -30, name: 'W' }], bounds: { x: -30, y: -30, w: 60, h: 36 },
     refPos: { x: -18, y: -16 }, valuePos: { x: 0, y: 14 }, keywords: ['potentiometer', 'pot', 'variable resistor', 'trimmer'],
   }),
   def({
-    id: 'thermistor', name: 'Thermistor', category: 'Passive', refPrefix: 'TH', defaultValue: 'NTC 10k',
+    id: 'thermistor', name: 'Thermistor', category: 'Passive Components', refPrefix: 'TH', defaultValue: 'NTC 10k',
     body: leads(15) + iecBody + poly([[-14, 11], [10, -11], [16, -11]]),
     pins: H2, bounds: { x: -30, y: -11, w: 60, h: 22 },
     refPos: { x: 0, y: -18 }, valuePos: { x: 0, y: 17 }, keywords: ['thermistor', 'ntc', 'ptc', 'temperature'],
   }),
   def({
-    id: 'photoresistor', name: 'Photoresistor', category: 'Passive', refPrefix: 'R', defaultValue: 'LDR',
+    id: 'photoresistor', name: 'Photoresistor', category: 'Passive Components', refPrefix: 'R', defaultValue: 'LDR',
     body: leads(15) + iecBody + arrow(-14, -24, -6, -9) + arrow(-4, -24, 4, -9),
     pins: H2, bounds: { x: -30, y: -24, w: 60, h: 30 },
     refPos: { x: 18, y: -16 }, valuePos: { x: 0, y: 14 }, keywords: ['ldr', 'photoresistor', 'light', 'photocell'],
@@ -175,60 +196,60 @@ export const BUILTIN_SYMBOLS: SymbolDef[] = [
 
   // ───────────── Semiconductor ─────────────
   def({
-    id: 'diode', name: 'Diode', category: 'Semiconductor', refPrefix: 'D', defaultValue: '1N4148',
+    id: 'diode', name: 'Diode', category: 'Semiconductors', refPrefix: 'D', defaultValue: '1N4148',
     body: diodeLeads + diodeTri + line(7, -8, 7, 8),
     pins: [{ id: 'A', x: -30, y: 0, name: 'A' }, { id: 'K', x: 30, y: 0, name: 'K' }],
     bounds: { x: -30, y: -8, w: 60, h: 16 }, refPos: { x: 0, y: -15 }, valuePos: { x: 0, y: 15 },
     keywords: ['diode', 'rectifier'],
   }),
   def({
-    id: 'diode_zener', name: 'Zener Diode', category: 'Semiconductor', refPrefix: 'D', defaultValue: '5V1',
+    id: 'diode_zener', name: 'Zener Diode', category: 'Semiconductors', refPrefix: 'D', defaultValue: '5V1',
     body: diodeLeads + diodeTri + poly([[4, -10], [7, -8], [7, 8], [10, 10]]),
     pins: [{ id: 'A', x: -30, y: 0, name: 'A' }, { id: 'K', x: 30, y: 0, name: 'K' }],
     bounds: { x: -30, y: -10, w: 60, h: 20 }, refPos: { x: 0, y: -16 }, valuePos: { x: 0, y: 16 },
     keywords: ['zener', 'diode', 'regulator'],
   }),
   def({
-    id: 'diode_schottky', name: 'Schottky Diode', category: 'Semiconductor', refPrefix: 'D', defaultValue: '1N5819',
+    id: 'diode_schottky', name: 'Schottky Diode', category: 'Semiconductors', refPrefix: 'D', defaultValue: '1N5819',
     body: diodeLeads + diodeTri + poly([[11, -5], [11, -8], [7, -8], [7, 8], [3, 8], [3, 5]]),
     pins: [{ id: 'A', x: -30, y: 0, name: 'A' }, { id: 'K', x: 30, y: 0, name: 'K' }],
     bounds: { x: -30, y: -8, w: 60, h: 16 }, refPos: { x: 0, y: -15 }, valuePos: { x: 0, y: 15 },
     keywords: ['schottky', 'diode'],
   }),
   def({
-    id: 'led', name: 'LED', category: 'Semiconductor', refPrefix: 'D', defaultValue: 'Red',
+    id: 'led', name: 'LED', category: 'Semiconductors', refPrefix: 'D', defaultValue: 'Red',
     body: ledBody, colorBody: ledColorBody,
     pins: [{ id: 'A', x: -30, y: 0, name: 'A' }, { id: 'K', x: 30, y: 0, name: 'K' }],
     bounds: { x: -30, y: -19, w: 60, h: 27 }, refPos: { x: -14, y: -15 }, valuePos: { x: 0, y: 15 },
     keywords: ['led', 'light emitting diode', 'lamp'],
   }),
   def({
-    id: 'photodiode', name: 'Photodiode', category: 'Semiconductor', refPrefix: 'D', defaultValue: 'BPW34',
+    id: 'photodiode', name: 'Photodiode', category: 'Semiconductors', refPrefix: 'D', defaultValue: 'BPW34',
     body: diodeLeads + diodeTri + line(7, -8, 7, 8) + arrow(7, -21, -1, -11) + arrow(13, -21, 5, -11),
     pins: [{ id: 'A', x: -30, y: 0, name: 'A' }, { id: 'K', x: 30, y: 0, name: 'K' }],
     bounds: { x: -30, y: -21, w: 60, h: 29 }, refPos: { x: -14, y: -15 }, valuePos: { x: 0, y: 15 },
     keywords: ['photodiode', 'light', 'sensor', 'diode'],
   }),
   def({
-    id: 'npn', name: 'NPN Transistor', category: 'Semiconductor', refPrefix: 'Q', defaultValue: '2N3904',
+    id: 'npn', name: 'NPN Transistor', category: 'Semiconductors', refPrefix: 'Q', defaultValue: '2N3904',
     body: bjtBase + poly([[-7, -4], [10, -13], [10, -30]]) + poly([[-7, 4], [10, 13], [10, 30]]) + arrowHead(-7, 4, 7.5, 11.7, 6, 2.6),
     pins: bjtPins, bounds: { x: -30, y: -30, w: 47, h: 60 },
     refPos: { x: 22, y: -6 }, valuePos: { x: 22, y: 6 }, keywords: ['npn', 'bjt', 'transistor'],
   }),
   def({
-    id: 'pnp', name: 'PNP Transistor', category: 'Semiconductor', refPrefix: 'Q', defaultValue: '2N3906',
+    id: 'pnp', name: 'PNP Transistor', category: 'Semiconductors', refPrefix: 'Q', defaultValue: '2N3906',
     body: bjtBase + poly([[-7, -4], [10, -13], [10, -30]]) + poly([[-7, 4], [10, 13], [10, 30]]) + arrowHead(7, 11.4, -5, 5.1, 6, 2.6),
     pins: bjtPins, bounds: { x: -30, y: -30, w: 47, h: 60 },
     refPos: { x: 22, y: -6 }, valuePos: { x: 22, y: 6 }, keywords: ['pnp', 'bjt', 'transistor'],
   }),
   def({
-    id: 'nmos', name: 'N-MOSFET', category: 'Semiconductor', refPrefix: 'Q', defaultValue: '2N7000',
+    id: 'nmos', name: 'N-MOSFET', category: 'Semiconductors', refPrefix: 'Q', defaultValue: '2N7000',
     body: fetCommon + line(10, 0, 4, 0) + arrowHead(10, 0, -3, 0, 6, 2.6),
     pins: fetPins, bounds: { x: -30, y: -30, w: 49, h: 60 },
     refPos: { x: 24, y: -6 }, valuePos: { x: 24, y: 6 }, keywords: ['nmos', 'mosfet', 'fet', 'transistor', 'n-channel'],
   }),
   def({
-    id: 'pmos', name: 'P-MOSFET', category: 'Semiconductor', refPrefix: 'Q', defaultValue: 'BS250',
+    id: 'pmos', name: 'P-MOSFET', category: 'Semiconductors', refPrefix: 'Q', defaultValue: 'BS250',
     body: fetCommon + line(-3, 0, 4, 0) + arrowHead(-3, 0, 10, 0, 6, 2.6),
     pins: fetPins, bounds: { x: -30, y: -30, w: 49, h: 60 },
     refPos: { x: 24, y: -6 }, valuePos: { x: 24, y: 6 }, keywords: ['pmos', 'mosfet', 'fet', 'transistor', 'p-channel'],
@@ -236,18 +257,18 @@ export const BUILTIN_SYMBOLS: SymbolDef[] = [
 
   // ───────────── IC & Analog ─────────────
   def({
-    id: 'opamp', name: 'Op-Amp', category: 'IC & Analog', refPrefix: 'U', defaultValue: 'LM358',
+    id: 'opamp', name: 'Op-Amp', category: 'Integrated Circuits', refPrefix: 'U', defaultValue: 'LM358',
     body: opampLeads + opampTri + opampSigns, pins: opampPins, bounds: { x: -40, y: -25, w: 80, h: 50 },
     refPos: { x: 12, y: -22 }, valuePos: { x: 12, y: 22 }, keywords: ['opamp', 'operational amplifier', 'amplifier'],
   }),
   def({
-    id: 'comparator', name: 'Comparator', category: 'IC & Analog', refPrefix: 'U', defaultValue: 'LM393',
+    id: 'comparator', name: 'Comparator', category: 'Integrated Circuits', refPrefix: 'U', defaultValue: 'LM393',
     body: opampLeads + opampTri + opampSigns + poly([[-4, 5], [4, 5], [4, -5]]) + poly([[0, 5], [0, -5], [8, -5]]),
     pins: opampPins, bounds: { x: -40, y: -25, w: 80, h: 50 },
     refPos: { x: 12, y: -22 }, valuePos: { x: 12, y: 22 }, keywords: ['comparator', 'schmitt'],
   }),
-  { ...ne555, category: 'IC & Analog', kind: 'builtin', keywords: ['555', 'timer', 'ne555', 'oscillator'] },
-  { ...genericIc, category: 'IC & Analog', kind: 'builtin', keywords: ['ic', 'chip', 'generic', 'dip'] },
+  { ...ne555, category: 'Integrated Circuits', kind: 'builtin', keywords: ['555', 'timer', 'ne555', 'oscillator'] },
+  { ...genericIc, category: 'Integrated Circuits', kind: 'builtin', keywords: ['ic', 'chip', 'generic', 'dip'] },
 
   // ───────────── Switches & Connectors ─────────────
   def({
@@ -289,21 +310,21 @@ export const BUILTIN_SYMBOLS: SymbolDef[] = [
 
   // ───────────── Power & Sources ─────────────
   def({
-    id: 'vcc', name: 'VCC', category: 'Power & Sources', refPrefix: '#PWR', defaultValue: 'VCC',
+    id: 'vcc', name: 'VCC', category: 'Power', refPrefix: '#PWR', defaultValue: 'VCC',
     body: line(0, 0, 0, -10) + line(-8, -10, 8, -10),
     pins: [{ id: '1', x: 0, y: 0 }], bounds: { x: -8, y: -10, w: 16, h: 10 },
     refPos: { x: 0, y: 12 }, valuePos: { x: 0, y: -17 }, isPower: true, hideRef: true,
     keywords: ['vcc', 'power', 'supply', 'vdd', '+5v', '+3v3', 'rail'],
   }),
   def({
-    id: 'gnd', name: 'GND', category: 'Power & Sources', refPrefix: '#PWR', defaultValue: 'GND',
+    id: 'gnd', name: 'GND', category: 'Power', refPrefix: '#PWR', defaultValue: 'GND',
     body: line(0, 0, 0, 10) + line(-10, 10, 10, 10) + line(-6, 14, 6, 14) + line(-2, 18, 2, 18),
     pins: [{ id: '1', x: 0, y: 0 }], bounds: { x: -10, y: 0, w: 20, h: 18 },
     refPos: { x: 0, y: -8 }, valuePos: { x: 0, y: 26 }, isPower: true, hideRef: true, hideValue: true,
     keywords: ['gnd', 'ground', 'earth', '0v', 'power'],
   }),
   def({
-    id: 'battery', name: 'Battery', category: 'Power & Sources', refPrefix: 'BT', defaultValue: '9V',
+    id: 'battery', name: 'Battery', category: 'Power', refPrefix: 'BT', defaultValue: '9V',
     body: line(-30, 0, -9, 0) + line(9, 0, 30, 0) + line(-9, -10, -9, 10) + line(-4, -5, -4, 5) +
       line(4, -10, 4, 10) + line(9, -5, 9, 5) + line(-1, 0, 1, 0) + plus(-15, -8, 2.5),
     pins: [{ id: '+', x: -30, y: 0, name: '+' }, { id: '-', x: 30, y: 0, name: '-' }],
@@ -311,27 +332,27 @@ export const BUILTIN_SYMBOLS: SymbolDef[] = [
     keywords: ['battery', 'cell', 'power'],
   }),
   def({
-    id: 'vsource_dc', name: 'DC Voltage Source', category: 'Power & Sources', refPrefix: 'V', defaultValue: '5V',
+    id: 'vsource_dc', name: 'DC Voltage Source', category: 'Power', refPrefix: 'V', defaultValue: '5V',
     body: vleads(12) + circle(0, 0, 12) + plus(0, -5, 3) + minus(0, 6, 3),
     pins: [{ id: '+', x: 0, y: -30, name: '+' }, { id: '-', x: 0, y: 30, name: '-' }],
     bounds: { x: -12, y: -30, w: 24, h: 60 }, refPos: { x: 18, y: -6 }, valuePos: { x: 18, y: 6 },
     keywords: ['voltage source', 'dc', 'supply', 'source'],
   }),
   def({
-    id: 'isource', name: 'Current Source', category: 'Power & Sources', refPrefix: 'I', defaultValue: '1mA',
+    id: 'isource', name: 'Current Source', category: 'Power', refPrefix: 'I', defaultValue: '1mA',
     body: vleads(12) + circle(0, 0, 12) + arrow(0, 7, 0, -8, 6, 2.6),
     pins: V2, bounds: { x: -12, y: -30, w: 24, h: 60 }, refPos: { x: 18, y: -6 }, valuePos: { x: 18, y: 6 },
     keywords: ['current source', 'source'],
   }),
   def({
-    id: 'buzzer', name: 'Buzzer', category: 'Power & Sources', refPrefix: 'BZ', defaultValue: 'Buzzer',
+    id: 'buzzer', name: 'Buzzer', category: 'Other Components', refPrefix: 'BZ', defaultValue: 'Buzzer',
     body: path('M -14 4 L 14 4 A 14 14 0 0 0 -14 4 Z') + line(-10, 4, -10, 20) + line(10, 4, 10, 20) + plus(-17, 12, 2.5),
     pins: [{ id: '+', x: -10, y: 20, name: '+' }, { id: '-', x: 10, y: 20, name: '-' }],
     bounds: { x: -20, y: -10, w: 34, h: 30 }, refPos: { x: 22, y: -4 }, valuePos: { x: 22, y: 8 },
     keywords: ['buzzer', 'piezo', 'beeper', 'sounder'],
   }),
   def({
-    id: 'speaker', name: 'Speaker', category: 'Power & Sources', refPrefix: 'LS', defaultValue: '8Ω',
+    id: 'speaker', name: 'Speaker', category: 'Other Components', refPrefix: 'LS', defaultValue: '8Ω',
     body: rect(-10, -12, 6, 24) + poly([[-4, -12], [8, -22], [8, 22], [-4, 12]], true) +
       line(-30, -10, -10, -10) + line(-30, 10, -10, 10),
     pins: [{ id: '1', x: -30, y: -10 }, { id: '2', x: -30, y: 10 }],
@@ -339,7 +360,7 @@ export const BUILTIN_SYMBOLS: SymbolDef[] = [
     keywords: ['speaker', 'loudspeaker', 'audio'],
   }),
   def({
-    id: 'motor', name: 'Motor', category: 'Power & Sources', refPrefix: 'M', defaultValue: 'DC Motor',
+    id: 'motor', name: 'Motor', category: 'Other Components', refPrefix: 'M', defaultValue: 'DC Motor',
     body: vleads(14) + circle(0, 0, 14),
     texts: [{ x: 0, y: 0.5, text: 'M', size: 13, anchor: 'middle' }],
     pins: V2, bounds: { x: -14, y: -30, w: 28, h: 60 }, refPos: { x: 20, y: -6 }, valuePos: { x: 20, y: 6 },

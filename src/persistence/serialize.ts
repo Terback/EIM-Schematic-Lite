@@ -5,6 +5,7 @@ import type {
   Junction,
   Point,
   ReferenceImage,
+  Representation,
   SchematicDoc,
   Settings,
   SymbolDef,
@@ -12,6 +13,7 @@ import type {
   Wire,
 } from '../types';
 import { normRot } from '../editor/geometry/orientation';
+import { normScale } from '../editor/tools/docOps';
 import { pinWorldPositions } from '../editor/geometry/bounds';
 import { samePoint } from '../editor/geometry/snap';
 import { newId } from '../utils/id';
@@ -59,6 +61,13 @@ export function computeAttachments(doc: SchematicDoc): Map<string, { a?: Attachm
   return out;
 }
 
+/** A symbol as written to files: runtime-only flags (`official`) removed. */
+export function portableSymbol(sym: SymbolDef): SymbolDef {
+  if (!('official' in sym)) return sym;
+  const { official: _official, ...rest } = sym;
+  return rest;
+}
+
 export function serializeProject(
   doc: SchematicDoc,
   settings: Settings,
@@ -72,7 +81,7 @@ export function serializeProject(
     app: 'EIM Schematic Lite',
     savedAt: new Date().toISOString(),
     settings,
-    symbols: doc.symbols,
+    symbols: Object.fromEntries(Object.entries(doc.symbols).map(([k, s]) => [k, portableSymbol(s)])),
     components: doc.components,
     wires: doc.wires.map((w) => (att.has(w.id) ? { ...w, attach: att.get(w.id) } : w)),
     junctions: doc.junctions,
@@ -98,6 +107,18 @@ const id = (v: unknown, prefix: string): string => (typeof v === 'string' && SAF
 const pt = (v: unknown): Point => (isObj(v) ? { x: num(v.x), y: num(v.y) } : { x: 0, y: 0 });
 const optPt = (v: unknown): Point | undefined => (isObj(v) ? pt(v) : undefined);
 const anchor = (v: unknown) => (v === 'start' || v === 'end' ? v : 'middle');
+
+const REPS = new Set(['schematic', 'illustration', 'block']);
+const meta = (v: Obj, k: string, max = 500) => (typeof v[k] === 'string' && (v[k] as string).trim() ? { [k]: (v[k] as string).slice(0, max) } : {});
+
+/**
+ * Parse and sanitise a symbol definition from untrusted JSON (project files, symbol files,
+ * library packs, the Standard Library). Markup goes through the allow-list sanitiser.
+ * The runtime-only `official` flag is never taken from data.
+ */
+export function parseSymbolDef(v: unknown): SymbolDef | null {
+  return parseSymbol(v);
+}
 
 function parseSymbol(v: unknown): SymbolDef | null {
   if (!isObj(v)) return null;
@@ -130,7 +151,16 @@ function parseSymbol(v: unknown): SymbolDef | null {
     keywords: arr(v.keywords).filter((k): k is string => typeof k === 'string'),
     kind: v.kind === 'ic' ? 'ic' : 'svg',
     ...(v.isPower ? { isPower: true } : {}),
+    ...(v.hideRef === true ? { hideRef: true } : {}),
+    ...(v.hideValue === true ? { hideValue: true } : {}),
+    ...(typeof v.colorBody === 'string' && v.colorBody ? { colorBody: sanitizeFragment(v.colorBody) } : {}),
     ...(parseIcSpec(v.ic, sid) ? { ic: parseIcSpec(v.ic, sid) } : {}),
+    ...(typeof v.representation === 'string' && REPS.has(v.representation) ? { representation: v.representation as Representation } : {}),
+    ...meta(v, 'description', 2000),
+    ...meta(v, 'manufacturer'),
+    ...meta(v, 'product'),
+    ...meta(v, 'family'),
+    ...meta(v, 'version', 40),
   };
 }
 
@@ -235,11 +265,19 @@ export function parseProject(text: string): ParsedProject {
       ...(optPt(c.refPos) ? { refPos: optPt(c.refPos) } : {}),
       ...(optPt(c.valuePos) ? { valuePos: optPt(c.valuePos) } : {}),
       ...(typeof c.color === 'string' && HEX_COLOR.test(c.color) ? { color: c.color.toLowerCase() } : {}),
+      ...(typeof c.scale === 'number' && normScale(c.scale) !== 1 ? { scale: normScale(c.scale) } : {}),
+      ...(c.showProduct === true ? { showProduct: true } : {}),
+      ...(optPt(c.productPos) ? { productPos: optPt(c.productPos) } : {}),
     }));
 
   const wires: Wire[] = arr(raw.wires)
     .filter(isObj)
-    .map((w) => ({ id: id(w.id, 'w'), a: pt(w.a), b: pt(w.b) }));
+    .map((w) => ({
+      id: id(w.id, 'w'),
+      a: pt(w.a),
+      b: pt(w.b),
+      ...(typeof w.color === 'string' && HEX_COLOR.test(w.color) ? { color: w.color.toLowerCase() } : {}),
+    }));
   const junctions: Junction[] = arr(raw.junctions)
     .filter(isObj)
     .map((j) => ({ id: id(j.id, 'j'), x: num(j.x), y: num(j.y) }));

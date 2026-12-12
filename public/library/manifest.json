@@ -1,0 +1,63 @@
+{
+  "format": "schematic-lite-manifest",
+  "schemaVersion": 1,
+  "library": "Standard Library",
+  "symbols": [
+    {
+      "id": "std-generic-3pin-module-illustration",
+      "name": "Generic 3-Pin Module (Illustration)",
+      "category": "Other Components",
+      "path": "symbols/other/generic-3pin-module-illustration.symbol.json",
+      "description": "Full-colour illustration of a generic three-pin breakout module. A neutral example of an illustration symbol, not a specific product.",
+      "family": "Generic modules",
+      "representation": "illustration",
+      "keywords": [
+        "illustration",
+        "module",
+        "breakout",
+        "board",
+        "colour",
+        "picture"
+      ],
+      "version": "1.0"
+    },
+    {
+      "id": "std-generic-i2c-module",
+      "name": "Generic I²C Module",
+      "category": "Sensors & Modules",
+      "path": "symbols/sensors-modules/generic-i2c-module.symbol.json",
+      "description": "Generic four-pin I²C module block (VCC, GND, SDA, SCL). Not a specific product.",
+      "family": "Generic modules",
+      "representation": "block",
+      "keywords": [
+        "i2c",
+        "iic",
+        "twi",
+        "module",
+        "block",
+        "sda",
+        "scl",
+        "sensor"
+      ],
+      "version": "1.0"
+    },
+    {
+      "id": "std-generic-sensor-module",
+      "name": "Generic Sensor Module",
+      "category": "Sensors & Modules",
+      "path": "symbols/sensors-modules/generic-sensor-module.symbol.json",
+      "description": "Generic three-pin sensor module block (supply, ground, signal output). Not a specific product.",
+      "family": "Generic modules",
+      "representation": "block",
+      "keywords": [
+        "sensor",
+        "module",
+        "block",
+        "analog",
+        "digital",
+        "signal"
+      ],
+      "version": "1.0"
+    }
+  ]
+}

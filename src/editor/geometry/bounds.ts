@@ -72,7 +72,18 @@ export function textRect(
 }
 
 export function componentOrientation(c: ComponentInstance) {
-  return { x: c.x, y: c.y, rotation: c.rotation, mirror: c.mirror };
+  return { x: c.x, y: c.y, rotation: c.rotation, mirror: c.mirror, scale: c.scale };
+}
+
+/** Default symbol-local position of the optional product label: one line beyond the value. */
+export function defaultProductPos(sym: SymbolDef): Point {
+  const dir = sym.valuePos.y >= sym.refPos.y ? 1 : -1;
+  return { x: sym.valuePos.x, y: sym.valuePos.y + dir * 12 };
+}
+
+/** Text of the product label: the symbol's product name, else the component name. */
+export function productLabelText(c: ComponentInstance, sym: SymbolDef): string {
+  return sym.product || c.name || sym.name;
 }
 
 export function componentBodyRect(c: ComponentInstance, sym: SymbolDef): Rect {
@@ -84,8 +95,10 @@ export function pinWorldPositions(c: ComponentInstance, sym: SymbolDef): Point[]
   return sym.pins.map((p) => localToWorld(p, o));
 }
 
+export type LabelKind = 'ref' | 'value' | 'product';
+
 export interface LabelLayout {
-  kind: 'ref' | 'value';
+  kind: LabelKind;
   text: string;
   x: number;
   y: number;
@@ -97,9 +110,10 @@ export interface LabelLayout {
 export function componentLabels(c: ComponentInstance, sym: SymbolDef): LabelLayout[] {
   const o = componentOrientation(c);
   const out: LabelLayout[] = [];
-  const entries: ['ref' | 'value', boolean, string, Point, boolean][] = [
+  const entries: [LabelKind, boolean, string, Point, boolean][] = [
     ['ref', c.showRef, c.ref, c.refPos ?? sym.refPos, !!c.refPos],
     ['value', c.showValue, c.value, c.valuePos ?? sym.valuePos, !!c.valuePos],
+    ['product', !!c.showProduct, productLabelText(c, sym), c.productPos ?? defaultProductPos(sym), !!c.productPos],
   ];
   for (const [kind, show, text, local, custom] of entries) {
     if (!show || !text) continue;
@@ -109,7 +123,9 @@ export function componentLabels(c: ComponentInstance, sym: SymbolDef): LabelLayo
     const y = c.y + v.y;
     out.push({ kind, text, x, y, anchor, rect: textRect(x, y, text, LABEL_SIZE, anchor) });
   }
-  if (out.length === 2 && !c.refPos && !c.valuePos) stackIfOverlapping(out[0], out[1], c.y);
+  const ref = out.find((l) => l.kind === 'ref');
+  const val = out.find((l) => l.kind === 'value');
+  if (ref && val && !c.refPos && !c.valuePos) stackIfOverlapping(ref, val, c.y);
   return out;
 }
 
@@ -159,7 +175,7 @@ export function componentBodyTexts(c: ComponentInstance, sym: SymbolDef): BodyTe
   return (sym.texts ?? []).map((t) => {
     const p = localToWorld(t, o);
     const r = readableText(!!t.vertical, t.anchor, o);
-    return { x: p.x, y: p.y, text: t.text, size: t.size, anchor: r.anchor, angle: r.angle };
+    return { x: p.x, y: p.y, text: t.text, size: t.size * (c.scale ?? 1), anchor: r.anchor, angle: r.angle };
   });
 }
 

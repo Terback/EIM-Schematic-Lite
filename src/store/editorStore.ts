@@ -42,6 +42,10 @@ export type Dialog =
   | { type: 'import-svg' }
   /** componentId: edit the pins of a placed IC instead of creating a new symbol. */
   | { type: 'ic'; componentId?: string }
+  /** Wire colour editor; `others` = selected non-wire objects that are not affected. */
+  | { type: 'wire-color'; ids: string[]; others?: number }
+  | { type: 'library-import' }
+  | { type: 'library-export' }
   | { type: 'refimage' }
   | { type: 'help' };
 
@@ -67,9 +71,15 @@ export interface EditorState {
   sidebarOpen: boolean;
 
   customLibrary: Record<string, SymbolDef>;
+  /** Standard Library symbols loaded from the server (read-only, `official: true`). */
+  officialLibrary: Record<string, SymbolDef>;
+  /** Problems while loading the Standard Library (shown as a non-blocking notice). */
+  libraryWarnings: string[];
   recent: string[];
   clipboard: Clipboard | null;
   refImage: ReferenceImage | null;
+  /** Colour applied to newly drawn wires; undefined = theme default. */
+  wireColor: string | undefined;
 
   // ── actions ──
   getSym: GetSym;
@@ -94,9 +104,11 @@ export interface EditorState {
   toggleSidebar: () => void;
 
   setCustomLibrary: (lib: Record<string, SymbolDef>) => void;
+  setOfficialLibrary: (lib: Record<string, SymbolDef>, warnings: string[]) => void;
   pushRecent: (symbolId: string) => void;
   setClipboard: (c: Clipboard | null) => void;
   setRefImage: (r: ReferenceImage | null) => void;
+  setWireColor: (c: string | undefined) => void;
 }
 
 let toastId = 0;
@@ -129,11 +141,14 @@ export const useEditor = create<EditorState>((set, get) => ({
   sidebarOpen: true,
 
   customLibrary: {},
+  officialLibrary: {},
+  libraryWarnings: [],
   recent: [],
   clipboard: null,
   refImage: null,
+  wireColor: undefined,
 
-  getSym: (id) => resolveSymbol(id, get().doc.symbols, get().customLibrary),
+  getSym: (id) => resolveSymbol(id, get().doc.symbols, get().officialLibrary, get().customLibrary),
 
   commit: (doc, base) =>
     set((s) => {
@@ -200,9 +215,11 @@ export const useEditor = create<EditorState>((set, get) => ({
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
 
   setCustomLibrary: (customLibrary) => set({ customLibrary }),
+  setOfficialLibrary: (officialLibrary, libraryWarnings) => set({ officialLibrary, libraryWarnings }),
   pushRecent: (id) => set((s) => ({ recent: [id, ...s.recent.filter((r) => r !== id)].slice(0, 8) })),
   setClipboard: (clipboard) => set({ clipboard }),
   setRefImage: (refImage) => set({ refImage, dirty: true }),
+  setWireColor: (wireColor) => set({ wireColor }),
 }));
 
 function existsIn(doc: SchematicDoc, id: string): boolean {

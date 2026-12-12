@@ -1,6 +1,7 @@
 import type { SymbolDef } from '../../types';
 import { useEditor } from '../../store/editorStore';
-import { isBuiltin } from '../registry';
+import { isProtectedId } from '../official';
+import { portableSymbol } from '../../persistence/serialize';
 
 // Persistent custom symbol library. IndexedDB (no size worries for imported SVGs),
 // with a localStorage fallback for browsers/contexts where IndexedDB is unavailable.
@@ -73,7 +74,10 @@ export async function initCustomLibrary(): Promise<void> {
   useEditor.getState().setCustomLibrary(Object.fromEntries(list.map((s) => [s.id, s])));
 }
 
+/** Save to My Library. Built-in / Standard Library ids are refused (they are read-only). */
 export async function saveCustomSymbol(sym: SymbolDef): Promise<void> {
+  if (isProtectedId(sym.id)) throw new Error(`"${sym.name}" is a Standard Library symbol and cannot be overwritten.`);
+  sym = portableSymbol(sym);
   await putSymbol(sym);
   const s = useEditor.getState();
   s.setCustomLibrary({ ...s.customLibrary, [sym.id]: sym });
@@ -91,7 +95,7 @@ export async function deleteCustomSymbol(id: string): Promise<void> {
 export async function mergeIntoLibrary(symbols: SymbolDef[]): Promise<void> {
   const s = useEditor.getState();
   for (const sym of symbols) {
-    if (isBuiltin(sym.id) || s.customLibrary[sym.id]) continue;
+    if (isProtectedId(sym.id) || s.customLibrary[sym.id]) continue;
     await saveCustomSymbol(sym);
   }
 }

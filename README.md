@@ -6,7 +6,7 @@
 
 **https://terback.github.io/EIM-Schematic-Lite/** — runs entirely in your browser; nothing to install.
 
-**Version 0.2.0** · [Changelog](CHANGELOG.md)
+**Version 0.3.0** · [Changelog](CHANGELOG.md)
 
 A lightweight, browser-based schematic drawing application for educators, engineers, students and
 technical writers who need clean, professional electronic schematic diagrams — fast.
@@ -18,14 +18,20 @@ technical writers who need clean, professional electronic schematic diagrams —
 
 - Infinite SVG canvas with a configurable grid (dots/lines, spacing, opacity; display and snap are
   independent), mouse-centred zoom and middle-mouse panning
-- ~35 built-in symbols (passives, semiconductors, ICs, switches, connectors, power, sources)
+- **Standard Library** (built-in symbols plus official symbols published with the site) and
+  **My Library** (your own symbols, stored in the browser), with search across names, categories,
+  manufacturer, product, family, keywords and symbol type
+- Schematic, **full-colour illustration** and block symbols, all wired the same way; optional
+  per-part resizing (aspect ratio kept, wires follow)
+- Exchange symbols as `.symbol.json` and whole libraries as `.library.json` packs
 - KiCad-style hover shortcuts: **A** add · **W** wire · **R** rotate · **M** move · **G** drag ·
   **E** edit · **X/Y** mirror · **J** junction · **T** text · **L** label · **P** power
 - Orthogonal wire drawing with anchor snapping; wires follow components when dragged (**G**)
 - Automatic junction dots where three or more branches meet; crossings stay unconnected unless you
   press **J** on them
 - IC/module generator with any number of pins, bulk pin entry, and editing of placed ICs (**E**)
-- Per-LED colours
+- Per-LED colours and **individual wire colours** (press **E** on a wire, or pick a colour for new
+  wires in the toolbar); junction dots take the shared colour of their wires
 - Box / multi-selection, copy/paste, duplicate, undo/redo
 - PNG (1×–4×, white or transparent) and standalone SVG export, auto-cropped to content
 - `.schematic.json` project files, local autosave and recovery
@@ -41,12 +47,18 @@ npm run dev      # http://localhost:5173
 npm test         # unit tests
 npm run build    # static build in dist/ (for the GitHub Pages sub-path)
 npm run preview  # serve that build at http://localhost:4173/EIM-Schematic-Lite/
+
+npm run library:sync      # after adding/changing Standard Library symbols: validate + rebuild manifest
+npm run library:validate  # read-only check (also run by CI before every deployment)
 ```
+
+Optional browser acceptance checks (Microsoft Edge) live in [`e2e/`](e2e/acceptance.mjs); they have
+their own `package.json` and are not part of the app or CI.
 
 ## Deployment (GitHub Pages)
 
 Every push to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): `npm ci` →
-type check → unit tests → build → deploy to
+Standard Library validation → type check → unit tests → build → deploy to
 [terback.github.io/EIM-Schematic-Lite](https://terback.github.io/EIM-Schematic-Lite/). It deploys only
 if all of these pass, and can also be started manually from the **Actions** tab ("Run workflow").
 
@@ -54,9 +66,26 @@ Production builds use the base path `/EIM-Schematic-Lite/` (set in `vite.config.
 still serves from `/`. To host at a domain root instead (e.g. Cloudflare Pages), build with
 `npx tsc -b && npx vite build --base=/` and publish `dist`.
 
-Note: saved work and the custom symbol library live in the browser's storage, which is per site.
-Work saved on `localhost` or another domain does not appear on the GitHub Pages site; move it with
-**Save** / **Open** (`.schematic.json` files).
+Note: saved work and My Library live in the browser's storage, which is per site. Work saved on
+`localhost` or another domain does not appear on the GitHub Pages site: move projects with
+**Save** / **Open** (`.schematic.json` files) and your symbols with **My Library → Export… /
+Import…** — see [Moving My Library to another site or computer](docs/moving-my-library.md).
+
+## Libraries
+
+- **Standard Library** — the built-in symbols plus official symbols kept in this repository under
+  [`public/library/`](public/library/) and listed in its `manifest.json`. They are read-only: place
+  them, **Duplicate to My Library** to customise a copy, or **Export symbol…**. Maintainers: see
+  [How to Add a New Official Symbol to Standard Library](docs/standard-library.md).
+- **My Library** — symbols you create (Import SVG, IC Builder, duplicates, imports). Use the `⋯`
+  button on a symbol (or right-click it) for Export / Delete, and **Import… / Export…** in the
+  section header for `.symbol.json` files and `.library.json` packs. Imports are checked first:
+  files with scripts, event handlers, external references or invalid numbers are rejected. When an
+  id already exists you choose *Replace*, *Keep both* or *Skip*; Standard Library symbols are never
+  replaced and nothing is deleted.
+
+Projects embed the definitions of the symbols they use, so they keep opening even if a library
+symbol later changes or disappears.
 
 ## Keyboard shortcuts
 
@@ -67,7 +96,7 @@ Work saved on `localhost` or another domain does not appear on the GitHub Pages 
 | R | Rotate 90° CCW | Ctrl+D | Duplicate |
 | M | Move (detach wires) | Ctrl+Z | Undo |
 | G | Drag (keep wires) | Ctrl+Y / Ctrl+Shift+Z | Redo |
-| E | Edit properties | Ctrl+S / Ctrl+O | Save / Open |
+| E | Edit properties / wire colour | Ctrl+S / Ctrl+O | Save / Open |
 | X / Y | Mirror | Ctrl+A | Select all |
 | J | Junction | Ctrl+C / Ctrl+V | Copy / Paste |
 | T / L | Text / Label | Home | Fit to view |
@@ -80,7 +109,7 @@ Shortcuts act on the selection, or on the object under the mouse cursor if nothi
 - **Click** selects; **Shift/Ctrl+click** adds to the selection; **drag** on an object moves it
   (wires follow). Drag a reference or value label to reposition it.
 - **Drag on empty canvas**: left→right selects enclosed objects; right→left selects anything touched.
-- **Double-click** a component or text to edit it. **Right-click** finishes or cancels the current tool.
+- **Double-click** a component, text or wire to edit it. **Right-click** finishes or cancels the current tool.
 - Drag a symbol from the library onto the canvas, or click it and then click on the canvas
   (repeat clicks to place several; `Esc` when done).
 

@@ -10,6 +10,7 @@ import {
   rectContains,
   rectsIntersect,
   textItemLayout,
+  type LabelKind,
 } from './bounds';
 import { dist, distToSegment } from './snap';
 
@@ -18,7 +19,7 @@ export type Hit =
   | { type: 'wire'; id: string }
   | { type: 'junction'; id: string }
   | { type: 'text'; id: string }
-  | { type: 'label'; id: string; which: 'ref' | 'value' }
+  | { type: 'label'; id: string; which: LabelKind }
   | { type: 'refimage' };
 
 const inRect = (p: Point, r: Rect) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;

@@ -4,7 +4,7 @@ import { useEditor } from '../../store/editorStore';
 import { screenToWorld, zoomAt, panBy } from '../geometry/view';
 import { snapPoint } from '../geometry/snap';
 import { boxSelect, hitTest, type Hit } from '../geometry/hitTest';
-import { componentLabels, rectFromPoints } from '../geometry/bounds';
+import { componentLabels, rectFromPoints, type LabelKind } from '../geometry/bounds';
 import { labelLocalFromWorld, updateComponent } from '../tools/docOps';
 import * as A from '../actions';
 
@@ -18,7 +18,7 @@ type Drag =
   | { type: 'pan'; last: Point }
   | { type: 'box'; start: Point; startScreen: Point }
   | { type: 'pending'; hit: Hit; startScreen: Point; startWorld: Point }
-  | { type: 'label'; compId: string; which: 'ref' | 'value'; startWorld: Point; center: Point; orig: SchematicDoc }
+  | { type: 'label'; compId: string; which: LabelKind; startWorld: Point; center: Point; orig: SchematicDoc }
   | { type: 'refimage'; startWorld: Point; orig: ReferenceImage };
 
 export interface BoxState {
@@ -182,7 +182,7 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
         const c = d.orig.components.find((x) => x.id === d.compId)!;
         const world = { x: d.center.x + raw.x - d.startWorld.x, y: d.center.y + raw.y - d.startWorld.y };
         const local = labelLocalFromWorld(c, world);
-        s.setDocTransient(updateComponent(d.orig, c.id, d.which === 'ref' ? { refPos: local } : { valuePos: local }));
+        s.setDocTransient(updateComponent(d.orig, c.id, d.which === 'ref' ? { refPos: local } : d.which === 'value' ? { valuePos: local } : { productPos: local }));
         return;
       }
       if (d?.type === 'refimage') {
@@ -228,6 +228,7 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
       const hit = hitTest(s.doc, raw, PICK_PX / s.view.zoom, s.getSym, null);
       if (!hit || hit.type === 'refimage') return;
       if (hit.type === 'component' || hit.type === 'label') s.setDialog({ type: 'props', id: hit.id });
+      else if (hit.type === 'wire') s.setDialog({ type: 'wire-color', ids: [hit.id] });
       else if (hit.type === 'text') {
         const t = s.doc.texts.find((x) => x.id === hit.id);
         if (t) s.setDialog({ type: 'text', id: t.id, textKind: t.kind });

@@ -9,6 +9,7 @@ import {
 import { orientTransform } from '../geometry/orientation';
 import type { GetSym } from '../tools/docOps';
 import { junctionDots } from '../geometry/junctions';
+import { scopeSvgIds } from '../../library/svgIds';
 
 export const SYMBOL_STROKE = 1.5;
 export const WIRE_STROKE = 1.5;
@@ -41,14 +42,20 @@ export function isLightColor(hex: string): boolean {
 
 const defId = (sym: SymbolDef, color?: string) => symbolDomId(color ? `${sym.id}__${color.slice(1)}` : sym.id);
 
-/** A reusable symbol definition for <defs>. Colour comes from the `color` of the <use>. */
+/**
+ * A reusable symbol definition for <defs>. Colour comes from the `color` of the <use>.
+ * Element ids inside the body are scoped to this definition, so two symbols (or two colour
+ * variants, previews, the placement ghost …) never collide on gradient / clip-path ids.
+ */
 export function symbolDef(sym: SymbolDef, color?: string): string {
-  const body =
+  const raw =
     color && sym.colorBody
       ? sym.colorBody.replace(/\{\{accent\}\}/g, color).replace(/\{\{edge\}\}/g, isLightColor(color) ? 'currentColor' : 'none')
       : sym.body;
+  const id = defId(sym, color);
+  const body = scopeSvgIds(raw, `${id}-`);
   return (
-    `<g id="${defId(sym, color)}" fill="none" stroke="currentColor" stroke-width="${SYMBOL_STROKE}" ` +
+    `<g id="${id}" fill="none" stroke="currentColor" stroke-width="${SYMBOL_STROKE}" ` +
     `stroke-linecap="round" stroke-linejoin="round">${body}</g>`
   );
 }
@@ -129,7 +136,11 @@ export function renderScene(doc: SchematicDoc, o: SceneOptions): string {
 
   s += `<g stroke="${t.wire}" stroke-width="${WIRE_STROKE}" stroke-linecap="round" fill="none">`;
   for (const w of doc.wires) {
-    const stroke = hl.has(w.id) ? ` stroke="${o.highlightColor}"` : '';
+    const stroke = hl.has(w.id)
+      ? ` stroke="${o.highlightColor}"`
+      : w.color && HEX.test(w.color)
+        ? ` stroke="${w.color.toLowerCase()}"`
+        : '';
     const data = o.editor ? ` data-id="${w.id}"` : '';
     s += `<line x1="${fmt(w.a.x)}" y1="${fmt(w.a.y)}" x2="${fmt(w.b.x)}" y2="${fmt(w.b.y)}"${stroke}${data}/>`;
   }
@@ -139,8 +150,9 @@ export function renderScene(doc: SchematicDoc, o: SceneOptions): string {
 
   s += `<g fill="${t.junction}" stroke="none">`;
   // Explicit (J) junctions plus automatic dots wherever ≥ 3 branches meet, never doubled.
-  for (const { p, id } of junctionDots(doc, o.getSym)) {
-    const fill = id && hl.has(id) ? ` fill="${o.highlightColor}"` : '';
+  for (const { p, id, color } of junctionDots(doc, o.getSym)) {
+    const fill =
+      id && hl.has(id) ? ` fill="${o.highlightColor}"` : color && HEX.test(color) ? ` fill="${color}"` : '';
     s += `<circle cx="${fmt(p.x)}" cy="${fmt(p.y)}" r="${JUNCTION_R}"${fill}/>`;
   }
   s += '</g>';
