@@ -120,10 +120,12 @@ export function readableText(
   anchor: TextAnchor,
   o: Orientation,
 ): { angle: 0 | -90; anchor: TextAnchor } {
-  const axis = orientPoint(vertical ? { x: 0, y: -1 } : { x: 1, y: 0 }, o);
-  if (axis.x === 1) return { angle: 0, anchor };
-  if (axis.x === -1) return { angle: 0, anchor: flip[anchor] };
-  if (axis.y === -1) return { angle: -90, anchor };
+  // Direction only: rotation and mirror decide which way text reads; the instance size must not
+  // (a scaled unit vector such as (2, 0) used to fall through to the rotated case).
+  const axis = orientPoint(vertical ? { x: 0, y: -1 } : { x: 1, y: 0 }, { rotation: o.rotation, mirror: o.mirror });
+  if (axis.x > 0.5) return { angle: 0, anchor };
+  if (axis.x < -0.5) return { angle: 0, anchor: flip[anchor] };
+  if (axis.y < -0.5) return { angle: -90, anchor };
   return { angle: -90, anchor: flip[anchor] };
 }
 

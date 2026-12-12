@@ -94,9 +94,10 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
   rotation for every symbol, serialization round-trip, malicious-file handling, SVG sanitiser, export,
   automatic junctions / wire splitting / branch deletion / T-joint dragging, IC generator and pin
   edits, LED colours, settings compatibility, wire colours, symbol/library validation and
-  import/export, Standard Library loading (both base paths), SVG id scoping, resizing, annotation
+  import/export, Standard Library loading (both base paths), SVG id scoping, resizing, internal text
+  of resized modules (50–300 % × rotation × mirror), annotation
   shapes (creation, style edits, resize / rotate / mirror, stacking and hit order, no effect on
-  connectivity, text styles, save/load and sanitising, undo/redo, SVG export and bounds) (141 tests).
+  connectivity, text styles, save/load and sanitising, undo/redo, SVG export and bounds) (180 tests).
 - **Standard Library**: `npm run library:validate` (also in CI).
 - **Browser acceptance** (optional, Microsoft Edge): [`e2e/acceptance.mjs`](e2e/acceptance.mjs) has
   its own `package.json` (`cd e2e && npm install`), so `playwright-core` never becomes an app

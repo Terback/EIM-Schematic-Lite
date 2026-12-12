@@ -32,6 +32,17 @@ The project follows [Semantic Versioning](https://semver.org/).
 - Free text (**T**) gains colour, bold, italic and alignment; multiline text was already
   supported. Existing text keeps the theme colour and left alignment. Net labels are unchanged.
 
+### Fixed (from the unreleased 0.3.1 fix)
+- Resized modules (e.g. the Generic I²C Module or generated ICs at any size other than 100 %) drew
+  their internal pin names, pin numbers and body text rotated by 90°, re-anchored and overlapping.
+  The text direction was computed from the scaled orientation, so a size factor made horizontal text
+  look vertical. Internal text now keeps its orientation and relative position and scales in
+  proportion with the module at every size, rotation and mirror state; reference and value labels
+  keep the normal schematic font size. Canvas, PNG and SVG export are fixed alike.
+- Regression tests cover 50 %, 100 %, 150 %, 200 % and 300 % for the official I²C module, a
+  generated IC and an imported SVG illustration, including rotation, mirroring, attached wires,
+  save/load and SVG export.
+
 ### Development
 - `e2e/annotations.mjs`: optional Edge check that builds an annotated educational schematic
   through the UI and verifies editing, stacking, recovery and export.
