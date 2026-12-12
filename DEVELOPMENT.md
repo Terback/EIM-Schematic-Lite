@@ -76,6 +76,17 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
 - [x] Per-instance size with wires following; optional product label
 - [x] Version 0.3.0 released
 
+### V0.4: Basic annotation tools
+- [x] Shapes menu: rectangle, rounded rectangle, ellipse, circle, line, arrow, double arrow, text box;
+      drag to draw with grid snap and Shift constraint
+- [x] Shape editor (E / double-click / right-click): outline, fill, opacity, width, dash, arrowheads,
+      radius, rotation; live preview, cancel, one undo step; bulk edit of several shapes
+- [x] Text boxes and free text: size, colour, bold, italic, alignment, multiline
+- [x] Move, resize handles, rotate, mirror, duplicate, copy/paste, delete, undo/redo
+- [x] Right-click stacking with the circuit as one layer (`doc.shapes[].layer`); hit order follows
+- [x] Shapes never touch connectivity (no anchors, junctions, snapping)
+- [x] Save/load (defensive parsing), autosave, PNG/SVG export and bounds; old files compatible
+
 ## Testing
 
 - **Unit (Vitest, `npm test`)**: view transform, orientation (all 8 orientations), snapping and
@@ -83,7 +94,9 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
   rotation for every symbol, serialization round-trip, malicious-file handling, SVG sanitiser, export,
   automatic junctions / wire splitting / branch deletion / T-joint dragging, IC generator and pin
   edits, LED colours, settings compatibility, wire colours, symbol/library validation and
-  import/export, Standard Library loading (both base paths), SVG id scoping, resizing (111 tests).
+  import/export, Standard Library loading (both base paths), SVG id scoping, resizing, annotation
+  shapes (creation, style edits, resize / rotate / mirror, stacking and hit order, no effect on
+  connectivity, text styles, save/load and sanitising, undo/redo, SVG export and bounds) (141 tests).
 - **Standard Library**: `npm run library:validate` (also in CI).
 - **Browser acceptance** (optional, Microsoft Edge): [`e2e/acceptance.mjs`](e2e/acceptance.mjs) has
   its own `package.json` (`cd e2e && npm install`), so `playwright-core` never becomes an app
@@ -91,6 +104,9 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
   undo, drag elbows, paste, recovery, export), illustrations (ids, themes, resize) and library
   import/export, and fails on console errors or failed requests. Run it against `npm run dev` and
   against `npm run preview` (`/EIM-Schematic-Lite/`).
+  [`e2e/annotations.mjs`](e2e/annotations.mjs) (`npm run annotations` in `e2e/`) annotates an
+  educational schematic through the UI and checks drawing, editing, handles, stacking, clipboard,
+  undo/redo, autosave recovery and PNG/SVG export.
 
 ## Known limitations / next steps
 
@@ -108,3 +124,6 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
   newly placed parts only.
 - Imported SVG symbols keep their own colours; themes apply to built-in and generated symbols.
 - PNG export uses system fonts (Arial/Helvetica, Segoe UI for the Modern theme).
+- Shapes: resize handles appear for one selected shape at a time; rotation is about the shape's
+  centre (R: 90°, any angle in the editor), with no rotation handle. Text inside a text box does not
+  wrap automatically; use line breaks. Grid snap applies while drawing and resizing.

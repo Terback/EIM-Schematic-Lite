@@ -29,7 +29,7 @@ src/
   types/            Shared data model (SchematicDoc, ComponentInstance, Wire, SymbolDef …)
   editor/geometry/  Pure math: view transform, orientation (D4 group), snapping, bounds, hit-testing
   editor/renderer/  scene.ts — the ONE renderer: document → SVG markup (editor and export share it)
-  editor/tools/     Pure document operations (place, rotate, mirror, rubber-band drag, delete, paste …)
+  editor/tools/     Pure document operations (place, rotate, mirror, rubber-band drag, delete, paste, shapes …)
   editor/interactions/ Mouse state machine for the canvas (useCanvasInteractions)
   editor/shortcuts/ Global keyboard handler (KiCad-style, hover-targeted)
   editor/canvas/    <SchematicCanvas/> — grid, scene layer, overlay layer
@@ -79,6 +79,13 @@ Key separations:
   (scale first). Never scale pins by hand; resize with `scaleComponents` so wires follow.
 - Symbol body element ids are scoped per definition in `symbolDef` (`scopeSvgIds`); do not render
   a body without going through it.
+- Annotation shapes (`doc.shapes`, `editor/geometry/shapes.ts`, `renderer/shapeRender.ts`) are
+  graphics only: never add them to anchors, junction detection, wire snapping or connectivity.
+  Stacking: `layer` 'back' draws before the circuit, 'front' after; array order within a layer.
+  `restack` treats the circuit as one token. Hit order: front shapes (topmost first) → circuit →
+  back shapes; unfilled shapes hit on their outline only. Box shapes rotate clockwise in degrees
+  about their centre; lines store start (x, y) and end (x + w, y + h). Untrusted shape JSON goes
+  through `parseShape`. `doc.shapes` may be missing in data from older code paths: use `?? []`.
 - Libraries: Standard Library = built-ins + official (`official: true`, runtime only, stripped by
   `portableSymbol`, never parsed from files). My Library may never hold a built-in/official id
   (`saveCustomSymbol` refuses; `isProtectedId`). Untrusted symbol JSON: `checkSymbol` (reject) then

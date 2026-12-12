@@ -3,6 +3,39 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - Unreleased
+
+### Annotation shapes
+- New **Shapes** menu in the toolbar: Rectangle, Rounded rectangle, Ellipse, Circle, Line, Arrow,
+  Double arrow and Text box. Drag on the canvas to draw (grid snap applies; **Shift** keeps squares,
+  circles and 45° lines). A click without a drag makes a default-sized shape.
+- Shape style through **E**, double-click or right-click → Edit: outline colour (or none), fill
+  colour (or transparent), fill opacity, line width, solid / dashed / dotted, arrowheads at either
+  end, corner radius and rotation. Live preview; Cancel restores; OK is one undo step. With several
+  shapes selected, a change applies to every shape it suits. Dashed boxes and translucent highlights
+  are styles, not separate shape types.
+- Text boxes: multiline text with size, colour, bold, italic and left / centre / right alignment,
+  optional background fill and border. A new text box opens its editor; Cancel removes it again.
+- Select, move (mouse, **M**, **G**), resize with handles (8 on boxes, 2 on lines; circles stay
+  round), rotate (**R** 90° about the shape's centre, or any angle in the editor), mirror,
+  duplicate, copy/paste, delete and undo/redo work like other objects.
+- **Right-click** a shape: Bring to Front, Bring Forward, Send Backward, Send to Back (plus Edit,
+  Duplicate, Delete). The circuit counts as one layer, so a translucent box can sit behind the
+  components and wires while arrows and text stay above them. Shapes behind the circuit never
+  block clicks on it; shapes without a fill are picked on their outline only.
+- Shapes are annotations only: no pins, anchors or junctions, no effect on wire snapping,
+  connections or junction dots.
+- Shapes are saved in project files, autosaved, and included in PNG / SVG export and its bounds.
+  Older projects open unchanged (no shapes).
+
+### Text
+- Free text (**T**) gains colour, bold, italic and alignment; multiline text was already
+  supported. Existing text keeps the theme colour and left alignment. Net labels are unchanged.
+
+### Development
+- `e2e/annotations.mjs`: optional Edge check that builds an annotated educational schematic
+  through the UI and verifies editing, stacking, recovery and export.
+
 ## [0.3.0] - 2026-12-12
 
 ### Wire colours
