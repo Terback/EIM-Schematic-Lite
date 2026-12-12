@@ -128,8 +128,11 @@ export interface ComponentInstance {
   valuePos?: Point;
   /** Per-instance colour (#rrggbb) for symbols with a colorBody; undefined = monochrome. */
   color?: string;
-  /** Uniform size factor (1 = as defined). Pins, labels anchors and bounds scale with it. */
+  /** Uniform size factor (1 = as defined). Pins, label anchors and bounds scale with it. */
   scale?: number;
+  /** Optional product label (symbol product name, else component name). */
+  showProduct?: boolean;
+  productPos?: Point;
 }
 
 export interface Wire {

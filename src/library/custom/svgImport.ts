@@ -1,4 +1,4 @@
-import type { PinDef, SymbolDef } from '../../types';
+import type { PinDef, Representation, SymbolDef } from '../../types';
 import { newId } from '../../utils/id';
 import type { SanitizedSvg } from './svgSanitize';
 
@@ -12,6 +12,8 @@ export interface SvgImportOptions {
   defaultValue: string;
   /** Pins in symbol-local coordinates (origin = centre of the symbol). */
   pins: PinDef[];
+  /** How the artwork is meant (colours are always kept as authored). */
+  representation?: Representation;
 }
 
 export function importedSize(svg: SanitizedSvg, width: number): { w: number; h: number } {
@@ -50,6 +52,7 @@ export function buildSvgSymbol(o: SvgImportOptions): SymbolDef {
     refPos: { x: 0, y: pinExt.y1 - 8 },
     valuePos: { x: 0, y: pinExt.y2 + 8 },
     kind: 'svg',
+    ...(o.representation ? { representation: o.representation } : {}),
     keywords: [o.name.toLowerCase(), 'custom'],
   };
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useEditor } from '../../store/editorStore';
-import { updateComponent } from '../../editor/tools/docOps';
+import { MAX_SCALE, MIN_SCALE, normScale, scaleComponents, updateComponent } from '../../editor/tools/docOps';
 import { isIcSymbol } from '../../library/custom/icGenerator';
 import { Modal } from './Modal';
 import { ColorPicker, LED_COLORS } from '../ColorPicker';
@@ -21,8 +21,12 @@ export function PropertiesDialog({ id }: { id: string }) {
   const [showValue, setShowValue] = useState(c?.showValue ?? true);
   const [resetLabels, setResetLabels] = useState(false);
   const [color, setColorState] = useState<string | undefined>(c?.color);
+  const [showProduct, setShowProduct] = useState(!!c?.showProduct);
+  const [sizePct, setSizePct] = useState(Math.round((c?.scale ?? 1) * 100));
   if (!c) return null;
   const sym = getSym(c.symbolId);
+  /** Base document with the dialog's size applied (wires follow the moved pins). */
+  const sized = (pct: number) => (normScale(pct / 100) === normScale(c.scale ?? 1) ? doc : scaleComponents(doc, [id], pct / 100, getSym));
   const restore = () => {
     if (useEditor.getState().doc !== doc) setDocTransient(doc);
   };
@@ -30,16 +34,25 @@ export function PropertiesDialog({ id }: { id: string }) {
     restore();
     setDialog(null);
   };
+  const preview = (pct: number, col: string | undefined) => {
+    const base = sized(pct);
+    setDocTransient(sym.colorBody && col !== c.color ? updateComponent(base, id, { color: col }) : base);
+  };
   const setColor = (v: string | undefined) => {
     setColorState(v);
-    setDocTransient(updateComponent(doc, id, { color: v }));
+    preview(sizePct, v);
+  };
+  const setSize = (pct: number) => {
+    setSizePct(pct);
+    if (Number.isFinite(pct) && pct > 0) preview(pct, color);
   };
   const commitPatch = (patch: Partial<typeof c>) => {
-    const changed = Object.entries(patch).some(([k, v]) => c[k as keyof typeof c] !== v);
-    if (changed) commit(updateComponent(doc, id, patch), doc);
+    const base = Number.isFinite(sizePct) && sizePct > 0 ? sized(sizePct) : doc;
+    const changed = base !== doc || Object.entries(patch).some(([k, v]) => c[k as keyof typeof c] !== v);
+    if (changed) commit(updateComponent(base, id, patch), doc);
     else restore();
   };
-  const hasCustomLabels = !!(c.refPos || c.valuePos);
+  const hasCustomLabels = !!(c.refPos || c.valuePos || c.productPos);
 
   const buildPatch = () => ({
     ref: ref.trim(),
@@ -47,8 +60,9 @@ export function PropertiesDialog({ id }: { id: string }) {
     name: name.trim() || sym.name,
     showRef,
     showValue,
+    showProduct: showProduct || undefined,
     ...(sym.colorBody ? { color } : {}),
-    ...(resetLabels ? { refPos: undefined, valuePos: undefined } : {}),
+    ...(resetLabels ? { refPos: undefined, valuePos: undefined, productPos: undefined } : {}),
   });
 
   /** Apply pending field edits, then open the pin editor for this IC. */
@@ -112,6 +126,31 @@ export function PropertiesDialog({ id }: { id: string }) {
           <label className="label">Component name</label>
           <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
         </div>
+        <div className="col-span-2 flex items-end gap-2">
+          <div className="w-28">
+            <label className="label">Size (%)</label>
+            <input
+              type="number"
+              className="input"
+              min={MIN_SCALE * 100}
+              max={MAX_SCALE * 100}
+              step={5}
+              value={Number.isFinite(sizePct) ? sizePct : ''}
+              onChange={(e) => setSize(e.target.valueAsNumber)}
+              data-testid="props-size"
+            />
+          </div>
+          {sizePct !== 100 && (
+            <button type="button" className="btn mb-px" onClick={() => setSize(100)} data-testid="props-size-reset">
+              Reset 100%
+            </button>
+          )}
+          <span className="pb-2 text-[11.5px] text-slate-500">Aspect ratio kept; wires follow the pins.</span>
+        </div>
+        <label className="col-span-2 flex items-center gap-1.5 text-[12px] text-slate-600">
+          <input type="checkbox" checked={showProduct} onChange={(e) => setShowProduct(e.target.checked)} data-testid="props-show-product" />
+          Show product label <span className="text-slate-400">({sym.product || name || sym.name})</span>
+        </label>
         {sym.colorBody && (
           <div className="col-span-2">
             <label className="label">LED colour</label>

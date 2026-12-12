@@ -554,6 +554,56 @@ export function swapSymbol(
   });
 }
 
+// ───────────────────────── Resize ─────────────────────────
+
+export const MIN_SCALE = 0.25;
+export const MAX_SCALE = 8;
+
+/** Clamp and round a size factor; 1 (or invalid) means "as defined". */
+export function normScale(s: number): number {
+  if (!Number.isFinite(s) || s <= 0) return 1;
+  return Math.round(Math.min(MAX_SCALE, Math.max(MIN_SCALE, s)) * 1000) / 1000;
+}
+
+/**
+ * Resize components uniformly (aspect ratio kept) around their origin. Pins move with the body
+ * and wires attached to them follow, staying orthogonal (same rubber-banding as a drag).
+ * One document in, one out: the caller commits it as a single undo step.
+ */
+export function scaleComponents(doc: SchematicDoc, compIds: Iterable<string>, scale: number, getSym: GetSym): SchematicDoc {
+  const ids = new Set(compIds);
+  const s = normScale(scale);
+  const deltas = new Map<string, Point>();
+  const fixedPins = new Set<string>();
+  const next = doc.components.map((c) => {
+    if (!ids.has(c.id)) return c;
+    const { scale: _old, ...rest } = c;
+    return s === 1 ? rest : { ...rest, scale: s };
+  });
+  doc.components.forEach((c, i) => {
+    const sym = getSym(c.symbolId);
+    const from = pinWorldPositions(c, sym);
+    if (!ids.has(c.id)) {
+      for (const p of from) fixedPins.add(pointKey(p));
+      return;
+    }
+    const to = pinWorldPositions(next[i], sym);
+    from.forEach((p, k) => {
+      if (!samePoint(p, to[k])) deltas.set(pointKey(p), { x: to[k].x - p.x, y: to[k].y - p.y });
+    });
+  });
+  if (!deltas.size) return next.every((c, i) => c === doc.components[i]) ? doc : { ...doc, components: next };
+  const { wires, pointMoves } = stretchWires(doc, new Set(), deltas, fixedPins);
+  const junctions = doc.junctions.map((j) => {
+    const k = pointKey(j);
+    const d = deltas.get(k);
+    if (d) return { ...j, x: j.x + d.x, y: j.y + d.y };
+    const m = pointMoves.get(k);
+    return m ? { ...j, x: m.x, y: m.y } : j;
+  });
+  return { ...doc, components: next, wires, junctions };
+}
+
 // ───────────────────────── Rotate / mirror ─────────────────────────
 
 export function selectionRect(doc: SchematicDoc, ids: Set<string>, getSym: GetSym): Rect | null {

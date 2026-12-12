@@ -13,6 +13,7 @@ import type {
   Wire,
 } from '../types';
 import { normRot } from '../editor/geometry/orientation';
+import { normScale } from '../editor/tools/docOps';
 import { pinWorldPositions } from '../editor/geometry/bounds';
 import { samePoint } from '../editor/geometry/snap';
 import { newId } from '../utils/id';
@@ -187,8 +188,6 @@ function parseIcSpec(v: unknown, sid: string): IcSpec | undefined {
 }
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
-export const MIN_SCALE = 0.25;
-export const MAX_SCALE = 8;
 
 export function parseSettings(v: unknown): Settings {
   const s = isObj(v) ? v : {};
@@ -266,9 +265,9 @@ export function parseProject(text: string): ParsedProject {
       ...(optPt(c.refPos) ? { refPos: optPt(c.refPos) } : {}),
       ...(optPt(c.valuePos) ? { valuePos: optPt(c.valuePos) } : {}),
       ...(typeof c.color === 'string' && HEX_COLOR.test(c.color) ? { color: c.color.toLowerCase() } : {}),
-      ...(typeof c.scale === 'number' && Number.isFinite(c.scale) && c.scale !== 1
-        ? { scale: Math.min(MAX_SCALE, Math.max(MIN_SCALE, c.scale)) }
-        : {}),
+      ...(typeof c.scale === 'number' && normScale(c.scale) !== 1 ? { scale: normScale(c.scale) } : {}),
+      ...(c.showProduct === true ? { showProduct: true } : {}),
+      ...(optPt(c.productPos) ? { productPos: optPt(c.productPos) } : {}),
     }));
 
   const wires: Wire[] = arr(raw.wires)

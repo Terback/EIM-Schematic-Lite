@@ -6,7 +6,7 @@ import { saveCustomSymbol } from '../../library/custom/storage';
 import { pickFile } from '../../persistence/projectFiles';
 import { startPlace } from '../../editor/actions';
 import { newId } from '../../utils/id';
-import type { PinDef } from '../../types';
+import type { PinDef, Representation } from '../../types';
 import { Modal } from './Modal';
 import { Icon } from '../Icons';
 
@@ -24,6 +24,7 @@ export function ImportSvgDialog() {
   const [refPrefix, setRefPrefix] = useState('U');
   const [value, setValue] = useState('');
   const [pins, setPins] = useState<PinDef[]>([]);
+  const [representation, setRepresentation] = useState<Representation>('schematic');
   const svgRef = useRef<SVGSVGElement>(null);
   const close = () => setDialog(null);
 
@@ -46,8 +47,8 @@ export function ImportSvgDialog() {
   };
 
   const sym = useMemo(
-    () => (svg ? buildSvgSymbol({ svg, width, name, category, refPrefix, defaultValue: value, pins }) : null),
-    [svg, width, name, category, refPrefix, value, pins],
+    () => (svg ? buildSvgSymbol({ svg, width, name, category, refPrefix, defaultValue: value, pins, representation }) : null),
+    [svg, width, name, category, refPrefix, value, pins, representation],
   );
   const size = svg ? importedSize(svg, width) : { w: 0, h: 0 };
   const half = { w: Math.ceil(size.w / 2 / GRID) * GRID + 2 * GRID, h: Math.ceil(size.h / 2 / GRID) * GRID + 2 * GRID };
@@ -108,6 +109,14 @@ export function ImportSvgDialog() {
           <div>
             <label className="label">Category</label>
             <input className="input" value={category} onChange={(e) => setCategory(e.target.value)} />
+          </div>
+          <div>
+            <label className="label">Type</label>
+            <select className="input" value={representation} onChange={(e) => setRepresentation(e.target.value as Representation)} data-testid="import-representation">
+              <option value="schematic">Schematic symbol</option>
+              <option value="illustration">Illustration (full colour)</option>
+              <option value="block">Block / module</option>
+            </select>
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
