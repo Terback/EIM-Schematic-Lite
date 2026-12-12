@@ -24,7 +24,9 @@ export function exportLibrary(symbols: SymbolDef[], name = 'My Library') {
  */
 export async function duplicateToMyLibrary(sym: SymbolDef): Promise<SymbolDef> {
   const s = useEditor.getState();
-  const id = uniqueSymbolId(`my-${sym.id}`, (x) => !!s.customLibrary[x] || isProtectedId(x));
+  const taken = (x: string) => !!s.customLibrary[x] || isProtectedId(x);
+  const base = `my-${sym.id}`.slice(0, 80);
+  const id = taken(base) ? uniqueSymbolId(base, taken) : base;
   const copy: SymbolDef = { ...withSymbolId(sym, id, `${sym.name} (copy)`), kind: sym.kind === 'ic' || sym.ic ? 'ic' : 'svg' };
   await saveCustomSymbol(copy);
   s.showToast(`Copied "${sym.name}" to My Library`);
