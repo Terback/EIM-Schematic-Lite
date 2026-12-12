@@ -3,7 +3,7 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
-## [0.5.0] - Unreleased
+## [0.5.0] - 2026-12-12
 
 ### Libraries
 - Three top-level libraries in the sidebar, each collapsible: **Standard Library** (general
@@ -47,7 +47,7 @@ The project follows [Semantic Versioning](https://semver.org/).
 - `e2e/instruments.mjs`: optional Edge check of the libraries, the three instruments, a combined
   educational diagram, themes, persistence and export. `acceptance.mjs` now expects the EIM Library.
 
-## [0.4.0] - Unreleased
+## [0.4.0] - Not released separately (included in 0.5.0)
 
 ### Annotation shapes
 - New **Shapes** menu in the toolbar: Rectangle, Rounded rectangle, Ellipse, Circle, Line, Arrow,
