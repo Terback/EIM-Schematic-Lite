@@ -3,6 +3,47 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - Unreleased
+
+### Libraries
+- Three top-level libraries in the sidebar, each collapsible: **Standard Library** (general
+  components and generic official symbols), **EIM Library** (official EIM Technology products:
+  Instruments, Development Boards, Circuit Modules) and **My Library** (unchanged, in the browser).
+  Sidebar search and **A** cover all three; EIM results are labelled "EIM · …".
+- EIM products live in `public/library/eim/` and use the existing manifest, validation and
+  `library:sync`. The former "EIM …" categories of the Standard Library are removed (they were
+  empty). Symbol ids, My Library data and project files are unchanged.
+
+### EIM instruments
+- **MEGO** (DC power supply): output voltage per placed instrument (presets 1.80, 3.30, 5.00, 6.00,
+  9.00, 12.0 V) on a red three-digit seven-segment display drawn in the original black screen:
+  two decimals below 10 V, one from 10 V (rounding across 10 V handled), none from 100 V; negative
+  or invalid values are rejected. Four terminals on the right edge: red, black, red, black.
+- **Zoolark**: one library item with a per-instance **Function Generator** or **Oscilloscope**
+  screen (the supplied screens); size, anchors and wires are unchanged when switching. Function
+  Generator amplitude, frequency (Hz / kHz / MHz) and DC offset, drawn on the screen when *Show
+  values on display* is on; hidden values stay saved and return after switching modes. Four green
+  connection dots on the right: WAV, CH1, CH2, GND.
+- **VEGO** (digital measurement instrument): mode **A / mA / V / Ω**, always shown on the LCD; an
+  optional reading (off by default) is shown with the unit. The three physical terminals are the
+  anchors.
+- Settings are edited in the Properties dialog (**E**, double-click, or right-click → Edit) with
+  live preview, Cancel and one undo step; each placed instrument has its own settings. They are
+  saved in projects and autosave, copied with copy/paste and duplicate, and kept in PNG/SVG export
+  (only the screens in use are embedded). Themes never change the product colours.
+- Hovering an instrument terminal shows its name (editor only).
+- All values are illustrative: no simulation, measurement or real signal generation.
+
+### Assets
+- Original `MEGO.svg`, `VEGO.svg`, `Zoolark_FG.svg`, `Zoolark_Osc.svg` in
+  `public/library/eim/instruments/`, unchanged. The `.symbol.json` files are derived by
+  `scripts/eim-instruments.mts` (Inkscape metadata removed, placed on the grid, terminal dots added,
+  the printed numbers of the Function Generator screenshot covered so user values can be drawn).
+
+### Development
+- `e2e/instruments.mjs`: optional Edge check of the libraries, the three instruments, a combined
+  educational diagram, themes, persistence and export. `acceptance.mjs` now expects the EIM Library.
+
 ## [0.4.0] - Unreleased
 
 ### Annotation shapes

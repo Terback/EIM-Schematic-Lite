@@ -18,9 +18,13 @@ technical writers who need clean, professional electronic schematic diagrams —
 
 - Infinite SVG canvas with a configurable grid (dots/lines, spacing, opacity; display and snap are
   independent), mouse-centred zoom and middle-mouse panning
-- **Standard Library** (built-in symbols plus official symbols published with the site) and
-  **My Library** (your own symbols, stored in the browser), with search across names, categories,
-  manufacturer, product, family, keywords and symbol type
+- Three libraries: **Standard Library** (built-in and generic official symbols), **EIM Library**
+  (official EIM Technology products) and **My Library** (your own symbols, stored in the browser),
+  with search across names, categories, manufacturer, product, family, keywords and symbol type
+- **Configurable EIM instruments**: MEGO (output voltage on a red three-digit display), VEGO
+  (measurement mode A / mA / V / Ω, optional reading) and Zoolark (Function Generator with
+  amplitude / frequency / offset, or Oscilloscope screen), each set per placed instrument with
+  **E**. Values are illustrative; nothing is simulated.
 - Schematic, **full-colour illustration** and block symbols, all wired the same way; optional
   per-part resizing (aspect ratio kept, wires follow)
 - Exchange symbols as `.symbol.json` and whole libraries as `.library.json` packs
@@ -81,12 +85,25 @@ Import…** — see [Moving My Library to another site or computer](docs/moving-
   [`public/library/`](public/library/) and listed in its `manifest.json`. They are read-only: place
   them, **Duplicate to My Library** to customise a copy, or **Export symbol…**. Maintainers: see
   [How to Add a New Official Symbol to Standard Library](docs/standard-library.md).
+- **EIM Library** — official EIM Technology products under
+  [`public/library/eim/`](public/library/eim/) (categories Instruments, Development Boards, Circuit
+  Modules). Read-only like the Standard Library. The instruments are configured per placed
+  instance:
+  - **MEGO** (DC power supply): output voltage, shown as 0.00–9.99 / 10.0–99.9 on its display; four
+    terminals (red, black, red, black) on the right.
+  - **VEGO** (multimeter): mode A, mA, V or Ω, always visible on the LCD; an optional reading,
+    hidden by default; its three physical terminals are the anchors.
+  - **Zoolark**: Function Generator or Oscilloscope screen; Function Generator amplitude,
+    frequency (Hz / kHz / MHz) and DC offset, shown on the screen on request; four green dots
+    (WAV, CH1, CH2, GND — hover a dot to see its name).
+
+  Open the settings with **E**, a double-click, or right-click → **Edit**.
 - **My Library** — symbols you create (Import SVG, IC Builder, duplicates, imports). Use the `⋯`
   button on a symbol (or right-click it) for Export / Delete, and **Import… / Export…** in the
   section header for `.symbol.json` files and `.library.json` packs. Imports are checked first:
   files with scripts, event handlers, external references or invalid numbers are rejected. When an
-  id already exists you choose *Replace*, *Keep both* or *Skip*; Standard Library symbols are never
-  replaced and nothing is deleted.
+  id already exists you choose *Replace*, *Keep both* or *Skip*; Standard and EIM Library symbols
+  are never replaced and nothing is deleted.
 
 Projects embed the definitions of the symbols they use, so they keep opening even if a library
 symbol later changes or disappears.

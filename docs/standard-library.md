@@ -38,7 +38,14 @@ Do not add `"official"` — it is set by the app at runtime and ignored in files
 ## 3. Put the file in the library folder
 
 Save it under `public/library/symbols/<category-folder>/<file-name>.symbol.json`, for example
-`public/library/symbols/eim-development-boards/eim-xyz-board.symbol.json`.
+`public/library/symbols/sensors-modules/generic-xyz-module.symbol.json`.
+
+**EIM products** go to the **EIM Library** instead: put them under `public/library/eim/`, e.g.
+`public/library/eim/development-boards/eim-xyz-board.symbol.json`, with the category
+`Instruments`, `Development Boards` or `Circuit Modules`. The folder decides the library; the same
+manifest and the same commands are used. The three instruments (MEGO, VEGO, Zoolark) are generated
+from the original product SVGs with `node scripts/eim-instruments.mts`; rerun it (then
+`npm run library:sync`) if those SVGs change.
 
 Paths may only use `A–Z a–z 0–9 _ - . /`. No spaces.
 
