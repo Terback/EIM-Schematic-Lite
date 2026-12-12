@@ -10,7 +10,7 @@
 // red terminals are exactly 60 units (6 grid steps) apart; every anchor sits on the 10-unit grid.
 // Derived content, all clearly separate from the source artwork:
 //  - MEGO: four terminal dots (red, black, red, black) on the right edge;
-//  - Zoolark: four green connection dots on the right edge, and in the Function Generator screen
+//  - Zoolark: four connection dots on the right edge (WAV brown, CH1 yellow, CH2 cyan, GND black), and in the Function Generator screen
 //    four background-coloured patches over the numbers printed in the screenshot (1.0, 10.00, 0,
 //    kHz) so the app can draw the user's own values (or none) in their place.
 
@@ -198,7 +198,9 @@ const common = {
     { id: 'ch2', x: 60, y: 10, name: 'CH2' },
     { id: 'gnd', x: 60, y: 30, name: 'GND' },
   ];
-  const body = `<g stroke="none">${f.wrap(fg.rest)}${pins.map((p) => dot(p, '#2fb34a', '#1b6e2c')).join('')}</g>`;
+  // Fixed dot colours, top to bottom: WAV brown, CH1 yellow, CH2 cyan, GND black.
+  const colours = ['#8b5a2b', '#f2c94c', '#27c7d9', '#222222'];
+  const body = `<g stroke="none">${f.wrap(fg.rest)}${pins.map((p, i) => dot(p, colours[i], '#f2f2f2')).join('')}</g>`;
   writeFileSync(
     DIR + 'zoolark.symbol.json',
     symbolFile({

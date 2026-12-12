@@ -94,8 +94,8 @@ Import…** — see [Moving My Library to another site or computer](docs/moving-
   - **VEGO** (multimeter): mode A, mA, V or Ω, always visible on the LCD; an optional reading,
     hidden by default; its three physical terminals are the anchors.
   - **Zoolark**: Function Generator or Oscilloscope screen; Function Generator amplitude,
-    frequency (Hz / kHz / MHz) and DC offset, shown on the screen on request; four green dots
-    (WAV, CH1, CH2, GND — hover a dot to see its name).
+    frequency (Hz / kHz / MHz) and DC offset, shown on the screen on request; four connection dots
+    (WAV brown, CH1 yellow, CH2 cyan, GND black — hover a dot to see its name).
 
   Open the settings with **E**, a double-click, or right-click → **Edit**.
 - **My Library** — symbols you create (Import SVG, IC Builder, duplicates, imports). Use the `⋯`

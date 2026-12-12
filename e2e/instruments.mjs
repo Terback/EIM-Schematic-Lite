@@ -420,7 +420,7 @@ await page.click('button:text-is("SVG")');
 let [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-testid=export-go]')]);
 await dl.saveAs(`${OUT}/instruments.svg`);
 const svg = fs.readFileSync(`${OUT}/instruments.svg`, 'utf8');
-check('SVG export: MEGO digits, terminals, VEGO mode, Zoolark screens and dots', svg.includes('fill="#ff3131"') && svg.includes('fill="#de2c2c"') && svg.includes('>mA<') && svg.includes('__oscilloscope') && svg.includes('__function-generator') && svg.includes('fill="#2fb34a"') && svg.includes('>440<'));
+check('SVG export: MEGO digits, terminals, VEGO mode, Zoolark screens and dots', svg.includes('fill="#ff3131"') && svg.includes('fill="#de2c2c"') && svg.includes('>mA<') && svg.includes('__oscilloscope') && svg.includes('__function-generator') && ['#8b5a2b', '#f2c94c', '#27c7d9', '#222222'].every((c) => svg.includes(`fill="${c}"`)) && svg.includes('>440<'));
 check('SVG export: no editor ids, scripts or remote assets', !/data-id|<script|pin-tip/.test(svg) && !/href="(?!#|data:image)/.test(svg));
 check('SVG export: highlight drawn before the instruments', svg.indexOf('fill="#fdd835"') < svg.indexOf('<use href="#sym-eim'));
 await key('Control+e');

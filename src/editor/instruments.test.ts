@@ -103,7 +103,15 @@ describe('EIM Library files', () => {
     const y = MEGO.pins.map((p) => p.y);
     expect([y[1] - y[0], y[3] - y[2]]).toEqual([10, 10]);
     expect(y[2] - y[1]).toBe(100);
-    expect((ZOOLARK.body.match(/fill="#2fb34a"/g) ?? []).length).toBe(4);
+    // Zoolark dots, top to bottom: WAV brown, CH1 yellow, CH2 cyan, GND black (fixed colours).
+    const zDots = [...ZOOLARK.body.matchAll(/<circle cx="60" cy="(-?\d+)" r="3.5" fill="(#[0-9a-f]{6})"/g)].map((m) => [Number(m[1]), m[2]]);
+    expect(zDots).toEqual([
+      [-30, '#8b5a2b'],
+      [-10, '#f2c94c'],
+      [10, '#27c7d9'],
+      [30, '#222222'],
+    ]);
+    expect(ZOOLARK.pins.map((p) => [p.id, p.y])).toEqual([['wav', -30], ['ch1', -10], ['ch2', 10], ['gnd', 30]]);
   });
 
   it('Zoolark has both screens as layers; no external references anywhere', () => {
@@ -372,7 +380,7 @@ describe('Instruments in documents', () => {
     expect(exp.svg).toContain('#ff3131'); // MEGO digits
     expect(exp.svg).toContain('>V<'); // VEGO mode
     expect(exp.svg).toContain('data:image/png;base64'); // Zoolark screen
-    expect(exp.svg).toContain('fill="#2fb34a"'); // Zoolark dots
+    expect(exp.svg).toContain('fill="#27c7d9"'); // Zoolark dots (CH2)
     expect(exp.svg).toContain('fill="#de2c2c"'); // MEGO red terminals
     expect(exp.svg).not.toMatch(/data-id|<script|https?:\/\/(?!www\.w3\.org)/);
   });

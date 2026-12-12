@@ -22,8 +22,8 @@ The project follows [Semantic Versioning](https://semver.org/).
 - **Zoolark**: one library item with a per-instance **Function Generator** or **Oscilloscope**
   screen (the supplied screens); size, anchors and wires are unchanged when switching. Function
   Generator amplitude, frequency (Hz / kHz / MHz) and DC offset, drawn on the screen when *Show
-  values on display* is on; hidden values stay saved and return after switching modes. Four green
-  connection dots on the right: WAV, CH1, CH2, GND.
+  values on display* is on; hidden values stay saved and return after switching modes. Four fixed-colour
+  connection dots on the right: WAV (brown), CH1 (yellow), CH2 (cyan), GND (black).
 - **VEGO** (digital measurement instrument): mode **A / mA / V / Ω**, always shown on the LCD; an
   optional reading (off by default) is shown with the unit. The three physical terminals are the
   anchors.
