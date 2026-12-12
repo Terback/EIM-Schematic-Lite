@@ -3,7 +3,7 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
-## [0.3.0] - Unreleased (pending review)
+## [0.3.0] - 2026-12-12
 
 ### Wire colours
 - Optional colour per wire segment. Press `E` on a wire, or double-click it, to pick Default theme,

@@ -1,6 +1,6 @@
 # EIM Schematic Lite — Development Roadmap
 
-Current release: **v0.2.0**; **v0.3.0** is in development on `develop/v0.3.0` (see [CHANGELOG.md](CHANGELOG.md)).
+Current release: **v0.3.0** (see [CHANGELOG.md](CHANGELOG.md)).
 Live application: **https://terback.github.io/EIM-Schematic-Lite/** (deployed automatically from `main`
 by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
 
@@ -74,7 +74,7 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
 - [x] Representation types (schematic / illustration / block); full-colour artwork kept as authored;
       SVG ids scoped per definition
 - [x] Per-instance size with wires following; optional product label
-- [x] Version metadata 0.3.0 (tag after review)
+- [x] Version 0.3.0 released
 
 ## Testing
 
