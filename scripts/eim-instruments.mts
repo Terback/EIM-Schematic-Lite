@@ -88,11 +88,11 @@ const common = {
   // Black screen (path53 in g57): x 21.105…46.105, y 611.302…650.902.
   const display = rect(f.src({ x: 21.105, y: 611.302 }), f.src({ x: 46.105, y: 650.902 }));
   const pins = [
-    // Two red/black pairs: 10 units within a pair, 60 between the pairs.
-    { id: 'terminal-1', x: 50, y: -40, name: 'Terminal 1 (red)' },
-    { id: 'terminal-2', x: 50, y: -30, name: 'Terminal 2 (black)' },
-    { id: 'terminal-3', x: 50, y: 30, name: 'Terminal 3 (red)' },
-    { id: 'terminal-4', x: 50, y: 40, name: 'Terminal 4 (black)' },
+    // Two red/black pairs: 10 units within a pair, 100 between the pairs (inside the straight right edge, y -68..68).
+    { id: 'terminal-1', x: 50, y: -60, name: 'Terminal 1 (red)' },
+    { id: 'terminal-2', x: 50, y: -50, name: 'Terminal 2 (black)' },
+    { id: 'terminal-3', x: 50, y: 50, name: 'Terminal 3 (red)' },
+    { id: 'terminal-4', x: 50, y: 60, name: 'Terminal 4 (black)' },
   ];
   const colours = ['#de2c2c', '#1a1a1a', '#de2c2c', '#1a1a1a'];
   const body =

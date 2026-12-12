@@ -42,9 +42,16 @@ function place(doc: SchematicDoc, sym: SymbolDef, x: number, y: number, o: Parti
   const c = { ...createComponent(doc, sym, { x, y }), ...o };
   return { doc: addComponent(doc, c, sym), c };
 }
-/** One wire per pin out to the right; staggered lengths so resize elbows never land on another stub. */
+/**
+ * One wire per pin out to the right, with staggered lengths so the elbows a resize inserts never
+ * land on another stub: pins on the right edge get longer stubs the further they are from the
+ * centre (their elbows nest), other pins get longer stubs left to right.
+ */
 function wireAll(doc: SchematicDoc, c: ComponentInstance, sym: SymbolDef): SchematicDoc {
-  const wires = pinWorldPositions(c, sym).map((p, i) => ({ id: `w-${c.id}-${i}`, a: { ...p }, b: { x: p.x + 40 + 20 * i, y: p.y } }));
+  const wires = pinWorldPositions(c, sym).map((p, i) => {
+    const len = 40 + (p.x > c.x ? Math.abs(p.y - c.y) : 20 * i);
+    return { id: `w-${c.id}-${i}`, a: { ...p }, b: { x: p.x + len, y: p.y } };
+  });
   return { ...doc, wires: [...doc.wires, ...wires] };
 }
 const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
@@ -87,15 +94,15 @@ describe('EIM Library files', () => {
     // MEGO dots are part of the artwork, in red / black / red / black.
     const dots = [...MEGO.body.matchAll(/<circle cx="50" cy="(-?\d+)" r="3.5" fill="(#[0-9a-f]+)"/g)].map((m) => [Number(m[1]), m[2]]);
     expect(dots).toEqual([
-      [-40, '#de2c2c'],
-      [-30, '#1a1a1a'],
-      [30, '#de2c2c'],
-      [40, '#1a1a1a'],
+      [-60, '#de2c2c'],
+      [-50, '#1a1a1a'],
+      [50, '#de2c2c'],
+      [60, '#1a1a1a'],
     ]);
     // Two close pairs, a larger gap between them.
     const y = MEGO.pins.map((p) => p.y);
     expect([y[1] - y[0], y[3] - y[2]]).toEqual([10, 10]);
-    expect(y[2] - y[1]).toBe(60);
+    expect(y[2] - y[1]).toBe(100);
     expect((ZOOLARK.body.match(/fill="#2fb34a"/g) ?? []).length).toBe(4);
   });
 
