@@ -10,6 +10,8 @@ import { orientTransform } from '../geometry/orientation';
 import type { GetSym } from '../tools/docOps';
 import { junctionDots } from '../geometry/junctions';
 import { scopeSvgIds } from '../../library/svgIds';
+import { renderShape } from './shapeRender';
+import { shapesInLayer } from '../geometry/shapes';
 
 export const SYMBOL_STROKE = 1.5;
 export const WIRE_STROKE = 1.5;
@@ -111,12 +113,17 @@ export function renderComponent(c: ComponentInstance, sym: SymbolDef, o: SceneOp
 }
 
 export function renderTextItem(tx: TextItem, o: SceneOptions, hl: boolean): string {
-  const fill = hl ? o.highlightColor! : tx.kind === 'label' ? o.theme.label : o.theme.text;
+  const isLabel = tx.kind === 'label';
+  // Explicit text colour wins over the theme (labels always use the theme style).
+  const own = !isLabel && tx.color && HEX.test(tx.color) ? tx.color.toLowerCase() : undefined;
+  const fill = hl ? o.highlightColor! : isLabel ? o.theme.label : (own ?? o.theme.text);
   const off = labelBaselineOffset(tx);
   const x = tx.rotation === 90 ? tx.x + off : tx.x;
   const y = tx.rotation === 90 ? tx.y : tx.y + off;
-  const extra = (tx.kind === 'label' ? ' font-weight="bold"' : '') + (o.editor ? ` data-id="${tx.id}"` : '');
-  return textEl(x, y, tx.text, tx.size, 'start', fill, o.theme.font, tx.rotation === 90 ? -90 : 0, extra);
+  const bold = isLabel || tx.bold;
+  const extra = (bold ? ' font-weight="bold"' : '') + (!isLabel && tx.italic ? ' font-style="italic"' : '') + (o.editor ? ` data-id="${tx.id}"` : '');
+  const anchor = isLabel ? 'start' : tx.align === 'center' ? 'middle' : tx.align === 'right' ? 'end' : 'start';
+  return textEl(x, y, tx.text, tx.size, anchor, fill, o.theme.font, tx.rotation === 90 ? -90 : 0, extra);
 }
 
 /** Render the whole document (without the reference image) to SVG markup. */
@@ -133,6 +140,9 @@ export function renderScene(doc: SchematicDoc, o: SceneOptions): string {
   }
 
   let s = '<defs>' + [...used.values()].map((d) => symbolDef(d)).join('') + [...variants.values()].join('') + '</defs>';
+
+  // Annotation shapes sent behind the circuit.
+  for (const sh of shapesInLayer(doc, 'back')) s += renderShape(sh, t.font, !!o.editor);
 
   s += `<g stroke="${t.wire}" stroke-width="${WIRE_STROKE}" stroke-linecap="round" fill="none">`;
   for (const w of doc.wires) {
@@ -158,6 +168,9 @@ export function renderScene(doc: SchematicDoc, o: SceneOptions): string {
   s += '</g>';
 
   for (const tx of doc.texts) s += renderTextItem(tx, o, hl.has(tx.id));
+
+  // Annotation shapes above the circuit.
+  for (const sh of shapesInLayer(doc, 'front')) s += renderShape(sh, t.font, !!o.editor);
   return s;
 }
 

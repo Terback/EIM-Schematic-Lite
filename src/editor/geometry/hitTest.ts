@@ -13,6 +13,7 @@ import {
   type LabelKind,
 } from './bounds';
 import { dist, distToSegment } from './snap';
+import { hitShape, shapeBounds, shapesInLayer } from './shapes';
 
 export type Hit =
   | { type: 'component'; id: string }
@@ -20,6 +21,7 @@ export type Hit =
   | { type: 'junction'; id: string }
   | { type: 'text'; id: string }
   | { type: 'label'; id: string; which: LabelKind }
+  | { type: 'shape'; id: string }
   | { type: 'refimage' };
 
 const inRect = (p: Point, r: Rect) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
@@ -27,6 +29,9 @@ const inRect = (p: Point, r: Rect) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r
 /**
  * Find the object under a world point. Small objects win over large ones:
  * junction → text → component label → wire → component body → reference image.
+ * Annotation shapes follow their stacking: front-layer shapes are tested before the circuit
+ * (topmost first), back-layer shapes after it. Unfilled shapes are picked on their outline only,
+ * so an empty highlight box never hides what it surrounds.
  * `tol` is the pick tolerance in world units (screen pixels / zoom).
  */
 export function hitTest(
@@ -36,6 +41,25 @@ export function hitTest(
   getSym: GetSym,
   refImage?: ReferenceImage | null,
 ): Hit | null {
+  const shapeHit = (layer: 'back' | 'front'): Hit | null => {
+    const list = shapesInLayer(doc, layer);
+    for (let i = list.length - 1; i >= 0; i--) if (hitShape(list[i], p, tol)) return { type: 'shape', id: list[i].id };
+    return null;
+  };
+  const front = shapeHit('front');
+  if (front) return front;
+  const hit = circuitHit(doc, p, tol, getSym);
+  if (hit) return hit;
+  const back = shapeHit('back');
+  if (back) return back;
+  if (refImage && refImage.visible && !refImage.locked) {
+    const r = { x: refImage.x, y: refImage.y, w: refImage.naturalWidth * refImage.scale, h: refImage.naturalHeight * refImage.scale };
+    if (inRect(p, r)) return { type: 'refimage' };
+  }
+  return null;
+}
+
+function circuitHit(doc: SchematicDoc, p: Point, tol: number, getSym: GetSym): Hit | null {
   for (let i = doc.junctions.length - 1; i >= 0; i--) {
     const j = doc.junctions[i];
     if (dist(p, j) <= JUNCTION_R + tol) return { type: 'junction', id: j.id };
@@ -66,10 +90,6 @@ export function hitTest(
     }
   }
   if (bestComp) return { type: 'component', id: bestComp.id };
-  if (refImage && refImage.visible && !refImage.locked) {
-    const r = { x: refImage.x, y: refImage.y, w: refImage.naturalWidth * refImage.scale, h: refImage.naturalHeight * refImage.scale };
-    if (inRect(p, r)) return { type: 'refimage' };
-  }
   return null;
 }
 
@@ -90,6 +110,7 @@ export function boxSelect(doc: SchematicDoc, box: Rect, crossing: boolean, getSy
   }
   for (const j of doc.junctions) if (test({ x: j.x, y: j.y, w: 0, h: 0 })) ids.push(j.id);
   for (const t of doc.texts) if (test(textItemLayout(t).rect)) ids.push(t.id);
+  for (const s of doc.shapes ?? []) if (test(shapeBounds(s))) ids.push(s.id);
   return ids;
 }
 

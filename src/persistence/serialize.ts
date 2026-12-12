@@ -8,7 +8,10 @@ import type {
   Representation,
   SchematicDoc,
   Settings,
+  Shape,
+  ShapeText,
   SymbolDef,
+  TextAlign,
   TextItem,
   Wire,
 } from '../types';
@@ -42,6 +45,8 @@ export interface ProjectFileV1 {
   wires: (Wire & { attach?: { a?: Attachment; b?: Attachment } })[];
   junctions: Junction[];
   texts: TextItem[];
+  /** Annotation shapes (v0.4+; absent in older files). */
+  shapes?: Shape[];
   referenceImage?: ReferenceImage | null;
 }
 
@@ -86,6 +91,7 @@ export function serializeProject(
     wires: doc.wires.map((w) => (att.has(w.id) ? { ...w, attach: att.get(w.id) } : w)),
     junctions: doc.junctions,
     texts: doc.texts,
+    shapes: doc.shapes ?? [],
     ...(includeRefImage && refImage ? { referenceImage: refImage } : {}),
   };
   return JSON.stringify(file, null, 2);
@@ -188,6 +194,53 @@ function parseIcSpec(v: unknown, sid: string): IcSpec | undefined {
 }
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+const hex = (v: unknown): string | undefined => (typeof v === 'string' && HEX_COLOR.test(v) ? v.toLowerCase() : undefined);
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const align = (v: unknown): TextAlign => (v === 'center' || v === 'right' ? v : 'left');
+const SHAPE_TYPES = new Set(['rect', 'ellipse', 'line', 'textbox']);
+const MAX_TEXT = 5000;
+
+function parseShapeText(v: unknown): ShapeText {
+  const t = isObj(v) ? v : {};
+  return {
+    text: str(t.text).slice(0, MAX_TEXT),
+    size: clamp(num(t.size, 12), 2, 200),
+    color: hex(t.color) ?? '#1f2937',
+    ...(t.bold === true ? { bold: true } : {}),
+    ...(t.italic === true ? { italic: true } : {}),
+    align: align(t.align),
+  };
+}
+
+/** One annotation shape from untrusted JSON, or null when it cannot be used. */
+export function parseShape(v: unknown): Shape | null {
+  if (!isObj(v) || !SHAPE_TYPES.has(str(v.type))) return null;
+  const type = v.type as Shape['type'];
+  const line = type === 'line';
+  const w = clamp(num(v.w, 80), line ? -1e5 : 1, 1e5);
+  const h = clamp(num(v.h, line ? 0 : 50), line ? -1e5 : 1, 1e5);
+  const stroke = v.stroke === null ? null : hex(v.stroke) ?? (type === 'textbox' ? null : '#1e88e5');
+  return {
+    id: id(v.id, 's'),
+    type,
+    x: num(v.x),
+    y: num(v.y),
+    w,
+    h,
+    rotation: line ? 0 : ((Math.round(num(v.rotation)) % 360) + 360) % 360,
+    stroke: line && !stroke ? '#1f2937' : stroke,
+    strokeWidth: clamp(num(v.strokeWidth, 2), 0.5, 20),
+    dash: v.dash === 'dashed' || v.dash === 'dotted' ? v.dash : 'solid',
+    fill: line ? null : (hex(v.fill) ?? null),
+    fillOpacity: clamp(num(v.fillOpacity, 0.25), 0, 1),
+    ...(typeof v.radius === 'number' && v.radius > 0 ? { radius: clamp(v.radius, 0, 1000) } : {}),
+    ...(v.lockAspect === true ? { lockAspect: true } : {}),
+    ...(line && v.arrowStart === true ? { arrowStart: true } : {}),
+    ...(line && v.arrowEnd === true ? { arrowEnd: true } : {}),
+    ...(type === 'textbox' ? { label: parseShapeText(v.label) } : {}),
+    layer: v.layer === 'back' ? 'back' : 'front',
+  };
+}
 
 export function parseSettings(v: unknown): Settings {
   const s = isObj(v) ? v : {};
@@ -291,10 +344,17 @@ export function parseProject(text: string): ParsedProject {
       text: str(t.text),
       size: Math.min(200, Math.max(2, num(t.size, 10))),
       rotation: num(t.rotation) === 90 ? 90 : 0,
+      ...(hex(t.color) ? { color: hex(t.color) } : {}),
+      ...(t.bold === true ? { bold: true } : {}),
+      ...(t.italic === true ? { italic: true } : {}),
+      ...(t.align === 'center' || t.align === 'right' ? { align: t.align } : {}),
     }));
+  const shapes: Shape[] = arr(raw.shapes)
+    .map(parseShape)
+    .filter((s): s is Shape => !!s);
 
   return {
-    doc: { components, wires, junctions, texts, symbols },
+    doc: { components, wires, junctions, texts, shapes, symbols },
     settings: parseSettings(raw.settings),
     refImage: parseRefImage(raw.referenceImage),
   };

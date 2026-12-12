@@ -1,5 +1,6 @@
 import type { ComponentInstance, Point, Rect, SchematicDoc, SymbolDef, TextAnchor, TextItem } from '../../types';
 import { labelAnchorFor, localToWorld, orientPoint, orientRect, readableText } from './orientation';
+import { shapeBounds } from './shapes';
 
 export const LABEL_SIZE = 10;
 
@@ -185,10 +186,13 @@ export function textItemLayout(t: TextItem): { anchor: TextAnchor; angle: 0 | -9
   const anchor: TextAnchor = 'start';
   const ly = t.kind === 'label' ? labelBaselineOffset(t) : 0;
   const lines = t.text.split('\n');
-  const w = Math.max(...lines.map((l) => measureText(l, t.size)));
+  const w = Math.max(...lines.map((l) => measureText(l, t.size))) * (t.bold && t.kind !== 'label' ? 1.08 : 1);
   const h = t.size * 1.2 * lines.length;
-  if (angle === 0) return { anchor, angle, rect: { x: t.x, y: t.y + ly - t.size * 0.6, w, h } };
-  return { anchor, angle, rect: { x: t.x + ly - t.size * 0.6, y: t.y - w, w: h, h: w } };
+  // Alignment shifts the text along its reading direction (labels are always left-aligned).
+  const align = t.kind === 'label' ? 'left' : (t.align ?? 'left');
+  const shift = align === 'center' ? w / 2 : align === 'right' ? w : 0;
+  if (angle === 0) return { anchor, angle, rect: { x: t.x - shift, y: t.y + ly - t.size * 0.6, w, h } };
+  return { anchor, angle, rect: { x: t.x + ly - t.size * 0.6, y: t.y - w + shift, w: h, h: w } };
 }
 
 /** Net labels are drawn above the connection point. */
@@ -214,5 +218,6 @@ export function docBounds(doc: SchematicDoc, getSym: (id: string) => SymbolDef):
   }
   for (const j of doc.junctions) r = unionRect(r, { x: j.x - JUNCTION_R, y: j.y - JUNCTION_R, w: JUNCTION_R * 2, h: JUNCTION_R * 2 });
   for (const t of doc.texts) r = unionRect(r, textItemLayout(t).rect);
+  for (const s of doc.shapes ?? []) r = unionRect(r, shapeBounds(s));
   return r;
 }
