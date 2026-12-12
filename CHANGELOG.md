@@ -3,6 +3,19 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [0.3.1] - Unreleased (pending review)
+
+### Fixed
+- Resized modules (e.g. the Generic I²C Module or generated ICs at any size other than 100 %) drew
+  their internal pin names, pin numbers and body text rotated by 90°, re-anchored and overlapping.
+  The text direction was computed from the scaled orientation, so a size factor made horizontal text
+  look vertical. Internal text now keeps its orientation and relative position and scales in
+  proportion with the module at every size, rotation and mirror state; reference and value labels
+  keep the normal schematic font size. Canvas, PNG and SVG export are fixed alike.
+- Regression tests cover 50 %, 100 %, 150 %, 200 % and 300 % for the official I²C module, a
+  generated IC and an imported SVG illustration, including rotation, mirroring, attached wires,
+  save/load and SVG export.
+
 ## [0.3.0] - 2026-12-12
 
 ### Wire colours
