@@ -103,6 +103,7 @@ export function createComponent(
     mirror,
     showRef: !sym.hideRef && !sym.isPower,
     showValue: !sym.hideValue,
+    ...(sym.showProduct ? { showProduct: true } : {}),
   };
 }
 

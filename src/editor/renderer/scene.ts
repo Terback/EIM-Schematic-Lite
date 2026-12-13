@@ -139,7 +139,7 @@ export function renderComponent(c: ComponentInstance, sym: SymbolDef, o: SceneOp
     // Object opacity for the illustration only: terminals, labels and wires stay opaque.
     const op = componentConfig(c).opacity;
     if (validOpacity(op) && op < 100) art = `<g opacity="${Math.round(op * 10) / 1000}">${art}</g>`;
-    if (sym.instrument.terminals) art += `<use href="#${terminalsDefId(sym)}" transform="${orientTransform(c)}"/>`;
+    if (sym.instrument.terminals) art += `<use href="#${terminalsDefId(sym)}" transform="${orientTransform(c)}" color="${color}"/>`;
   }
   s += art;
   for (const bt of componentBodyTexts(c, sym)) {

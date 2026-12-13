@@ -33,6 +33,12 @@ export interface ResolvedConfig {
   measurementMode: MeasurementMode;
   showReading: boolean;
   displayReading: string;
+  /** MEGO Dual, signed: positive ≥ 0, negative ≤ 0. */
+  positiveVoltage: number;
+  negativeVoltage: number;
+  /** Boards: pin name / number labels (resolved with the symbol's defaults, see resolveConfig). */
+  showPinNames: boolean;
+  showPinNumbers: boolean;
   /** Illustration opacity in percent (0–100). */
   opacity: number;
 }
@@ -48,6 +54,10 @@ export const DEFAULT_CONFIG: ResolvedConfig = {
   measurementMode: 'V',
   showReading: false,
   displayReading: '',
+  positiveVoltage: 4.5,
+  negativeVoltage: -4.5,
+  showPinNames: true,
+  showPinNumbers: true,
   opacity: 100,
 };
 
@@ -55,12 +65,25 @@ export function instrumentType(sym: SymbolDef | undefined): InstrumentType | nul
   return sym?.instrument?.type ?? null;
 }
 
-export function resolveConfig(cfg: InstrumentConfig | undefined): ResolvedConfig {
-  return { ...DEFAULT_CONFIG, ...(cfg ?? {}) } as ResolvedConfig;
+/** Settings with defaults filled in; with `sym`, its pin label defaults (boards) apply. */
+export function resolveConfig(cfg: InstrumentConfig | undefined, sym?: SymbolDef): ResolvedConfig {
+  const pl = sym?.instrument?.pinLabels;
+  const base = pl ? { ...DEFAULT_CONFIG, showPinNames: pl.names, showPinNumbers: pl.numbers } : DEFAULT_CONFIG;
+  return { ...base, ...(cfg ?? {}) } as ResolvedConfig;
 }
 
-export function componentConfig(c: ComponentInstance): ResolvedConfig {
-  return resolveConfig(c.config);
+export function componentConfig(c: ComponentInstance, sym?: SymbolDef): ResolvedConfig {
+  return resolveConfig(c.config, sym);
+}
+
+/**
+ * Which pin labels an instance shows. Only boards have the toggles; every other symbol shows
+ * all of its body texts as before.
+ */
+export function pinLabelsShown(c: ComponentInstance, sym: SymbolDef): { names: boolean; numbers: boolean } {
+  if (sym.instrument?.type !== 'board') return { names: true, numbers: true };
+  const cfg = componentConfig(c, sym);
+  return { names: cfg.showPinNames, numbers: cfg.showPinNumbers };
 }
 
 const EPS = 1e-9;
@@ -78,6 +101,26 @@ export function formatVoltage(v: number): string | null {
   if (one < 100) return one.toFixed(1);
   const zero = Math.round(v + EPS);
   return zero < 1000 ? String(zero) : null;
+}
+
+/** Largest magnitude MEGO Dual's display shows (three digits, one decimal); not a hardware limit. */
+export const DUAL_MAX = 99.9;
+
+/**
+ * MEGO Dual: the magnitude shown for one side, one decimal ("4.5"). The positive side accepts
+ * values ≥ 0, the negative side values ≤ 0 (the sign is never flipped). Null when invalid.
+ */
+export function formatDualVoltage(v: number, side: 'positive' | 'negative'): string | null {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return null;
+  if (side === 'positive' ? v < 0 : v > 0) return null;
+  const one = Math.round(Math.abs(v) * 10 + EPS) / 10;
+  return one <= DUAL_MAX ? one.toFixed(1) : null;
+}
+
+/** Display text of one side: "+ 4.5" / "− 4.5" (U+2212 minus). */
+export function dualDisplayText(v: number, side: 'positive' | 'negative'): string {
+  const m = formatDualVoltage(v, side);
+  return m === null ? '---' : `${side === 'positive' ? '+' : '\u2212'} ${m}`;
 }
 
 const NUMBER = /^-?(\d+(\.\d*)?|\.\d+)$/;
@@ -103,6 +146,10 @@ export function configErrors(type: InstrumentType, cfg: ResolvedConfig): string[
   if (!validOpacity(cfg.opacity)) e.push('Opacity must be a number from 0 to 100 %.');
   if (type === 'mego' && formatVoltage(cfg.outputVoltage) === null) {
     e.push('Output voltage must be a number from 0 to 999 V.');
+  }
+  if (type === 'mego-dual') {
+    if (formatDualVoltage(cfg.positiveVoltage, 'positive') === null) e.push(`Positive voltage must be a number from 0 to ${DUAL_MAX} V.`);
+    if (formatDualVoltage(cfg.negativeVoltage, 'negative') === null) e.push(`Negative voltage must be a number from −${DUAL_MAX} to 0 V (enter it with its minus sign).`);
   }
   if (type === 'zoolark') {
     if (!validNumberText(cfg.amplitude)) e.push('Amplitude must be a positive number (up to 6 digits).');
@@ -130,6 +177,10 @@ function typeConfig(type: InstrumentType, cfg: ResolvedConfig): InstrumentConfig
   switch (type) {
     case 'mego':
       return { outputVoltage: cfg.outputVoltage };
+    case 'mego-dual':
+      return { positiveVoltage: cfg.positiveVoltage, negativeVoltage: cfg.negativeVoltage };
+    case 'board':
+      return { showPinNames: cfg.showPinNames, showPinNumbers: cfg.showPinNumbers };
     case 'zoolark':
       return {
         instrumentMode: cfg.instrumentMode,
@@ -164,6 +215,10 @@ export function parseInstrumentConfig(v: unknown): InstrumentConfig | undefined 
   if ((MEASUREMENT_MODES as unknown[]).includes(v.measurementMode)) out.measurementMode = v.measurementMode as MeasurementMode;
   if (typeof v.showReading === 'boolean') out.showReading = v.showReading;
   if (typeof v.displayReading === 'string' && validNumberText(v.displayReading, { negative: true })) out.displayReading = v.displayReading.trim();
+  if (typeof v.positiveVoltage === 'number' && formatDualVoltage(v.positiveVoltage, 'positive') !== null) out.positiveVoltage = v.positiveVoltage;
+  if (typeof v.negativeVoltage === 'number' && formatDualVoltage(v.negativeVoltage, 'negative') !== null) out.negativeVoltage = v.negativeVoltage;
+  if (typeof v.showPinNames === 'boolean') out.showPinNames = v.showPinNames;
+  if (typeof v.showPinNumbers === 'boolean') out.showPinNumbers = v.showPinNumbers;
   if (validOpacity(v.opacity)) out.opacity = v.opacity;
   return Object.keys(out).length ? out : undefined;
 }

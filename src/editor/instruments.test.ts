@@ -59,16 +59,18 @@ const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 const scene = (doc: SchematicDoc, theme = THEMES.monochrome) => renderScene(doc, { theme, getSym });
 
 describe('EIM Library files', () => {
-  it('three instrument symbols validate and are listed in the manifest under eim/', () => {
-    for (const name of ['mego', 'vego', 'zoolark']) {
+  it('instrument symbols validate and are listed in the manifest under eim/', () => {
+    for (const name of ['mego', 'vego', 'zoolark', 'mego-dual']) {
       const raw = JSON.parse(RAW[`library/eim/instruments/${name}.symbol.json`]);
       expect(checkSymbolFile(raw).errors, name).toEqual([]);
     }
     const { errors, entries } = checkManifest(JSON.parse(RAW['library/manifest.json']));
     expect(errors).toEqual([]);
     const eim = entries.filter((e) => libraryOfPath(e.path) === 'eim').map((e) => e.id).sort();
-    expect(eim).toEqual(['eim-mego', 'eim-vego', 'eim-zoolark']);
-    expect(entries.filter((e) => libraryOfPath(e.path) === 'eim').every((e) => e.category === 'Instruments')).toBe(true);
+    expect(eim).toEqual(['eim-mego', 'eim-mego-dual', 'eim-stepfpga-block', 'eim-stepfpga-board', 'eim-stepico-block', 'eim-stepico-board', 'eim-vego', 'eim-zoolark']);
+    for (const e of entries.filter((x) => libraryOfPath(x.path) === 'eim')) {
+      expect(e.category, e.id).toBe(e.path.startsWith('eim/development-boards/') ? 'Development Boards' : 'Instruments');
+    }
   });
 
   it('symbol data: illustrations with stable anchors on the 10-unit grid', () => {
@@ -407,7 +409,7 @@ describe('Instruments in documents', () => {
     };
     const mego = part(m.id);
     // Body, display and screen inside the opacity group; terminals and labels after it.
-    const g = /<g opacity="0.4">(.*?)<\/g><use href="#([^"]+--terminals)" transform="[^"]+"\/>/.exec(mego);
+    const g = /<g opacity="0.4">(.*?)<\/g><use href="#([^"]+--terminals)" transform="[^"]+" color="[^"]+"\/>/.exec(mego);
     expect(g).not.toBeNull();
     expect(g![1]).toContain('<use href="#sym-eim-mego"');
     expect(g![1]).toContain('#ff3131'); // digits faded with the product

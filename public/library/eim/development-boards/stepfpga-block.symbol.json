@@ -1,0 +1,1238 @@
+{
+  "format": "schematic-lite-symbol",
+  "schemaVersion": 1,
+  "app": "EIM Schematic Lite",
+  "symbol": {
+    "id": "eim-stepfpga-block",
+    "name": "STEPFPGA — Block Diagram",
+    "category": "Development Boards",
+    "refPrefix": "U",
+    "defaultValue": "STEPFPGA",
+    "body": "<rect x=\"-50\" y=\"-200\" width=\"100\" height=\"400\"/>",
+    "pins": [
+      {
+        "id": "pin-1",
+        "x": -70,
+        "y": -190,
+        "name": "3.3V",
+        "number": "1"
+      },
+      {
+        "id": "pin-2",
+        "x": -70,
+        "y": -170,
+        "name": "I2C SCL",
+        "number": "2",
+        "alt": "also GPIO-capable"
+      },
+      {
+        "id": "pin-3",
+        "x": -70,
+        "y": -150,
+        "name": "I2C SDA",
+        "number": "3",
+        "alt": "also GPIO-capable"
+      },
+      {
+        "id": "pin-4",
+        "x": -70,
+        "y": -130,
+        "name": "GPIO 0",
+        "number": "4"
+      },
+      {
+        "id": "pin-5",
+        "x": -70,
+        "y": -110,
+        "name": "GPIO 1",
+        "number": "5"
+      },
+      {
+        "id": "pin-6",
+        "x": -70,
+        "y": -90,
+        "name": "GPIO 2",
+        "number": "6"
+      },
+      {
+        "id": "pin-7",
+        "x": -70,
+        "y": -70,
+        "name": "GPIO 3",
+        "number": "7"
+      },
+      {
+        "id": "pin-8",
+        "x": -70,
+        "y": -50,
+        "name": "GPIO 4",
+        "number": "8"
+      },
+      {
+        "id": "pin-9",
+        "x": -70,
+        "y": -30,
+        "name": "GPIO 5",
+        "number": "9"
+      },
+      {
+        "id": "pin-10",
+        "x": -70,
+        "y": -10,
+        "name": "GPIO 6",
+        "number": "10"
+      },
+      {
+        "id": "pin-11",
+        "x": -70,
+        "y": 10,
+        "name": "GPIO 7",
+        "number": "11"
+      },
+      {
+        "id": "pin-12",
+        "x": -70,
+        "y": 30,
+        "name": "GPIO 8",
+        "number": "12"
+      },
+      {
+        "id": "pin-13",
+        "x": -70,
+        "y": 50,
+        "name": "GPIO 9",
+        "number": "13"
+      },
+      {
+        "id": "pin-14",
+        "x": -70,
+        "y": 70,
+        "name": "GPIO 10",
+        "number": "14"
+      },
+      {
+        "id": "pin-15",
+        "x": -70,
+        "y": 90,
+        "name": "GPIO 11",
+        "number": "15"
+      },
+      {
+        "id": "pin-16",
+        "x": -70,
+        "y": 110,
+        "name": "GPIO 12",
+        "number": "16"
+      },
+      {
+        "id": "pin-17",
+        "x": -70,
+        "y": 130,
+        "name": "GPIO 13",
+        "number": "17"
+      },
+      {
+        "id": "pin-18",
+        "x": -70,
+        "y": 150,
+        "name": "GPIO 14",
+        "number": "18"
+      },
+      {
+        "id": "pin-19",
+        "x": -70,
+        "y": 170,
+        "name": "GPIO 15",
+        "number": "19"
+      },
+      {
+        "id": "pin-20",
+        "x": -70,
+        "y": 190,
+        "name": "GND",
+        "number": "20"
+      },
+      {
+        "id": "pin-40",
+        "x": 70,
+        "y": -190,
+        "name": "VBUS",
+        "number": "40"
+      },
+      {
+        "id": "pin-39",
+        "x": 70,
+        "y": -170,
+        "name": "GPIO 29",
+        "number": "39"
+      },
+      {
+        "id": "pin-38",
+        "x": 70,
+        "y": -150,
+        "name": "GPIO 28",
+        "number": "38"
+      },
+      {
+        "id": "pin-37",
+        "x": 70,
+        "y": -130,
+        "name": "GPIO 27",
+        "number": "37"
+      },
+      {
+        "id": "pin-36",
+        "x": 70,
+        "y": -110,
+        "name": "GPIO 26",
+        "number": "36"
+      },
+      {
+        "id": "pin-35",
+        "x": 70,
+        "y": -90,
+        "name": "GPIO 25",
+        "number": "35"
+      },
+      {
+        "id": "pin-34",
+        "x": 70,
+        "y": -70,
+        "name": "GPIO 24",
+        "number": "34"
+      },
+      {
+        "id": "pin-33",
+        "x": 70,
+        "y": -50,
+        "name": "GPIO 23",
+        "number": "33"
+      },
+      {
+        "id": "pin-32",
+        "x": 70,
+        "y": -30,
+        "name": "GPIO 22",
+        "number": "32"
+      },
+      {
+        "id": "pin-31",
+        "x": 70,
+        "y": -10,
+        "name": "GPIO 21",
+        "number": "31"
+      },
+      {
+        "id": "pin-30",
+        "x": 70,
+        "y": 10,
+        "name": "GPIO 20",
+        "number": "30"
+      },
+      {
+        "id": "pin-29",
+        "x": 70,
+        "y": 30,
+        "name": "GPIO 19",
+        "number": "29"
+      },
+      {
+        "id": "pin-28",
+        "x": 70,
+        "y": 50,
+        "name": "GPIO 18",
+        "number": "28"
+      },
+      {
+        "id": "pin-27",
+        "x": 70,
+        "y": 70,
+        "name": "GPIO 17",
+        "number": "27"
+      },
+      {
+        "id": "pin-26",
+        "x": 70,
+        "y": 90,
+        "name": "GPIO 16",
+        "number": "26"
+      },
+      {
+        "id": "pin-25",
+        "x": 70,
+        "y": 110,
+        "name": "SPI CS",
+        "number": "25",
+        "alt": "also GPIO-capable"
+      },
+      {
+        "id": "pin-24",
+        "x": 70,
+        "y": 130,
+        "name": "SPI SCK",
+        "number": "24",
+        "alt": "also GPIO-capable"
+      },
+      {
+        "id": "pin-23",
+        "x": 70,
+        "y": 150,
+        "name": "SPI SO",
+        "number": "23",
+        "alt": "also GPIO-capable"
+      },
+      {
+        "id": "pin-22",
+        "x": 70,
+        "y": 170,
+        "name": "SPI SI",
+        "number": "22",
+        "alt": "also GPIO-capable"
+      },
+      {
+        "id": "pin-21",
+        "x": 70,
+        "y": 190,
+        "name": "GND",
+        "number": "21"
+      }
+    ],
+    "texts": [
+      {
+        "x": -46,
+        "y": -190,
+        "text": "3.3V",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -60,
+        "y": -194,
+        "text": "1",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -46,
+        "y": -170,
+        "text": "I2C SCL",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -60,
+        "y": -174,
+        "text": "2",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -46,
+        "y": -150,
+        "text": "I2C SDA",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -60,
+        "y": -154,
+        "text": "3",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -46,
+        "y": -130,
+        "text": "GPIO 0",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -60,
+        "y": -134,
+        "text": "4",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -46,
+        "y": -110,
+        "text": "GPIO 1",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -60,
+        "y": -114,
+        "text": "5",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -46,
+        "y": -90,
+        "text": "GPIO 2",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -60,
+        "y": -94,
+        "text": "6",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -46,
+        "y": -70,
+        "text": "GPIO 3",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -60,
+        "y": -74,
+        "text": "7",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -46,
+        "y": -50,
+        "text": "GPIO 4",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -60,
+        "y": -54,
+        "text": "8",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -46,
+        "y": -30,
+        "text": "GPIO 5",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -60,
+        "y": -34,
+        "text": "9",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -46,
+        "y": -10,
+        "text": "GPIO 6",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -60,
+        "y": -14,
+        "text": "10",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -46,
+        "y": 10,
+        "text": "GPIO 7",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -60,
+        "y": 6,
+        "text": "11",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -46,
+        "y": 30,
+        "text": "GPIO 8",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -60,
+        "y": 26,
+        "text": "12",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -46,
+        "y": 50,
+        "text": "GPIO 9",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -60,
+        "y": 46,
+        "text": "13",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -46,
+        "y": 70,
+        "text": "GPIO 10",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -60,
+        "y": 66,
+        "text": "14",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -46,
+        "y": 90,
+        "text": "GPIO 11",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -60,
+        "y": 86,
+        "text": "15",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -46,
+        "y": 110,
+        "text": "GPIO 12",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -60,
+        "y": 106,
+        "text": "16",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -46,
+        "y": 130,
+        "text": "GPIO 13",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -60,
+        "y": 126,
+        "text": "17",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -46,
+        "y": 150,
+        "text": "GPIO 14",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -60,
+        "y": 146,
+        "text": "18",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -46,
+        "y": 170,
+        "text": "GPIO 15",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -60,
+        "y": 166,
+        "text": "19",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -46,
+        "y": 190,
+        "text": "GND",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -60,
+        "y": 186,
+        "text": "20",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 46,
+        "y": -190,
+        "text": "VBUS",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 60,
+        "y": -194,
+        "text": "40",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 46,
+        "y": -170,
+        "text": "GPIO 29",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 60,
+        "y": -174,
+        "text": "39",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 46,
+        "y": -150,
+        "text": "GPIO 28",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 60,
+        "y": -154,
+        "text": "38",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 46,
+        "y": -130,
+        "text": "GPIO 27",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 60,
+        "y": -134,
+        "text": "37",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 46,
+        "y": -110,
+        "text": "GPIO 26",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 60,
+        "y": -114,
+        "text": "36",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 46,
+        "y": -90,
+        "text": "GPIO 25",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 60,
+        "y": -94,
+        "text": "35",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 46,
+        "y": -70,
+        "text": "GPIO 24",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 60,
+        "y": -74,
+        "text": "34",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 46,
+        "y": -50,
+        "text": "GPIO 23",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 60,
+        "y": -54,
+        "text": "33",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 46,
+        "y": -30,
+        "text": "GPIO 22",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 60,
+        "y": -34,
+        "text": "32",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 46,
+        "y": -10,
+        "text": "GPIO 21",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 60,
+        "y": -14,
+        "text": "31",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 46,
+        "y": 10,
+        "text": "GPIO 20",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 60,
+        "y": 6,
+        "text": "30",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 46,
+        "y": 30,
+        "text": "GPIO 19",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 60,
+        "y": 26,
+        "text": "29",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 46,
+        "y": 50,
+        "text": "GPIO 18",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 60,
+        "y": 46,
+        "text": "28",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 46,
+        "y": 70,
+        "text": "GPIO 17",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 60,
+        "y": 66,
+        "text": "27",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 46,
+        "y": 90,
+        "text": "GPIO 16",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 60,
+        "y": 86,
+        "text": "26",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 46,
+        "y": 110,
+        "text": "SPI CS",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 60,
+        "y": 106,
+        "text": "25",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 46,
+        "y": 130,
+        "text": "SPI SCK",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 60,
+        "y": 126,
+        "text": "24",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 46,
+        "y": 150,
+        "text": "SPI SO",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 60,
+        "y": 146,
+        "text": "23",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 46,
+        "y": 170,
+        "text": "SPI SI",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 60,
+        "y": 166,
+        "text": "22",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 46,
+        "y": 190,
+        "text": "GND",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 60,
+        "y": 186,
+        "text": "21",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      }
+    ],
+    "bounds": {
+      "x": -70,
+      "y": -200,
+      "w": 140,
+      "h": 400
+    },
+    "refPos": {
+      "x": 0,
+      "y": -208
+    },
+    "valuePos": {
+      "x": 0,
+      "y": 208
+    },
+    "kind": "ic",
+    "keywords": [
+      "STEPFPGA",
+      "EIM",
+      "FPGA",
+      "development board",
+      "block diagram",
+      "pinout",
+      "40-pin"
+    ],
+    "ic": {
+      "id": "eim-stepfpga-block",
+      "name": "STEPFPGA — Block Diagram",
+      "refPrefix": "U",
+      "category": "Development Boards",
+      "defaultValue": "STEPFPGA",
+      "pins": [
+        {
+          "id": "pin-1",
+          "number": "1",
+          "name": "3.3V",
+          "side": "left"
+        },
+        {
+          "id": "pin-2",
+          "number": "2",
+          "name": "I2C SCL",
+          "side": "left"
+        },
+        {
+          "id": "pin-3",
+          "number": "3",
+          "name": "I2C SDA",
+          "side": "left"
+        },
+        {
+          "id": "pin-4",
+          "number": "4",
+          "name": "GPIO 0",
+          "side": "left"
+        },
+        {
+          "id": "pin-5",
+          "number": "5",
+          "name": "GPIO 1",
+          "side": "left"
+        },
+        {
+          "id": "pin-6",
+          "number": "6",
+          "name": "GPIO 2",
+          "side": "left"
+        },
+        {
+          "id": "pin-7",
+          "number": "7",
+          "name": "GPIO 3",
+          "side": "left"
+        },
+        {
+          "id": "pin-8",
+          "number": "8",
+          "name": "GPIO 4",
+          "side": "left"
+        },
+        {
+          "id": "pin-9",
+          "number": "9",
+          "name": "GPIO 5",
+          "side": "left"
+        },
+        {
+          "id": "pin-10",
+          "number": "10",
+          "name": "GPIO 6",
+          "side": "left"
+        },
+        {
+          "id": "pin-11",
+          "number": "11",
+          "name": "GPIO 7",
+          "side": "left"
+        },
+        {
+          "id": "pin-12",
+          "number": "12",
+          "name": "GPIO 8",
+          "side": "left"
+        },
+        {
+          "id": "pin-13",
+          "number": "13",
+          "name": "GPIO 9",
+          "side": "left"
+        },
+        {
+          "id": "pin-14",
+          "number": "14",
+          "name": "GPIO 10",
+          "side": "left"
+        },
+        {
+          "id": "pin-15",
+          "number": "15",
+          "name": "GPIO 11",
+          "side": "left"
+        },
+        {
+          "id": "pin-16",
+          "number": "16",
+          "name": "GPIO 12",
+          "side": "left"
+        },
+        {
+          "id": "pin-17",
+          "number": "17",
+          "name": "GPIO 13",
+          "side": "left"
+        },
+        {
+          "id": "pin-18",
+          "number": "18",
+          "name": "GPIO 14",
+          "side": "left"
+        },
+        {
+          "id": "pin-19",
+          "number": "19",
+          "name": "GPIO 15",
+          "side": "left"
+        },
+        {
+          "id": "pin-20",
+          "number": "20",
+          "name": "GND",
+          "side": "left"
+        },
+        {
+          "id": "pin-40",
+          "number": "40",
+          "name": "VBUS",
+          "side": "right"
+        },
+        {
+          "id": "pin-39",
+          "number": "39",
+          "name": "GPIO 29",
+          "side": "right"
+        },
+        {
+          "id": "pin-38",
+          "number": "38",
+          "name": "GPIO 28",
+          "side": "right"
+        },
+        {
+          "id": "pin-37",
+          "number": "37",
+          "name": "GPIO 27",
+          "side": "right"
+        },
+        {
+          "id": "pin-36",
+          "number": "36",
+          "name": "GPIO 26",
+          "side": "right"
+        },
+        {
+          "id": "pin-35",
+          "number": "35",
+          "name": "GPIO 25",
+          "side": "right"
+        },
+        {
+          "id": "pin-34",
+          "number": "34",
+          "name": "GPIO 24",
+          "side": "right"
+        },
+        {
+          "id": "pin-33",
+          "number": "33",
+          "name": "GPIO 23",
+          "side": "right"
+        },
+        {
+          "id": "pin-32",
+          "number": "32",
+          "name": "GPIO 22",
+          "side": "right"
+        },
+        {
+          "id": "pin-31",
+          "number": "31",
+          "name": "GPIO 21",
+          "side": "right"
+        },
+        {
+          "id": "pin-30",
+          "number": "30",
+          "name": "GPIO 20",
+          "side": "right"
+        },
+        {
+          "id": "pin-29",
+          "number": "29",
+          "name": "GPIO 19",
+          "side": "right"
+        },
+        {
+          "id": "pin-28",
+          "number": "28",
+          "name": "GPIO 18",
+          "side": "right"
+        },
+        {
+          "id": "pin-27",
+          "number": "27",
+          "name": "GPIO 17",
+          "side": "right"
+        },
+        {
+          "id": "pin-26",
+          "number": "26",
+          "name": "GPIO 16",
+          "side": "right"
+        },
+        {
+          "id": "pin-25",
+          "number": "25",
+          "name": "SPI CS",
+          "side": "right"
+        },
+        {
+          "id": "pin-24",
+          "number": "24",
+          "name": "SPI SCK",
+          "side": "right"
+        },
+        {
+          "id": "pin-23",
+          "number": "23",
+          "name": "SPI SO",
+          "side": "right"
+        },
+        {
+          "id": "pin-22",
+          "number": "22",
+          "name": "SPI SI",
+          "side": "right"
+        },
+        {
+          "id": "pin-21",
+          "number": "21",
+          "name": "GND",
+          "side": "right"
+        }
+      ]
+    },
+    "description": "EIM STEPFPGA development board as a block diagram: the same 40 pins, numbers and names as the Board View. I2C and SPI pins are also GPIO-capable.",
+    "manufacturer": "EIM Technology",
+    "family": "EIM Development Boards",
+    "version": "1.0",
+    "hideValue": true,
+    "showProduct": true,
+    "representation": "block",
+    "product": "STEPFPGA",
+    "instrument": {
+      "type": "board",
+      "display": {
+        "x": -50,
+        "y": -200,
+        "w": 100,
+        "h": 400
+      },
+      "terminals": "<g stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"><line x1=\"-70\" y1=\"-190\" x2=\"-50\" y2=\"-190\"/><line x1=\"-70\" y1=\"-170\" x2=\"-50\" y2=\"-170\"/><line x1=\"-70\" y1=\"-150\" x2=\"-50\" y2=\"-150\"/><line x1=\"-70\" y1=\"-130\" x2=\"-50\" y2=\"-130\"/><line x1=\"-70\" y1=\"-110\" x2=\"-50\" y2=\"-110\"/><line x1=\"-70\" y1=\"-90\" x2=\"-50\" y2=\"-90\"/><line x1=\"-70\" y1=\"-70\" x2=\"-50\" y2=\"-70\"/><line x1=\"-70\" y1=\"-50\" x2=\"-50\" y2=\"-50\"/><line x1=\"-70\" y1=\"-30\" x2=\"-50\" y2=\"-30\"/><line x1=\"-70\" y1=\"-10\" x2=\"-50\" y2=\"-10\"/><line x1=\"-70\" y1=\"10\" x2=\"-50\" y2=\"10\"/><line x1=\"-70\" y1=\"30\" x2=\"-50\" y2=\"30\"/><line x1=\"-70\" y1=\"50\" x2=\"-50\" y2=\"50\"/><line x1=\"-70\" y1=\"70\" x2=\"-50\" y2=\"70\"/><line x1=\"-70\" y1=\"90\" x2=\"-50\" y2=\"90\"/><line x1=\"-70\" y1=\"110\" x2=\"-50\" y2=\"110\"/><line x1=\"-70\" y1=\"130\" x2=\"-50\" y2=\"130\"/><line x1=\"-70\" y1=\"150\" x2=\"-50\" y2=\"150\"/><line x1=\"-70\" y1=\"170\" x2=\"-50\" y2=\"170\"/><line x1=\"-70\" y1=\"190\" x2=\"-50\" y2=\"190\"/><line x1=\"70\" y1=\"-190\" x2=\"50\" y2=\"-190\"/><line x1=\"70\" y1=\"-170\" x2=\"50\" y2=\"-170\"/><line x1=\"70\" y1=\"-150\" x2=\"50\" y2=\"-150\"/><line x1=\"70\" y1=\"-130\" x2=\"50\" y2=\"-130\"/><line x1=\"70\" y1=\"-110\" x2=\"50\" y2=\"-110\"/><line x1=\"70\" y1=\"-90\" x2=\"50\" y2=\"-90\"/><line x1=\"70\" y1=\"-70\" x2=\"50\" y2=\"-70\"/><line x1=\"70\" y1=\"-50\" x2=\"50\" y2=\"-50\"/><line x1=\"70\" y1=\"-30\" x2=\"50\" y2=\"-30\"/><line x1=\"70\" y1=\"-10\" x2=\"50\" y2=\"-10\"/><line x1=\"70\" y1=\"10\" x2=\"50\" y2=\"10\"/><line x1=\"70\" y1=\"30\" x2=\"50\" y2=\"30\"/><line x1=\"70\" y1=\"50\" x2=\"50\" y2=\"50\"/><line x1=\"70\" y1=\"70\" x2=\"50\" y2=\"70\"/><line x1=\"70\" y1=\"90\" x2=\"50\" y2=\"90\"/><line x1=\"70\" y1=\"110\" x2=\"50\" y2=\"110\"/><line x1=\"70\" y1=\"130\" x2=\"50\" y2=\"130\"/><line x1=\"70\" y1=\"150\" x2=\"50\" y2=\"150\"/><line x1=\"70\" y1=\"170\" x2=\"50\" y2=\"170\"/><line x1=\"70\" y1=\"190\" x2=\"50\" y2=\"190\"/></g>",
+      "pinLabels": {
+        "names": true,
+        "numbers": true
+      }
+    }
+  }
+}

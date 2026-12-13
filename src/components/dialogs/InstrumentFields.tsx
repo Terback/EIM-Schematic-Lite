@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import type { InstrumentType } from '../../types';
 import {
   FREQUENCY_UNITS,
   MEASUREMENT_MODES,
   VOLTAGE_PRESETS,
   ZOOLARK_MODES,
+  dualDisplayText,
   formatVoltage,
   type ResolvedConfig,
 } from '../../editor/instruments';
@@ -64,6 +66,8 @@ export function InstrumentFields({
       </div>
     );
   }
+
+  if (type === 'mego-dual') return <MegoDualFields cfg={cfg} onChange={onChange} />;
 
   if (type === 'zoolark') {
     const fg = cfg.instrumentMode === 'function-generator';
@@ -139,6 +143,60 @@ export function InstrumentFields({
         </div>
       )}
       <p className="mt-1.5 text-[11px] text-slate-400">Illustrative only; no measurement is simulated.</p>
+    </div>
+  );
+}
+
+const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+
+/**
+ * MEGO Dual: the two output voltages, signed (positive ≥ 0 on the left of the display, negative
+ * ≤ 0 on the right). Typed text is kept locally so partial input like "-" or "4." is not lost.
+ */
+function MegoDualFields({ cfg, onChange }: { cfg: ResolvedConfig; onChange: (patch: Partial<ResolvedConfig>) => void }) {
+  const [pos, setPos] = useState(() => String(cfg.positiveVoltage));
+  const [neg, setNeg] = useState(() => String(cfg.negativeVoltage));
+  return (
+    <div className="col-span-2 rounded-md border border-slate-200 bg-slate-50 p-2.5" data-testid="inst-mego-dual">
+      <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2 gap-y-1.5 text-[12px] text-slate-600">
+        <label htmlFor="inst-positive">Positive voltage</label>
+        <input
+          id="inst-positive"
+          type="number"
+          className="input"
+          min={0}
+          step={0.1}
+          value={pos}
+          onChange={(e) => {
+            setPos(e.target.value);
+            onChange({ positiveVoltage: num(e.target.value) });
+          }}
+          data-testid="inst-positive"
+        />
+        <b className="w-14 font-mono text-red-600" data-testid="inst-positive-display">
+          {dualDisplayText(num(pos), 'positive')}
+        </b>
+        <label htmlFor="inst-negative">Negative voltage</label>
+        <input
+          id="inst-negative"
+          type="number"
+          className="input"
+          max={0}
+          step={0.1}
+          value={neg}
+          onChange={(e) => {
+            setNeg(e.target.value);
+            onChange({ negativeVoltage: num(e.target.value) });
+          }}
+          data-testid="inst-negative"
+        />
+        <b className="w-14 font-mono text-blue-600" data-testid="inst-negative-display">
+          {dualDisplayText(num(neg), 'negative')}
+        </b>
+      </div>
+      <p className="mt-1.5 text-[11px] text-slate-400">
+        Enter the negative output with its minus sign (e.g. −4.5). Shown with one decimal; illustrative values, not hardware limits.
+      </p>
     </div>
   );
 }

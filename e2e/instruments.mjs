@@ -105,7 +105,7 @@ const litSegments = (html) => (/<g fill="#ff3131">(.*?)<\/g><\/g>/.exec(html)?.[
 
 // ── Library organisation ──
 check('three top-level libraries in the sidebar', (await page.locator('[data-testid=lib-standard]').count()) === 1 && (await page.locator('[data-testid=lib-eim]').count()) === 1 && (await page.locator('[data-testid=lib-mine]').count()) === 1);
-check('EIM Library → Instruments holds MEGO, VEGO, Zoolark', (await page.locator('[data-testid="eimcat-Instruments"] [data-testid^="sym-eim-"]').count()) === 3);
+check('EIM Library → Instruments holds MEGO, VEGO, Zoolark, MEGO Dual', (await page.locator('[data-testid="eimcat-Instruments"] [data-testid^="sym-eim-"]').count()) === 4);
 check('no EIM categories inside the Standard Library', (await page.locator('[data-testid^="cat-EIM"]').count()) === 0);
 await page.click('[data-testid=lib-standard-toggle]');
 check('library groups collapse', (await page.locator('[data-testid="cat-Passive Components"]').count()) === 0);

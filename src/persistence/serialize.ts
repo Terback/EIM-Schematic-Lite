@@ -146,7 +146,14 @@ function parseSymbol(v: unknown): SymbolDef | null {
     body: sanitizeFragment(str(v.body)),
     pins: arr(v.pins)
       .filter(isObj)
-      .map((p, i) => ({ id: str(p.id, String(i + 1)), x: num(p.x), y: num(p.y), ...(p.name ? { name: str(p.name) } : {}) })),
+      .map((p, i) => ({
+        id: str(p.id, String(i + 1)),
+        x: num(p.x),
+        y: num(p.y),
+        ...(p.name ? { name: str(p.name) } : {}),
+        ...(typeof p.number === 'string' && p.number ? { number: p.number.slice(0, 40) } : {}),
+        ...(typeof p.alt === 'string' && p.alt ? { alt: p.alt.slice(0, 200) } : {}),
+      })),
     bounds: { x: num(b.x, -20), y: num(b.y, -20), w: num(b.w, 40), h: num(b.h, 40) },
     refPos: pt(v.refPos),
     valuePos: pt(v.valuePos),
@@ -159,12 +166,15 @@ function parseSymbol(v: unknown): SymbolDef | null {
         size: num(t.size, 7),
         anchor: anchor(t.anchor),
         ...(t.vertical ? { vertical: true } : {}),
+        ...(t.role === 'pin-name' || t.role === 'pin-number' ? { role: t.role } : {}),
+        ...(isObj(t.solo) ? { solo: pt(t.solo) } : {}),
       })),
     keywords: arr(v.keywords).filter((k): k is string => typeof k === 'string'),
     kind: v.kind === 'ic' ? 'ic' : 'svg',
     ...(v.isPower ? { isPower: true } : {}),
     ...(v.hideRef === true ? { hideRef: true } : {}),
     ...(v.hideValue === true ? { hideValue: true } : {}),
+    ...(v.showProduct === true ? { showProduct: true } : {}),
     ...(typeof v.colorBody === 'string' && v.colorBody ? { colorBody: sanitizeFragment(v.colorBody) } : {}),
     ...(parseIcSpec(v.ic, sid) ? { ic: parseIcSpec(v.ic, sid) } : {}),
     ...(parseInstrumentDef(v.instrument) ? { instrument: parseInstrumentDef(v.instrument) } : {}),
@@ -177,7 +187,7 @@ function parseSymbol(v: unknown): SymbolDef | null {
   };
 }
 
-const INSTRUMENT_TYPES = new Set(['mego', 'vego', 'zoolark']);
+const INSTRUMENT_TYPES = new Set(['mego', 'vego', 'zoolark', 'mego-dual', 'board']);
 const MODE_KEY = /^[a-z][a-z0-9-]{0,39}$/;
 
 const rect = (v: unknown): Rect | null =>
@@ -206,6 +216,7 @@ function parseInstrumentDef(v: unknown): InstrumentDef | undefined {
     ...(Object.keys(layers).length ? { layers } : {}),
     ...(Object.keys(fields).length ? { fields } : {}),
     ...(typeof v.terminals === 'string' && v.terminals.trim() ? { terminals: sanitizeFragment(v.terminals) } : {}),
+    ...(isObj(v.pinLabels) ? { pinLabels: { names: v.pinLabels.names !== false, numbers: v.pinLabels.numbers !== false } } : {}),
   };
 }
 

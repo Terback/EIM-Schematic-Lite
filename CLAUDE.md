@@ -107,7 +107,17 @@ Key separations:
   simulation. Only screens in use go into `<defs>`. Terminal artwork lives in `instrument.terminals`
   and is drawn after the illustration; `config.opacity` (0–100, stored only when not 100) wraps the
   body, layer and display in one `<g opacity>` and never the terminals, labels or wires. The symbol files are generated from the original
-  SVGs by `scripts/eim-instruments.mts`; never edit those SVGs.
+  SVGs by `scripts/eim-instruments.mts`; never edit those SVGs. Terminals are drawn with the
+  instance's symbol colour as currentColor. MEGO Dual (`mego-dual`): signed
+  `positiveVoltage` ≥ 0 / `negativeVoltage` ≤ 0; a wrong sign is invalid, never flipped.
+- EIM development boards are instruments of type `board` (no display): STEPico / STEPFPGA, each a
+  Board View (artwork turned clockwise, pitch 10, indicators in `terminals`) and a Block Diagram
+  (IC generator output, pin lines moved into `terminals`). Both come from ONE pin map,
+  `src/library/eim/boards.ts`, via `scripts/eim-boards.mts`; anchors are `pin-1`…`pin-40`
+  (1–20 left top→bottom, 40–21 right top→bottom). Pin label visibility: body texts with
+  `role` 'pin-name' / 'pin-number' are filtered by `config.showPinNames` / `showPinNumbers`
+  (defaults `instrument.pinLabels`) in `componentBodyTexts`; `solo` is the position used when the
+  partner label is hidden. Indicator colours are graphics only: never on wires or connectivity.
 - Keep dependencies minimal: React, Zustand, Tailwind, and MathJax (loaded lazily, equations only). No backend.
 
 ## Interaction rules (do not break)

@@ -21,7 +21,14 @@ export interface PinDef {
   x: number;
   y: number;
   name?: string;
+  /** Printed pin number (boards), shown in the terminal tooltip. */
+  number?: string;
+  /** Alternate functions (boards), shown in the terminal tooltip. Metadata only. */
+  alt?: string;
 }
+
+/** Which pin label a body text is: instances can hide pin names and pin numbers separately. */
+export type PinTextRole = 'pin-name' | 'pin-number';
 
 /** Text that is part of a symbol body (pin names/numbers) but must stay readable when rotated. */
 export interface SymbolText {
@@ -32,6 +39,9 @@ export interface SymbolText {
   anchor: TextAnchor;
   /** Reads bottom-to-top in local coordinates. */
   vertical?: boolean;
+  role?: PinTextRole;
+  /** Position used instead when the pin's other label (name ↔ number) is hidden. */
+  solo?: Point;
 }
 
 export type SymbolKind = 'builtin' | 'svg' | 'ic';
@@ -48,7 +58,8 @@ export type PinSide = 'left' | 'right' | 'top' | 'bottom';
 
 // ── Configurable instruments (EIM Library) ──
 
-export type InstrumentType = 'mego' | 'vego' | 'zoolark';
+/** 'board': development boards (Board View and Block Diagram): no display, pin label toggles. */
+export type InstrumentType = 'mego' | 'vego' | 'zoolark' | 'mego-dual' | 'board';
 export type ZoolarkMode = 'function-generator' | 'oscilloscope';
 export type MeasurementMode = 'A' | 'mA' | 'V' | 'Ω';
 export type FrequencyUnit = 'Hz' | 'kHz' | 'MHz';
@@ -73,8 +84,13 @@ export interface InstrumentDef {
   layers?: Record<string, string>;
   /** Text positions on the screen (Zoolark Function Generator values). */
   fields?: Record<string, InstrumentField>;
-  /** Connection terminal artwork, drawn over everything at full opacity (never faded). */
+  /**
+   * Connection terminal artwork, drawn over everything at full opacity (never faded). It is drawn
+   * with the instance's symbol colour as currentColor (e.g. Block Diagram pin lines).
+   */
   terminals?: string;
+  /** Boards: default visibility of the pin names / pin numbers (instances can override). */
+  pinLabels?: { names: boolean; numbers: boolean };
 }
 
 /** Per-instance instrument settings. Missing values use the defaults (see editor/instruments). */
@@ -93,6 +109,12 @@ export interface InstrumentConfig {
   measurementMode?: MeasurementMode;
   showReading?: boolean;
   displayReading?: string;
+  /** MEGO Dual: illustrative positive (≥ 0) and negative (≤ 0) output voltages, signed. */
+  positiveVoltage?: number;
+  negativeVoltage?: number;
+  /** Boards: pin name / pin number labels (undefined = the symbol's default). */
+  showPinNames?: boolean;
+  showPinNumbers?: boolean;
   /** All instruments: opacity of the product illustration, 0–100 % (terminals stay opaque). */
   opacity?: number;
 }
@@ -138,6 +160,8 @@ export interface SymbolDef {
   /** Hide the reference label by default when placed. */
   hideRef?: boolean;
   hideValue?: boolean;
+  /** Show the product label by default when placed. */
+  showProduct?: boolean;
   /** Generated ICs: the spec they were built from (enables pin editing). */
   ic?: IcSpec;
   /** Configurable instrument (EIM Library products): display area, mode artwork, fields. */
