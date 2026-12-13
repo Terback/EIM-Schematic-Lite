@@ -1,0 +1,519 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-13T19:35:42.409Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "bbfull830-1",
+      "symbolId": "bb-full-830",
+      "name": "",
+      "ref": "BB1",
+      "value": "",
+      "x": 0,
+      "y": 0,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "eimmego-2",
+      "symbolId": "eim-mego",
+      "name": "",
+      "ref": "PS1",
+      "value": "",
+      "x": -450,
+      "y": -130,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "config": {
+        "outputVoltage": 5
+      }
+    },
+    {
+      "id": "bbdip8-6",
+      "symbolId": "bb-dip-8",
+      "name": "",
+      "ref": "U1",
+      "value": "NE555",
+      "x": -110,
+      "y": 20,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "bbfull830-1",
+        "hole": "E21"
+      }
+    },
+    {
+      "id": "bbresistor-9",
+      "symbolId": "bb-resistor",
+      "name": "",
+      "ref": "R1",
+      "value": "10k",
+      "x": -100,
+      "y": -60,
+      "rotation": 90,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "bbfull830-1",
+        "hole": "I22"
+      }
+    },
+    {
+      "id": "bbresistor-10",
+      "symbolId": "bb-resistor",
+      "name": "",
+      "ref": "R2",
+      "value": "47k",
+      "x": -80,
+      "y": -20,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "bbfull830-1",
+        "hole": "G22"
+      }
+    },
+    {
+      "id": "bbcapelectrolytic-16",
+      "symbolId": "bb-cap-electrolytic",
+      "name": "",
+      "ref": "C1",
+      "value": "10µF",
+      "x": -140,
+      "y": 50,
+      "rotation": 0,
+      "mirror": true,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "bbfull830-1",
+        "hole": "B18"
+      }
+    },
+    {
+      "id": "bbresistor-20",
+      "symbolId": "bb-resistor",
+      "name": "",
+      "ref": "R3",
+      "value": "470",
+      "x": -70,
+      "y": 40,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "bbfull830-1",
+        "hole": "C23"
+      }
+    },
+    {
+      "id": "bbled-21",
+      "symbolId": "bb-led",
+      "name": "",
+      "ref": "D1",
+      "value": "Red",
+      "x": -50,
+      "y": 50,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "color": "#e5322d",
+      "mount": {
+        "board": "bbfull830-1",
+        "hole": "B27"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "j3",
+      "a": {
+        "x": -390,
+        "y": -80
+      },
+      "b": {
+        "x": -290,
+        "y": -80
+      },
+      "style": "jumper",
+      "color": "#d83a32",
+      "capA": "clip",
+      "capB": "male",
+      "attach": {
+        "b": {
+          "component": "bbfull830-1",
+          "pin": "TP3"
+        }
+      }
+    },
+    {
+      "id": "j4",
+      "a": {
+        "x": -400,
+        "y": -80
+      },
+      "b": {
+        "x": -400,
+        "y": 90
+      },
+      "style": "jumper",
+      "color": "#222222",
+      "capA": "clip"
+    },
+    {
+      "id": "j5",
+      "a": {
+        "x": -400,
+        "y": 90
+      },
+      "b": {
+        "x": -290,
+        "y": 90
+      },
+      "style": "jumper",
+      "color": "#222222",
+      "capB": "male",
+      "attach": {
+        "b": {
+          "component": "bbfull830-1",
+          "pin": "BN3"
+        }
+      }
+    },
+    {
+      "id": "j7",
+      "a": {
+        "x": -110,
+        "y": -50
+      },
+      "b": {
+        "x": -110,
+        "y": -80
+      },
+      "style": "jumper",
+      "color": "#d83a32",
+      "capA": "male",
+      "capB": "male",
+      "attach": {
+        "a": {
+          "component": "bbfull830-1",
+          "pin": "J21"
+        },
+        "b": {
+          "component": "bbfull830-1",
+          "pin": "TP21"
+        }
+      }
+    },
+    {
+      "id": "j8",
+      "a": {
+        "x": -110,
+        "y": 50
+      },
+      "b": {
+        "x": -110,
+        "y": 90
+      },
+      "style": "jumper",
+      "color": "#222222",
+      "capA": "male",
+      "capB": "male",
+      "attach": {
+        "a": {
+          "component": "bbfull830-1",
+          "pin": "B21"
+        },
+        "b": {
+          "component": "bbfull830-1",
+          "pin": "BN21"
+        }
+      }
+    },
+    {
+      "id": "j11",
+      "a": {
+        "x": -60,
+        "y": -50
+      },
+      "b": {
+        "x": -90,
+        "y": -50
+      },
+      "style": "jumper",
+      "color": "#e8b10c",
+      "capA": "male",
+      "capB": "male",
+      "attach": {
+        "a": {
+          "component": "bbfull830-1",
+          "pin": "J26"
+        },
+        "b": {
+          "component": "bbfull830-1",
+          "pin": "J23"
+        }
+      }
+    },
+    {
+      "id": "j12",
+      "a": {
+        "x": -100,
+        "y": 30
+      },
+      "b": {
+        "x": -130,
+        "y": 30
+      },
+      "style": "jumper",
+      "color": "#e8b10c",
+      "capA": "male",
+      "attach": {
+        "a": {
+          "component": "bbfull830-1",
+          "pin": "D22"
+        },
+        "b": {
+          "component": "bbfull830-1",
+          "pin": "D19"
+        }
+      }
+    },
+    {
+      "id": "j13",
+      "a": {
+        "x": -130,
+        "y": 30
+      },
+      "b": {
+        "x": -130,
+        "y": -30
+      },
+      "style": "jumper",
+      "color": "#e8b10c",
+      "attach": {
+        "a": {
+          "component": "bbfull830-1",
+          "pin": "D19"
+        },
+        "b": {
+          "component": "bbfull830-1",
+          "pin": "H19"
+        }
+      }
+    },
+    {
+      "id": "j14",
+      "a": {
+        "x": -130,
+        "y": -30
+      },
+      "b": {
+        "x": -90,
+        "y": -30
+      },
+      "style": "jumper",
+      "color": "#e8b10c",
+      "capB": "male",
+      "attach": {
+        "a": {
+          "component": "bbfull830-1",
+          "pin": "H19"
+        },
+        "b": {
+          "component": "bbfull830-1",
+          "pin": "H23"
+        }
+      }
+    },
+    {
+      "id": "j15",
+      "a": {
+        "x": -100,
+        "y": 60
+      },
+      "b": {
+        "x": -140,
+        "y": 60
+      },
+      "style": "jumper",
+      "color": "#e8b10c",
+      "capA": "male",
+      "capB": "male",
+      "attach": {
+        "a": {
+          "component": "bbfull830-1",
+          "pin": "A22"
+        },
+        "b": {
+          "component": "bbfull830-1",
+          "pin": "A18"
+        }
+      }
+    },
+    {
+      "id": "j17",
+      "a": {
+        "x": -150,
+        "y": 60
+      },
+      "b": {
+        "x": -150,
+        "y": 90
+      },
+      "style": "jumper",
+      "color": "#222222",
+      "capA": "male",
+      "capB": "male",
+      "attach": {
+        "a": {
+          "component": "bbfull830-1",
+          "pin": "A17"
+        },
+        "b": {
+          "component": "bbfull830-1",
+          "pin": "BN17"
+        }
+      }
+    },
+    {
+      "id": "j18",
+      "a": {
+        "x": -80,
+        "y": 30
+      },
+      "b": {
+        "x": -70,
+        "y": 30
+      },
+      "style": "jumper",
+      "color": "#d83a32",
+      "capA": "male",
+      "attach": {
+        "a": {
+          "component": "bbfull830-1",
+          "pin": "D24"
+        },
+        "b": {
+          "component": "bbfull830-1",
+          "pin": "D25"
+        }
+      }
+    },
+    {
+      "id": "j19",
+      "a": {
+        "x": -70,
+        "y": 30
+      },
+      "b": {
+        "x": -70,
+        "y": -80
+      },
+      "style": "jumper",
+      "color": "#d83a32",
+      "capB": "male",
+      "attach": {
+        "a": {
+          "component": "bbfull830-1",
+          "pin": "D25"
+        },
+        "b": {
+          "component": "bbfull830-1",
+          "pin": "TP25"
+        }
+      }
+    },
+    {
+      "id": "j22",
+      "a": {
+        "x": -40,
+        "y": 60
+      },
+      "b": {
+        "x": -40,
+        "y": 90
+      },
+      "style": "jumper",
+      "color": "#222222",
+      "capA": "male",
+      "capB": "male",
+      "attach": {
+        "a": {
+          "component": "bbfull830-1",
+          "pin": "A28"
+        },
+        "b": {
+          "component": "bbfull830-1",
+          "pin": "BN28"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [
+    {
+      "id": "t23",
+      "kind": "text",
+      "x": -520,
+      "y": -280,
+      "text": "Example B — NE555 LED blinker (astable)",
+      "size": 16,
+      "rotation": 0,
+      "bold": true
+    },
+    {
+      "id": "t24",
+      "kind": "text",
+      "x": -520,
+      "y": -258,
+      "text": "NE555 pins: 1 GND · 2 TRIG · 3 OUT · 4 RESET · 5 CTRL · 6 THR · 7 DIS · 8 VCC (pin 1 = E21, notch left).",
+      "size": 10,
+      "rotation": 0,
+      "mount": "bbfull830-1"
+    },
+    {
+      "id": "t25",
+      "kind": "text",
+      "x": -520,
+      "y": -244,
+      "text": "R1 10 kΩ VCC–DIS, R2 47 kΩ DIS–THR, TRIG tied to THR, C1 10 µF TRIG–GND (column 18), RESET to VCC, OUT → R3 470 Ω → LED → GND.",
+      "size": 10,
+      "rotation": 0,
+      "mount": "bbfull830-1"
+    },
+    {
+      "id": "t26",
+      "kind": "text",
+      "x": -520,
+      "y": -230,
+      "text": "f ≈ 1.44 / ((R1 + 2·R2) · C1) ≈ 1.4 Hz. CTRL (pin 5) is left open here; a 10 nF capacitor to GND is often added.",
+      "size": 10,
+      "rotation": 0,
+      "mount": "bbfull830-1"
+    }
+  ],
+  "shapes": []
+}
