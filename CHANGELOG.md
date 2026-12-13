@@ -3,6 +3,29 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [0.8.2] - Unreleased (in development)
+
+### No Connect markers
+- With nothing selected, press **X** on a pin (or connection anchor) to mark it as intentionally
+  unconnected with a small blue cross; **X** again removes it. Markers can be hovered, selected and
+  deleted. Elsewhere, and on a selection, **X** still mirrors.
+- Markers are attached to the part and pin: they follow move, drag, rotate, mirror and resize, are
+  copied by duplicate and copy / paste, disappear with their part, and work on built-in symbols,
+  generic ICs, development boards and custom symbols.
+- A connected pin gets no marker. Wiring a marked pin later removes its marker in the same undo
+  step; wires are never removed. Graphics only: no ERC, netlist or connection checking.
+- Saved in project files (only when present; older projects open unchanged), autosave and
+  recovery, and included in PNG / SVG export.
+
+### Selected region export
+- The Export dialog has an **Area** option: **Entire drawing** (default, unchanged) or **Selected
+  region**. Region mode dims the canvas around a rectangle that can be drawn in any direction,
+  moved and resized at any zoom; **Enter** / **Use region** confirms, **Esc** / **Cancel** leaves.
+- Exports are clipped exactly at the region edge (wires, symbols, artwork, shapes, equations and
+  text), with resolution, background and padding as before. SVG keeps vector geometry, a viewBox of
+  region + padding, one clip path and no outside objects; PNG is rendered from the same SVG and is
+  not limited to the visible view. Exporting never changes the drawing or its history.
+
 ## [0.8.1] - Unreleased (in development)
 
 ### LTspice import: layout compaction

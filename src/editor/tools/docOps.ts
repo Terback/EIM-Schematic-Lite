@@ -13,6 +13,7 @@ import type {
   Wire,
 } from '../../types';
 import { newId } from '../../utils/id';
+import { noConnectsOf } from './noConnect';
 import { componentFullRect, pinWorldPositions, textItemLayout, unionRect } from '../geometry/bounds';
 import {
   inverseOrientPoint,
@@ -44,6 +45,7 @@ export function allIds(doc: SchematicDoc): string[] {
     ...doc.junctions.map((j) => j.id),
     ...doc.texts.map((t) => t.id),
     ...(doc.shapes ?? []).map((s) => s.id),
+    ...noConnectsOf(doc).map((m) => m.id),
   ];
 }
 
@@ -328,6 +330,11 @@ export function deleteItems(doc: SchematicDoc, ids: Iterable<string>, getSym?: G
     texts: doc.texts.filter((t) => !s.has(t.id)),
     shapes: (doc.shapes ?? []).filter((x) => !s.has(x.id)),
   };
+  // Markers go with their component (and can be deleted on their own).
+  if (doc.noConnects?.length) {
+    const comps = new Set(d.components.map((c) => c.id));
+    d = { ...d, noConnects: doc.noConnects.filter((m) => !s.has(m.id) && comps.has(m.component)) };
+  }
   if (getSym) {
     const freed: Point[] = [];
     for (const w of doc.wires) if (s.has(w.id)) freed.push(w.a, w.b);
@@ -708,6 +715,8 @@ export function extractClipboard(doc: SchematicDoc, ids: Set<string>): Clipboard
     junctions: doc.junctions.filter((j) => ids.has(j.id)),
     texts: doc.texts.filter((t) => ids.has(t.id)),
     shapes: (doc.shapes ?? []).filter((s) => ids.has(s.id)),
+    // Markers travel with their component, whether or not they were selected themselves.
+    noConnects: noConnectsOf(doc).filter((m) => components.some((c) => c.id === m.component)),
     symbols: Object.fromEntries(Object.entries(doc.symbols).filter(([k]) => used.has(k))),
   };
 }
@@ -720,13 +729,19 @@ export function pasteClipboard(
   getSym: GetSym,
 ): { doc: SchematicDoc; ids: string[] } {
   const newRefs: string[] = [];
+  const newIds = new Map<string, string>();
   const components = clip.components.map((c) => {
     const sym = getSym(c.symbolId);
     const taken = doc.components.some((o) => o.ref === c.ref) || newRefs.includes(c.ref);
     const ref = taken && !sym.isPower ? nextRef(doc, sym.refPrefix, newRefs) : c.ref;
     newRefs.push(ref);
-    return { ...c, id: newId('c'), ref, x: c.x + offset.x, y: c.y + offset.y };
+    const id = newId('c');
+    newIds.set(c.id, id);
+    return { ...c, id, ref, x: c.x + offset.x, y: c.y + offset.y };
   });
+  const noConnects = (clip.noConnects ?? [])
+    .filter((m) => newIds.has(m.component))
+    .map((m) => ({ id: newId('n'), component: newIds.get(m.component)!, pin: m.pin }));
   const wires = clip.wires.map((w) => ({ ...w, id: newId('w'), a: add(w.a, offset), b: add(w.b, offset) }));
   const junctions = clip.junctions.map((j) => ({ ...j, id: newId('j'), x: j.x + offset.x, y: j.y + offset.y }));
   const texts = clip.texts.map((t) => ({ ...t, id: newId('t'), x: t.x + offset.x, y: t.y + offset.y }));
@@ -738,6 +753,7 @@ export function pasteClipboard(
       junctions: [...doc.junctions, ...junctions],
       texts: [...doc.texts, ...texts],
       shapes: [...(doc.shapes ?? []), ...shapes],
+      ...(doc.noConnects?.length || noConnects.length ? { noConnects: [...noConnectsOf(doc), ...noConnects] } : {}),
       symbols: { ...doc.symbols, ...clip.symbols },
     },
     ids: [...components, ...wires, ...junctions, ...texts, ...shapes].map((i) => i.id),

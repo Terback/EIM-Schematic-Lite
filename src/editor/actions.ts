@@ -1,4 +1,4 @@
-import type { Point, SchematicDoc, Shape, TextAlign } from '../types';
+import type { Point, Rect, SchematicDoc, Shape, TextAlign } from '../types';
 import { useEditor, type ToolState } from '../store/editorStore';
 import {
   addComponent,
@@ -31,6 +31,8 @@ import { distToSegment, nearestPoint, orthoRoute, pointKey, samePoint, snapPoint
 import { projectOnSegment, wireIntersections } from './geometry/junctions';
 import { createShape, isLine, resizeShape, shapeHandles, type ShapeHandle, type ShapePreset, type StackOp } from './geometry/shapes';
 import { newId } from '../utils/id';
+import { toggleNoConnect } from './tools/noConnect';
+import { dragRegion, regionFromPoints, regionGripAt, validRegion, type RegionGrip } from './tools/region';
 
 const st = () => useEditor.getState();
 
@@ -68,6 +70,10 @@ export function escape() {
   }
   if (t.kind === 'resize') {
     finishResize(true);
+    return;
+  }
+  if (t.kind === 'region') {
+    cancelRegion();
     return;
   }
   if (t.kind === 'wire') {
@@ -150,6 +156,42 @@ export function mirror(axis: 'x' | 'y') {
   const pivot = transformPivot(s.doc, ids, s.getSym, s.settings.gridSize);
   if (!pivot) return;
   s.commit(mirrorItems(s.doc, ids, pivot, axis));
+}
+
+/** Pick radius for a pin under the pointer (X = No Connect), in screen pixels. */
+const PIN_PICK_PX = 8;
+
+/**
+ * X key. Mirror (X) keeps priority while placing or moving and for a selection. Otherwise, with
+ * the pointer on a pin, X toggles a No Connect marker there (KiCad-style); on a marker it removes
+ * it; anywhere else it mirrors the hovered object as before.
+ */
+export function xKey() {
+  const s = st();
+  const t = s.tool;
+  if (t.kind === 'place' || t.kind === 'move' || s.selection.length) {
+    mirror('x');
+    return;
+  }
+  if (t.kind === 'select' || t.kind === 'wire') {
+    const h = s.hover;
+    if (h?.type === 'noconnect') {
+      s.commit(deleteItems(s.doc, [h.id]));
+      s.setHover(null);
+      return;
+    }
+    const r = toggleNoConnect(s.doc, s.pointer, PIN_PICK_PX / s.view.zoom, s.getSym);
+    if (r.doc) {
+      s.commit(r.doc);
+      s.setHover(null);
+      return;
+    }
+    if (r.outcome === 'connected') {
+      s.showToast('This pin is already connected: no No Connect marker added');
+      return;
+    }
+  }
+  mirror('x');
 }
 
 /** Apply a transform to items being moved: rebase the move on the transformed state. */
@@ -724,5 +766,68 @@ export function toolLabel(t: ToolState): string {
       return t.draft ? 'Shape (drawing)' : 'Shape';
     case 'resize':
       return 'Resize';
+    case 'region':
+      return 'Export region';
   }
+}
+
+// ───────────────────────── Selected Region export ─────────────────────────
+
+/** Region drag in progress (pointer down … up). */
+let regionDrag: { grip: RegionGrip | 'new'; start: Point; orig: Rect | null } | null = null;
+
+/** Leave the export dialog and choose a rectangle on the canvas (starts from the last region). */
+export function startRegionSelect() {
+  const s = st();
+  if (s.tool.kind === 'move') cancelMove();
+  regionDrag = null;
+  s.setDialog(null);
+  s.setHover(null);
+  s.setContextMenu(null);
+  s.setTool({ kind: 'region', rect: s.exportRegion });
+}
+
+/** Pointer down in region mode: grab a handle / the inside, or start a new rectangle. */
+export function regionDown(p: Point, tol: number) {
+  const t = st().tool;
+  if (t.kind !== 'region') return;
+  const grip = regionGripAt(t.rect, p, tol);
+  regionDrag = grip ? { grip, start: p, orig: t.rect } : { grip: 'new', start: p, orig: t.rect };
+}
+
+export function regionMove(p: Point) {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'region' || !regionDrag) return;
+  const d = { x: p.x - regionDrag.start.x, y: p.y - regionDrag.start.y };
+  const rect =
+    regionDrag.grip === 'new' || !regionDrag.orig ? regionFromPoints(regionDrag.start, p) : dragRegion(regionDrag.orig, regionDrag.grip, d);
+  s.setTool({ ...t, rect });
+}
+
+export function regionUp() {
+  const s = st();
+  const t = s.tool;
+  if (t.kind === 'region' && regionDrag?.grip === 'new' && !validRegion(t.rect)) {
+    // A click without a real drag keeps the previous rectangle.
+    s.setTool({ ...t, rect: regionDrag.orig });
+  }
+  regionDrag = null;
+}
+
+/** Enter / "Use region": back to the export dialog with this region. */
+export function confirmRegion() {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'region' || !validRegion(t.rect)) return;
+  regionDrag = null;
+  s.setExportRegion(t.rect);
+  s.setTool({ kind: 'select' });
+  s.setDialog({ type: 'export', area: 'region' });
+}
+
+/** Esc / Cancel: leave region mode without exporting; the drawing is untouched. */
+export function cancelRegion() {
+  regionDrag = null;
+  st().setTool({ kind: 'select' });
 }

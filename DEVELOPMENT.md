@@ -1,6 +1,6 @@
 # EIM Schematic Lite — Development Roadmap
 
-Current release: **v0.7.0**; in development: **v0.8.1** (see [CHANGELOG.md](CHANGELOG.md)).
+Current release: **v0.7.0**; in development: **v0.8.2** (see [CHANGELOG.md](CHANGELOG.md)).
 Live application: **https://terback.github.io/EIM-Schematic-Lite/** (deployed automatically from `main`
 by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
 
@@ -139,6 +139,15 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
       22 fixtures × 2 modes (same nets, no longer wires, no new overlaps, alignment, grid), solver
       tests, save/reopen; sweep of 737 real files; browser checks of the option
 
+### V0.8.2: Drawing & export enhancements
+- [x] No Connect markers: `doc.noConnects` ({ id, component, pin }), `X` on a pin toggles,
+      hover / select / delete, follow every transform, clipboard and duplicate, pruned in
+      `commit` when the pin is wired (same undo step), save / load (old files unchanged), export
+- [x] Selected Region export: Area option in the export dialog, region mode on the canvas (draw in
+      any direction, move, resize, dimmed outside, Enter / Esc), true clipping via one SVG clip
+      path, viewBox = region + padding, PNG from the same SVG, never edits the document
+- [x] Unit tests (`noConnect.test.ts`, `regionExport.test.ts`) and `e2e/v082.mjs`
+
 ## Testing
 
 - **Unit (Vitest, `npm test`)**: view transform, orientation (all 8 orientations), snapping and
@@ -156,8 +165,11 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
   rotation, id scoping, clipboard, save/load and sanitising, export, undo/redo), EIM boards and
   MEGO Dual (pin mappings, anchors, indicators, label toggles, opacity, transformations with
   wires, persistence, voltages and display), LTspice import (parser, encodings, malformed files,
-  pin maps, every fixture's nets, fault injection, save/reopen, editing, layout compaction)
-  (364 tests).
+  pin maps, every fixture's nets, fault injection, save/reopen, editing, layout compaction),
+  No Connect markers (placement, toggle, connected pins, every symbol kind, transforms, delete,
+  clipboard, wiring removes the marker in one step, persistence, export) and region export
+  (geometry, viewBox / size / clip path, exclusion, partial objects, transparency, unique ids,
+  document unchanged) (386 tests).
 - **Standard Library**: `npm run library:validate` (also in CI).
 - **Browser acceptance** (optional, Microsoft Edge): [`e2e/acceptance.mjs`](e2e/acceptance.mjs) has
   its own `package.json` (`cd e2e && npm install`), so `playwright-core` never becomes an app
@@ -185,6 +197,13 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
   delete, drag with rubber-band wires, properties, duplicate, paste, undo/redo), adds a MEGO, a
   STEPico board and an equation, and checks save/open and PNG/SVG export. `LT_FIXTURES`
   overrides the fixture folder.
+  [`e2e/v082.mjs`](e2e/v082.mjs) (`npm run v082` in `e2e/`) builds an acceptance drawing (an
+  imported LTspice circuit, an LED circuit with coloured wires, a STEPico board with No Connect
+  markers, a MEGO, text, an arrow and an equation) and checks X on pins (toggle, connected pins,
+  mirror kept elsewhere), delete, drag / rotate / mirror / resize, duplicate, paste, wiring a
+  marked pin, undo / redo, autosave, save / open, then region mode (zoom and pan, reverse drag,
+  move, resize, blocked keys, Esc / Cancel / Enter) and four region exports (PNG and SVG sizes,
+  viewBox, clip path, contents, transparency, unique ids, no network, document unchanged).
 - **LTspice import (unit)**: `src/import/ltspice/*.test.ts` compare the nets of every imported
   fixture with hand-written expected nets (tokens such as `R1.2`, `@label`, `GND`), check that
   wires have no zero-length, duplicate or overlapping segments, and inject faults (a removed wire,
@@ -235,3 +254,10 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
   "Edit pins…" (their pinout is fixed); build a custom module with the IC Builder instead.
 - MEGO Dual's display shows magnitudes up to 99.9 V (one decimal): a display limit, not a hardware
   limit. The supplied artwork's title reads "MEGO_DUEL_Module" and is kept as supplied.
+- No Connect markers have a fixed size and colour (they do not scale with a resized part). `X` on
+  a pin places a marker only when nothing is selected and the pointer is within 8 screen pixels of
+  the pin; otherwise `X` mirrors as before.
+- Region export: a new region must be started outside the current one (a drag inside moves it);
+  Esc in region mode leaves without reopening the dialog; the region is kept for the session only.
+  Clipping uses an SVG clip path, so objects partly inside keep their full geometry in the SVG file
+  (hidden outside the region); embedded bitmap artwork (Zoolark screens, MEGO Dual) stays bitmap.

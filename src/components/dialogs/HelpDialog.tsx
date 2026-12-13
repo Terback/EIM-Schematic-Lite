@@ -10,6 +10,7 @@ const ROWS: [string, string][] = [
   ['G', 'Drag (wires follow)'],
   ['E / Double-click', 'Edit properties (wires: colour; E with several wires selected edits them all)'],
   ['X / Y', 'Mirror across X / Y axis'],
+  ['X on a pin', 'No Connect marker on / off (nothing selected; mouse on the pin)'],
   ['J', 'Connect wires at cursor (junction)'],
   ['T / L', 'Text / net label'],
   ['Delete', 'Delete hovered or selected'],

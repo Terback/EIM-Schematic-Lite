@@ -1,5 +1,6 @@
 import type { Rect, ReferenceImage, SchematicDoc, Theme } from '../types';
-import { docBounds, unionRect } from '../editor/geometry/bounds';
+import { componentFullRect, docBounds, inflate, pinWorldPositions, rectsIntersect, textItemLayout, unionRect } from '../editor/geometry/bounds';
+import { shapeBounds } from '../editor/geometry/shapes';
 import { renderReferenceImage, renderScene } from '../editor/renderer/scene';
 import type { GetSym } from '../editor/tools/docOps';
 
@@ -11,6 +12,40 @@ export interface ExportOptions {
   padding: number;
   includeRefImage: boolean;
   refImage: ReferenceImage | null;
+  /**
+   * Export only this world rectangle (Selected Region). The drawing is clipped exactly at its
+   * edge; padding is added outside it. Omitted / null = Entire Drawing (cropped to the content).
+   */
+  region?: Rect | null;
+}
+
+/** Id of the export clip path (export-only; symbol ids are scoped per definition, never this). */
+export const REGION_CLIP_ID = 'eim-export-region';
+
+/**
+ * The document reduced to what can show inside `r` (objects completely outside are left out of
+ * the file). Clipping is still applied: this only keeps the SVG small. A small margin keeps
+ * strokes, junction dots and markers that touch the edge.
+ */
+export function docInRegion(doc: SchematicDoc, r: Rect, getSym: ExportOptions['getSym']): SchematicDoc {
+  const area = inflate(r, 6);
+  const hit = (b: Rect) => rectsIntersect(area, b);
+  const components = doc.components.filter((c) => {
+    const sym = getSym(c.symbolId);
+    let b = componentFullRect(c, sym);
+    for (const p of pinWorldPositions(c, sym)) b = unionRect(b, { x: p.x, y: p.y, w: 0, h: 0 })!;
+    return hit(b);
+  });
+  const keep = new Set(components.map((c) => c.id));
+  return {
+    ...doc,
+    components,
+    wires: doc.wires.filter((w) => hit({ x: Math.min(w.a.x, w.b.x), y: Math.min(w.a.y, w.b.y), w: Math.abs(w.a.x - w.b.x), h: Math.abs(w.a.y - w.b.y) })),
+    junctions: doc.junctions.filter((j) => hit({ x: j.x, y: j.y, w: 0, h: 0 })),
+    texts: doc.texts.filter((t) => hit(textItemLayout(t).rect)),
+    shapes: (doc.shapes ?? []).filter((s) => hit(shapeBounds(s))),
+    ...(doc.noConnects ? { noConnects: doc.noConnects.filter((m) => keep.has(m.component)) } : {}),
+  };
 }
 
 export interface ExportResult {
@@ -36,6 +71,7 @@ export function exportBounds(doc: SchematicDoc, o: Pick<ExportOptions, 'getSym' 
  * only in the editor overlay. Symbol definitions are embedded in <defs>.
  */
 export function buildExportSvg(doc: SchematicDoc, o: ExportOptions): ExportResult | null {
+  if (o.region) return buildRegionSvg(doc, o, o.region);
   const b = exportBounds(doc, o);
   if (!b) return null;
   const pad = Math.max(0, o.padding);
@@ -52,6 +88,33 @@ export function buildExportSvg(doc: SchematicDoc, o: ExportOptions): ExportResul
     `width="${r2(width)}" height="${r2(height)}" viewBox="${x} ${y} ${width} ${height}">\n` +
     `<!-- Created with EIM Schematic Lite -->\n` +
     `${bg}${img}${scene}\n</svg>\n`;
+  return { svg, width, height };
+}
+
+/**
+ * Selected Region: viewBox = region + padding; everything is drawn inside one clip path of exactly
+ * the region, so wires, symbols, text, equations and artwork are cut geometrically at its edge.
+ * Vector output; the background (if any) covers the padding too.
+ */
+function buildRegionSvg(doc: SchematicDoc, o: ExportOptions, region: Rect): ExportResult | null {
+  if (!(region.w > 0 && region.h > 0)) return null;
+  const pad = Math.max(0, o.padding);
+  const x = region.x - pad;
+  const y = region.y - pad;
+  const width = region.w + pad * 2;
+  const height = region.h + pad * 2;
+  const bg = o.background === 'white' ? `<rect x="${r2(x)}" y="${r2(y)}" width="${r2(width)}" height="${r2(height)}" fill="#ffffff"/>` : '';
+  const img = o.includeRefImage && o.refImage?.visible ? renderReferenceImage(o.refImage) : '';
+  const scene = renderScene(docInRegion(doc, region, o.getSym), { theme: o.theme, getSym: o.getSym });
+  const clip =
+    `<defs><clipPath id="${REGION_CLIP_ID}" clipPathUnits="userSpaceOnUse">` +
+    `<rect x="${r2(region.x)}" y="${r2(region.y)}" width="${r2(region.w)}" height="${r2(region.h)}"/></clipPath></defs>`;
+  const svg =
+    `<?xml version="1.0" encoding="UTF-8"?>\n` +
+    `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ` +
+    `width="${r2(width)}" height="${r2(height)}" viewBox="${r2(x)} ${r2(y)} ${r2(width)} ${r2(height)}">\n` +
+    `<!-- Created with EIM Schematic Lite (selected region) -->\n` +
+    `${bg}${clip}<g clip-path="url(#${REGION_CLIP_ID})">${img}${scene}</g>\n</svg>\n`;
   return { svg, width, height };
 }
 

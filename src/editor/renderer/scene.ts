@@ -14,6 +14,7 @@ import { renderShape } from './shapeRender';
 import { shapesInLayer } from '../geometry/shapes';
 import { instrumentDisplay } from './instrumentRender';
 import { componentConfig, instrumentLayer, validOpacity } from '../instruments';
+import { renderNoConnects } from '../tools/noConnect';
 
 export const SYMBOL_STROKE = 1.5;
 export const WIRE_STROKE = 1.5;
@@ -214,6 +215,9 @@ export function renderScene(doc: SchematicDoc, o: SceneOptions): string {
     s += `<circle cx="${fmt(p.x)}" cy="${fmt(p.y)}" r="${JUNCTION_R}"${fill}/>`;
   }
   s += '</g>';
+
+  // No Connect markers on their pins (graphics only).
+  s += renderNoConnects(doc, o.getSym, !!o.editor, hl, o.highlightColor);
 
   for (const tx of doc.texts) s += renderTextItem(tx, o, hl.has(tx.id));
 

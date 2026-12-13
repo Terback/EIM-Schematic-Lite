@@ -22,6 +22,24 @@ export function useShortcuts() {
       if (isTyping(e.target) || s.dialog) return;
       const key = e.key.toLowerCase();
       const ctrl = e.ctrlKey || e.metaKey;
+      // Choosing an export region: only confirm / cancel / view keys; nothing edits the drawing.
+      if (s.tool.kind === 'region') {
+        if (ctrl || e.altKey) return;
+        if (key === 'enter') {
+          e.preventDefault();
+          A.confirmRegion();
+        } else if (key === 'escape') {
+          e.preventDefault();
+          A.cancelRegion();
+        } else if (key === 'home') {
+          e.preventDefault();
+          A.fitAll();
+        } else if (key === '+' || key === '=' || key === '-') {
+          e.preventDefault();
+          A.zoomBy(key === '-' ? 0.8 : 1.25);
+        }
+        return;
+      }
       // While a shape is being drawn or resized with the mouse, only Escape applies.
       if ((s.tool.kind === 'resize' || (s.tool.kind === 'shape' && s.tool.draft)) && key !== 'escape') return;
 
@@ -89,7 +107,8 @@ export function useShortcuts() {
         case 'e':
           return run(A.editTarget);
         case 'x':
-          return run(() => A.mirror('x'));
+          // On a pin: toggle a No Connect marker; otherwise mirror (see A.xKey).
+          return run(A.xKey);
         case 'y':
           return run(() => A.mirror('y'));
         case 'j':

@@ -3,6 +3,7 @@ import { useEditor } from '../../store/editorStore';
 import { buildExportSvg, exportPng } from '../../export/exporters';
 import { THEMES } from '../../editor/renderer/themes';
 import { downloadBlob } from '../../persistence/projectFiles';
+import { startRegionSelect } from '../../editor/actions';
 import { Modal } from './Modal';
 
 type Format = 'png' | 'svg';
@@ -31,6 +32,11 @@ export function ExportDialog() {
   const fileName = useEditor((s) => s.fileName);
   const setDialog = useEditor((s) => s.setDialog);
   const showToast = useEditor((s) => s.showToast);
+  const exportRegion = useEditor((s) => s.exportRegion);
+  const openedFor = useEditor((s) => (s.dialog?.type === 'export' ? s.dialog.area : undefined));
+  // Entire Drawing is the default; Selected Region only when coming back from choosing one.
+  const [area, setArea] = useState<'drawing' | 'region'>(openedFor === 'region' && exportRegion ? 'region' : 'drawing');
+  const region = area === 'region' ? exportRegion : null;
   const [prefs, setPrefs] = useState(loadPrefs);
   const [includeRef, setIncludeRef] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -45,8 +51,9 @@ export function ExportDialog() {
       padding: prefs.padding,
       includeRefImage: includeRef,
       refImage,
+      region,
     }),
-    [themeId, getSym, prefs.background, prefs.padding, includeRef, refImage],
+    [themeId, getSym, prefs.background, prefs.padding, includeRef, refImage, region],
   );
   const result = useMemo(() => buildExportSvg(doc, opts), [doc, opts]);
   const previewUrl = useMemo(
@@ -54,7 +61,7 @@ export function ExportDialog() {
     [result],
   );
 
-  const base = (fileName ?? 'schematic').replace(/\.schematic\.json$|\.json$/i, '');
+  const base = (fileName ?? 'schematic').replace(/\.schematic\.json$|\.json$/i, '') + (region ? '-region' : '');
 
   const doExport = async () => {
     if (!result) return;
@@ -98,6 +105,31 @@ export function ExportDialog() {
     >
       <div className="flex gap-4">
         <div className="w-56 shrink-0 space-y-4">
+          <div>
+            <span className="label">Area</span>
+            <div className="flex gap-1 rounded-md bg-slate-100 p-1">
+              <button className={seg(area === 'drawing')} onClick={() => setArea('drawing')} data-testid="export-area-drawing">
+                Entire drawing
+              </button>
+              <button
+                className={seg(area === 'region')}
+                onClick={() => (exportRegion ? setArea('region') : startRegionSelect())}
+                data-testid="export-area-region"
+              >
+                Selected region
+              </button>
+            </div>
+            {area === 'region' && exportRegion && (
+              <div className="mt-1.5 flex items-center justify-between text-[11.5px] text-slate-500">
+                <span data-testid="export-region-info">
+                  {exportRegion.w} × {exportRegion.h} at ({exportRegion.x}, {exportRegion.y})
+                </span>
+                <button className="text-blue-600 hover:underline" onClick={startRegionSelect} data-testid="export-region-change">
+                  Change…
+                </button>
+              </div>
+            )}
+          </div>
           <div>
             <span className="label">Format</span>
             <div className="flex gap-1 rounded-md bg-slate-100 p-1">
@@ -151,8 +183,8 @@ export function ExportDialog() {
             </label>
           )}
           {result && (
-            <p className="text-[11.5px] text-slate-500">
-              Output:{' '}
+            <p className="text-[11.5px] text-slate-500" data-testid="export-output">
+              {prefs.format.toUpperCase()} · {area === 'region' ? 'Selected region' : 'Entire drawing'} · Output:{' '}
               {prefs.format === 'png'
                 ? `${Math.round(result.width * prefs.scale)} × ${Math.round(result.height * prefs.scale)} px`
                 : `${result.width} × ${result.height} (vector)`}

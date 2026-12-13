@@ -22,6 +22,11 @@ function hintsFor(tool: ToolState, hover: Hit | null, hasSelection: boolean): Hi
       return [['Drag', 'draw shape'], ['Shift', 'square / 45°'], ['Esc', 'cancel']];
     case 'resize':
       return [['Release', 'finish resize'], ['Esc', 'cancel']];
+    case 'region':
+      return [['Drag', 'draw / move / resize region'], ['Enter', 'use region'], ['Esc', 'cancel']];
+  }
+  if (hover?.type === 'noconnect' && !hasSelection) {
+    return [['X', 'remove marker'], ['Del', 'delete']];
   }
   if (hover?.type === 'shape' && !hasSelection) {
     return [['E', 'style'], ['Right-click', 'order'], ['R', 'rotate'], ['M', 'move'], ['Del', 'delete'], ['Ctrl+D', 'duplicate']];

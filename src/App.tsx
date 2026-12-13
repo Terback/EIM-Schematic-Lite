@@ -20,6 +20,7 @@ import { ShapeDialog } from './components/dialogs/ShapeDialog';
 import { EquationDialog } from './components/dialogs/EquationDialog';
 import { LtspiceImportDialog } from './components/dialogs/LtspiceImportDialog';
 import { ShapeContextMenu } from './components/ShapeContextMenu';
+import { RegionBar } from './components/RegionBar';
 import { screenToWorld } from './editor/geometry/view';
 import { snapPoint } from './editor/geometry/snap';
 import { addComponent, createComponent } from './editor/tools/docOps';
@@ -110,6 +111,7 @@ export default function App() {
         >
           <SchematicCanvas />
           <ShapeContextMenu />
+          <RegionBar />
         </main>
       </div>
       <StatusBar />

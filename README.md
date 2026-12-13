@@ -6,7 +6,7 @@
 
 **https://terback.github.io/EIM-Schematic-Lite/** — runs entirely in your browser; nothing to install.
 
-**Version 0.8.1** · [Changelog](CHANGELOG.md)
+**Version 0.8.2** · [Changelog](CHANGELOG.md)
 
 A lightweight, browser-based schematic drawing application for educators, engineers, students and
 technical writers who need clean, professional electronic schematic diagrams — fast.
@@ -32,7 +32,8 @@ technical writers who need clean, professional electronic schematic diagrams —
   per-part resizing (aspect ratio kept, wires follow)
 - Exchange symbols as `.symbol.json` and whole libraries as `.library.json` packs
 - KiCad-style hover shortcuts: **A** add · **W** wire · **R** rotate · **M** move · **G** drag ·
-  **E** edit · **X/Y** mirror · **J** junction · **T** text · **L** label · **P** power
+  **E** edit · **X/Y** mirror · **J** junction · **T** text · **L** label · **P** power ·
+  **X** on a pin: No Connect marker
 - Orthogonal wire drawing with anchor snapping; wires follow components when dragged (**G**)
 - Automatic junction dots where three or more branches meet; crossings stay unconnected unless you
   press **J** on them
@@ -47,7 +48,9 @@ technical writers who need clean, professional electronic schematic diagrams —
   voltage divider) with a live preview, font size and colour; equations move, resize, rotate and
   export as vector graphics like other annotations, and stay editable from their source.
 - Box / multi-selection, copy/paste, duplicate, undo/redo
-- PNG (1×–4×, white or transparent) and standalone SVG export, auto-cropped to content
+- PNG (1×–4×, white or transparent) and standalone SVG export, auto-cropped to content, of the
+  entire drawing or of a **selected region** (true clipping at the region edge)
+- **No Connect markers** (**X** on a pin) to show that a pin is left unconnected on purpose
 - `.schematic.json` project files, local autosave and recovery
 - Custom SVG symbol import, IC/module symbol generator, reference image tracing, three themes
 - **LTspice import** (`.asc`): rebuilds an LTspice schematic as an editable EIM drawing with
@@ -142,6 +145,7 @@ symbol later changes or disappears.
 | J | Junction | Ctrl+C / Ctrl+V | Copy / Paste |
 | T / L | Text / Label | Home | Fit to view |
 | P | Power symbol | Wheel / Middle drag | Zoom / Pan |
+| X on a pin | No Connect marker on / off | Ctrl+E | Export |
 
 Shortcuts act on the selection, or on the object under the mouse cursor if nothing is selected.
 
@@ -160,6 +164,39 @@ Shortcuts act on the selection, or on the object under the mouse cursor if nothi
   **Insert** and click to place. **E** edits it again.
 - Drag a symbol from the library onto the canvas, or click it and then click on the canvas
   (repeat clicks to place several; `Esc` when done).
+
+## No Connect markers
+
+With nothing selected, point at a pin (or connection anchor) of any part, including generic ICs,
+development boards and custom symbols, and press **X**: a small blue cross marks the pin as
+intentionally unconnected. **X** on the same pin removes it again; a marker can also be hovered or
+selected and deleted with **Del**. Elsewhere **X** still mirrors (and always mirrors a selection).
+
+- Markers belong to the part and pin: they follow move, drag, rotate, mirror and resize, are copied
+  by duplicate and copy / paste, and disappear with their part. Undo / redo, save / open, autosave
+  and PNG / SVG export include them.
+- A pin that already has a wire, a touching pin or a label gets no marker (the status bar says so).
+  If you later wire a marked pin, the marker is removed in the same undoable step; wires are never
+  removed for a marker.
+- Markers are graphics only: there is no ERC, netlist or connection checking.
+
+## Exporting a selected region
+
+In the **Export** dialog choose **Area → Selected region** (the default stays **Entire drawing**).
+The dialog steps aside and the canvas dims around a dashed rectangle:
+
+- drag anywhere to draw a region (any direction), drag inside it to move it, drag an edge or corner
+  handle to resize it; zoom and pan work as usual, and nothing in the drawing can be selected or
+  changed meanwhile;
+- **Enter** or **Use region** returns to the dialog; **Esc** or **Cancel** leaves without exporting.
+
+The dialog then shows the region and the output size; resolution, background and padding work as
+before (padding is added around the region). Everything is cut exactly at the region edge:
+wires, symbols, board and instrument artwork, shapes, equations and text. The grid and editor
+decorations are never exported. SVG output is a vector file with a `viewBox` of the region plus
+padding and one clip path; parts completely outside the region are left out. Exporting never
+changes the drawing or its undo history. **Change…** picks a new region; the region is kept until
+the page is reloaded.
 
 ## Importing LTspice schematics
 

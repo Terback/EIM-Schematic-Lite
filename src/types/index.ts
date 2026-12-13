@@ -233,6 +233,17 @@ export interface Junction {
   y: number;
 }
 
+/**
+ * No Connect marker: a graphical cross on an intentionally unused pin. Stored by component id
+ * and pin id only (its position always comes from the pin), so it follows every move, rotation,
+ * mirror and resize. Graphics only: never part of connectivity or junction detection.
+ */
+export interface NoConnect {
+  id: string;
+  component: string;
+  pin: string;
+}
+
 export type TextKind = 'text' | 'label';
 
 export type TextAlign = 'left' | 'center' | 'right';
@@ -330,11 +341,13 @@ export interface SchematicDoc {
   texts: TextItem[];
   /** Annotation shapes, bottom to top within each layer. */
   shapes: Shape[];
+  /** No Connect markers (v0.8.2+; absent in older documents: use `?? []`). */
+  noConnects?: NoConnect[];
   /** Custom symbol definitions used by this document (built-ins are not embedded). */
   symbols: Record<string, SymbolDef>;
 }
 
-export type ItemType = 'component' | 'wire' | 'junction' | 'text' | 'shape';
+export type ItemType = 'component' | 'wire' | 'junction' | 'text' | 'shape' | 'noconnect';
 
 export interface ReferenceImage {
   dataUrl: string;
@@ -390,5 +403,7 @@ export interface Clipboard {
   junctions: Junction[];
   texts: TextItem[];
   shapes: Shape[];
+  /** Markers on copied components' pins (component ids are the copied ones). */
+  noConnects?: NoConnect[];
   symbols: Record<string, SymbolDef>;
 }

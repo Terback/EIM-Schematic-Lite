@@ -59,6 +59,7 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
         p = snapPoint(raw, s.settings.gridSize, s.settings.snap);
       }
       s.setCursor(p);
+      s.setPointer(raw);
       return { raw, p, anchor };
     },
     [],
@@ -117,6 +118,10 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
           return;
         case 'resize':
           return;
+        case 'region':
+          // Region mode only edits the export rectangle: nothing in the drawing is picked.
+          A.regionDown(raw, HANDLE_PX / s.view.zoom);
+          return;
       }
 
       const handle = A.handleAt(raw, HANDLE_PX / s.view.zoom);
@@ -170,6 +175,10 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
       }
       if (s.tool.kind === 'resize') {
         A.updateResize(p);
+        return;
+      }
+      if (s.tool.kind === 'region') {
+        A.regionMove(raw);
         return;
       }
       if (s.tool.kind === 'wire') A.wireTrack(p);
@@ -244,6 +253,7 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
       if (s.tool.kind === 'move' && s.tool.viaMouse) A.finishMove();
       else if (s.tool.kind === 'shape') A.shapeUp();
       else if (s.tool.kind === 'resize') A.finishResize();
+      else if (s.tool.kind === 'region') A.regionUp();
     },
     [screenPoint],
   );

@@ -18,6 +18,8 @@ import { allAnchors } from '../geometry/hitTest';
 import { samePoint } from '../geometry/snap';
 import { danglingEnds, onAnyWire } from '../geometry/junctions';
 import { boardPinTitle } from '../../library/eim/boards';
+import { NC_HALF, placedNoConnects } from '../tools/noConnect';
+import { regionHandles } from '../tools/region';
 
 function Grid() {
   const view = useEditor((s) => s.view);
@@ -110,6 +112,7 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
   const theme = THEMES[useEditor((s) => s.settings.theme)];
   const wireColor = useEditor((s) => s.wireColor);
   const getSym = useEditor((s) => s.getSym);
+  const viewport = useEditor((s) => s.viewport);
   const z = view.zoom;
   const dangling = useMemo(() => danglingEnds(doc, getSym), [doc, getSym]);
 
@@ -143,6 +146,10 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
     if (j) out.push(<circle key="hj" cx={j.x} cy={j.y} r={6} fill="none" stroke={HOVER_COLOR} strokeWidth={1 / z} />);
     const sh = (doc.shapes ?? []).find((x) => x.id === hover.id);
     if (sh) out.push(shapeOutline(sh, z, HOVER_COLOR, true, 'hs'));
+    if (hover.type === 'noconnect') {
+      const nc = placedNoConnects(doc, getSym).find((x) => x.m.id === hover.id);
+      if (nc) out.push(<circle key="hn" cx={nc.p.x} cy={nc.p.y} r={NC_HALF + 3} fill="none" stroke={HOVER_COLOR} strokeWidth={1 / z} />);
+    }
   }
 
   // Selection boxes.
@@ -161,6 +168,9 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
   }
   for (const j of doc.junctions) {
     if (sel.has(j.id)) out.push(<circle key={`s${j.id}`} cx={j.x} cy={j.y} r={6} fill="none" stroke={SELECTION_COLOR} strokeWidth={1 / z} />);
+  }
+  for (const { m, p } of placedNoConnects(doc, getSym)) {
+    if (sel.has(m.id)) out.push(<circle key={`s${m.id}`} cx={p.x} cy={p.y} r={NC_HALF + 3} fill="none" stroke={SELECTION_COLOR} strokeWidth={1 / z} />);
   }
   const selShapes = (doc.shapes ?? []).filter((x) => sel.has(x.id));
   for (const sh of selShapes) out.push(shapeOutline(sh, z, SELECTION_COLOR, false, `s${sh.id}`));
@@ -219,6 +229,32 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
     const s = 2 / z + 1;
     for (const [i, p] of dangling.entries()) {
       out.push(<rect key={`de${i}`} x={p.x - s} y={p.y - s} width={s * 2} height={s * 2} fill="none" stroke="#f59e0b" strokeWidth={1 / z} />);
+    }
+  }
+
+  // Selected Region export: dim everything outside the rectangle (editor-only, never exported).
+  if (tool.kind === 'region') {
+    const vw = viewport.width / z;
+    const vh = viewport.height / z;
+    const vx = -view.offsetX / z;
+    const vy = -view.offsetY / z;
+    const r = tool.rect;
+    const outer = `M${vx - 10} ${vy - 10}h${vw + 20}v${vh + 20}h${-(vw + 20)}Z`;
+    const hole = r ? `M${r.x} ${r.y}v${r.h}h${r.w}v${-r.h}Z` : '';
+    out.push(<path key="rg-mask" d={outer + hole} fillRule="evenodd" fill="rgba(15,23,42,0.38)" data-testid="region-mask" />);
+    if (r) {
+      out.push(
+        <rect key="rg-box" x={r.x} y={r.y} width={r.w} height={r.h} fill="none" stroke={SELECTION_COLOR} strokeWidth={1.5 / z} strokeDasharray={`${6 / z} ${4 / z}`} data-testid="region-box" />,
+      );
+      const hs = 4 / z;
+      for (const h of regionHandles(r)) {
+        out.push(<rect key={`rg-${h.id}`} x={h.p.x - hs} y={h.p.y - hs} width={hs * 2} height={hs * 2} fill="#ffffff" stroke={SELECTION_COLOR} strokeWidth={1.2 / z} />);
+      }
+      out.push(
+        <text key="rg-size" x={r.x} y={r.y - 6 / z} fontSize={11 / z} fill={SELECTION_COLOR} fontFamily="Arial, sans-serif">
+          {`${r.w} × ${r.h}`}
+        </text>,
+      );
     }
   }
 

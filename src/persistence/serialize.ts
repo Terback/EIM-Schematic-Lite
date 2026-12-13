@@ -6,6 +6,7 @@ import type {
   PinSide,
   Rect,
   Junction,
+  NoConnect,
   Point,
   ReferenceImage,
   Representation,
@@ -53,6 +54,8 @@ export interface ProjectFileV1 {
   texts: TextItem[];
   /** Annotation shapes (v0.4+; absent in older files). */
   shapes?: Shape[];
+  /** No Connect markers (v0.8.2+; written only when there are any). */
+  noConnects?: NoConnect[];
   referenceImage?: ReferenceImage | null;
 }
 
@@ -98,6 +101,7 @@ export function serializeProject(
     junctions: doc.junctions,
     texts: doc.texts,
     shapes: doc.shapes ?? [],
+    ...(doc.noConnects?.length ? { noConnects: doc.noConnects.map(({ id, component, pin }) => ({ id, component, pin })) } : {}),
     ...(includeRefImage && refImage ? { referenceImage: refImage } : {}),
   };
   return JSON.stringify(file, null, 2);
@@ -421,8 +425,21 @@ export function parseProject(text: string): ParsedProject {
     .map(parseShape)
     .filter((s): s is Shape => !!s);
 
+  // No Connect markers: only on components of this file, one per pin.
+  const compIds = new Set(components.map((c) => c.id));
+  const ncSeen = new Set<string>();
+  const noConnects: NoConnect[] = arr(raw.noConnects)
+    .filter(isObj)
+    .map((m) => ({ id: id(m.id, 'n'), component: str(m.component), pin: str(m.pin) }))
+    .filter((m) => {
+      const k = `${m.component}\u0000${m.pin}`;
+      if (!compIds.has(m.component) || !m.pin || ncSeen.has(k)) return false;
+      ncSeen.add(k);
+      return true;
+    });
+
   return {
-    doc: { components, wires, junctions, texts, shapes, symbols },
+    doc: { components, wires, junctions, texts, shapes, ...(noConnects.length ? { noConnects } : {}), symbols },
     settings: parseSettings(raw.settings),
     refImage: parseRefImage(raw.referenceImage),
   };

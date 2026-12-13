@@ -138,6 +138,20 @@ Key separations:
   re-checks the nets after it and falls back to the original spacing on any difference. Directives import
   only as text and only when the option is ticked. Fixtures: `fixtures/synthetic` (hand-written)
   and `fixtures/real` (unmodified MIT-licensed files, attribution in `fixtures/README.md`).
+- No Connect markers (`doc.noConnects`, `editor/tools/noConnect.ts`) are graphics only, stored as
+  `{ id, component, pin }`; their position is always computed from the pin (`localToWorld`), so
+  transforms need no special handling. `store.commit` runs `pruneNoConnects`: markers whose part or
+  pin is gone, whose pin is now attached (wire end, another pin or a label there) or duplicates are
+  dropped in the same history step; markers on unresolved symbols are kept. Never remove wires for
+  a marker, and never use markers for connectivity, junctions or snapping. `doc.noConnects` may be
+  missing: use `?? []`; files write it only when non-empty. `X` (`A.xKey`): selection / place /
+  move → mirror; else a hovered marker → remove; else a pin within 8 screen px → toggle; else
+  mirror the hovered object.
+- Region export (`ExportOptions.region`, `buildRegionSvg` in `export/exporters.ts`): viewBox =
+  region ± padding, one `<clipPath id="eim-export-region">` (`REGION_CLIP_ID`) of exactly the region
+  around the whole scene, objects fully outside dropped by `docInRegion`. PNG rasterises the same
+  SVG. The region tool (`tool.kind 'region'`, `editor/tools/region.ts`) only edits the session
+  `exportRegion`: it never changes the document or history, and only Enter / Esc / zoom keys work.
 - Keep dependencies minimal: React, Zustand, Tailwind, and MathJax (loaded lazily, equations only). No backend.
 
 ## Interaction rules (do not break)
