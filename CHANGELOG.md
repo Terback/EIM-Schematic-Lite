@@ -3,6 +3,23 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [0.8.1] - Unreleased (in development)
+
+### LTspice import: layout compaction
+- Imported schematics are now more compact by default. The import dialog has a **Layout** option:
+  **Compact layout slightly** (default), **Compact layout strongly** or **Preserve original
+  layout** (the 0.8.0 result), and shows the drawing size before and after.
+- Long empty wire runs and gaps between parts, labels and texts that face each other are
+  shortened (gaps up to 40 units are kept, longer ones lose half of the excess; strongly: 30 units,
+  three quarters). Rows and columns stay aligned, the order of everything along a row or column is
+  kept, wires stay orthogonal, nothing is moved onto anything else, no wire gets longer, and
+  everything moves in whole grid steps.
+- Connections are unchanged by construction, and the importer re-checks them after compacting; on
+  any difference it keeps the original spacing and says so in the import notes.
+- Typical results: the CE amplifier example shrinks from 1325 × 1107 to about 1045 × 935 (slightly)
+  or 865 × 795 (strongly); over 737 real LTspice files the drawing area drops by 14 % on average
+  (24 % strongly), with no connectivity difference in any file.
+
 ## [0.8.0] - Unreleased (in development)
 
 ### LTspice schematic import

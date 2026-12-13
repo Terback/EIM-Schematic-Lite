@@ -6,7 +6,7 @@
 
 **https://terback.github.io/EIM-Schematic-Lite/** — runs entirely in your browser; nothing to install.
 
-**Version 0.8.0** · [Changelog](CHANGELOG.md)
+**Version 0.8.1** · [Changelog](CHANGELOG.md)
 
 A lightweight, browser-based schematic drawing application for educators, engineers, students and
 technical writers who need clean, professional electronic schematic diagrams — fast.
@@ -175,6 +175,12 @@ model or `.asy` file is read. Everything happens in the browser.
    import is **complete** or **partial**.
 3. Optionally tick **Include SPICE Directives as Text** (off by default) to keep `.tran`, `.model`
    … lines as plain text. Comments are always imported.
+   **Layout** chooses the spacing: **Compact layout slightly** (default) shortens long empty wire
+   runs and gaps, **Compact layout strongly** shortens them further, **Preserve original layout**
+   keeps the LTspice spacing. The drawing size before and after is shown next to it.
+   Compaction only moves things closer along their rows and columns: connections, junctions,
+   crossings, alignment and the arrangement of the circuit stay as they were, wires stay
+   orthogonal, nothing is moved onto anything else and no wire gets longer.
 4. **Import** opens the result as a new, unsaved drawing (you are asked first if the current one
    has unsaved changes) and fits it to the view. **Cancel** changes nothing.
 
@@ -201,8 +207,10 @@ the LTspice file and reports every difference.
 
 Known limitations: the EIM Op-Amp has no supply pins, so wires to the V+ / V− pins of `opamp2` /
 `UniversalOpamp2` are left open (and reported). The drawing is scaled by 1.25 (one LTspice grid
-step = two EIM grid steps); where an EIM symbol is shorter than the LTspice one, short lead wires
-join it to the original pin positions. Text positions are approximate, reference / value labels use
+step = two EIM grid steps) before the optional compaction; where an EIM symbol is shorter than the
+LTspice one, short lead wires join it to the original pin positions. Compaction is deliberately
+mild: it never re-routes wires or reorders parts, so a drawing with crowded and empty areas side
+by side shrinks less. Text positions are approximate, reference / value labels use
 the EIM default positions, `ARC`, `BUSTAP` and `DATAFLAG` records are skipped (and reported), IOPIN
 directions are not drawn and the `ind2` phase dot is not shown.
 

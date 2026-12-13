@@ -130,7 +130,12 @@ Key separations:
   scales by `LT_SCALE` (1.25), bridges native pins to LTspice pin positions with lead wires, then
   compares the native partition (EIM junction rules) with the source partition (LTspice rules:
   any end, pin or flag on a wire connects; crossings do not) and repairs placements; any
-  remaining difference is reported as unresolved and makes the import partial. Directives import
+  remaining difference is reported as unresolved and makes the import partial. Layout
+  compaction (`compact.ts`, default 'compact', option 'original' / 'strong') runs last: 1-D
+  constraint compaction per axis (y then x) that only shrinks gaps between objects facing each
+  other, keeps their order, keeps rows / columns aligned, never lengthens a wire and moves in whole
+  grid steps. Keep it order-preserving (that is what guarantees connectivity); the importer
+  re-checks the nets after it and falls back to the original spacing on any difference. Directives import
   only as text and only when the option is ticked. Fixtures: `fixtures/synthetic` (hand-written)
   and `fixtures/real` (unmodified MIT-licensed files, attribution in `fixtures/README.md`).
 - Keep dependencies minimal: React, Zustand, Tailwind, and MathJax (loaded lazily, equations only). No backend.

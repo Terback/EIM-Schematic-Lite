@@ -3,6 +3,7 @@ import { useEditor } from '../../store/editorStore';
 import { confirmDiscard, loadImportedDocument, pickFile } from '../../persistence/projectFiles';
 import { AscError, parseAsc } from '../../import/ltspice/asc';
 import { convertAsc, type ImportReport } from '../../import/ltspice/convert';
+import { LAYOUT_MODES, type LayoutMode } from '../../import/ltspice/compact';
 import { Modal } from './Modal';
 
 /** Largest .asc file accepted (real schematics are a few hundred kB at most). */
@@ -35,6 +36,7 @@ function Count({ label, value, id, warn }: { label: string; value: string | numb
 export function LtspiceImportDialog({ fileName, bytes, error }: { fileName: string; bytes?: Uint8Array; error?: string }) {
   const setDialog = useEditor((s) => s.setDialog);
   const [includeDirectives, setIncludeDirectives] = useState(false);
+  const [layout, setLayout] = useState<LayoutMode>('compact');
   const close = () => setDialog(null);
 
   const parsed = useMemo(() => {
@@ -50,11 +52,11 @@ export function LtspiceImportDialog({ fileName, bytes, error }: { fileName: stri
   const result = useMemo(() => {
     if (!parsed.file) return null;
     try {
-      return convertAsc(parsed.file, fileName, { includeDirectives });
+      return convertAsc(parsed.file, fileName, { includeDirectives, layout });
     } catch (e) {
       return { error: `The schematic could not be converted (${(e as Error).message}).` };
     }
-  }, [parsed, fileName, includeDirectives]);
+  }, [parsed, fileName, includeDirectives, layout]);
 
   const failure = parsed.error ?? (result && 'error' in result ? result.error : undefined);
   const ok = result && 'doc' in result ? result : null;
@@ -178,6 +180,27 @@ export function LtspiceImportDialog({ fileName, bytes, error }: { fileName: stri
             />
             Include SPICE directives as text
           </label>
+          <div className="mt-2 flex items-center gap-2 text-[12.5px] text-slate-700">
+            <label htmlFor="lt-layout">Layout</label>
+            <select
+              id="lt-layout"
+              className="input w-auto px-1 py-1"
+              value={layout}
+              onChange={(e) => setLayout(e.target.value as LayoutMode)}
+              data-testid="lt-layout"
+            >
+              {LAYOUT_MODES.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+            <span className="whitespace-nowrap text-[11.5px] text-slate-500" data-testid="lt-size">
+              {r.layout.mode === 'original'
+                ? `Size ${r.layout.after.w} × ${r.layout.after.h}`
+                : `Size ${r.layout.before.w} × ${r.layout.before.h} → ${r.layout.after.w} × ${r.layout.after.h}`}
+            </span>
+          </div>
           <p className="mt-2 text-[11.5px] leading-snug text-slate-500">
             The import opens as a new drawing. Nothing is simulated and no model files are read.
           </p>

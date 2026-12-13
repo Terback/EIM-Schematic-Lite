@@ -123,6 +123,25 @@ check(
   `wires ${await count('wires')}, texts ${await count('texts')}, directives ${await count('directives')}, nets ${await count('nets')}`,
 );
 check('summary: SPICE directives option is off by default', !(await page.isChecked('[data-testid=lt-directives]')) && (await count('directives')) === '0 of 1');
+// Layout option: compact by default; every mode keeps the summary (same connections).
+const sizeText = async () => (await page.textContent('[data-testid=lt-size]')).trim();
+const sizes = (t) => (t.match(/(\d+) × (\d+)/g) ?? []).map((m) => m.split(' × ').map(Number));
+const summary = async () => [await page.getAttribute('[data-testid=lt-status]', 'data-status'), await count('wires'), await count('nets'), await count('unresolved')].join();
+const sumCompact = await summary();
+const tCompact = await sizeText();
+check('layout: "Compact layout slightly" is the default and shows the size reduction', (await page.inputValue('[data-testid=lt-layout]')) === 'compact' && tCompact.includes('→'), tCompact);
+await page.selectOption('[data-testid=lt-layout]', 'original');
+const tOriginal = await sizeText();
+const sumOriginal = await summary();
+await page.selectOption('[data-testid=lt-layout]', 'strong');
+const tStrong = await sizeText();
+const sumStrong = await summary();
+const [o0] = sizes(tOriginal);
+const [, c1] = sizes(tCompact);
+const [, s1] = sizes(tStrong);
+check('layout: original > slightly > strongly compacted, both dimensions', !tOriginal.includes('→') && c1[0] < o0[0] && c1[1] < o0[1] && s1[0] < c1[0] && s1[1] < c1[1], `${tOriginal} | ${tCompact} | ${tStrong}`);
+check('layout: status, wire segments, nets and unresolved identical in every mode', sumCompact === sumOriginal && sumStrong === sumOriginal && sumOriginal.startsWith('complete'), `${sumOriginal} | ${sumCompact} | ${sumStrong}`);
+await page.selectOption('[data-testid=lt-layout]', 'compact');
 await page.screenshot({ path: `${OUT}/02-summary-complete.png` });
 await page.click('[data-testid=lt-cancel]');
 let st = await state();
@@ -308,6 +327,25 @@ check('UTF-16 / mirrored op-amp file imported', st.doc.components.filter((c) => 
 await openImport(path.join(FIX, 'real/opamp2-filters.asc'));
 check('UTF-16LE file (no BOM) reads as complete', (await page.getAttribute('[data-testid=lt-status]', 'data-status')) === 'complete');
 await page.click('[data-testid=lt-cancel]');
+
+// ── Compaction keeps junctions and crossings: same dots in every layout mode ──
+const dotsFor = async (mode) => {
+  await openImport(path.join(FIX, 'synthetic/10-junctions-crossings.asc'));
+  await page.selectOption('[data-testid=lt-layout]', mode);
+  await page.click('[data-testid=lt-import]');
+  await page.waitForFunction(() => window.__schematic.getState().dialog === null);
+  await page.waitForTimeout(200);
+  const s = await state();
+  const r = await page.evaluate(() => {
+    const s = window.__schematic.getState();
+    return { dots: document.querySelectorAll('[data-testid=canvas] circle[r="3"]').length, wires: s.doc.wires.length };
+  });
+  return { ...r, w: Math.max(...s.doc.wires.flatMap((w) => [w.a.x, w.b.x])) - Math.min(...s.doc.wires.flatMap((w) => [w.a.x, w.b.x])) };
+};
+const dOrig = await dotsFor('original');
+const dStrong = await dotsFor('strong');
+await page.screenshot({ path: `${OUT}/07-junctions-strong.png` });
+check('junction dots and wire count unchanged by strong compaction; drawing narrower', dOrig.dots === dStrong.dots && dOrig.dots >= 3 && dOrig.wires === dStrong.wires && dStrong.w < dOrig.w, JSON.stringify([dOrig, dStrong]));
 
 check('no page errors', errors.length === 0, errors.join(' | '));
 fs.writeFileSync(`${OUT}/results.json`, JSON.stringify(results, null, 2));

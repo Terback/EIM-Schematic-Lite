@@ -8,6 +8,8 @@ import { newId } from '../../utils/id';
 import type { AscFile, AscSymbol, AscText } from './asc';
 import { LT_BY_KEY, ltTransform, type LtMapping } from './symbols';
 import { comparePartitions, nativePartition, netCount, sourcePartition, type Owners } from './connectivity';
+import { compactLayout, type LayoutMode } from './compact';
+import { docBounds } from '../../editor/geometry/bounds';
 
 /**
  * LTspice → EIM document conversion.
@@ -32,6 +34,8 @@ const PLACEHOLDER_REACH = 200;
 export interface ImportOptions {
   /** Import SPICE directives (TEXT records starting with '!') as text. Default off. */
   includeDirectives?: boolean;
+  /** Layout spacing (default 'compact': a mild compaction of empty space; see compact.ts). */
+  layout?: LayoutMode;
 }
 
 export interface UnsupportedItem {
@@ -60,6 +64,13 @@ export interface ImportReport {
   /** Connectivity differences and pins that could not be attached. */
   unresolved: string[];
   warnings: string[];
+  /** Layout mode used and the drawing size (EIM units) before and after compaction. */
+  layout: { mode: LayoutMode; before: Size; after: Size };
+}
+
+export interface Size {
+  w: number;
+  h: number;
 }
 
 export interface ImportResult {
@@ -498,6 +509,29 @@ export function convertAsc(file: AscFile, fileName: string, options: ImportOptio
     );
   }
 
+  // ── Layout compaction (connectivity-preserving by construction; checked again here) ──
+  const mode: LayoutMode = options.layout ?? 'compact';
+  let finalDoc = doc;
+  if (mode !== 'original') {
+    const compacted = compactLayout(doc, getBuiltin, mode);
+    const again = check(compacted);
+    const same = (a: string[][], b: string[][]) => JSON.stringify(a) === JSON.stringify(b);
+    if (
+      again.score === result.score &&
+      same(again.cmp.lost, result.cmp.lost) &&
+      same(again.cmp.merged, result.cmp.merged) &&
+      JSON.stringify(again.nat.ambiguous) === JSON.stringify(result.nat.ambiguous)
+    ) {
+      finalDoc = compacted;
+    } else {
+      warnings.push('Layout compaction was skipped: it would have changed a connection. The original spacing is kept.');
+    }
+  }
+  const size = (d: SchematicDoc): Size => {
+    const r = docBounds(d, getBuiltin);
+    return r ? { w: Math.round(r.w), h: Math.round(r.h) } : { w: 0, h: 0 };
+  };
+
   const members = [...src.net.keys()];
   const report: ImportReport = {
     fileName,
@@ -514,8 +548,9 @@ export function convertAsc(file: AscFile, fileName: string, options: ImportOptio
     netsChecked: netCount(src, members),
     unresolved,
     warnings,
+    layout: { mode: finalDoc === doc ? 'original' : mode, before: size(doc), after: size(finalDoc) },
   };
-  return { doc, report, owners };
+  return { doc: finalDoc, report, owners };
 }
 
 /** Wire ends connected to nothing (no other wire, pin or label there). */

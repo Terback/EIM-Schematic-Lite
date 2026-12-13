@@ -1,6 +1,6 @@
 # EIM Schematic Lite — Development Roadmap
 
-Current release: **v0.7.0**; in development: **v0.8.0** (see [CHANGELOG.md](CHANGELOG.md)).
+Current release: **v0.7.0**; in development: **v0.8.1** (see [CHANGELOG.md](CHANGELOG.md)).
 Live application: **https://terback.github.io/EIM-Schematic-Lite/** (deployed automatically from `main`
 by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
 
@@ -128,6 +128,17 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
 - [x] 14 synthetic and 8 real fixtures, connectivity comparison and fault-injection tests,
       `e2e/ltspice.mjs`
 
+### V0.8.1: LTspice import layout compaction
+- [x] `src/import/ltspice/compact.ts`: per-axis constraint compaction (gaps between facing objects
+      shrink: up to the threshold kept, above it threshold + keep × rest; whole grid steps;
+      rows / columns stay aligned; no gap grows, so no wire gets longer; order kept, so
+      connectivity, crossings and non-overlap are preserved)
+- [x] Layout option in the import dialog: Preserve original / Compact slightly (default) /
+      Compact strongly, with the drawing size before → after
+- [x] Nets re-checked after compaction with fallback to the original spacing; unit tests on all
+      22 fixtures × 2 modes (same nets, no longer wires, no new overlaps, alignment, grid), solver
+      tests, save/reopen; sweep of 737 real files; browser checks of the option
+
 ## Testing
 
 - **Unit (Vitest, `npm test`)**: view transform, orientation (all 8 orientations), snapping and
@@ -145,7 +156,8 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
   rotation, id scoping, clipboard, save/load and sanitising, export, undo/redo), EIM boards and
   MEGO Dual (pin mappings, anchors, indicators, label toggles, opacity, transformations with
   wires, persistence, voltages and display), LTspice import (parser, encodings, malformed files,
-  pin maps, every fixture's nets, fault injection, save/reopen, editing) (316 tests).
+  pin maps, every fixture's nets, fault injection, save/reopen, editing, layout compaction)
+  (364 tests).
 - **Standard Library**: `npm run library:validate` (also in CI).
 - **Browser acceptance** (optional, Microsoft Edge): [`e2e/acceptance.mjs`](e2e/acceptance.mjs) has
   its own `package.json` (`cd e2e && npm install`), so `playwright-core` never becomes an app
@@ -184,7 +196,9 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
 - LTspice import: only the symbols listed in the README are mapped; others are placeholders with
   their pins reported as unresolved. The EIM Op-Amp has no supply pins, so V+ / V− connections of
   `opamp2` / `UniversalOpamp2` stay open (reported). The drawing is scaled by 1.25 and short lead
-  wires join the smaller EIM symbols to the LTspice pin positions; text positions are approximate
+  wires join the smaller EIM symbols to the LTspice pin positions. Layout compaction is mild by
+  design: it never re-routes or reorders, so gaps beside a crowded area in the same row or column
+  stay, and the result depends slightly on font metrics (browser text widths vs. tests); text positions are approximate
   and reference / value labels use EIM default positions. `ARC`, `BUSTAP` and `DATAFLAG` are
   skipped (reported); IOPIN directions and the `ind2` phase dot are not drawn; diagonal wires are
   kept as they are.

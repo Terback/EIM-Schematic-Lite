@@ -9,6 +9,9 @@ import { parseAsc } from './asc';
 import { convertAsc, verifyImport, type ImportResult } from './convert';
 import { sourcePartition } from './connectivity';
 import { LT_MAPPINGS, ltTransform } from './symbols';
+import { COMPACTION, keptGap, solveShifts, type LayoutMode } from './compact';
+import { componentFullRect, textItemLayout } from '../../editor/geometry/bounds';
+import { shapeBounds } from '../../editor/geometry/shapes';
 
 // Fixtures are read as bytes: real LTspice files use UTF-16LE and Windows-1252.
 const fs: { readFileSync(u: URL): Uint8Array } = await import('node:' + 'fs');
@@ -16,9 +19,9 @@ const here = import.meta.url;
 const load = (rel: string) => parseAsc(new Uint8Array(fs.readFileSync(new URL(`fixtures/${rel}`, here))));
 const getSym = (id: string) => BUILTIN_BY_ID[id];
 
-function imp(rel: string, includeDirectives = false): ImportResult & { file: ReturnType<typeof load> } {
+function imp(rel: string, includeDirectives = false, layout?: LayoutMode): ImportResult & { file: ReturnType<typeof load> } {
   const file = load(rel);
-  return { file, ...convertAsc(file, rel.split('/').pop()!, { includeDirectives }) };
+  return { file, ...convertAsc(file, rel.split('/').pop()!, { includeDirectives, layout }) };
 }
 
 /**
@@ -388,8 +391,9 @@ describe('real LTspice files', () => {
     expect(vg.showRef).toBe(true);
   });
 
-  it('places components in the original arrangement (scaled 1.25×)', () => {
-    const r = imp('real/ce-amplifier.asc');
+  it('places components in the original arrangement (scaled 1.25×) with "Preserve original layout"', () => {
+    const r = imp('real/ce-amplifier.asc', false, 'original');
+    expect(r.report.layout).toMatchObject({ mode: 'original' });
     for (const s of r.file.symbols) {
       const m = LT_MAPPINGS.find((x) => x.key === s.key)!;
       const pins = m.pins.map((p) => ltTransform(s.orientation, p));
@@ -468,5 +472,141 @@ describe('imported drawings are ordinary editable documents', () => {
     const r = imp('real/rectifiers.asc');
     expect(r.doc.symbols).toEqual({});
     expect(new Set(r.doc.components.map((c) => c.id)).size).toBe(r.doc.components.length);
+  });
+});
+
+/** Every net of a document as sorted token lists (pins "R1.2", labels "@x", grounds "GND"). */
+function netList(doc: SchematicDoc): string {
+  const net = nets(doc);
+  const tokens = new Set<string>(['GND']);
+  for (const c of doc.components) {
+    const sym = getSym(c.symbolId);
+    if (!sym.isPower) for (const p of sym.pins) tokens.add(`${c.ref}.${p.id}`);
+  }
+  for (const t of doc.texts) if (t.kind === 'label') tokens.add(`@${t.text}`);
+  const groups = new Map<string, string[]>();
+  for (const t of tokens) {
+    const n = net(t);
+    groups.set(n, [...(groups.get(n) ?? []), t]);
+  }
+  return JSON.stringify([...groups.values()].map((g) => g.sort()).sort());
+}
+
+const rects = (doc: SchematicDoc) => [
+  ...doc.components.map((c) => componentFullRect(c, getSym(c.symbolId))),
+  ...doc.texts.map((t) => textItemLayout(t).rect),
+  ...doc.shapes.map(shapeBounds),
+];
+const overlappingPairs = (doc: SchematicDoc) => {
+  const r = rects(doc);
+  const hit = (a: (typeof r)[number], b: (typeof r)[number]) =>
+    a.x < b.x + b.w - 0.01 && b.x < a.x + a.w - 0.01 && a.y < b.y + b.h - 0.01 && b.y < a.y + a.h - 0.01;
+  const out = new Set<string>();
+  for (let i = 0; i < r.length; i++) for (let j = i + 1; j < r.length; j++) if (hit(r[i], r[j])) out.add(`${i}-${j}`);
+  return out;
+};
+const wlen = (w: SchematicDoc['wires'][number]) => Math.abs(w.a.x - w.b.x) + Math.abs(w.a.y - w.b.y);
+
+describe('layout compaction', () => {
+  const fixtures = [
+    'real/ce-amplifier.asc', 'real/push-pull-driver.asc', 'real/led-indicator.asc', 'real/rlc-circuits.asc',
+    'real/mosfet-amplifier.asc', 'real/opamp2-filters.asc', 'real/rectifiers.asc', 'real/timer-555.asc',
+    'synthetic/01-voltage-divider.asc', 'synthetic/02-rc-lowpass.asc', 'synthetic/03-rlc-and-current-source.asc',
+    'synthetic/04-led.asc', 'synthetic/05-diode-rectifier.asc', 'synthetic/06-bjt-amplifier.asc',
+    'synthetic/07-mosfet-switch.asc', 'synthetic/08-opamp-inverting.asc', 'synthetic/08b-opamp-supplies.asc',
+    'synthetic/09-orientations.asc', 'synthetic/10-junctions-crossings.asc', 'synthetic/11-ground-and-labels.asc',
+    'synthetic/12-unsupported.asc', 'synthetic/14-directives-comments.asc',
+  ];
+
+  it('is on by default ("Compact layout slightly")', () => {
+    expect(imp('real/ce-amplifier.asc').report.layout.mode).toBe('compact');
+  });
+
+  for (const rel of fixtures) {
+    for (const mode of ['compact', 'strong'] as const) {
+      it(`${rel} (${mode}): same connections, nothing longer, overlapping or off the grid`, () => {
+        const o = imp(rel, true, 'original');
+        const r = imp(rel, true, mode);
+        expect(r.report.layout.mode).toBe(mode);
+        // Connectivity: the importer's check and the independent net list both unchanged.
+        expect(verifyImport(r.file, r.doc, r.owners)).toEqual(verifyImport(o.file, o.doc, o.owners));
+        expect(netList(r.doc)).toBe(netList(o.doc));
+        expect(r.report.unresolved).toEqual(o.report.unresolved);
+        expect(r.report.status).toBe(o.report.status);
+        expectTidyWires(r.doc);
+        // Same objects, same orientations and values; only positions change, by whole grid steps.
+        expect(r.doc.components.map((c) => [c.ref, c.symbolId, c.rotation, c.mirror, c.value, c.showRef, c.showValue]))
+          .toEqual(o.doc.components.map((c) => [c.ref, c.symbolId, c.rotation, c.mirror, c.value, c.showRef, c.showValue]));
+        r.doc.components.forEach((c, i) => {
+          expect(Math.abs(c.x - o.doc.components[i].x) % 10).toBe(0);
+          expect(Math.abs(c.y - o.doc.components[i].y) % 10).toBe(0);
+        });
+        expect(r.doc.wires.length).toBe(o.doc.wires.length);
+        expect(r.doc.texts.map((t) => t.text)).toEqual(o.doc.texts.map((t) => t.text));
+        r.doc.wires.forEach((w, i) => {
+          const ow = o.doc.wires[i];
+          // Orthogonal wires keep their direction (no diagonals introduced) and never get longer.
+          expect(w.a.x === w.b.x).toBe(ow.a.x === ow.b.x);
+          expect(w.a.y === w.b.y).toBe(ow.a.y === ow.b.y);
+          expect(wlen(w)).toBeLessThanOrEqual(wlen(ow) + 1e-9);
+        });
+        // No new overlaps between parts, labels, texts and shapes.
+        const before = overlappingPairs(o.doc);
+        for (const p of overlappingPairs(r.doc)) expect(before.has(p), `new overlap ${p}`).toBe(true);
+        // Never larger; rows and columns of parts stay aligned.
+        expect(r.report.layout.after.w).toBeLessThanOrEqual(r.report.layout.before.w);
+        expect(r.report.layout.after.h).toBeLessThanOrEqual(r.report.layout.before.h);
+        const cs = r.doc.components;
+        const os = o.doc.components;
+        for (let i = 0; i < cs.length; i++) {
+          for (let j = i + 1; j < cs.length; j++) {
+            if (os[i].y === os[j].y) expect(cs[i].y).toBe(cs[j].y);
+            if (os[i].x === os[j].x) expect(cs[i].x).toBe(cs[j].x);
+          }
+        }
+      });
+    }
+  }
+
+  it('makes typical circuits noticeably smaller (RC, transistor, op-amp)', () => {
+    const area = (rel: string, mode: LayoutMode) => {
+      const s = imp(rel, false, mode).report.layout.after;
+      return s.w * s.h;
+    };
+    for (const rel of ['real/ce-amplifier.asc', 'real/mosfet-amplifier.asc', 'real/opamp2-filters.asc', 'synthetic/06-bjt-amplifier.asc', 'synthetic/10-junctions-crossings.asc']) {
+      const a0 = area(rel, 'original');
+      const a1 = area(rel, 'compact');
+      const a2 = area(rel, 'strong');
+      expect(a1, rel).toBeLessThan(a0 * 0.9);
+      expect(a2, rel).toBeLessThan(a1);
+    }
+    expect(area('synthetic/02-rc-lowpass.asc', 'compact')).toBeLessThan(area('synthetic/02-rc-lowpass.asc', 'original'));
+  });
+
+  it('keeps short gaps, shrinks long ones, in whole grid steps', () => {
+    const p = COMPACTION.compact;
+    expect(keptGap(30, p)).toBe(30);
+    expect(keptGap(200, p)).toBe(120);
+    // A vertical wire's two ends, 200 apart: the lower end moves up by 80 (gap 200 → 120).
+    const pt = (y: number) => ({ lo: y, hi: y, clo: 0, chi: 0 });
+    expect(solveShifts([pt(0), pt(200)], p)).toEqual([0, 80]);
+    // A 40-unit gap is left alone.
+    expect(solveShifts([pt(0), pt(40)], p)).toEqual([0, 0]);
+    // Objects side by side (not facing each other) do not constrain each other.
+    const far = { lo: 100, hi: 100, clo: 500, chi: 500 };
+    expect(solveShifts([pt(0), pt(200), far], p)).toEqual([0, 80, 0]);
+    // A chain: each gap shrinks on its own and the shifts add up.
+    expect(solveShifts([pt(0), pt(200), pt(400)], p)).toEqual([0, 80, 160]);
+  });
+
+  it('compacted drawings save, reopen and stay editable', () => {
+    const r = imp('real/ce-amplifier.asc', true, 'strong');
+    const again = parseProject(serializeProject(r.doc, DEFAULT_SETTINGS, null)).doc;
+    expect(again.components).toEqual(r.doc.components);
+    expect(again.wires).toEqual(r.doc.wires);
+    expect(again.texts).toEqual(r.doc.texts);
+    const q1 = comp(again, 'Q1');
+    const moved = dragItems(again, new Set([q1.id]), { x: 40, y: 0 }, getSym);
+    expect(verifyImport(r.file, moved, r.owners)).toEqual({ lost: [], merged: [], ambiguous: [] });
   });
 });
