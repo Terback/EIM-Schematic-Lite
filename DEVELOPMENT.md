@@ -150,6 +150,11 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
 
 ## Testing
 
+Run unit tests with `npm test` (it goes through `scripts/test.mjs`). On Windows a bare `npx vitest`
+started from a lower-case drive path (`c:\...`) loads two copies of the Vitest runner and every file
+fails at `describe` with "Cannot read properties of undefined (reading 'config')"; the script starts
+Vitest from the canonical path instead.
+
 - **Unit (Vitest, `npm test`)**: view transform, orientation (all 8 orientations), snapping and
   routing, hit-testing, box selection, rubber-band drag, references, clipboard, label layout at every
   rotation for every symbol, serialization round-trip, malicious-file handling, SVG sanitiser, export,

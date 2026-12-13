@@ -26,6 +26,13 @@ The project follows [Semantic Versioning](https://semver.org/).
   region + padding, one clip path and no outside objects; PNG is rendered from the same SVG and is
   not limited to the visible view. Exporting never changes the drawing or its history.
 
+### Fixed
+- `npm test` failed to load every test file ("Cannot read properties of undefined (reading
+  'config')") when the shell's working directory used a lower-case Windows drive letter
+  (`c:\...`): Vitest loaded its runner through `c:\` while test files imported it through `C:\`.
+  `npm test` now starts Vitest from the canonical project path (`scripts/test.mjs`). Run tests with
+  `npm test`, not a bare `npx vitest`.
+
 ## [0.8.1] - Unreleased (in development)
 
 ### LTspice import: layout compaction
