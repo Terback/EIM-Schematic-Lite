@@ -3,6 +3,42 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [0.8.0] - Unreleased (in development)
+
+### LTspice schematic import
+- **More menu (`⋯`) → Import LTspice (.asc)…** rebuilds an LTspice schematic as an ordinary,
+  fully editable drawing: Standard Library parts, native wires, GND symbols, net labels, text and
+  dashed outline graphics. Nothing is simulated, no SPICE directive is run and no model or `.asy`
+  file is read; everything happens in the browser.
+- The file is checked before anything changes. A summary shows the file name, components (mapped /
+  unsupported), wire segments, grounds, net labels, texts, SPICE directives, the nets checked,
+  unresolved connections and warnings, and whether the import is **complete** or **partial**.
+  Malformed files show an error with the line number and leave the drawing untouched. **Cancel**
+  changes nothing; **Import** asks first if the current drawing has unsaved changes, then opens the
+  result as a new, unsaved drawing fitted to the view.
+- **Include SPICE Directives as Text** (off by default) keeps `.tran`, `.model` … lines as plain
+  text. Comments are always imported.
+- Supported symbols, with pins verified against real LTspice files: `res`, `res2` (always the
+  zigzag Resistor (US)), `cap`, `polcap`, `ind`, `ind2`, `voltage`, `current`, `diode`, `zener`,
+  `schottky`, `LED`, `npn`, `pnp`, `nmos`, `pmos`, `Opamps/opamp`, `Opamps/opamp2` and
+  `Opamps/UniversalOpamp2`, in all eight orientations. `FLAG 0` becomes GND, other flags net labels.
+  References, values (including `SpiceLine` text, kept exactly as written) and hidden labels are
+  kept.
+- Other symbols are never replaced by a look-alike: they become a dashed placeholder box with
+  their name, reference and value, their wires are kept and the summary reports them.
+- Every import is checked: the connections of the new drawing are compared with those of the
+  LTspice file (junctions, T-joints, unconnected crossings and open pins included), and any
+  difference is reported as unresolved.
+- Reads UTF-8, Windows-1252 and UTF-16 files (with or without a byte-order mark), CRLF or LF.
+
+### Known limitations
+- The EIM Op-Amp has no supply pins: wires to V+ / V− of `opamp2` / `UniversalOpamp2` are left
+  open and reported.
+- The drawing is scaled by 1.25; short lead wires join the smaller EIM symbols to the original pin
+  positions. Text positions are approximate; reference / value labels use EIM default positions.
+- `ARC`, `BUSTAP` and `DATAFLAG` are skipped and reported; IOPIN directions and the `ind2` phase
+  dot are not drawn; diagonal wires are kept as drawn.
+
 ## [0.7.0] - 2026-12-12
 
 This release also contains the Math Equation annotations developed as 0.6.0 (see below):

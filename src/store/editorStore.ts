@@ -57,6 +57,8 @@ export type Dialog =
   | { type: 'shape'; ids: string[]; base?: SchematicDoc }
   /** Math equation editor: a new equation (no id) or an existing one. */
   | { type: 'equation'; id?: string }
+  /** LTspice import summary: the chosen file's bytes, or why it could not be read. */
+  | { type: 'import-ltspice'; fileName: string; bytes?: Uint8Array; error?: string }
   | { type: 'help' };
 
 /** Right-click menu for annotation shapes (screen coordinates inside the canvas). */

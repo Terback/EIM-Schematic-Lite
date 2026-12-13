@@ -42,6 +42,8 @@ src/
   store/            Zustand store: document, history, view, tool state, settings
   export/           PNG (canvas raster of scene SVG) and SVG export
   persistence/      .schematic.json (de)serialization, autosave, file open/save
+  import/ltspice/   LTspice .asc import: asc.ts (parser), symbols.ts (verified pin maps),
+                    convert.ts (→ SchematicDoc + report), connectivity.ts (source vs native nets)
   components/       React UI: toolbar, sidebar, statusbar, dialogs
 ```
 
@@ -118,6 +120,19 @@ Key separations:
   `role` 'pin-name' / 'pin-number' are filtered by `config.showPinNames` / `showPinNumbers`
   (defaults `instrument.pinLabels`) in `componentBodyTexts`; `solo` is the position used when the
   partner label is hidden. Indicator colours are graphics only: never on wires or connectivity.
+- LTspice import (`src/import/ltspice`, More menu → Import LTspice) is a one-way converter to
+  ordinary native data: built-in symbols only (`doc.symbols` stays `{}`), wires, `gnd`, labels,
+  texts and back-layer shapes. Pure and DOM-free; never evaluates SPICE, never reads `.asy` or
+  model files. LTspice orientation: Rn = n × 90° clockwise, Mn = Rn then x → −x (`ltTransform`).
+  A symbol is mapped only through an explicit `LtMapping` in `symbols.ts` whose pins were verified
+  against real files; anything else becomes a placeholder text box and is reported, never
+  substituted by a look-alike. Resistors always map to the zigzag `resistor_us`. `convert.ts`
+  scales by `LT_SCALE` (1.25), bridges native pins to LTspice pin positions with lead wires, then
+  compares the native partition (EIM junction rules) with the source partition (LTspice rules:
+  any end, pin or flag on a wire connects; crossings do not) and repairs placements; any
+  remaining difference is reported as unresolved and makes the import partial. Directives import
+  only as text and only when the option is ticked. Fixtures: `fixtures/synthetic` (hand-written)
+  and `fixtures/real` (unmodified MIT-licensed files, attribution in `fixtures/README.md`).
 - Keep dependencies minimal: React, Zustand, Tailwind, and MathJax (loaded lazily, equations only). No backend.
 
 ## Interaction rules (do not break)
@@ -170,3 +185,5 @@ Key separations:
 
 Excluded on purpose: simulation, SPICE, ERC, PCB, footprints, netlists, auto-routing, collaboration,
 accounts, servers, AI recognition, hierarchy. Prefer simplicity over features.
+The LTspice importer reads schematics for redrawing only: no simulation, RAW files, ASY parsing or
+LTspice export.

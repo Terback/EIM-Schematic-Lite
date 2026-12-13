@@ -1,6 +1,6 @@
 # EIM Schematic Lite — Development Roadmap
 
-Current release: **v0.3.0** (see [CHANGELOG.md](CHANGELOG.md)).
+Current release: **v0.7.0**; in development: **v0.8.0** (see [CHANGELOG.md](CHANGELOG.md)).
 Live application: **https://terback.github.io/EIM-Schematic-Lite/** (deployed automatically from `main`
 by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
 
@@ -110,6 +110,24 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
       red / blue display, opacity
 - [x] Persistence, clipboard, undo/redo, PNG / SVG export; unit tests and `e2e/boards.mjs`
 
+### V0.8: LTspice schematic import
+- [x] `.asc` parser (`src/import/ltspice/asc.ts`): Version, SHEET, WIRE, FLAG, IOPIN, SYMBOL,
+      SYMATTR, WINDOW, TEXT, LINE / RECTANGLE / CIRCLE / ARC; UTF-8, Windows-1252, UTF-16 (with or
+      without BOM), CRLF, variable whitespace, negative coordinates; unknown records reported;
+      malformed files rejected with the line number
+- [x] Explicit pin maps for res, res2, cap, polcap, ind, ind2, voltage, current, diode, zener,
+      schottky, LED, npn, pnp, nmos, pmos, Opamps/opamp, opamp2, UniversalOpamp2, each verified
+      against real schematics (737 public files, 6,700+ placements); all eight orientations
+- [x] Topology-first conversion: wires split at every connection point, deduplicated, merged;
+      FLAG 0 → GND, other flags → net labels; placeholders for unsupported symbols
+- [x] Connectivity check after every import (native nets vs LTspice nets) with placement repair;
+      remaining differences listed as unresolved; complete / partial status
+- [x] Import dialog (More menu): summary, unsupported parts, unresolved connections, warnings,
+      "Include SPICE Directives as Text" (off by default); unsaved-changes protection; cancel
+      changes nothing; result opens as a new unsaved drawing, fitted to the view
+- [x] 14 synthetic and 8 real fixtures, connectivity comparison and fault-injection tests,
+      `e2e/ltspice.mjs`
+
 ## Testing
 
 - **Unit (Vitest, `npm test`)**: view transform, orientation (all 8 orientations), snapping and
@@ -126,7 +144,8 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
   (LaTeX validation and unsafe commands, fractions / scripts / multi-line, sizing, colour,
   rotation, id scoping, clipboard, save/load and sanitising, export, undo/redo), EIM boards and
   MEGO Dual (pin mappings, anchors, indicators, label toggles, opacity, transformations with
-  wires, persistence, voltages and display) (245 tests).
+  wires, persistence, voltages and display), LTspice import (parser, encodings, malformed files,
+  pin maps, every fixture's nets, fault injection, save/reopen, editing) (316 tests).
 - **Standard Library**: `npm run library:validate` (also in CI).
 - **Browser acceptance** (optional, Microsoft Edge): [`e2e/acceptance.mjs`](e2e/acceptance.mjs) has
   its own `package.json` (`cd e2e && npm install`), so `playwright-core` never becomes an app
@@ -148,8 +167,27 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
   [`e2e/boards.mjs`](e2e/boards.mjs) (`npm run boards` in `e2e/`) places all four board symbols
   and MEGO Dual, checks search, tooltips, pin label toggles, opacity, voltages, coloured wiring,
   resize / rotate, an equation, clipboard, undo, autosave, save/open and PNG/SVG export.
+  [`e2e/ltspice.mjs`](e2e/ltspice.mjs) (`npm run ltspice` in `e2e/`) imports real and synthetic
+  `.asc` files through the menu and checks the summary (complete / partial / malformed), cancel,
+  unsaved-changes protection, the directives option, then edits the result (rotate, mirror,
+  delete, drag with rubber-band wires, properties, duplicate, paste, undo/redo), adds a MEGO, a
+  STEPico board and an equation, and checks save/open and PNG/SVG export. `LT_FIXTURES`
+  overrides the fixture folder.
+- **LTspice import (unit)**: `src/import/ltspice/*.test.ts` compare the nets of every imported
+  fixture with hand-written expected nets (tokens such as `R1.2`, `@label`, `GND`), check that
+  wires have no zero-length, duplicate or overlapping segments, and inject faults (a removed wire,
+  a moved part, a bridging wire) to prove the comparison catches them. A sweep over 737 public
+  LTspice schematics (not in the repo) gave 0 parse errors and 0 connectivity differences.
 
 ## Known limitations / next steps
+
+- LTspice import: only the symbols listed in the README are mapped; others are placeholders with
+  their pins reported as unresolved. The EIM Op-Amp has no supply pins, so V+ / V− connections of
+  `opamp2` / `UniversalOpamp2` stay open (reported). The drawing is scaled by 1.25 and short lead
+  wires join the smaller EIM symbols to the LTspice pin positions; text positions are approximate
+  and reference / value labels use EIM default positions. `ARC`, `BUSTAP` and `DATAFLAG` are
+  skipped (reported); IOPIN directions and the `ind2` phase dot are not drawn; diagonal wires are
+  kept as they are.
 
 - `G` keeps routing orthogonal by sliding one adjacent corner / T-joint or adding an elbow. It does
   not re-route complex paths.

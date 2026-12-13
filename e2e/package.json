@@ -9,7 +9,8 @@
     "annotations": "node annotations.mjs http://localhost:4317/ output/annotations",
     "instruments": "node instruments.mjs http://localhost:4317/ output/instruments",
     "equations": "node equations.mjs http://localhost:4317/ output/equations",
-    "boards": "node boards.mjs http://localhost:4317/ output/boards"
+    "boards": "node boards.mjs http://localhost:4317/ output/boards",
+    "ltspice": "node ltspice.mjs http://localhost:4317/ output/ltspice"
   },
   "devDependencies": {
     "playwright-core": "^1.66.0"

@@ -6,7 +6,7 @@
 
 **https://terback.github.io/EIM-Schematic-Lite/** — runs entirely in your browser; nothing to install.
 
-**Version 0.3.0** · [Changelog](CHANGELOG.md)
+**Version 0.8.0** · [Changelog](CHANGELOG.md)
 
 A lightweight, browser-based schematic drawing application for educators, engineers, students and
 technical writers who need clean, professional electronic schematic diagrams — fast.
@@ -50,6 +50,8 @@ technical writers who need clean, professional electronic schematic diagrams —
 - PNG (1×–4×, white or transparent) and standalone SVG export, auto-cropped to content
 - `.schematic.json` project files, local autosave and recovery
 - Custom SVG symbol import, IC/module symbol generator, reference image tracing, three themes
+- **LTspice import** (`.asc`): rebuilds an LTspice schematic as an editable EIM drawing with
+  Standard Library parts, checks that the connections match and reports anything it could not map
 
 ## Getting started
 
@@ -158,6 +160,51 @@ Shortcuts act on the selection, or on the object under the mouse cursor if nothi
   **Insert** and click to place. **E** edits it again.
 - Drag a symbol from the library onto the canvas, or click it and then click on the canvas
   (repeat clicks to place several; `Esc` when done).
+
+## Importing LTspice schematics
+
+**More menu (`⋯`) → Import LTspice (.asc)…** turns an LTspice schematic into an ordinary, fully
+editable EIM drawing: Standard Library parts, native wires, GND symbols, net labels and text. It
+is for redrawing and illustrating a circuit; nothing is simulated, no SPICE directive is run and no
+model or `.asy` file is read. Everything happens in the browser.
+
+1. Choose the `.asc` file. It is read and checked first; a file that is not a valid LTspice
+   schematic shows an error and your drawing is not changed.
+2. A summary lists the components (mapped / unsupported), wire segments, grounds, net labels,
+   texts, SPICE directives, the nets checked and any unresolved connections, and says whether the
+   import is **complete** or **partial**.
+3. Optionally tick **Include SPICE Directives as Text** (off by default) to keep `.tran`, `.model`
+   … lines as plain text. Comments are always imported.
+4. **Import** opens the result as a new, unsaved drawing (you are asked first if the current one
+   has unsaved changes) and fits it to the view. **Cancel** changes nothing.
+
+Supported LTspice symbols (pins verified against real files):
+
+| LTspice | EIM symbol |
+| --- | --- |
+| `res`, `res2` | Resistor (US, zigzag) |
+| `cap` / `polcap` | Capacitor / Polarized Capacitor (`+` kept) |
+| `ind`, `ind2` | Inductor |
+| `voltage` / `current` | DC Voltage Source / Current Source (polarity and arrow kept) |
+| `diode`, `zener`, `schottky`, `LED` | Diode, Zener Diode, Schottky Diode, LED (anode / cathode kept) |
+| `npn`, `pnp` | NPN / PNP Transistor (C, B, E) |
+| `nmos`, `pmos` | N-MOSFET / P-MOSFET (D, G, S) |
+| `Opamps/opamp`, `Opamps/opamp2`, `Opamps/UniversalOpamp2` | Op-Amp (In+, In−, Out) |
+| `FLAG 0` / other `FLAG` | GND symbol / net label |
+
+All eight LTspice orientations (R0 … R270, M0 … M270) are supported. Other symbols (for example
+`nmos4`, switches, controlled sources, vendor op-amps such as `LT1001`, ICs like `NE555` or your
+own `.asy` symbols) are never replaced by a look-alike: they appear as a dashed placeholder box
+with their name, reference and value, their wires are kept, and the summary lists their pins as
+unresolved. After converting, the importer compares the connections of the drawing with those of
+the LTspice file and reports every difference.
+
+Known limitations: the EIM Op-Amp has no supply pins, so wires to the V+ / V− pins of `opamp2` /
+`UniversalOpamp2` are left open (and reported). The drawing is scaled by 1.25 (one LTspice grid
+step = two EIM grid steps); where an EIM symbol is shorter than the LTspice one, short lead wires
+join it to the original pin positions. Text positions are approximate, reference / value labels use
+the EIM default positions, `ARC`, `BUSTAP` and `DATAFLAG` records are skipped (and reported), IOPIN
+directions are not drawn and the `ind2` phase dot is not shown.
 
 ## Project files
 

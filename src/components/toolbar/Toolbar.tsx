@@ -7,6 +7,7 @@ import { THEMES } from '../../editor/renderer/themes';
 import type { ThemeId } from '../../types';
 import { ColorPicker, WIRE_COLORS } from '../ColorPicker';
 import { SHAPE_PRESETS, type ShapePreset } from '../../editor/geometry/shapes';
+import { openLtspiceImport } from '../dialogs/LtspiceImportDialog';
 
 function ToolButton({
   title,
@@ -238,8 +239,9 @@ function MoreMenu() {
     return () => window.removeEventListener('pointerdown', close);
   }, [open]);
 
-  const item = (label: string, icon: ReactNode, fn: () => void) => (
+  const item = (label: string, icon: ReactNode, fn: () => void, testId?: string) => (
     <button
+      data-testid={testId}
       className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] text-slate-700 hover:bg-slate-100"
       onClick={() => {
         setOpen(false);
@@ -280,6 +282,7 @@ function MoreMenu() {
           {item('Import SVG symbol…', <Icon.Upload />, () => setDialog({ type: 'import-svg' }))}
           <div className="my-1 h-px bg-slate-200" />
           {item('Save as…', <Icon.Save />, () => void saveProject(true))}
+          {item('Import LTspice (.asc)…', <Icon.Open />, () => void openLtspiceImport(), 'import-ltspice')}
           {item('Keyboard shortcuts', <Icon.Keyboard />, () => setDialog({ type: 'help' }))}
         </div>
       )}

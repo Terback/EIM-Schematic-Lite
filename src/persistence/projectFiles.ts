@@ -1,5 +1,6 @@
 import { useEditor } from '../store/editorStore';
 import { emptyDoc } from '../editor/tools/docOps';
+import type { SchematicDoc } from '../types';
 import { FILE_EXTENSION, parseProject, serializeProject } from './serialize';
 import { fitAll } from '../editor/actions';
 import { mergeIntoLibrary } from '../library/custom/storage';
@@ -40,6 +41,21 @@ export function newProject() {
   s.setRefImage(null);
   s.markSaved(null);
   fitAll();
+}
+
+/**
+ * Replace the drawing with an imported document (e.g. an LTspice schematic). The caller has
+ * already asked about unsaved changes. The result is a new, unsaved project: the previous file
+ * handle is dropped so Save never overwrites the project that was open before.
+ */
+export function loadImportedDocument(doc: SchematicDoc, sourceName: string) {
+  const s = useEditor.getState();
+  fileHandle = null;
+  const base = sourceName.replace(/\.[^.]+$/, '') || 'imported';
+  s.loadDocument(doc, { fileName: `${base}${FILE_EXTENSION}`, dirty: true });
+  s.setRefImage(null);
+  fitAll();
+  s.showToast(`Imported ${sourceName}`);
 }
 
 export function downloadBlob(blob: Blob, name: string) {
