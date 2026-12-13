@@ -3,6 +3,42 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [0.9.0] - Unreleased (in development)
+
+### Breadboard Library
+- New library group between Standard and EIM: half breadboard (400 holes) and full breadboard
+  (830 holes) on one 2.54 mm pitch, every hole a named anchor (hover to see it), original
+  procedural artwork; no junction dots on boards.
+- Physical parts with fixed footprints: axial resistor (colour bands from the value when four
+  bands show it exactly), ceramic and electrolytic capacitors, 5 mm LED (per-instance colour),
+  axial diode, TO-92, tactile push button and a **Generic DIP IC (physical)**: black package,
+  4–20 pins, editable top label, no chip-specific pin data.
+- Parts snap only when every lead fits a hole (green seat preview) and are then mounted on the
+  board. Moving, rotating, copying or deleting a board takes its parts, internal jumpers and
+  attached annotations with it in one undo step; outside wires stay attached. Detach (Properties),
+  moving between boards, explicit **Attach / Detach** for text and shapes. Boards cannot be
+  mirrored; mounted parts keep their true size.
+
+### Jumper wires
+- Wires can be drawn or switched to a jumper style (toolbar wire menu, wire dialog): colour,
+  thickness, rounded corners and an end connector at each free end (none, bare, Dupont male,
+  Dupont female, alligator clip). Graphics only: connections are unchanged and the contact point is
+  the wire end. Saved, autosaved, undone and exported (full and region, PNG and SVG) like any wire.
+
+### EIM products
+- MEGO's terminals lie on the pitch, so it can seat on a board; its physical insertion geometry is
+  not verified (see DEVELOPMENT.md). VEGO and Zoolark connect with jumper wires. MEGO Dual,
+  STEPico and STEPFPGA are unchanged.
+
+### Examples and documentation
+- `examples/`: LED experiment, NE555 blinker, supply + divider with VEGO and Zoolark (editable
+  projects with PNG / SVG exports). THIRD_PARTY_ASSETS.md records the Fritzing reference (no
+  artwork copied).
+
+### Compatibility
+- All new fields are optional; v0.7 / v0.8 projects open unchanged and files without breadboards
+  are written as before.
+
 ## [0.8.2] - Unreleased (in development)
 
 ### No Connect markers

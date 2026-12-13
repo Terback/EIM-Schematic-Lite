@@ -148,6 +148,22 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
       path, viewBox = region + padding, PNG from the same SVG, never edits the document
 - [x] Unit tests (`noConnect.test.ts`, `regionExport.test.ts`) and `e2e/v082.mjs`
 
+### V0.9.0: Breadboard Library (in development)
+- [x] Phase 0 checkpoint: `stable/pre-breadboard-v0.8.2` + tag `checkpoint-pre-breadboard-v0.8.2`,
+      [docs/PRE_BREADBOARD_CHECKPOINT.md](docs/PRE_BREADBOARD_CHECKPOINT.md)
+- [x] Breadboard Library group; half (400) and full (830) boards on one 2.54 mm pitch, stable hole
+      anchors, procedural original artwork (Fritzing = geometric reference, THIRD_PARTY_ASSETS.md)
+- [x] Physical parts: resistor (colour bands), ceramic / electrolytic capacitor, 5 mm LED, diode,
+      TO-92, tactile button, Generic DIP IC (4–20 pins, editable top label)
+- [x] Footprint snapping with seat preview, mounts, assemblies (move / rotate / copy / delete as
+      one undo step, outside wires rubber-banded), detach, board-to-board moves, explicit
+      annotation attachment, hole tooltip
+- [x] Jumper wires: colour, thickness, corner radius, five end connectors, wire dialog and
+      toolbar style, persistence and export
+- [x] EIM: MEGO seats on the pitch (geometric only, unverified), VEGO / Zoolark via jumpers
+- [x] Unit tests (`breadboard.test.ts`, `jumper.test.ts`), `e2e/v090.mjs`, `e2e/examples.mjs`,
+      three example projects in `examples/`
+
 ## Testing
 
 Run unit tests with `npm test` (it goes through `scripts/test.mjs`). On Windows a bare `npx vitest`
@@ -174,7 +190,11 @@ Vitest from the canonical path instead.
   No Connect markers (placement, toggle, connected pins, every symbol kind, transforms, delete,
   clipboard, wiring removes the marker in one step, persistence, export) and region export
   (geometry, viewBox / size / clip path, exclusion, partial objects, transparency, unique ids,
-  document unchanged) (386 tests).
+  document unchanged), breadboards (hole counts and ids, lattice, artwork per anchor, footprints,
+  DIP across the channel, fitting, rotation, scaling, independent boards, mounts, assemblies,
+  clipboard, delete, persistence, junction rules, layer order) and jumper wires (runs, rounded
+  paths, connectors, splits / merges, colour, dots, hit-testing, style editing, export,
+  persistence) (438 tests).
 - **Standard Library**: `npm run library:validate` (also in CI).
 - **Browser acceptance** (optional, Microsoft Edge): [`e2e/acceptance.mjs`](e2e/acceptance.mjs) has
   its own `package.json` (`cd e2e && npm install`), so `playwright-core` never becomes an app
@@ -209,6 +229,13 @@ Vitest from the canonical path instead.
   marked pin, undo / redo, autosave, save / open, then region mode (zoom and pan, reverse drag,
   move, resize, blocked keys, Esc / Cancel / Enter) and four region exports (PNG and SVG sizes,
   viewBox, clip path, contents, transparency, unique ids, no network, document unchanged).
+  [`e2e/v090.mjs`](e2e/v090.mjs) (`npm run v090` in `e2e/`) places boards and every physical part
+  through the sidebar, checks seat preview, snapping, mounts, undo, DIP pin-count swap, assembly
+  drag / rotate / undo, mirror refusal, moving between boards, Detach, annotation attachment,
+  jumper drawing and styling, MEGO seating, VEGO via jumpers, autosave, save / open, full and
+  region PNG / SVG export, and times a scene with 6 boards, 36 parts and 60 jumpers.
+  [`e2e/examples.mjs`](e2e/examples.mjs) (`npm run examples` in `e2e/`) rebuilds the projects in
+  `examples/` and checks seating and jumper ends.
 - **LTspice import (unit)**: `src/import/ltspice/*.test.ts` compare the nets of every imported
   fixture with hand-written expected nets (tokens such as `R1.2`, `@label`, `GND`), check that
   wires have no zero-length, duplicate or overlapping segments, and inject faults (a removed wire,
@@ -216,6 +243,22 @@ Vitest from the canonical path instead.
   LTspice schematics (not in the repo) gave 0 parse errors and 0 connectivity differences.
 
 ## Known limitations / next steps
+
+- Breadboards (v0.9.0): illustration only — no strips, nets, shorts or ERC; a jumper lying across
+  holes does not connect to them (only its ends count). Physical parts are drawn front-on
+  (capacitors, LED, TO-92 stand up), so a tall body can cover neighbouring holes; place parts so
+  their bodies do not hide other leads. Footprints are fixed (resistor / diode 4 pitches, ceramic
+  2, electrolytic / LED 1, button 2 × 3); there are no alternative lead spacings. TO-92 pinout
+  depends on the device and is not assumed. Some full-size boards split their power rails in the
+  middle; the drawing does not show this.
+- MEGO on breadboards: MEGO's terminal anchors come from its product illustration (pairs one pitch
+  apart, the pairs 11 pitches apart), so it can seat geometrically. The real dimensions and
+  insertion geometry of MEGO have not been verified: as drawn, no position puts both pairs on
+  isolated rows, so one pair would share a strip. Do not present it as a verified fit; wire it with
+  jumpers until EIM confirms the dimensions (the infrastructure only needs corrected terminal
+  positions in `scripts/eim-instruments.mts`).
+- Jumper connectors have one fixed design each; the dialog styles a whole drawn path (segments
+  joined end to end), not single segments.
 
 - LTspice import: only the symbols listed in the README are mapped; others are placeholders with
   their pins reported as unresolved. The EIM Op-Amp has no supply pins, so V+ / V− connections of

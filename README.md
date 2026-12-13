@@ -18,8 +18,9 @@ technical writers who need clean, professional electronic schematic diagrams —
 
 - Infinite SVG canvas with a configurable grid (dots/lines, spacing, opacity; display and snap are
   independent), mouse-centred zoom and middle-mouse panning
-- Three libraries: **Standard Library** (built-in and generic official symbols), **EIM Library**
-  (official EIM Technology products) and **My Library** (your own symbols, stored in the browser),
+- Four libraries: **Standard Library** (built-in and generic official symbols), **Breadboard
+  Library** (breadboards and physical parts), **EIM Library** (official EIM Technology products)
+  and **My Library** (your own symbols, stored in the browser),
   with search across names, categories, manufacturer, product, family, keywords and symbol type
 - **Configurable EIM instruments**: MEGO (output voltage on a red three-digit display), VEGO
   (measurement mode A / mA / V / Ω, optional reading) and Zoolark (Function Generator with
@@ -51,6 +52,11 @@ technical writers who need clean, professional electronic schematic diagrams —
 - PNG (1×–4×, white or transparent) and standalone SVG export, auto-cropped to content, of the
   entire drawing or of a **selected region** (true clipping at the region edge)
 - **No Connect markers** (**X** on a pin) to show that a pin is left unconnected on purpose
+- **Breadboards on the same canvas**: half (400 holes) and full (830 holes) breadboards, physical
+  resistors (colour bands), capacitors, LED, diode, TO-92, push button and a Generic DIP IC with any
+  label; parts snap into holes and move, rotate and copy with their board; **jumper wires** with
+  thickness, rounded corners and Dupont / bare / alligator-clip ends. Illustration only: nothing
+  is simulated or checked electrically.
 - `.schematic.json` project files, local autosave and recovery
 - Custom SVG symbol import, IC/module symbol generator, reference image tracing, three themes
 - **LTspice import** (`.asc`): rebuilds an LTspice schematic as an editable EIM drawing with
@@ -121,6 +127,10 @@ Import…** — see [Moving My Library to another site or computer](docs/moving-
   illustration while its terminals, wires and labels stay fully visible.
 
   Open the settings with **E**, a double-click, or right-click → **Edit**.
+- **Breadboard Library** — a half breadboard (400 holes), a full breadboard (830 holes) and
+  physical parts with real 2.54 mm footprints: axial resistor and diode, ceramic and electrolytic
+  capacitors, 5 mm LED, TO-92, tactile push button and a **Generic DIP IC (physical)**. See
+  [Breadboards and jumper wires](#breadboards-and-jumper-wires).
 - **My Library** — symbols you create (Import SVG, IC Builder, duplicates, imports). Use the `⋯`
   button on a symbol (or right-click it) for Export / Delete, and **Import… / Export…** in the
   section header for `.symbol.json` files and `.library.json` packs. Imports are checked first:
@@ -179,6 +189,39 @@ selected and deleted with **Del**. Elsewhere **X** still mirrors (and always mir
   If you later wire a marked pin, the marker is removed in the same undoable step; wires are never
   removed for a marker.
 - Markers are graphics only: there is no ERC, netlist or connection checking.
+
+## Breadboards and jumper wires
+
+Breadboards are ordinary parts on the same canvas as your schematic: there is no separate mode.
+
+- **Holes**: hover a hole to see its name (`A1`…`J30` / `J63`, rails `TN` / `TP` (top − / +),
+  `BN` / `BP` (bottom)). Every hole is a 2.54 mm (one grid step) anchor; no junction dots are drawn
+  on boards.
+- **Placing parts**: drop a Breadboard Library part over a board. When every lead fits a hole, green
+  squares show where it will go and the part snaps in. A part that does not fit stays where you drop
+  it, standalone. Parts can be rotated while placing or moving (**R**).
+- **Generic DIP IC**: a black DIP package with an editable top label (U5, LM358, NE555, CD4017 …).
+  Choose 4–20 pins in Properties. It straddles the centre channel, pin 1 bottom left beside the
+  notch. It has no chip-specific pin data: draw the schematic beside it.
+- **Resistor colour bands** follow the value (e.g. 4.7k → yellow, violet, red, gold) when four
+  bands can show it exactly; otherwise the resistor is drawn without bands.
+- **Assemblies**: moving or rotating a board moves everything plugged into it, the jumpers between
+  its holes and annotations attached to it (one undo step). Wires to parts off the board stay
+  attached and stretch. Moving a part to another board re-seats it there. **Detach** in a part's
+  Properties unplugs it without moving it. Boards cannot be mirrored, and seated parts keep their
+  true size.
+- **Annotations**: select a board together with text or shapes, right-click → **Attach to
+  breadboard**; **Detach from breadboard** undoes it. Overlap alone never attaches anything.
+- **Jumper wires**: in the toolbar's wire colour menu choose **New wire style → Jumper**, then draw
+  with **W** as usual. Double-click a wire (or **E**) to switch it between schematic and jumper
+  style and to set colour, thickness, corner radius and the connector at each end: none, bare
+  wire, Dupont male, Dupont female or alligator clip. The contact point is always the wire end.
+- **EIM instruments**: VEGO and Zoolark connect with jumper wires. MEGO's terminals lie on the
+  2.54 mm pitch, so it can seat on a board in the editor. Its real insertion geometry has not been
+  verified, though, so wire it with jumpers for instructional drawings (see the examples).
+
+Examples: [`examples/`](examples/) has an LED experiment, an NE555 blinker and a supply +
+divider with VEGO and Zoolark, as editable projects with their exports.
 
 ## Exporting a selected region
 
