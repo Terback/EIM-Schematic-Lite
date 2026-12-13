@@ -20,6 +20,8 @@ import { danglingEnds, onAnyWire } from '../geometry/junctions';
 import { boardPinTitle } from '../../library/eim/boards';
 import { NC_HALF, placedNoConnects } from '../tools/noConnect';
 import { regionHandles } from '../tools/region';
+import { holeUnder, seatedOn } from '../tools/breadboard';
+import { isMountable } from '../../library/breadboard';
 
 function Grid() {
   const view = useEditor((s) => s.view);
@@ -111,6 +113,7 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
   const cursor = useEditor((s) => s.cursor);
   const theme = THEMES[useEditor((s) => s.settings.theme)];
   const wireColor = useEditor((s) => s.wireColor);
+  const jumperWires = useEditor((s) => s.jumperWires);
   const getSym = useEditor((s) => s.getSym);
   const viewport = useEditor((s) => s.viewport);
   const z = view.zoom;
@@ -126,7 +129,9 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
     const c = doc.components.find((x) => x.id === hover.id);
     if (c && hover.type === 'component') {
       out.push(<g key="hv">{rectEl(compRect(c), z, HOVER_COLOR, true, 'rgba(14,165,233,0.05)')}</g>);
-      for (const [i, p] of pinWorldPositions(c, getSym(c.symbolId)).entries()) {
+      const hsym = getSym(c.symbolId);
+      // A breadboard has hundreds of holes: only the hole under the cursor is marked (below).
+      for (const [i, p] of (hsym.physical?.kind === 'breadboard' ? [] : pinWorldPositions(c, hsym)).entries()) {
         out.push(<circle key={`hp${i}`} cx={p.x} cy={p.y} r={2.5 / z + 0.8} fill="none" stroke={HOVER_COLOR} strokeWidth={1 / z} />);
       }
     }
@@ -197,7 +202,8 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
   // Wire tool: preview, anchors and snap target.
   if (tool.kind === 'wire') {
     const anchors = allAnchors(doc, getSym);
-    for (const [i, p] of anchors.entries()) {
+    const shown = allAnchors(doc, getSym, new Set(doc.components.filter((c) => getSym(c.symbolId).physical?.kind === 'breadboard').map((c) => c.id)));
+    for (const [i, p] of shown.entries()) {
       out.push(<circle key={`a${i}`} cx={p.x} cy={p.y} r={2 / z + 0.5} fill="none" stroke="#94a3b8" strokeWidth={1 / z} />);
     }
     const route = tool.points.length ? [...tool.points, ...wirePreview(cursor).slice(1)] : [];
@@ -207,8 +213,8 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
           key="wp"
           points={route.map((p) => `${p.x},${p.y}`).join(' ')}
           fill="none"
-          stroke={wireColor ?? theme.wire}
-          strokeWidth={1.5}
+          stroke={wireColor ?? (jumperWires ? '#2f6fd8' : theme.wire)}
+          strokeWidth={jumperWires ? 3.5 : 1.5}
           strokeLinecap="round"
           strokeLinejoin="round"
           opacity={0.75}
@@ -296,6 +302,42 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
           </text>
         </g>,
       );
+    }
+  }
+
+  // Breadboard: the hole under the cursor (subtle ring + its name), only while it is relevant.
+  if (tool.kind === 'select' || tool.kind === 'wire') {
+    const h = holeUnder(doc, cursor, getSym, 3.5);
+    if (h && !terminalAt(doc, getSym, cursor, 5 / z + 1)) {
+      out.push(
+        <g key="hole-tip" data-testid="hole-tip">
+          <rect x={h.at.x - 3.6} y={h.at.y - 3.6} width={7.2} height={7.2} rx={1.2} fill="none" stroke="#16a34a" strokeWidth={1.4 / z} />
+          {tool.kind === 'select' || z > 1.2 ? (
+            <text x={h.at.x + 7 / z} y={h.at.y - 7 / z} fontSize={10 / z} fontFamily={theme.font} fill="#14532d" stroke="#ffffff" strokeWidth={3 / z} paintOrder="stroke">
+              {h.name}
+            </text>
+          ) : null}
+        </g>,
+      );
+    }
+  }
+
+  // Breadboard seat preview: the holes a moved / placed part's pins will sit in.
+  if (tool.kind === 'move' || tool.kind === 'place') {
+    const parts: ComponentInstance[] = [];
+    if (tool.kind === 'move') {
+      const ids = new Set(tool.ids);
+      const boardMoving = doc.components.some((c) => ids.has(c.id) && getSym(c.symbolId).physical?.kind === 'breadboard');
+      if (!boardMoving) for (const c of doc.components) if (ids.has(c.id) && isMountable(getSym(c.symbolId))) parts.push(c);
+    } else if (isMountable(getSym(tool.symbolId))) {
+      parts.push({ id: '__ghost__', symbolId: tool.symbolId, name: '', ref: '', value: '', x: cursor.x, y: cursor.y, rotation: tool.rotation, mirror: tool.mirror, showRef: false, showValue: false });
+    }
+    for (const c of parts.slice(0, 20)) {
+      const others = tool.kind === 'move' ? { ...doc, components: doc.components.filter((k) => !tool.ids.includes(k.id) || k.id === c.id) } : doc;
+      if (!seatedOn(others, c, getSym)) continue;
+      for (const [i, p] of pinWorldPositions(c, getSym(c.symbolId)).entries()) {
+        out.push(<rect key={`seat-${c.id}-${i}`} x={p.x - 3.4} y={p.y - 3.4} width={6.8} height={6.8} rx={1.2} fill="rgba(22,163,74,0.18)" stroke="#16a34a" strokeWidth={1 / z} data-testid="seat-preview" />);
+      }
     }
   }
 

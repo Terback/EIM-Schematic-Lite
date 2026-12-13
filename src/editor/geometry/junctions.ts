@@ -55,6 +55,8 @@ export interface PointInfo {
   ends: Wire[];
   through: Wire[];
   pins: number;
+  /** Breadboard holes here: they attach a wire end but never count as a branch (no dots on boards). */
+  holes: number;
 }
 
 /** Connection info for every point where at least one wire ends. */
@@ -66,16 +68,21 @@ export function endpointInfo(doc: SchematicDoc, getSym: GetSym): Map<string, Poi
       const k = pointKey(p);
       const e = info.get(k);
       if (e) e.ends.push(w);
-      else info.set(k, { p: { x: p.x, y: p.y }, ends: [w], through: [], pins: 0 });
+      else info.set(k, { p: { x: p.x, y: p.y }, ends: [w], through: [], pins: 0, holes: 0 });
     }
   }
   if (!info.size) return info;
   const idx = new WireIndex(doc.wires);
   for (const e of info.values()) e.through = idx.through(e.p);
   for (const c of doc.components) {
-    for (const p of pinWorldPositions(c, getSym(c.symbolId))) {
+    const sym = getSym(c.symbolId);
+    const board = sym.physical?.kind === 'breadboard';
+    for (const p of pinWorldPositions(c, sym)) {
       const e = info.get(pointKey(p));
-      if (e) e.pins++;
+      if (e) {
+        if (board) e.holes++;
+        else e.pins++;
+      }
     }
   }
   return info;
@@ -134,6 +141,8 @@ export function junctionDots(doc: SchematicDoc, getSym: GetSym): JunctionDot[] {
   }
   for (const e of info.values()) {
     if (branchCount(e) < 3) continue;
+    // Jumper wires are physical illustrations: no schematic junction dots on them.
+    if (e.ends.some((w) => w.style === 'jumper') || e.through.some((w) => w.style === 'jumper')) continue;
     const k = pointKey(e.p);
     if (seen.has(k)) continue;
     seen.add(k);
@@ -148,7 +157,7 @@ export function danglingEnds(doc: SchematicDoc, getSym: GetSym): Point[] {
   const jk = new Set([...doc.junctions.map(pointKey), ...doc.texts.filter((t) => t.kind === 'label').map(pointKey)]);
   const out: Point[] = [];
   for (const [k, e] of endpointInfo(doc, getSym)) {
-    if (e.ends.length === 1 && !e.through.length && !e.pins && !jk.has(k)) out.push(e.p);
+    if (e.ends.length === 1 && !e.through.length && !e.pins && !e.holes && !jk.has(k)) out.push(e.p);
   }
   return out;
 }

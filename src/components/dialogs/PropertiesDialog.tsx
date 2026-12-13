@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useEditor } from '../../store/editorStore';
-import { MAX_SCALE, MIN_SCALE, normScale, scaleComponents, updateComponent } from '../../editor/tools/docOps';
+import { MAX_SCALE, MIN_SCALE, normScale, scaleComponents, swapSymbol, updateComponent } from '../../editor/tools/docOps';
+import { DIP_PIN_COUNTS, dipSymbolId, isBreadboard } from '../../library/breadboard';
+import { resistorBands } from '../../library/breadboard/resistorCode';
 import { isIcSymbol } from '../../library/custom/icGenerator';
 import { Modal } from './Modal';
 import { ColorPicker, LED_COLORS } from '../ColorPicker';
@@ -28,14 +30,28 @@ export function PropertiesDialog({ id }: { id: string }) {
   const [sizePct, setSizePct] = useState(Math.round((c?.scale ?? 1) * 100));
   const [cfg, setCfgState] = useState<ResolvedConfig>(() => resolveConfig(c?.config, c ? getSym(c.symbolId) : undefined));
   const [voltageText, setVoltageText] = useState(() => String(resolveConfig(c?.config).outputVoltage));
+  const [dipPins, setDipPinsState] = useState<number | undefined>(() => (c ? getSym(c.symbolId).physical?.dipPins : undefined));
   if (!c) return null;
   const sym = getSym(c.symbolId);
+  // Breadboards and parts inserted into one keep their physical size (holes and pins must align).
+  const sizeLocked = isBreadboard(sym) || !!c.mount;
+  const board = c.mount ? doc.components.find((b) => b.id === c.mount!.board) : undefined;
   const inst = sym.instrument?.type ?? null;
   const errors = inst ? configErrors(inst, cfg) : [];
   /** The instance settings to store, or undefined while the draft is invalid / not an instrument. */
   const configFor = (d: ResolvedConfig): InstrumentConfig | undefined => (inst && !configErrors(inst, d).length ? storedConfig(inst, d) : undefined);
   /** Base document with the dialog's size applied (wires follow the moved pins). */
-  const sized = (pct: number) => (normScale(pct / 100) === normScale(c.scale ?? 1) ? doc : scaleComponents(doc, [id], pct / 100, getSym));
+  const sized = (pct: number, pins = dipPins) => {
+    // Generic DIP: another pin count is another variant of the same package (pins keep their ids).
+    const d = pins && pins !== sym.physical?.dipPins ? swapSymbol(doc, [id], getSym(dipSymbolId(pins)), getSym) : doc;
+    return normScale(pct / 100) === normScale(c.scale ?? 1) ? d : scaleComponents(d, [id], pct / 100, getSym);
+  };
+  const setDipPins = (pins: number) => {
+    setDipPinsState(pins);
+    let next = sized(Number.isFinite(sizePct) && sizePct > 0 ? sizePct : Math.round((c.scale ?? 1) * 100), pins);
+    if (sym.colorBody && color !== c.color) next = updateComponent(next, id, { color });
+    setDocTransient(next);
+  };
   const restore = () => {
     if (useEditor.getState().doc !== doc) setDocTransient(doc);
   };
@@ -136,7 +152,7 @@ export function PropertiesDialog({ id }: { id: string }) {
           <input type="checkbox" checked={showRef} onChange={(e) => setShowRef(e.target.checked)} /> Show
         </label>
         <div>
-          <label className="label">Value</label>
+          <label className="label">{sym.physical?.dipPins ? 'Top label' : 'Value'}</label>
           <input
             className="input"
             value={value}
@@ -153,6 +169,44 @@ export function PropertiesDialog({ id }: { id: string }) {
           <label className="label">Component name</label>
           <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
         </div>
+        {sym.physical?.bands && !resistorBands(value) && (
+          <p className="col-span-2 -mt-1 text-[11.5px] text-slate-500" data-testid="props-no-bands">
+            No colour bands: four bands cannot show this value exactly.
+          </p>
+        )}
+        {sym.physical?.dipPins && (
+          <div className="col-span-2 flex items-center gap-2">
+            <label className="label mb-0" htmlFor="props-dip-pins">
+              Pins
+            </label>
+            <select id="props-dip-pins" className="input w-24" value={dipPins} onChange={(e) => setDipPins(Number(e.target.value))} data-testid="props-dip-pins">
+              {DIP_PIN_COUNTS.map((p) => (
+                <option key={p} value={p}>
+                  DIP-{p}
+                </option>
+              ))}
+            </select>
+            <span className="text-[11.5px] text-slate-500">2.54 mm pitch, 7.62 mm rows. Pin 1 is next to the notch.</span>
+          </div>
+        )}
+        {c.mount && (
+          <div className="col-span-2 flex items-center justify-between rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[12px] text-emerald-900" data-testid="props-mounted">
+            <span>
+              Inserted in {board?.ref || 'a breadboard'} (pin 1 in {c.mount.hole}). It moves with the board.
+            </span>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                commitPatch({ ...buildPatch(), mount: undefined });
+                setDialog(null);
+              }}
+              data-testid="props-detach"
+            >
+              Detach
+            </button>
+          </div>
+        )}
         <div className="col-span-2 flex items-end gap-2">
           <div className="w-28">
             <label className="label">Size (%)</label>
@@ -164,15 +218,22 @@ export function PropertiesDialog({ id }: { id: string }) {
               step={5}
               value={Number.isFinite(sizePct) ? sizePct : ''}
               onChange={(e) => setSize(e.target.valueAsNumber)}
+              disabled={sizeLocked}
               data-testid="props-size"
             />
           </div>
-          {sizePct !== 100 && (
+          {sizePct !== 100 && !sizeLocked && (
             <button type="button" className="btn mb-px" onClick={() => setSize(100)} data-testid="props-size-reset">
               Reset 100%
             </button>
           )}
-          <span className="pb-2 text-[11.5px] text-slate-500">Aspect ratio kept; wires follow the pins.</span>
+          <span className="pb-2 text-[11.5px] text-slate-500" data-testid="props-size-note">
+            {isBreadboard(sym)
+              ? 'Breadboards keep the 2.54 mm hole pitch.'
+              : c.mount
+                ? 'Fixed while inserted in a breadboard (detach to resize).'
+                : 'Aspect ratio kept; wires follow the pins.'}
+          </span>
         </div>
         {inst && (
           <div className="col-span-2">

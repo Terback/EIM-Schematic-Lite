@@ -31,6 +31,7 @@ export function ShapeContextMenu() {
   }, [menu, setMenu]);
 
   if (!menu) return null;
+  const att = A.attachState();
   const run = (fn: () => void) => () => {
     setMenu(null);
     fn();
@@ -63,6 +64,16 @@ export function ShapeContextMenu() {
       >
         Edit…<span className="float-right text-slate-400">E</span>
       </button>
+      {att.board && att.annotations.length > 0 && (
+        <button role="menuitem" className={item} onClick={run(A.attachToBoard)} data-testid="menu-attach">
+          Attach to breadboard
+        </button>
+      )}
+      {att.attached.length > 0 && (
+        <button role="menuitem" className={item} onClick={run(A.detachFromBoard)} data-testid="menu-detach">
+          Detach from breadboard
+        </button>
+      )}
       <button role="menuitem" className={item} onClick={run(A.duplicate)} data-testid="menu-duplicate">
         Duplicate<span className="float-right text-slate-400">Ctrl+D</span>
       </button>

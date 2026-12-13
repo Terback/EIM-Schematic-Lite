@@ -3,6 +3,7 @@ import { useEditor } from '../../store/editorStore';
 import { searchSymbols } from '../../library/search';
 import { eimCategory, groupByCategory, standardCategory, useLibraryLists } from '../../library/useLibrary';
 import { EIM_CATEGORIES } from '../../library/builtin/symbols';
+import { BREADBOARD_CATEGORIES } from '../../library/breadboard/parts';
 import { duplicateToMyLibrary, exportSymbol } from '../../library/libraryActions';
 import { isReadOnlySymbol } from '../../library/official';
 import { SymbolPreview } from '../SymbolPreview';
@@ -44,7 +45,7 @@ function TileMenu({ sym, onClose }: { sym: SymbolDef; onClose: () => void }) {
   return (
     <div ref={ref} className="absolute right-0 top-5 z-30 w-44 rounded-md border border-slate-200 bg-white p-1 shadow-lg" data-testid="tile-menu">
       {item('Place', () => A.startPlace(sym.id))}
-      {readOnly && item('Duplicate to My Library', () => void duplicateToMyLibrary(sym).catch((e: Error) => useEditor.getState().showToast(e.message)), false, 'tile-duplicate')}
+      {readOnly && !sym.physical && item('Duplicate to My Library', () => void duplicateToMyLibrary(sym).catch((e: Error) => useEditor.getState().showToast(e.message)), false, 'tile-duplicate')}
       {item('Export symbol…', () => exportSymbol(sym), false, 'tile-export')}
       {!readOnly &&
         item(
@@ -55,7 +56,7 @@ function TileMenu({ sym, onClose }: { sym: SymbolDef; onClose: () => void }) {
         )}
       {readOnly && (
         <p className="px-2 pb-0.5 pt-1 text-[10.5px] leading-tight text-slate-400">
-          {sym.library === 'eim' ? 'EIM Library' : 'Standard Library'} symbol (read-only)
+          {sym.library === 'eim' ? 'EIM Library' : sym.physical ? 'Breadboard Library' : 'Standard Library'} symbol (read-only)
         </p>
       )}
     </div>
@@ -153,11 +154,12 @@ export function Sidebar() {
   const warnings = useEditor((s) => s.libraryWarnings);
   const [q, setQ] = useState('');
   const [showWarnings, setShowWarnings] = useState(false);
-  const { standard, eim, mine, all } = useLibraryLists();
+  const { standard, breadboard, eim, mine, all } = useLibraryLists();
 
   const results = useMemo(() => (q.trim() ? searchSymbols(q, all) : null), [q, all]);
   const recentSyms = recent.map((id) => all.find((s) => s.id === id)).filter((s): s is SymbolDef => !!s);
   const standardGroups = useMemo(() => groupByCategory(standard, standardCategory), [standard]);
+  const breadboardGroups = useMemo(() => groupByCategory(breadboard, (s) => s.category, BREADBOARD_CATEGORIES), [breadboard]);
   const eimGroups = useMemo(() => groupByCategory(eim, eimCategory, EIM_CATEGORIES), [eim]);
   const myGroups = useMemo(() => groupByCategory(mine), [mine]);
 
@@ -255,6 +257,16 @@ export function Sidebar() {
               )}
               {standardGroups.map(([cat, syms]) => (
                 <Section key={cat} title={cat} testId={`cat-${cat}`}>
+                  {syms.map((s) => (
+                    <SymbolTile key={s.id} sym={s} />
+                  ))}
+                </Section>
+              ))}
+            </LibraryGroup>
+
+            <LibraryGroup title="Breadboard Library" testId="lib-breadboard">
+              {breadboardGroups.map(([cat, syms]) => (
+                <Section key={cat} title={cat} testId={`bbcat-${cat}`}>
                   {syms.map((s) => (
                     <SymbolTile key={s.id} sym={s} />
                   ))}

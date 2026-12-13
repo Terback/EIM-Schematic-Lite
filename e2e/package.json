@@ -11,7 +11,8 @@
     "equations": "node equations.mjs http://localhost:4317/ output/equations",
     "boards": "node boards.mjs http://localhost:4317/ output/boards",
     "ltspice": "node ltspice.mjs http://localhost:4317/ output/ltspice",
-    "v082": "node v082.mjs http://localhost:4317/ output/v082"
+    "v082": "node v082.mjs http://localhost:4317/ output/v082",
+    "v090": "node v090.mjs http://localhost:4317/ output/v090"
   },
   "devDependencies": {
     "playwright-core": "^1.66.0"

@@ -82,7 +82,8 @@ function circuitHit(doc: SchematicDoc, p: Point, tol: number, getSym: GetSym): H
   }
   let bestWire: { id: string; d: number } | null = null;
   for (const w of doc.wires) {
-    const d = distToSegment(p, w.a, w.b);
+    // Jumper wires are drawn thick: their whole width is clickable.
+    const d = distToSegment(p, w.a, w.b) - (w.style === 'jumper' ? (w.width ?? 3.5) / 2 : 0);
     if (d <= tol && (!bestWire || d < bestWire.d)) bestWire = { id: w.id, d };
   }
   if (bestWire) return { type: 'wire', id: bestWire.id };

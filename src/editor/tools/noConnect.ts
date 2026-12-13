@@ -39,7 +39,10 @@ export function placedNoConnects(doc: SchematicDoc, getSym: GetSym): { m: NoConn
 export function pinNear(doc: SchematicDoc, p: Point, tol: number, getSym: GetSym): { component: string; pin: string; at: Point } | null {
   let best: { component: string; pin: string; at: Point; d: number } | null = null;
   for (const c of doc.components) {
-    for (const pin of getSym(c.symbolId).pins) {
+    const sym = getSym(c.symbolId);
+    // Breadboard holes are insertion points, not pins: no markers on them.
+    if (sym.physical?.kind === 'breadboard') continue;
+    for (const pin of sym.pins) {
       const at = localToWorld(pin, c);
       const d = Math.hypot(at.x - p.x, at.y - p.y);
       if (d <= tol && (!best || d < best.d)) best = { component: c.id, pin: pin.id, at, d };
@@ -57,7 +60,10 @@ export function pinAttached(doc: SchematicDoc, component: string, at: Point, get
   if (doc.texts.some((t) => t.kind === 'label' && samePoint(t, at))) return true;
   for (const c of doc.components) {
     if (c.id === component) continue;
-    if (getSym(c.symbolId).pins.some((pin) => samePoint(localToWorld(pin, c), at))) return true;
+    const sym = getSym(c.symbolId);
+    // A pin inserted into a breadboard hole is not "connected" for No Connect purposes.
+    if (sym.physical?.kind === 'breadboard') continue;
+    if (sym.pins.some((pin) => samePoint(localToWorld(pin, c), at))) return true;
   }
   return false;
 }

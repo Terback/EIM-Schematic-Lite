@@ -16,6 +16,7 @@ import type { ShapeHandle, ShapePreset } from '../editor/geometry/shapes';
 import { resolveSymbol } from '../library/registry';
 import { GRID } from '../editor/geometry/snap';
 import { pruneNoConnects } from '../editor/tools/noConnect';
+import { pruneMounts } from '../editor/tools/breadboard';
 
 export type ToolState =
   | { kind: 'select' }
@@ -108,6 +109,8 @@ export interface EditorState {
   refImage: ReferenceImage | null;
   /** Colour applied to newly drawn wires; undefined = theme default. */
   wireColor: string | undefined;
+  /** Newly drawn wires are jumper wires (breadboard style) instead of schematic wires. */
+  jumperWires: boolean;
   /** Last region chosen for Selected Region export (world units; session only, not saved). */
   exportRegion: Rect | null;
 
@@ -141,6 +144,7 @@ export interface EditorState {
   setClipboard: (c: Clipboard | null) => void;
   setRefImage: (r: ReferenceImage | null) => void;
   setWireColor: (c: string | undefined) => void;
+  setJumperWires: (on: boolean) => void;
   setExportRegion: (r: Rect | null) => void;
 }
 
@@ -182,6 +186,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   clipboard: null,
   refImage: null,
   wireColor: undefined,
+  jumperWires: false,
   exportRegion: null,
 
   getSym: (id) => resolveSymbol(id, get().doc.symbols, get().officialLibrary, get().customLibrary),
@@ -191,7 +196,10 @@ export const useEditor = create<EditorState>((set, get) => ({
       const prev = base ?? s.doc;
       // No Connect markers stay consistent in the same undo step: a marker whose pin got a wire
       // (or whose component was deleted) is removed here, whatever operation caused it.
-      const doc = pruneNoConnects(next, (id) => resolveSymbol(id, next.symbols, s.officialLibrary, s.customLibrary));
+      // Breadboard attachments likewise: a part stays mounted only while all its pins sit in holes
+      // of its board; annotation attachments end with their board.
+      const sym = (id: string) => resolveSymbol(id, next.symbols, s.officialLibrary, s.customLibrary);
+      const doc = pruneMounts(pruneNoConnects(next, sym), sym);
       if (prev === doc) return {};
       return { doc, past: [...s.past, prev].slice(-HISTORY_LIMIT), future: [], dirty: true };
     }),
@@ -262,6 +270,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   setClipboard: (clipboard) => set({ clipboard }),
   setRefImage: (refImage) => set({ refImage, dirty: true }),
   setWireColor: (wireColor) => set({ wireColor }),
+  setJumperWires: (jumperWires) => set({ jumperWires }),
   setExportRegion: (exportRegion) => set({ exportRegion }),
 }));
 

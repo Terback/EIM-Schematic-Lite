@@ -16,6 +16,7 @@ import {
   normalizeAfterEdit,
   pasteClipboard,
   rotateItems,
+  rubberBand,
   selectionRect,
   stackShapes,
   transformPivot,
@@ -33,6 +34,12 @@ import { createShape, isLine, resizeShape, shapeHandles, type ShapeHandle, type 
 import { newId } from '../utils/id';
 import { toggleNoConnect } from './tools/noConnect';
 import { dragRegion, regionFromPoints, regionGripAt, validRegion, type RegionGrip } from './tools/region';
+import { attachAnnotations, boardFit, detachParts, hasBoard, settleMounts, withAssemblies } from './tools/breadboard';
+import { isBreadboard, isMountable } from '../library/breadboard';
+import { PITCH } from '../library/breadboard/geometry';
+
+/** How far (world units) a moved / placed part may jump to seat its whole footprint in holes. */
+const SEAT_TOL = PITCH * 0.6;
 
 const st = () => useEditor.getState();
 
@@ -79,7 +86,7 @@ export function escape() {
   if (t.kind === 'wire') {
     if (t.points.length >= 2) {
       // Keep the clicked part, discard the live preview.
-      const { doc } = commitWirePath(s.doc, t.points, s.wireColor);
+      const { doc } = commitWirePath(s.doc, t.points, s.wireColor, s.jumperWires);
       s.commit(doc);
     }
     if (t.points.length) s.setTool({ kind: 'wire', points: [], horizontalFirst: null });
@@ -116,7 +123,7 @@ export function placeAt(p: Point) {
   if (t.kind !== 'place') return;
   const sym = s.getSym(t.symbolId);
   const c = createComponent(s.doc, sym, p, t.rotation, t.mirror);
-  s.commit(addComponent(s.doc, c, sym));
+  s.commit(settleMounts(addComponent(s.doc, c, sym), [c.id], s.getSym));
   s.setSelection([]);
 }
 
@@ -133,11 +140,22 @@ export function rotate() {
     transformMoving((doc, ids) => rotateItems(doc, ids, s.cursor));
     return;
   }
-  const ids = new Set(targetIds());
-  if (!ids.size) return;
-  const pivot = transformPivot(s.doc, ids, s.getSym, s.settings.gridSize);
+  const targets = new Set(targetIds());
+  if (!targets.size) return;
+  const pivot = transformPivot(s.doc, targets, s.getSym, s.settings.gridSize);
   if (!pivot) return;
-  s.commit(rotateItems(s.doc, ids, pivot));
+  s.commit(transformTargets(targets, (doc, ids) => rotateItems(doc, ids, pivot)));
+}
+
+/**
+ * Rotate / mirror targets. A breadboard takes its whole assembly along and wires to outside parts
+ * follow their holes; parts rotated on a board stay attached only if all pins land on holes.
+ */
+function transformTargets(targets: Set<string>, fn: (doc: SchematicDoc, ids: Set<string>) => SchematicDoc): SchematicDoc {
+  const s = st();
+  const ids = withAssemblies(s.doc, targets, s.getSym);
+  if (hasBoard(s.doc, ids, s.getSym)) return rubberBand(s.doc, ids, fn(s.doc, ids), s.getSym);
+  return settleMounts(fn(s.doc, ids), ids, s.getSym);
 }
 
 export function mirror(axis: 'x' | 'y') {
@@ -148,14 +166,22 @@ export function mirror(axis: 'x' | 'y') {
     return;
   }
   if (t.kind === 'move') {
+    if (hasBoard(t.orig, new Set(t.ids), s.getSym)) {
+      s.showToast('Breadboards cannot be mirrored; rotate them instead');
+      return;
+    }
     transformMoving((doc, ids) => mirrorItems(doc, ids, s.cursor, axis));
     return;
   }
-  const ids = new Set(targetIds());
-  if (!ids.size) return;
-  const pivot = transformPivot(s.doc, ids, s.getSym, s.settings.gridSize);
+  const targets = new Set(targetIds());
+  if (!targets.size) return;
+  if (hasBoard(s.doc, targets, s.getSym)) {
+    s.showToast('Breadboards cannot be mirrored (their printed labels would read backwards); rotate them instead');
+    return;
+  }
+  const pivot = transformPivot(s.doc, targets, s.getSym, s.settings.gridSize);
   if (!pivot) return;
-  s.commit(mirrorItems(s.doc, ids, pivot, axis));
+  s.commit(transformTargets(targets, (doc, ids) => mirrorItems(doc, ids, pivot, axis)));
 }
 
 /** Pick radius for a pin under the pointer (X = No Connect), in screen pixels. */
@@ -201,8 +227,15 @@ function transformMoving(fn: (doc: SchematicDoc, ids: Set<string>) => SchematicD
   if (t.kind !== 'move') return;
   const ids = new Set(t.ids);
   // Bake the current displacement into the origin document, then transform it.
-  const current = translateItems(t.orig, ids, { x: s.cursor.x - t.origin.x, y: s.cursor.y - t.origin.y });
-  const orig = fn(current, ids);
+  const d = { x: s.cursor.x - t.origin.x, y: s.cursor.y - t.origin.y };
+  let orig: SchematicDoc;
+  if (t.keepWires && hasBoard(t.orig, ids, s.getSym)) {
+    // A breadboard assembly: wires to outside parts stay on their holes through the rotation.
+    const current = dragItems(t.orig, ids, d, s.getSym);
+    orig = rubberBand(current, ids, fn(current, ids), s.getSym);
+  } else {
+    orig = fn(translateItems(t.orig, ids, d), ids);
+  }
   s.setTool({ ...t, orig, origin: { ...s.cursor } });
   s.setDocTransient(orig);
 }
@@ -210,9 +243,11 @@ function transformMoving(fn: (doc: SchematicDoc, ids: Set<string>) => SchematicD
 // ───────────────────────── Move / drag ─────────────────────────
 
 /** M (keepWires=false) / G (keepWires=true): the targets follow the cursor until click or Esc. */
-export function startMove(keepWires: boolean, viaMouse = false, ids = targetIds(), origin = st().cursor) {
+export function startMove(keepWires: boolean, viaMouse = false, targets = targetIds(), origin = st().cursor) {
   const s = st();
-  if (!ids.length || s.tool.kind === 'move') return;
+  if (!targets.length || s.tool.kind === 'move') return;
+  // A breadboard moves with everything inserted into or attached to it.
+  const ids = [...withAssemblies(s.doc, new Set(targets), s.getSym)];
   s.setSelection(ids);
   s.setTool({
     kind: 'move',
@@ -234,6 +269,7 @@ export function updateMove(p: Point) {
   const ids = new Set(t.ids);
   // Without grid snap, still let pins / wire ends lock onto nearby connection points.
   if (!s.settings.snap) d = snapDeltaToAnchors(movingAnchors(t.orig, ids), staticAnchors(t.orig, ids), d);
+  d = seatDelta(t.orig, ids, d);
   s.setDocTransient(t.keepWires ? dragItems(t.orig, ids, d, s.getSym) : translateItems(t.orig, ids, d));
 }
 
@@ -243,7 +279,7 @@ export function finishMove() {
   if (t.kind !== 'move') return;
   s.setTool({ kind: 'select' });
   if (s.doc === t.historyBase) return;
-  const doc = normalizeAfterEdit(t.historyBase, s.doc);
+  const doc = settleMounts(normalizeAfterEdit(t.historyBase, s.doc), t.ids, s.getSym);
   s.commit(doc, t.historyBase);
   s.setSelection(s.selection.filter((id) => allIds(doc).includes(id)));
 }
@@ -286,8 +322,34 @@ export function snapDeltaToAnchors(moving: Point[], fixed: Point[], d: Point): P
   return best ?? d;
 }
 
-/** Placement cursor without grid snap: lock the ghost's pins onto nearby connection points. */
+/**
+ * Moving physical parts over a breadboard (not the board itself): shift the displacement so the
+ * lead part's whole footprint sits in holes, when such a seat is within SEAT_TOL.
+ */
+function seatDelta(orig: SchematicDoc, ids: Set<string>, d: Point): Point {
+  const s = st();
+  if (hasBoard(orig, ids, s.getSym)) return d;
+  const lead = orig.components.find((c) => ids.has(c.id) && isMountable(s.getSym(c.symbolId)));
+  if (!lead) return d;
+  const moved = { ...lead, x: lead.x + d.x, y: lead.y + d.y };
+  const fit = boardFit(orig, moved, s.getSym(lead.symbolId), s.getSym, SEAT_TOL, ids);
+  return fit ? { x: d.x + fit.d.x, y: d.y + fit.d.y } : d;
+}
+
+/** Placement cursor: grid (or pins onto nearby anchors without grid), then seat on a breadboard. */
 export function placeSnap(raw: Point): Point {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'place') return snapPoint(raw, s.settings.gridSize, s.settings.snap);
+  const p = placeSnapBase(raw);
+  const sym = s.getSym(t.symbolId);
+  if (!isMountable(sym)) return p;
+  const ghost = { id: '', symbolId: sym.id, name: '', ref: '', value: '', x: p.x, y: p.y, rotation: t.rotation, mirror: t.mirror, showRef: false, showValue: false };
+  const fit = boardFit(s.doc, ghost, sym, s.getSym, SEAT_TOL);
+  return fit ? { x: p.x + fit.d.x, y: p.y + fit.d.y } : p;
+}
+
+function placeSnapBase(raw: Point): Point {
   const s = st();
   const t = s.tool;
   if (t.kind !== 'place' || s.settings.snap) return snapPoint(raw, s.settings.gridSize, s.settings.snap);
@@ -329,7 +391,7 @@ export function deleteTargets() {
 
 export function copy() {
   const s = st();
-  const ids = targetIds();
+  const ids = [...withAssemblies(s.doc, new Set(targetIds()), s.getSym)];
   if (!ids.length) return;
   s.setClipboard(extractClipboard(s.doc, new Set(ids)));
   s.showToast(`Copied ${ids.length} object${ids.length > 1 ? 's' : ''}`);
@@ -351,9 +413,9 @@ export function paste() {
 /** Ctrl+D: duplicate the targets; the copy follows the cursor. */
 export function duplicate() {
   const s = st();
-  const ids = targetIds();
-  if (!ids.length || s.tool.kind === 'move') return;
-  const clip = extractClipboard(s.doc, new Set(ids));
+  const ids = withAssemblies(s.doc, new Set(targetIds()), s.getSym);
+  if (!ids.size || s.tool.kind === 'move') return;
+  const clip = extractClipboard(s.doc, ids);
   // KiCad-style: the copy starts on top of the original and follows the cursor.
   beginFloating(pasteClipboard(s.doc, clip, { x: 0, y: 0 }, s.getSym), 'Duplicate');
 }
@@ -488,7 +550,7 @@ export function wireClick(p: Point, isAnchor: boolean, finish = false) {
   // Finish on: explicit finish (double-click), a pin anchor, an existing wire, or clicking the same spot twice.
   const onWire = !sameAsLast && wireAt(s.doc, p) !== null;
   if (finish || sameAsLast || isAnchor || onWire) {
-    if (pts.length >= 2) s.commit(commitWirePath(s.doc, pts, s.wireColor).doc);
+    if (pts.length >= 2) s.commit(commitWirePath(s.doc, pts, s.wireColor, s.jumperWires).doc);
     s.setTool({ kind: 'wire', points: [], horizontalFirst: null });
     return;
   }
@@ -726,8 +788,47 @@ export function openContextMenu(screen: Point, hitId: string | null) {
   }
   const ids = targetIds();
   const c = ids.length === 1 ? s.doc.components.find((k) => k.id === ids[0]) : undefined;
-  if (c && s.getSym(c.symbolId).instrument) s.setContextMenu({ x: screen.x, y: screen.y, component: c.id });
+  const sym = c && s.getSym(c.symbolId);
+  if (c && sym && (sym.instrument || sym.physical)) s.setContextMenu({ x: screen.x, y: screen.y, component: c.id });
   else s.setContextMenu(null);
+}
+
+// ───────────────────────── Breadboard attachment ─────────────────────────
+
+/** What the attach / detach commands would do for the current targets. */
+export function attachState(): { board: string | null; annotations: string[]; attached: string[] } {
+  const s = st();
+  const ids = new Set(targetIds());
+  const boards = s.doc.components.filter((c) => ids.has(c.id) && isBreadboard(s.getSym(c.symbolId)));
+  const annotations = [...(s.doc.shapes ?? []).filter((x) => ids.has(x.id)).map((x) => x.id), ...s.doc.texts.filter((x) => ids.has(x.id) && x.kind === 'text').map((x) => x.id)];
+  const attached = [
+    ...(s.doc.shapes ?? []).filter((x) => ids.has(x.id) && x.mount).map((x) => x.id),
+    ...s.doc.texts.filter((x) => ids.has(x.id) && x.mount).map((x) => x.id),
+    ...s.doc.components.filter((x) => ids.has(x.id) && x.mount).map((x) => x.id),
+  ];
+  return { board: boards.length === 1 ? boards[0].id : null, annotations, attached };
+}
+
+/** Attach the selected annotations (shapes, free text) to the one selected breadboard. */
+export function attachToBoard() {
+  const s = st();
+  const { board, annotations } = attachState();
+  if (!board || !annotations.length) {
+    s.showToast('Select one breadboard and the annotations to attach to it');
+    return;
+  }
+  s.commit(attachAnnotations(s.doc, new Set(annotations), board));
+  s.showToast(`Attached ${annotations.length} annotation${annotations.length > 1 ? 's' : ''} to the breadboard`);
+}
+
+/** Detach the selected annotations and parts from their breadboard (nothing moves). */
+export function detachFromBoard() {
+  const s = st();
+  const { attached } = attachState();
+  if (!attached.length) return;
+  const ids = new Set(attached);
+  s.commit(detachParts(attachAnnotations(s.doc, ids, null), ids));
+  s.showToast(`Detached ${attached.length} object${attached.length > 1 ? 's' : ''} from the breadboard`);
 }
 
 export { isLine };

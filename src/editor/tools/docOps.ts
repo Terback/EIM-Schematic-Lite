@@ -114,16 +114,34 @@ export function addComponent(doc: SchematicDoc, c: ComponentInstance, sym: Symbo
   return { ...doc, symbols, components: [...doc.components, c] };
 }
 
-/** A new segment carrying `src`'s colour (split pieces and inserted elbows inherit it). */
+/**
+ * A new segment carrying `src`'s colour and jumper style (split pieces and inserted elbows inherit
+ * them). End connectors are not copied: they belong to the end they were set on.
+ */
 export function wireLike(src: Wire | undefined, a: Point, b: Point, id = newId('w')): Wire {
   const w: Wire = { id, a: { ...a }, b: { ...b } };
   if (src?.color) w.color = src.color;
+  if (src?.style) w.style = src.style;
+  if (src?.width !== undefined) w.width = src.width;
+  if (src?.radius !== undefined) w.radius = src.radius;
   return w;
 }
 
 /** Colours are compatible when both are default or both are the same explicit colour. */
 export function sameWireColor(a: Wire, b: Wire): boolean {
   return (a.color?.toLowerCase() ?? '') === (b.color?.toLowerCase() ?? '');
+}
+
+/** Same colour and the same wire style (schematic / jumper with equal thickness and radius). */
+export function sameWireStyle(a: Wire, b: Wire): boolean {
+  return sameWireColor(a, b) && (a.style ?? '') === (b.style ?? '') && a.width === b.width && a.radius === b.radius;
+}
+
+/** `w` without its end connectors (for pieces whose ends are new points). */
+function noCaps(w: Wire): Wire {
+  if (!w.capA && !w.capB) return w;
+  const { capA: _a, capB: _b, ...rest } = w;
+  return rest;
 }
 
 /** Set (or, with `undefined`, reset to the theme default) the colour of the given wires. */
@@ -133,20 +151,22 @@ export function setWireColor(doc: SchematicDoc, ids: Iterable<string>, color: st
   const wires = doc.wires.map((w) => {
     if (!s.has(w.id) || w.color === color) return w;
     changed = true;
-    const rest: Wire = { id: w.id, a: w.a, b: w.b };
+    const { color: _c, ...rest } = w;
     return color ? { ...rest, color } : rest;
   });
   return changed ? { ...doc, wires } : doc;
 }
 
 /** Add an orthogonal polyline as independent segments; zero-length segments are dropped. */
-export function addWirePath(doc: SchematicDoc, pts: Point[], color?: string): { doc: SchematicDoc; ids: string[] } {
+export function addWirePath(doc: SchematicDoc, pts: Point[], color?: string, jumper = false): { doc: SchematicDoc; ids: string[] } {
   const wires: Wire[] = [];
   for (let i = 0; i < pts.length - 1; i++) {
     const a = pts[i];
     const b = pts[i + 1];
     if (samePoint(a, b)) continue;
-    wires.push(color ? { id: newId('w'), a: { ...a }, b: { ...b }, color } : { id: newId('w'), a: { ...a }, b: { ...b } });
+    const w: Wire = color ? { id: newId('w'), a: { ...a }, b: { ...b }, color } : { id: newId('w'), a: { ...a }, b: { ...b } };
+    if (jumper) w.style = 'jumper';
+    wires.push(w);
   }
   return { doc: { ...doc, wires: [...doc.wires, ...wires] }, ids: wires.map((w) => w.id) };
 }
@@ -155,8 +175,8 @@ export function addWirePath(doc: SchematicDoc, pts: Point[], color?: string): { 
  * Add a drawn wire path and connect it: an end landing inside another segment splits that
  * segment (T-junction), and existing wire ends lying inside the new path split the new path.
  */
-export function commitWirePath(doc: SchematicDoc, pts: Point[], color?: string): { doc: SchematicDoc; ids: string[] } {
-  const r = addWirePath(doc, pts, color);
+export function commitWirePath(doc: SchematicDoc, pts: Point[], color?: string, jumper = false): { doc: SchematicDoc; ids: string[] } {
+  const r = addWirePath(doc, pts, color, jumper);
   return { doc: connectWires(r.doc, r.ids), ids: r.ids };
 }
 
@@ -189,7 +209,11 @@ export function splitWiresAt(doc: SchematicDoc, points: Point[], only?: Set<stri
     const t = (p: Point) => Math.abs(p.x - w.a.x) + Math.abs(p.y - w.a.y);
     const seq = [w.a, ...dedupePoints(cuts).sort((p, q) => t(p) - t(q)), w.b];
     for (let i = 0; i < seq.length - 1; i++) {
-      wires.push({ ...w, id: i === 0 ? w.id : newId('w'), a: { ...seq[i] }, b: { ...seq[i + 1] } });
+      // Connectors stay on the original ends: capA on the first piece, capB on the last.
+      const piece: Wire = { ...noCaps(w), id: i === 0 ? w.id : newId('w'), a: { ...seq[i] }, b: { ...seq[i + 1] } };
+      if (i === 0 && w.capA) piece.capA = w.capA;
+      if (i === seq.length - 2 && w.capB) piece.capB = w.capB;
+      wires.push(piece);
     }
   }
   return changed ? { ...doc, wires } : doc;
@@ -257,10 +281,12 @@ export function mergeCollinearAt(doc: SchematicDoc, points: Point[], getSym: Get
     if (d.wires.some((w) => inWireInterior(w, p))) continue;
     if (d.components.some((c) => pinWorldPositions(c, getSym(c.symbolId)).some((q) => samePoint(q, p)))) continue;
     const [w1, w2] = ends;
-    // Differently coloured segments stay separate so neither colour is lost.
-    if (!sameWireColor(w1, w2)) continue;
+    // Differently coloured (or styled) segments stay separate so neither style is lost.
+    if (!sameWireStyle(w1, w2)) continue;
     const f1 = samePoint(w1.a, p) ? w1.b : w1.a;
     const f2 = samePoint(w2.a, p) ? w2.b : w2.a;
+    const c1 = samePoint(w1.a, p) ? w1.capB : w1.capA;
+    const c2 = samePoint(w2.a, p) ? w2.capB : w2.capA;
     const horiz = Math.abs(f1.y - p.y) < 0.01 && Math.abs(f2.y - p.y) < 0.01;
     const vert = Math.abs(f1.x - p.x) < 0.01 && Math.abs(f2.x - p.x) < 0.01;
     // Opposite sides only (same side would mean overlapping wires).
@@ -268,7 +294,9 @@ export function mergeCollinearAt(doc: SchematicDoc, points: Point[], getSym: Get
     if (!opposite) continue;
     d = {
       ...d,
-      wires: d.wires.filter((w) => w.id !== w2.id).map((w) => (w.id === w1.id ? { ...w, a: { ...f1 }, b: { ...f2 } } : w)),
+      wires: d.wires
+        .filter((w) => w.id !== w2.id)
+        .map((w) => (w.id === w1.id ? { ...noCaps(w), a: { ...f1 }, b: { ...f2 }, ...(c1 ? { capA: c1 } : {}), ...(c2 ? { capB: c2 } : {}) } : w)),
     };
   }
   return d;
@@ -632,6 +660,49 @@ export function scaleComponents(doc: SchematicDoc, compIds: Iterable<string>, sc
   return { ...doc, components: next, wires, junctions };
 }
 
+// ───────────────────────── Rubber-banded transforms ─────────────────────────
+
+/**
+ * `after` = `doc` with the items in `ids` transformed (same item order). Wires outside `ids` with
+ * an end on a moved pin or moved wire end follow it, staying orthogonal (as in a drag). Used for
+ * rotating / mirroring breadboard assemblies so wires to external parts stay attached.
+ */
+export function rubberBand(doc: SchematicDoc, ids: Set<string>, after: SchematicDoc, getSym: GetSym): SchematicDoc {
+  const deltas = new Map<string, Point>();
+  const fixedPins = new Set<string>();
+  const put = (from: Point, to: Point) => {
+    const k = pointKey(from);
+    if (!deltas.has(k) && !samePoint(from, to)) deltas.set(k, { x: to.x - from.x, y: to.y - from.y });
+  };
+  doc.components.forEach((c, i) => {
+    const sym = getSym(c.symbolId);
+    const from = pinWorldPositions(c, sym);
+    if (!ids.has(c.id)) {
+      for (const p of from) fixedPins.add(pointKey(p));
+      return;
+    }
+    const to = pinWorldPositions(after.components[i], sym);
+    from.forEach((p, k) => put(p, to[k]));
+  });
+  doc.wires.forEach((w, i) => {
+    if (!ids.has(w.id)) return;
+    put(w.a, after.wires[i].a);
+    put(w.b, after.wires[i].b);
+  });
+  const { wires, pointMoves } = stretchWires(doc, ids, deltas, fixedPins);
+  const moved = new Map(after.wires.map((w) => [w.id, w]));
+  const junctions = after.junctions.map((j, i) => {
+    if (ids.has(j.id)) return j;
+    const o = doc.junctions[i];
+    const k = pointKey(o);
+    const d = deltas.get(k);
+    if (d) return { ...o, x: o.x + d.x, y: o.y + d.y };
+    const m = pointMoves.get(k);
+    return m ? { ...o, x: m.x, y: m.y } : o;
+  });
+  return { ...after, wires: wires.map((w) => (ids.has(w.id) ? moved.get(w.id) ?? w : w)), junctions };
+}
+
 // ───────────────────────── Rotate / mirror ─────────────────────────
 
 export function selectionRect(doc: SchematicDoc, ids: Set<string>, getSym: GetSym): Rect | null {
@@ -730,22 +801,31 @@ export function pasteClipboard(
 ): { doc: SchematicDoc; ids: string[] } {
   const newRefs: string[] = [];
   const newIds = new Map<string, string>();
+  for (const c of clip.components) newIds.set(c.id, newId('c'));
   const components = clip.components.map((c) => {
     const sym = getSym(c.symbolId);
     const taken = doc.components.some((o) => o.ref === c.ref) || newRefs.includes(c.ref);
     const ref = taken && !sym.isPower ? nextRef(doc, sym.refPrefix, newRefs) : c.ref;
     newRefs.push(ref);
-    const id = newId('c');
-    newIds.set(c.id, id);
-    return { ...c, id, ref, x: c.x + offset.x, y: c.y + offset.y };
+    const id = newIds.get(c.id)!;
+    // Attachments follow a copied board; a part copied without its board is not attached.
+    const { mount, ...rest } = c;
+    const board = mount && newIds.get(mount.board);
+    return { ...rest, id, ref, x: c.x + offset.x, y: c.y + offset.y, ...(mount && board ? { mount: { ...mount, board } } : {}) };
   });
+  const remount = <T extends { mount?: string }>(o: T): T => {
+    if (!o.mount) return o;
+    const { mount, ...rest } = o;
+    const board = newIds.get(mount);
+    return (board ? { ...rest, mount: board } : rest) as T;
+  };
   const noConnects = (clip.noConnects ?? [])
     .filter((m) => newIds.has(m.component))
     .map((m) => ({ id: newId('n'), component: newIds.get(m.component)!, pin: m.pin }));
   const wires = clip.wires.map((w) => ({ ...w, id: newId('w'), a: add(w.a, offset), b: add(w.b, offset) }));
   const junctions = clip.junctions.map((j) => ({ ...j, id: newId('j'), x: j.x + offset.x, y: j.y + offset.y }));
-  const texts = clip.texts.map((t) => ({ ...t, id: newId('t'), x: t.x + offset.x, y: t.y + offset.y }));
-  const shapes = (clip.shapes ?? []).map((s) => ({ ...translateShape(s, offset), id: newId('s') }));
+  const texts = clip.texts.map((t) => remount({ ...t, id: newId('t'), x: t.x + offset.x, y: t.y + offset.y }));
+  const shapes = (clip.shapes ?? []).map((s) => remount({ ...translateShape(s, offset), id: newId('s') }));
   return {
     doc: {
       components: [...doc.components, ...components],

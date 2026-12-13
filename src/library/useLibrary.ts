@@ -2,10 +2,13 @@ import { useMemo } from 'react';
 import type { SymbolDef } from '../types';
 import { useEditor } from '../store/editorStore';
 import { BUILTIN_SYMBOLS, CATEGORIES, EIM_CATEGORIES } from './builtin/symbols';
+import { BREADBOARD_SYMBOLS } from './breadboard/parts';
 
 export interface LibraryLists {
   /** Standard Library: built-ins followed by official repository symbols. */
   standard: SymbolDef[];
+  /** Breadboard Library: physical illustrations (built-in, generated in code). */
+  breadboard: SymbolDef[];
   /** EIM Library: official EIM products (public/library/eim/). */
   eim: SymbolDef[];
   /** My Library (browser storage), sorted by name. */
@@ -22,7 +25,7 @@ export function useLibraryLists(): LibraryLists {
     const standard = [...BUILTIN_SYMBOLS, ...off.filter((s) => s.library !== 'eim')];
     const eim = off.filter((s) => s.library === 'eim');
     const mine = Object.values(custom).sort(byName);
-    return { standard, eim, mine, all: [...standard, ...eim, ...mine] };
+    return { standard, breadboard: BREADBOARD_SYMBOLS, eim, mine, all: [...standard, ...BREADBOARD_SYMBOLS, ...eim, ...mine] };
   }, [official, custom]);
 }
 

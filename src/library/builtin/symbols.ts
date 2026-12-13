@@ -1,6 +1,7 @@
 import type { PinDef, Point, Rect, SymbolDef, SymbolText } from '../../types';
 import { arrow, arrowHead, circle, line, minus, path, plus, poly, rect } from '../../symbols/draw';
 import { generateIcSymbol } from '../custom/icGenerator';
+import { BREADBOARD_SYMBOLS, DIP_VARIANTS } from '../breadboard/parts';
 
 /**
  * Standard Library categories, in display order. Built-in and official (repository) symbols
@@ -368,6 +369,7 @@ export const BUILTIN_SYMBOLS: SymbolDef[] = [
   }),
 ];
 
+/** Built-in lookup: Standard Library built-ins plus the Breadboard Library (listed separately). */
 export const BUILTIN_BY_ID: Record<string, SymbolDef> = Object.fromEntries(
-  BUILTIN_SYMBOLS.map((s) => [s.id, s]),
+  [...BUILTIN_SYMBOLS, ...BREADBOARD_SYMBOLS, ...DIP_VARIANTS].map((s) => [s.id, s]),
 );
