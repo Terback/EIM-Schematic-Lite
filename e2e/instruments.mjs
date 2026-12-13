@@ -164,12 +164,12 @@ check('official MEGO definition unchanged', (await page.evaluate(() => JSON.stri
 check('second MEGO: a wire on each of the four terminals', allOne(await wiredPins(m2.ref)), (await wiredPins(m2.ref)).join(' '));
 await move(-260 + 10, -10);
 const tipM = await (async () => {
-  await move(-210, -60);
+  await move(-210, -90);
   await page.waitForTimeout(100);
   return page.locator('[data-testid=pin-tip]').textContent().catch(() => null);
 })();
 check('terminal name shown when hovering a terminal', tipM === 'Terminal 1 (red)', String(tipM));
-await drag([-340, -110], [-90, 110]); // box-select the MEGO and its wires
+await drag([-420, -170], [-90, 170]); // box-select the MEGO (with its label) and its wires
 const selCount = (await state()).selection.length;
 await key('r');
 check('rotate MEGO with its wires: wires stay on the terminals', selCount === 5 && allOne(await wiredPins(m2.ref)) && (await comp(m2.ref)).rotation === 90, `sel=${selCount} ${(await wiredPins(m2.ref)).join(' ')}`);
@@ -264,11 +264,11 @@ const v1 = await comp('U5');
 check('VEGO placed from the EIM Library', v1?.symbolId === 'eim-vego');
 let vh = await compHtml(v1.id);
 check('VEGO default: mode V shown, no reading', vh.includes('>V<') && !vh.includes('<polygon'));
-await wire([50, -60], [90, -60]); // MEGO terminal 1 → R1
+await wire([50, -90], [80, -90], [80, -60], [90, -60]); // MEGO terminal 1 → R1
 await wire([150, -60], [210, -60]); // R1 → D1
 await wire([270, -60], [300, -60], [300, 110]); // D1 → VEGO left terminal
 await page.evaluate(() => window.__schematic.getState().setWireColor('#212121'));
-await wire([330, 120], [330, 160], [70, 160], [70, -50], [50, -50]); // VEGO centre → MEGO terminal 2
+await wire([330, 120], [330, 160], [70, 160], [70, -80], [50, -80]); // VEGO centre → MEGO terminal 2
 await page.evaluate(() => window.__schematic.getState().setWireColor('#43a047'));
 await wire([360, 110], [400, 110]); // right terminal
 check('wires on all three VEGO terminals', allOne(await wiredPins('U5')), (await wiredPins('U5')).join(' '));
@@ -350,7 +350,7 @@ await clickAt(m2p.x - 20, m2p.y + 20);
 check('0 % instrument is still selectable by clicking its body', (await state()).selection.includes(m2.id));
 check('0 % instrument keeps its wires on the terminals', allOne(await wiredPins(m2.ref)));
 await key('Escape');
-await move(m2p.x + 50, m2p.y - 60);
+await move(m2p.x + 50, m2p.y - 90);
 await page.waitForTimeout(100);
 check('0 % instrument terminals still respond (name tip)', (await page.locator('[data-testid=pin-tip]').textContent().catch(() => null)) === 'Terminal 1 (red)');
 await key('Control+z');

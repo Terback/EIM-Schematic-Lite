@@ -2,7 +2,7 @@
   "format": "schematic-lite",
   "version": 1,
   "app": "EIM Schematic Lite",
-  "savedAt": "2026-12-13T19:35:43.007Z",
+  "savedAt": "2026-12-13T21:07:33.394Z",
   "settings": {
     "theme": "monochrome",
     "gridSize": 10,
@@ -32,9 +32,9 @@
       "name": "",
       "ref": "PS1",
       "value": "",
-      "x": -300,
-      "y": -130,
-      "rotation": 270,
+      "x": -250,
+      "y": 0,
+      "rotation": 0,
       "mirror": false,
       "showRef": false,
       "showValue": false,
@@ -43,7 +43,7 @@
       }
     },
     {
-      "id": "bbresistor-6",
+      "id": "bbresistor-9",
       "symbolId": "bb-resistor",
       "name": "",
       "ref": "R1",
@@ -60,7 +60,7 @@
       }
     },
     {
-      "id": "bbresistor-7",
+      "id": "bbresistor-10",
       "symbolId": "bb-resistor",
       "name": "",
       "ref": "R2",
@@ -77,7 +77,7 @@
       }
     },
     {
-      "id": "eimvego-10",
+      "id": "eimvego-13",
       "symbolId": "eim-vego",
       "name": "",
       "ref": "M1",
@@ -95,7 +95,7 @@
       }
     },
     {
-      "id": "eimzoolark-15",
+      "id": "eimzoolark-18",
       "symbolId": "eim-zoolark",
       "name": "",
       "ref": "M2",
@@ -115,7 +115,34 @@
     {
       "id": "j3",
       "a": {
-        "x": -240,
+        "x": -200,
+        "y": -90
+      },
+      "b": {
+        "x": -170,
+        "y": -90
+      },
+      "style": "jumper",
+      "color": "#d83a32",
+      "capA": "clip"
+    },
+    {
+      "id": "j4",
+      "a": {
+        "x": -170,
+        "y": -90
+      },
+      "b": {
+        "x": -170,
+        "y": -80
+      },
+      "style": "jumper",
+      "color": "#d83a32"
+    },
+    {
+      "id": "j5",
+      "a": {
+        "x": -170,
         "y": -80
       },
       "b": {
@@ -124,7 +151,6 @@
       },
       "style": "jumper",
       "color": "#d83a32",
-      "capA": "clip",
       "capB": "male",
       "attach": {
         "b": {
@@ -134,23 +160,36 @@
       }
     },
     {
-      "id": "j4",
+      "id": "j6",
       "a": {
-        "x": -250,
+        "x": -200,
         "y": -80
       },
       "b": {
-        "x": -250,
-        "y": 90
+        "x": -190,
+        "y": -80
       },
       "style": "jumper",
       "color": "#222222",
       "capA": "clip"
     },
     {
-      "id": "j5",
+      "id": "j7",
       "a": {
-        "x": -250,
+        "x": -190,
+        "y": -80
+      },
+      "b": {
+        "x": -190,
+        "y": 90
+      },
+      "style": "jumper",
+      "color": "#222222"
+    },
+    {
+      "id": "j8",
+      "a": {
+        "x": -190,
         "y": 90
       },
       "b": {
@@ -168,7 +207,7 @@
       }
     },
     {
-      "id": "j8",
+      "id": "j11",
       "a": {
         "x": 110,
         "y": -10
@@ -193,7 +232,7 @@
       }
     },
     {
-      "id": "j9",
+      "id": "j12",
       "a": {
         "x": 110,
         "y": 60
@@ -218,7 +257,7 @@
       }
     },
     {
-      "id": "j11",
+      "id": "j14",
       "a": {
         "x": 220,
         "y": -100
@@ -232,7 +271,7 @@
       "capA": "clip"
     },
     {
-      "id": "j12",
+      "id": "j15",
       "a": {
         "x": 220,
         "y": -20
@@ -252,7 +291,7 @@
       }
     },
     {
-      "id": "j13",
+      "id": "j16",
       "a": {
         "x": 250,
         "y": -90
@@ -266,7 +305,7 @@
       "capA": "clip"
     },
     {
-      "id": "j14",
+      "id": "j17",
       "a": {
         "x": 250,
         "y": 90
@@ -286,7 +325,7 @@
       }
     },
     {
-      "id": "j16",
+      "id": "j19",
       "a": {
         "x": -240,
         "y": 220
@@ -300,7 +339,7 @@
       "capA": "clip"
     },
     {
-      "id": "j17",
+      "id": "j20",
       "a": {
         "x": 70,
         "y": 220
@@ -320,7 +359,7 @@
       }
     },
     {
-      "id": "j18",
+      "id": "j21",
       "a": {
         "x": -240,
         "y": 260
@@ -334,7 +373,7 @@
       "capA": "clip"
     },
     {
-      "id": "j19",
+      "id": "j22",
       "a": {
         "x": -120,
         "y": 260
@@ -357,7 +396,7 @@
   "junctions": [],
   "texts": [
     {
-      "id": "t20",
+      "id": "t23",
       "kind": "text",
       "x": -370,
       "y": -260,
@@ -367,7 +406,7 @@
       "bold": true
     },
     {
-      "id": "t21",
+      "id": "t24",
       "kind": "text",
       "x": -370,
       "y": -238,
@@ -377,7 +416,7 @@
       "mount": "bbhalf400-1"
     },
     {
-      "id": "t22",
+      "id": "t25",
       "kind": "text",
       "x": -370,
       "y": -224,
@@ -387,7 +426,7 @@
       "mount": "bbhalf400-1"
     },
     {
-      "id": "t23",
+      "id": "t26",
       "kind": "text",
       "x": -370,
       "y": -210,

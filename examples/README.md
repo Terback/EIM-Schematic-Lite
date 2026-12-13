@@ -55,8 +55,8 @@ connected to the − rail through jumpers F26–E26 and A26–BN26. The midpoint
 
 ## Not verified
 
-- The MEGO is drawn standing off the board and wired with jumper leads. Its terminal positions
-  come from the product illustration. They can seat on board holes in the editor, but that is not
-  confirmed as a real way to insert it into a breadboard (see DEVELOPMENT.md).
+- The MEGO stands beside the board and is wired with jumper leads. Its terminal pairs line up with
+  the power rails (calibrated in the editor), but plugging it in directly is not confirmed for the
+  real product, and as drawn its red terminal would land on a − rail (see DEVELOPMENT.md).
 - Power-rail continuity: some full-size boards split their rails in the middle. Example B uses
   only rail columns 3–28, so it does not depend on this.

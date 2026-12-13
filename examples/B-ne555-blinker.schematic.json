@@ -2,7 +2,7 @@
   "format": "schematic-lite",
   "version": 1,
   "app": "EIM Schematic Lite",
-  "savedAt": "2026-12-13T19:35:42.409Z",
+  "savedAt": "2026-12-13T21:07:32.771Z",
   "settings": {
     "theme": "monochrome",
     "gridSize": 10,
@@ -32,9 +32,9 @@
       "name": "",
       "ref": "PS1",
       "value": "",
-      "x": -450,
-      "y": -130,
-      "rotation": 270,
+      "x": -410,
+      "y": 0,
+      "rotation": 0,
       "mirror": false,
       "showRef": false,
       "showValue": false,
@@ -43,7 +43,7 @@
       }
     },
     {
-      "id": "bbdip8-6",
+      "id": "bbdip8-9",
       "symbolId": "bb-dip-8",
       "name": "",
       "ref": "U1",
@@ -60,7 +60,7 @@
       }
     },
     {
-      "id": "bbresistor-9",
+      "id": "bbresistor-12",
       "symbolId": "bb-resistor",
       "name": "",
       "ref": "R1",
@@ -77,7 +77,7 @@
       }
     },
     {
-      "id": "bbresistor-10",
+      "id": "bbresistor-13",
       "symbolId": "bb-resistor",
       "name": "",
       "ref": "R2",
@@ -94,7 +94,7 @@
       }
     },
     {
-      "id": "bbcapelectrolytic-16",
+      "id": "bbcapelectrolytic-19",
       "symbolId": "bb-cap-electrolytic",
       "name": "",
       "ref": "C1",
@@ -111,7 +111,7 @@
       }
     },
     {
-      "id": "bbresistor-20",
+      "id": "bbresistor-23",
       "symbolId": "bb-resistor",
       "name": "",
       "ref": "R3",
@@ -128,7 +128,7 @@
       }
     },
     {
-      "id": "bbled-21",
+      "id": "bbled-24",
       "symbolId": "bb-led",
       "name": "",
       "ref": "D1",
@@ -150,7 +150,34 @@
     {
       "id": "j3",
       "a": {
-        "x": -390,
+        "x": -360,
+        "y": -90
+      },
+      "b": {
+        "x": -340,
+        "y": -90
+      },
+      "style": "jumper",
+      "color": "#d83a32",
+      "capA": "clip"
+    },
+    {
+      "id": "j4",
+      "a": {
+        "x": -340,
+        "y": -90
+      },
+      "b": {
+        "x": -340,
+        "y": -80
+      },
+      "style": "jumper",
+      "color": "#d83a32"
+    },
+    {
+      "id": "j5",
+      "a": {
+        "x": -340,
         "y": -80
       },
       "b": {
@@ -159,7 +186,6 @@
       },
       "style": "jumper",
       "color": "#d83a32",
-      "capA": "clip",
       "capB": "male",
       "attach": {
         "b": {
@@ -169,23 +195,36 @@
       }
     },
     {
-      "id": "j4",
+      "id": "j6",
       "a": {
-        "x": -400,
+        "x": -360,
         "y": -80
       },
       "b": {
-        "x": -400,
-        "y": 90
+        "x": -350,
+        "y": -80
       },
       "style": "jumper",
       "color": "#222222",
       "capA": "clip"
     },
     {
-      "id": "j5",
+      "id": "j7",
       "a": {
-        "x": -400,
+        "x": -350,
+        "y": -80
+      },
+      "b": {
+        "x": -350,
+        "y": 90
+      },
+      "style": "jumper",
+      "color": "#222222"
+    },
+    {
+      "id": "j8",
+      "a": {
+        "x": -350,
         "y": 90
       },
       "b": {
@@ -203,7 +242,7 @@
       }
     },
     {
-      "id": "j7",
+      "id": "j10",
       "a": {
         "x": -110,
         "y": -50
@@ -228,7 +267,7 @@
       }
     },
     {
-      "id": "j8",
+      "id": "j11",
       "a": {
         "x": -110,
         "y": 50
@@ -253,7 +292,7 @@
       }
     },
     {
-      "id": "j11",
+      "id": "j14",
       "a": {
         "x": -60,
         "y": -50
@@ -278,7 +317,7 @@
       }
     },
     {
-      "id": "j12",
+      "id": "j15",
       "a": {
         "x": -100,
         "y": 30
@@ -302,7 +341,7 @@
       }
     },
     {
-      "id": "j13",
+      "id": "j16",
       "a": {
         "x": -130,
         "y": 30
@@ -325,7 +364,7 @@
       }
     },
     {
-      "id": "j14",
+      "id": "j17",
       "a": {
         "x": -130,
         "y": -30
@@ -349,7 +388,7 @@
       }
     },
     {
-      "id": "j15",
+      "id": "j18",
       "a": {
         "x": -100,
         "y": 60
@@ -374,7 +413,7 @@
       }
     },
     {
-      "id": "j17",
+      "id": "j20",
       "a": {
         "x": -150,
         "y": 60
@@ -399,7 +438,7 @@
       }
     },
     {
-      "id": "j18",
+      "id": "j21",
       "a": {
         "x": -80,
         "y": 30
@@ -423,7 +462,7 @@
       }
     },
     {
-      "id": "j19",
+      "id": "j22",
       "a": {
         "x": -70,
         "y": 30
@@ -447,7 +486,7 @@
       }
     },
     {
-      "id": "j22",
+      "id": "j25",
       "a": {
         "x": -40,
         "y": 60
@@ -475,7 +514,7 @@
   "junctions": [],
   "texts": [
     {
-      "id": "t23",
+      "id": "t26",
       "kind": "text",
       "x": -520,
       "y": -280,
@@ -485,7 +524,7 @@
       "bold": true
     },
     {
-      "id": "t24",
+      "id": "t27",
       "kind": "text",
       "x": -520,
       "y": -258,
@@ -495,7 +534,7 @@
       "mount": "bbfull830-1"
     },
     {
-      "id": "t25",
+      "id": "t28",
       "kind": "text",
       "x": -520,
       "y": -244,
@@ -505,7 +544,7 @@
       "mount": "bbfull830-1"
     },
     {
-      "id": "t26",
+      "id": "t29",
       "kind": "text",
       "x": -520,
       "y": -230,

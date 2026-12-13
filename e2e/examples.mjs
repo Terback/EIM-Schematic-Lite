@@ -68,9 +68,9 @@ const EXAMPLES = {
     const e = build('half');
     const { h, C, J, T } = e;
     const board = C('bb-half-400', 0, 0, { ref: 'BB1' });
-    C('eim-mego', -300, -130, { ref: 'PS1', rotation: 270, config: { outputVoltage: 5 } }); // terminals: red (−240, −80), black (−250, −80)
-    J(RED, [{ x: -240, y: -80 }, { x: -140, y: -80 }, h('J1')], 'clip', 'male'); // + into column 1
-    J(BLACK, [{ x: -250, y: -80 }, { x: -250, y: 90 }, h('BN2')], 'clip', 'male');
+    C('eim-mego', -250, 0, { ref: 'PS1', config: { outputVoltage: 5 } }); // upright beside the board; terminals: red (−200, −90), black (−200, −80)
+    J(RED, [{ x: -200, y: -90 }, { x: -170, y: -90 }, { x: -170, y: -50 }, h('J1')], 'clip', 'male'); // + into column 1
+    J(BLACK, [{ x: -200, y: -80 }, { x: -180, y: -80 }, { x: -180, y: 90 }, h('BN2')], 'clip', 'male');
     C('bb-resistor', -120, h('F1').y, { ref: 'R1', value: '330' }); // F1 – F5
     C('bb-led', h('G5').x, h('G5').y, { ref: 'D1', value: 'Red', color: '#e5322d' }); // anode G5, cathode G6
     J(GREEN, [h('F6'), h('E6')]);
@@ -84,9 +84,9 @@ const EXAMPLES = {
     const e = build('full');
     const { h, C, J, T } = e;
     const board = C('bb-full-830', 0, 0, { ref: 'BB1' });
-    C('eim-mego', -450, -130, { ref: 'PS1', rotation: 270, config: { outputVoltage: 5 } }); // terminals: red (−390, −80), black (−400, −80)
-    J(RED, [{ x: -390, y: -80 }, h('TP3')], 'clip', 'male');
-    J(BLACK, [{ x: -400, y: -80 }, { x: -400, y: 90 }, h('BN3')], 'clip', 'male');
+    C('eim-mego', -410, 0, { ref: 'PS1', config: { outputVoltage: 5 } }); // upright beside the board; terminals: red (−360, −90), black (−360, −80)
+    J(RED, [{ x: -360, y: -90 }, { x: -340, y: -90 }, { x: -340, y: -80 }, h('TP3')], 'clip', 'male');
+    J(BLACK, [{ x: -360, y: -80 }, { x: -350, y: -80 }, { x: -350, y: 90 }, h('BN3')], 'clip', 'male');
     // NE555: pin 1 in E21 (1 GND, 2 TRIG, 3 OUT, 4 RESET along row E; 8 VCC … 5 CTRL along row F).
     C('bb-dip-8', h('E21').x, h('E21').y, { ref: 'U1', value: 'NE555' });
     J(RED, [h('J21'), h('TP21')]); // pin 8 VCC
@@ -112,9 +112,9 @@ const EXAMPLES = {
     const e = build('half');
     const { h, C, J, T } = e;
     const board = C('bb-half-400', 0, 0, { ref: 'BB1' });
-    C('eim-mego', -300, -130, { ref: 'PS1', rotation: 270, config: { outputVoltage: 5 } }); // terminals: red (−240, −80), black (−250, −80)
-    J(RED, [{ x: -240, y: -80 }, h('TP2')], 'clip', 'male');
-    J(BLACK, [{ x: -250, y: -80 }, { x: -250, y: 90 }, h('BN2')], 'clip', 'male');
+    C('eim-mego', -250, 0, { ref: 'PS1', config: { outputVoltage: 5 } }); // upright beside the board; terminals: red (−200, −90), black (−200, −80)
+    J(RED, [{ x: -200, y: -90 }, { x: -170, y: -90 }, { x: -170, y: -80 }, h('TP2')], 'clip', 'male');
+    J(BLACK, [{ x: -200, y: -80 }, { x: -190, y: -80 }, { x: -190, y: 90 }, h('BN2')], 'clip', 'male');
     C('bb-resistor', h('I22').x, -60, { ref: 'R1', value: '10k', rotation: 90 }); // TP22 – I22
     C('bb-resistor', 90, h('H22').y, { ref: 'R2', value: '10k' }); // H22 – H26
     J(GREEN, [h('F26'), h('E26')]);

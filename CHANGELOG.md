@@ -26,8 +26,11 @@ The project follows [Semantic Versioning](https://semver.org/).
   the wire end. Saved, autosaved, undone and exported (full and region, PNG and SVG) like any wire.
 
 ### EIM products
-- MEGO's terminals lie on the pitch, so it can seat on a board; its physical insertion geometry is
-  not verified (see DEVELOPMENT.md). VEGO and Zoolark connect with jumper wires. MEGO Dual,
+- MEGO and MEGO Dual are calibrated to the breadboard power rails: placed beside a board (MEGO
+  upright, MEGO Dual turned 90°) the top terminal pair lands on the first top rail pair and the
+  bottom pair on the first bottom rail pair. MEGO is drawn larger (19/12) for this and seats on the
+  board; the anchors of both moved (projects wired to them need their wires re-attached). The
+  physical fit is not verified (see DEVELOPMENT.md). VEGO and Zoolark connect with jumper wires.
   STEPico and STEPFPGA are unchanged.
 
 ### Examples and documentation

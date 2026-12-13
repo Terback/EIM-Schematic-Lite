@@ -2,7 +2,7 @@
   "format": "schematic-lite",
   "version": 1,
   "app": "EIM Schematic Lite",
-  "savedAt": "2026-12-13T19:35:41.687Z",
+  "savedAt": "2026-12-13T21:07:32.030Z",
   "settings": {
     "theme": "monochrome",
     "gridSize": 10,
@@ -32,9 +32,9 @@
       "name": "",
       "ref": "PS1",
       "value": "",
-      "x": -300,
-      "y": -130,
-      "rotation": 270,
+      "x": -250,
+      "y": 0,
+      "rotation": 0,
       "mirror": false,
       "showRef": false,
       "showValue": false,
@@ -43,7 +43,7 @@
       }
     },
     {
-      "id": "bbresistor-7",
+      "id": "bbresistor-9",
       "symbolId": "bb-resistor",
       "name": "",
       "ref": "R1",
@@ -60,7 +60,7 @@
       }
     },
     {
-      "id": "bbled-8",
+      "id": "bbled-10",
       "symbolId": "bb-led",
       "name": "",
       "ref": "D1",
@@ -82,12 +82,12 @@
     {
       "id": "j3",
       "a": {
-        "x": -240,
-        "y": -80
+        "x": -200,
+        "y": -90
       },
       "b": {
-        "x": -140,
-        "y": -80
+        "x": -170,
+        "y": -90
       },
       "style": "jumper",
       "color": "#d83a32",
@@ -96,8 +96,21 @@
     {
       "id": "j4",
       "a": {
-        "x": -140,
-        "y": -80
+        "x": -170,
+        "y": -90
+      },
+      "b": {
+        "x": -170,
+        "y": -50
+      },
+      "style": "jumper",
+      "color": "#d83a32"
+    },
+    {
+      "id": "j5",
+      "a": {
+        "x": -170,
+        "y": -50
       },
       "b": {
         "x": -140,
@@ -114,23 +127,36 @@
       }
     },
     {
-      "id": "j5",
+      "id": "j6",
       "a": {
-        "x": -250,
+        "x": -200,
         "y": -80
       },
       "b": {
-        "x": -250,
-        "y": 90
+        "x": -180,
+        "y": -80
       },
       "style": "jumper",
       "color": "#222222",
       "capA": "clip"
     },
     {
-      "id": "j6",
+      "id": "j7",
       "a": {
-        "x": -250,
+        "x": -180,
+        "y": -80
+      },
+      "b": {
+        "x": -180,
+        "y": 90
+      },
+      "style": "jumper",
+      "color": "#222222"
+    },
+    {
+      "id": "j8",
+      "a": {
+        "x": -180,
         "y": 90
       },
       "b": {
@@ -148,7 +174,7 @@
       }
     },
     {
-      "id": "j9",
+      "id": "j11",
       "a": {
         "x": -90,
         "y": -10
@@ -173,7 +199,7 @@
       }
     },
     {
-      "id": "j10",
+      "id": "j12",
       "a": {
         "x": -90,
         "y": 60
@@ -201,7 +227,7 @@
   "junctions": [],
   "texts": [
     {
-      "id": "t11",
+      "id": "t13",
       "kind": "text",
       "x": -370,
       "y": -260,
@@ -211,7 +237,7 @@
       "bold": true
     },
     {
-      "id": "t12",
+      "id": "t14",
       "kind": "text",
       "x": -370,
       "y": -238,
@@ -221,7 +247,7 @@
       "mount": "bbhalf400-1"
     },
     {
-      "id": "t13",
+      "id": "t15",
       "kind": "text",
       "x": -370,
       "y": -224,

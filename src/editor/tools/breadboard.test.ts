@@ -37,7 +37,8 @@ const RAW = Object.fromEntries(
 );
 const MEGO = parseSymbolFile(RAW['eim/instruments/mego.symbol.json']);
 const VEGO = parseSymbolFile(RAW['eim/instruments/vego.symbol.json']);
-const EXTRA: Record<string, SymbolDef> = { [MEGO.id]: MEGO, [VEGO.id]: VEGO };
+const DUAL = parseSymbolFile(RAW['eim/instruments/mego-dual.symbol.json']);
+const EXTRA: Record<string, SymbolDef> = { [MEGO.id]: MEGO, [VEGO.id]: VEGO, [DUAL.id]: DUAL };
 const getSym = (id: string) => resolveSymbol(id, EXTRA);
 const TOL = PITCH * 0.6;
 
@@ -423,15 +424,41 @@ describe('assemblies', () => {
     let doc = place(emptyDoc(), 'bb-half-400').doc;
     expect(isMountable(MEGO)).toBe(true);
     expect(isMountable(VEGO)).toBe(false);
-    // Terminals at local (50, −60 / −50 / 50 / 60): rotate 270 so they lie along a row.
+    // Upright beside the board: the right-edge terminals (local x 50) on the first rail column.
     const m = createComponent(doc, MEGO, { x: 0, y: 0 });
-    const fit = boardFit(doc, { ...m, rotation: 270 }, MEGO, getSym, 200);
-    // The terminal pairs are 110 units apart, so they fit two holes 11 columns apart in one row.
-    expect(fit).not.toBeNull();
-    doc = addComponent(doc, { ...m, rotation: 270, x: fit!.d.x, y: fit!.d.y }, MEGO);
+    const fit = boardFit(doc, { ...m, x: -177, y: 3 }, MEGO, getSym, TOL);
+    expect(fit?.d).toEqual({ x: -3, y: -3 });
+    doc = addComponent(doc, { ...m, x: -180, y: 0 }, MEGO);
     doc = settleMounts(doc, [m.id], getSym);
-    expect(comp(doc, m.id).mount).toBeDefined();
+    expect(comp(doc, m.id).mount).toEqual({ board: doc.components[0].id, hole: 'TN2' });
   });
+
+  // Calibration: placed beside a board, the top terminal pair lands on the first top rail pair
+  // (TN/TP) and the bottom pair on the first bottom rail pair (BN/BP).
+  const railHoles = (doc: SchematicDoc, board: string, id: string) => {
+    const b = comp(doc, board);
+    const kind = b.symbolId === 'bb-half-400' ? 'half' : 'full';
+    return pins(doc, id).map((p) => holeAtLocal(kind, { x: p.x - b.x, y: p.y - b.y })?.id ?? null);
+  };
+  for (const [symbolId, col] of [['bb-half-400', 2], ['bb-full-830', 3]] as const) {
+    it(`MEGO terminals align with the first rail pairs of the ${symbolId} board`, () => {
+      const { doc: d0, c: board } = place(emptyDoc(), symbolId);
+      const x = (symbolId === 'bb-half-400' ? col - 15 : col - 32) * PITCH; // first rail column
+      const { doc, c } = place(d0, MEGO.id, { x: x - 50, y: 0 });
+      // terminal-1 red, terminal-2 black (top pair); terminal-3 red, terminal-4 black (bottom pair).
+      expect(railHoles(doc, board.id, c.id)).toEqual([`TN${col}`, `TP${col}`, `BN${col}`, `BP${col}`]);
+      expect(seatedOn(doc, comp(doc, c.id), getSym)).toEqual({ board: board.id, hole: `TN${col}` });
+    });
+
+    it(`MEGO Dual terminals align with the first rail pairs of the ${symbolId} board (turned 90°)`, () => {
+      const { doc: d0, c: board } = place(emptyDoc(), symbolId);
+      const x = (symbolId === 'bb-half-400' ? col - 15 : col - 32) * PITCH;
+      // Turned 90° counter-clockwise the bottom-edge row (local y 60) becomes the right edge.
+      const { doc, c } = place(d0, DUAL.id, { x: x - 60, y: 0 }, { rotation: 90 });
+      // vcc-positive (red), gnd-left, gnd-right, vcc-negative (blue): blue/black on top, black/red below.
+      expect(railHoles(doc, board.id, c.id)).toEqual([`BP${col}`, `BN${col}`, `TP${col}`, `TN${col}`]);
+    });
+  }
 });
 
 describe('breadboards in the junction rules and the scene', () => {

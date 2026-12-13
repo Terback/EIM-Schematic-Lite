@@ -314,22 +314,34 @@ check('thickness and colour apply to the whole jumper', st.doc.wires.filter((w) 
 // ════════════ EIM instruments ════════════
 const bb = comp((await state()).doc, board.id);
 await look(bb.x, bb.y, 1.2);
-// MEGO rotated 270: terminals run along a row; drop it with its terminals near the top + rail.
-await page.click('[data-testid="sym-eim-mego"]');
-for (let i = 0; i < 3; i++) await key('r');
-await move(bb.x + 60, bb.y - 120);
-await sleep(50);
-await move(bb.x + 60, bb.y - 130);
-await sleep(50);
-const megoPreview = await page.locator('[data-testid=seat-preview]').count();
-await clickAt(bb.x + 60, bb.y - 130);
-await key('Escape');
+// Rail calibration: placed beside a board, the top terminal pair lands on the first top rail pair
+// and the bottom pair on the first bottom rail pair (half board: rail column 2, x = −130).
+const holeIdsOf = async (partId, boardId) => {
+  const holes = new Map((await pinsOf(boardId)).map((h) => [pk(h), h.id]));
+  return (await pinsOf(partId)).map((p) => holes.get(pk(p)) ?? '-').join(',');
+};
+await look(bb.x - 150, bb.y, 1);
+const megoPreview = await place('eim-mego', bb.x - 130 - 50, bb.y);
 st = await state();
 const mego = lastComp(st.doc);
-check('MEGO can be placed (seat preview reported)', mego.symbolId === 'eim-mego', `preview squares ${megoPreview}`);
-const megoSeated = !!mego.mount;
-check('MEGO seats when all four terminals land on holes', megoSeated ? await allSeated(mego.id, board.id) : true, megoSeated ? `mounted at ${mego.mount.hole}` : 'not over holes at this drop point');
-await place('eim-vego', bb.x - 300, bb.y);
+check('MEGO beside the board: seat preview on its four terminals', mego.symbolId === 'eim-mego' && megoPreview === 4, `preview squares ${megoPreview}`);
+check('MEGO top pair on TN2 / TP2, bottom pair on BN2 / BP2, seated', (await holeIdsOf(mego.id, board.id)) === 'TN2,TP2,BN2,BP2' && mego.mount?.hole === 'TN2' && (await allSeated(mego.id, board.id)), `${await holeIdsOf(mego.id, board.id)} mount ${JSON.stringify(mego.mount)}`);
+{
+  // MEGO Dual turned 90° (terminals on the right) beside the second board: blue/black on TN2 / TP2,
+  // black/red on BN2 / BP2 (anchor order: VCC+, GND left, GND right, VCC−).
+  const b2 = comp(st.doc, board2.id);
+  await look(b2.x - 150, b2.y, 1);
+  await place('eim-mego-dual', b2.x - 130 - 60, b2.y, 1);
+  st = await state();
+  const dual = lastComp(st.doc);
+  const ids = await holeIdsOf(dual.id, b2.id);
+  check('MEGO Dual (turned 90°) top pair on TN2 / TP2, bottom pair on BN2 / BP2', dual.symbolId === 'eim-mego-dual' && dual.rotation === 90 && ids === 'BP2,BN2,TP2,TN2', ids);
+  // Undo it again: its artwork is a bitmap, and the export checks below expect a vector-only scene.
+  await key('Control+z');
+  check('MEGO Dual placement undone', !(await state()).doc.components.some((c) => c.id === dual.id));
+}
+await look(bb.x - 250, bb.y, 1);
+await place('eim-vego', bb.x - 450, bb.y);
 st = await state();
 const vego = lastComp(st.doc);
 check('VEGO is not mountable (stays standalone)', vego.symbolId === 'eim-vego' && !vego.mount);

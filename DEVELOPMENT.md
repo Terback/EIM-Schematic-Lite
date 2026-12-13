@@ -160,7 +160,8 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
       annotation attachment, hole tooltip
 - [x] Jumper wires: colour, thickness, corner radius, five end connectors, wire dialog and
       toolbar style, persistence and export
-- [x] EIM: MEGO seats on the pitch (geometric only, unverified), VEGO / Zoolark via jumpers
+- [x] EIM: MEGO / MEGO Dual terminal pairs calibrated to the power rails (MEGO seats; geometric
+      only, unverified), VEGO / Zoolark via jumpers
 - [x] Unit tests (`breadboard.test.ts`, `jumper.test.ts`), `e2e/v090.mjs`, `e2e/examples.mjs`,
       three example projects in `examples/`
 
@@ -251,12 +252,14 @@ Vitest from the canonical path instead.
   2, electrolytic / LED 1, button 2 × 3); there are no alternative lead spacings. TO-92 pinout
   depends on the device and is not assumed. Some full-size boards split their power rails in the
   middle; the drawing does not show this.
-- MEGO on breadboards: MEGO's terminal anchors come from its product illustration (pairs one pitch
-  apart, the pairs 11 pitches apart), so it can seat geometrically. The real dimensions and
-  insertion geometry of MEGO have not been verified: as drawn, no position puts both pairs on
-  isolated rows, so one pair would share a strip. Do not present it as a verified fit; wire it with
-  jumpers until EIM confirms the dimensions (the infrastructure only needs corrected terminal
-  positions in `scripts/eim-instruments.mts`).
+- MEGO / MEGO Dual on breadboards: the terminal pairs are calibrated to a breadboard's power rails
+  (one pitch within a pair, 18 pitches pair to pair). Placed beside a board, MEGO upright and MEGO
+  Dual turned 90°, the top pair lands on TN / TP and the bottom pair on BN / BP of the first rail
+  column; MEGO seats there, MEGO Dual (not mountable) only lines up. For this, MEGO is drawn at
+  19/12 of the shared instrument scale and MEGO Dual's anchors sit within 0.7 units of its artwork
+  holes. This is an editor calibration, not verified against the real products. As drawn, MEGO's
+  red terminals land on the rows marked − (TN, BN): check polarity before relying on it. Corrections
+  only need the terminal positions in `scripts/eim-instruments.mts`.
 - Jumper connectors have one fixed design each; the dialog styles a whole drawn path (segments
   joined end to end), not single segments.
 
