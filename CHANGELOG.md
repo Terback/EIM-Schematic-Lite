@@ -3,7 +3,10 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
-## [0.7.0] - Unreleased
+## [0.7.0] - 2026-12-12
+
+This release also contains the Math Equation annotations developed as 0.6.0 (see below):
+version 0.6.0 was not released separately.
 
 ### EIM development boards
 - New in **EIM Library → Development Boards**, each placed and searched on its own:
@@ -51,7 +54,7 @@ The project follows [Semantic Versioning](https://semver.org/).
   wires, persistence and MEGO Dual voltages (245 tests). Optional Edge check `e2e/boards.mjs`.
 - Version 0.7.0.
 
-## [0.6.0] - Unreleased
+## [0.6.0] - Not released separately (included in 0.7.0)
 
 ### Math equation annotations
 - **Shapes → Math Equation** (fx icon) opens a compact equation editor: LaTeX input with a live
