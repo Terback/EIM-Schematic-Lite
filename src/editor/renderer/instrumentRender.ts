@@ -4,7 +4,7 @@
 // embedded: numbers are seven-segment geometry; letters use common system sans-serif fonts.
 
 import type { ComponentInstance, InstrumentField, Rect, SymbolDef } from '../../types';
-import { componentConfig, formatVoltage } from '../instruments';
+import { componentConfig, dualDisplayText, formatVoltage } from '../instruments';
 
 const f2 = (v: number) => String(Math.round(v * 100) / 100);
 const DISPLAY_FONT = "'Segoe UI', Arial, Helvetica, sans-serif";
@@ -164,6 +164,32 @@ function vegoDisplay(c: ComponentInstance, d: Rect): string {
   return unmirror(s, d.x + d.w / 2, c.mirror);
 }
 
+/** Estimated width of a MEGO Dual display string in em (bold sans-serif, rounded up). */
+export const dualTextEm = (s: string) => [...s].reduce((w, ch) => w + (ch === '.' || ch === ' ' ? 0.3 : 0.6), 0);
+
+/** MEGO Dual text colours: bright red / blue that stay legible on the slate screen. */
+export const DUAL_POSITIVE_COLOR = '#ff5c5c';
+export const DUAL_NEGATIVE_COLOR = '#5aa9ff';
+
+/**
+ * MEGO Dual: the screen is split in two halves, the positive voltage on the left ("+ 4.5", red)
+ * and the negative one on the right ("− 4.5", blue). Horizontal text, fitted inside each half.
+ */
+function megoDualDisplay(c: ComponentInstance, d: Rect): string {
+  const cfg = componentConfig(c);
+  const half = d.w / 2;
+  const side = (s: string, x0: number, fill: string) => {
+    // Keep 12 % margins on each side of the half (generous bold sans-serif glyph widths).
+    const size = Math.min(d.h * 0.42, (half * 0.76) / dualTextEm(s));
+    const cx = x0 + half / 2;
+    return unmirror(text(cx, d.y + d.h / 2 + size * 0.36, s, size, fill, 'middle', true), cx, c.mirror);
+  };
+  return (
+    side(dualDisplayText(cfg.positiveVoltage, 'positive'), d.x, DUAL_POSITIVE_COLOR) +
+    side(dualDisplayText(cfg.negativeVoltage, 'negative'), d.x + half, DUAL_NEGATIVE_COLOR)
+  );
+}
+
 function fieldText(f: InstrumentField | undefined, value: string, mirrored: boolean): string {
   if (!f || !value) return '';
   const size = Math.min(f.size, f.maxWidth / (value.length * 0.56));
@@ -195,5 +221,9 @@ export function instrumentDisplay(c: ComponentInstance, sym: SymbolDef): string 
       return vegoDisplay(c, inst.display);
     case 'zoolark':
       return zoolarkDisplay(c, sym);
+    case 'mego-dual':
+      return megoDualDisplay(c, inst.display);
+    case 'board':
+      return '';
   }
 }

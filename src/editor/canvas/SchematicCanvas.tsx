@@ -17,6 +17,7 @@ import { renderShape } from '../renderer/shapeRender';
 import { allAnchors } from '../geometry/hitTest';
 import { samePoint } from '../geometry/snap';
 import { danglingEnds, onAnyWire } from '../geometry/junctions';
+import { boardPinTitle } from '../../library/eim/boards';
 
 function Grid() {
   const view = useEditor((s) => s.view);
@@ -283,7 +284,9 @@ function terminalAt(doc: SchematicDoc, getSym: (id: string) => SymbolDef, p: Poi
     if (!sym.instrument) continue;
     const pins = pinWorldPositions(c, sym);
     for (const [i, q] of pins.entries()) {
-      const name = sym.pins[i]?.name;
+      const pd = sym.pins[i];
+      // Boards: "Pin 2 · I2C SCL (also GPIO-capable)"; instruments: the terminal name.
+      const name = pd?.number ? boardPinTitle(pd) : pd?.name;
       if (name && Math.abs(q.x - p.x) <= tol && Math.abs(q.y - p.y) <= tol) return { p: q, name };
     }
   }

@@ -26,7 +26,7 @@ export function PropertiesDialog({ id }: { id: string }) {
   const [color, setColorState] = useState<string | undefined>(c?.color);
   const [showProduct, setShowProduct] = useState(!!c?.showProduct);
   const [sizePct, setSizePct] = useState(Math.round((c?.scale ?? 1) * 100));
-  const [cfg, setCfgState] = useState<ResolvedConfig>(() => resolveConfig(c?.config));
+  const [cfg, setCfgState] = useState<ResolvedConfig>(() => resolveConfig(c?.config, c ? getSym(c.symbolId) : undefined));
   const [voltageText, setVoltageText] = useState(() => String(resolveConfig(c?.config).outputVoltage));
   if (!c) return null;
   const sym = getSym(c.symbolId);
@@ -77,7 +77,7 @@ export function PropertiesDialog({ id }: { id: string }) {
   };
   const hasCustomLabels = !!(c.refPos || c.valuePos || c.productPos);
   /** Settings equal to what the instance shows already (so OK alone adds no undo step). */
-  const unchangedConfig = () => !!inst && JSON.stringify(configFor(cfg)) === JSON.stringify(storedConfig(inst, resolveConfig(c.config)));
+  const unchangedConfig = () => !!inst && JSON.stringify(configFor(cfg)) === JSON.stringify(storedConfig(inst, resolveConfig(c.config, sym)));
 
   const buildPatch = () => ({
     ref: ref.trim(),
@@ -203,14 +203,32 @@ export function PropertiesDialog({ id }: { id: string }) {
                 data-testid="props-opacity"
               />
             </div>
-            <p className="mt-1 text-[11.5px] text-slate-500">Fades the product illustration; terminals, wires and labels stay visible.</p>
+            <p className="mt-1 text-[11.5px] text-slate-500">
+              {inst === 'board'
+                ? 'Fades the board artwork; pins, pin labels, wires and labels stay visible.'
+                : 'Fades the product illustration; terminals, wires and labels stay visible.'}
+            </p>
           </div>
         )}
         <label className="col-span-2 flex items-center gap-1.5 text-[12px] text-slate-600">
           <input type="checkbox" checked={showProduct} onChange={(e) => setShowProduct(e.target.checked)} data-testid="props-show-product" />
           Show product label <span className="text-slate-400">({sym.product || name || sym.name})</span>
         </label>
-        {inst && <InstrumentFields type={inst} cfg={cfg} voltageText={voltageText} onVoltageText={onVoltageText} onChange={setCfg} />}
+        {inst === 'board' && (
+          <div className="col-span-2 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-slate-600" data-testid="board-pin-labels">
+            <label className="flex items-center gap-1.5">
+              <input type="checkbox" checked={cfg.showPinNames} onChange={(e) => setCfg({ showPinNames: e.target.checked })} data-testid="props-pin-names" />
+              Show pin names
+            </label>
+            <label className="flex items-center gap-1.5">
+              <input type="checkbox" checked={cfg.showPinNumbers} onChange={(e) => setCfg({ showPinNumbers: e.target.checked })} data-testid="props-pin-numbers" />
+              Show pin numbers
+            </label>
+          </div>
+        )}
+        {inst && inst !== 'board' && (
+          <InstrumentFields type={inst} cfg={cfg} voltageText={voltageText} onVoltageText={onVoltageText} onChange={setCfg} />
+        )}
         {errors.length > 0 && (
           <ul className="col-span-2 -mt-1 list-disc pl-4 text-[11.5px] text-red-600" data-testid="inst-errors">
             {errors.map((e) => (
@@ -224,7 +242,7 @@ export function PropertiesDialog({ id }: { id: string }) {
             <ColorPicker value={color} onChange={setColor} presets={LED_COLORS} />
           </div>
         )}
-        {isIcSymbol(sym) && (
+        {isIcSymbol(sym) && !inst && (
           <div className="col-span-2 flex items-center justify-between rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2 text-[12px] text-slate-600">
             <span>{sym.pins.length} pins</span>
             <button type="button" className="btn" onClick={editPins} data-testid="props-edit-pins">

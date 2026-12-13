@@ -1,5 +1,6 @@
 import type { Point, Shape, TextAlign } from '../../types';
 import { arrowSize, isLine, lineEnds, shapeCenter } from '../geometry/shapes';
+import { scopeSvgIds } from '../../library/svgIds';
 
 const fmt = (v: number) => String(Math.round(v * 100) / 100);
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -90,12 +91,28 @@ export function textBlock(
   );
 }
 
+const num = (v: number) => String(Math.round(v * 10000) / 10000);
+
+/**
+ * Stored equation geometry fitted to the shape's box, in the equation's own colour (the
+ * geometry draws in currentColor). Ids are scoped per shape so equations never share ids.
+ */
+function equationBody(s: Shape): string {
+  const eq = s.equation;
+  if (!eq || !(eq.vb.w > 0) || !(eq.vb.h > 0)) return '';
+  const kx = s.w / eq.vb.w;
+  const ky = s.h / eq.vb.h;
+  const t = `translate(${num(s.x)} ${num(s.y)}) scale(${num(kx)} ${num(ky)}) translate(${num(-eq.vb.x)} ${num(-eq.vb.y)})`;
+  return `<g transform="${t}" color="${color(eq.color) ?? '#1f2937'}" fill="currentColor" stroke="none">${scopeSvgIds(eq.svg, `eq-${s.id}-`)}</g>`;
+}
+
 /** One annotation shape as SVG markup. `data` adds a data-id (editor only). */
 export function renderShape(s: Shape, font: string, editor: boolean): string {
   const data = editor ? ` data-id="${s.id}"` : '';
   if (isLine(s)) return renderLine(s, data);
   const c = shapeCenter(s);
   const rot = s.rotation ? ` transform="rotate(${fmt(s.rotation)} ${fmt(c.x)} ${fmt(c.y)})"` : '';
+  if (s.type === 'equation') return `<g${data}${rot}>${equationBody(s)}</g>`;
   let body: string;
   if (s.type === 'ellipse') {
     body = `<ellipse cx="${fmt(c.x)}" cy="${fmt(c.y)}" rx="${fmt(s.w / 2)}" ry="${fmt(s.h / 2)}"${fillAttrs(s)}${strokeAttrs(s)}/>`;

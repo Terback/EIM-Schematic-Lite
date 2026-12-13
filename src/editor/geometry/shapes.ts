@@ -71,7 +71,7 @@ export function shapeBounds(s: Shape): Rect {
 
 /** Does a click inside the shape (not just on its outline) select it? */
 export function solidInside(s: Shape): boolean {
-  return s.type === 'textbox' || (!!s.fill && s.fillOpacity > 0.02);
+  return s.type === 'textbox' || s.type === 'equation' || (!!s.fill && s.fillOpacity > 0.02);
 }
 
 /** Hit test in world units. Unfilled shapes are picked on their outline only. */
@@ -140,24 +140,28 @@ export function resizeShape(s: Shape, h: ShapeHandle, p: Point): Shape {
   let w = right - left;
   let hh = bottom - top;
   if (s.lockAspect) {
-    const size = h.hx && h.hy ? Math.max(w, hh) : h.hx ? w : hh;
+    // Scale both sides by one factor (circles keep w = h, equations their own proportions).
+    const f0 = h.hx && h.hy ? Math.max(w / s.w, hh / s.h) : h.hx ? w / s.w : hh / s.h;
+    const f = Math.max(f0, MIN_SHAPE / Math.min(s.w, s.h));
+    const nw = s.w * f;
+    const nh = s.h * f;
     // Keep the fixed side / corner where it was.
-    if (h.hx === -1) left = right - size;
-    else if (h.hx === 1) right = left + size;
+    if (h.hx === -1) left = right - nw;
+    else if (h.hx === 1) right = left + nw;
     else {
       const cx = (left + right) / 2;
-      left = cx - size / 2;
-      right = cx + size / 2;
+      left = cx - nw / 2;
+      right = cx + nw / 2;
     }
-    if (h.hy === -1) top = bottom - size;
-    else if (h.hy === 1) bottom = top + size;
+    if (h.hy === -1) top = bottom - nh;
+    else if (h.hy === 1) bottom = top + nh;
     else {
       const cy = (top + bottom) / 2;
-      top = cy - size / 2;
-      bottom = cy + size / 2;
+      top = cy - nh / 2;
+      bottom = cy + nh / 2;
     }
-    w = size;
-    hh = size;
+    w = nw;
+    hh = nh;
   }
   const c = toWorld(s, { x: (left + right) / 2, y: (top + bottom) / 2 });
   return { ...s, x: c.x - w / 2, y: c.y - hh / 2, w, h: hh };
@@ -348,6 +352,8 @@ export interface ShapeStyle {
  * corner radius on rectangles and text boxes; text only on text boxes).
  */
 export function applyShapeStyle(s: Shape, p: ShapeStyle): Shape {
+  // Equations have no outline or fill; they are edited in their own dialog. Rotation still applies.
+  if (s.type === 'equation') return p.rotation !== undefined ? { ...s, rotation: normDeg(p.rotation) } : s;
   const line = isLine(s);
   const out: Shape = { ...s };
   if (p.stroke !== undefined && !(line && p.stroke === null)) out.stroke = p.stroke;

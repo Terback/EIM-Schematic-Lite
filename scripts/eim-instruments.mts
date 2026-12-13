@@ -2,8 +2,8 @@
 //
 //   node scripts/eim-instruments.mts      (then: npm run library:sync)
 //
-// Sources (never modified): public/library/eim/instruments/{MEGO,VEGO,Zoolark_FG,Zoolark_Osc}.svg
-// Output:                   public/library/eim/instruments/{mego,vego,zoolark}.symbol.json
+// Sources (never modified): public/library/eim/instruments/{MEGO,VEGO,Zoolark_FG,Zoolark_Osc,MEGO Dual}.svg
+// Output:                   public/library/eim/instruments/{mego,vego,zoolark,mego-dual}.symbol.json
 //
 // The artwork is copied as authored (Inkscape metadata removed) and placed in symbol-local
 // coordinates by one wrapping transform. All three products share one scale, chosen so VEGO's two
@@ -249,4 +249,50 @@ const common = {
   );
 }
 
-console.log('EIM instruments: wrote mego, vego and zoolark .symbol.json');
+// ── MEGO Dual (positive / negative DC supply) ──
+{
+  // One bitmap covering the whole drawing (0…94.095 × 0…69.177 mm; the layer's translation and
+  // the image position cancel out). Measured in mm: bottom terminal holes at y 60.78, x 6.68
+  // (Ve, positive), 11.48 (GND), 82.43 (GND), 87.25 (Ve, negative); the blank slate screen
+  // panel x 25.5…61.85, y 16.85…37.8 (the artwork shows no numbers, so nothing is covered).
+  // Scale: the two outer terminals are 170 units apart, which puts all four within 0.15 units of
+  // the 10-unit grid (−85, −75, 75, 85); the anchors are the grid points, the row is at y = 60.
+  const KD = 170 / (87.25 - 6.68);
+  const cx = (6.68 + 87.25) / 2;
+  const cy = 60.78 - 60 / KD;
+  const mm = (q: Pt): Pt => ({ x: r3(KD * (q.x - cx)), y: r3(KD * (q.y - cy)) });
+  const k = Math.round(KD * 1e6) / 1e6;
+  const body = `<g stroke="none"><g transform="matrix(${k} 0 0 ${k} ${r3(-KD * cx)} ${r3(-KD * cy)})">${layer('MEGO Dual.svg')}</g></g>`;
+  const bounds = rect(mm({ x: 0, y: 0 }), mm({ x: 94.09500121, y: 69.17725763 }));
+  const display = rect(mm({ x: 25.5, y: 16.85 }), mm({ x: 61.85, y: 37.8 }));
+  const pins = [
+    { id: 'vcc-positive', x: -85, y: 60, name: 'VCC+' },
+    { id: 'gnd-left', x: -75, y: 60, name: 'GND (Left)' },
+    { id: 'gnd-right', x: 75, y: 60, name: 'GND (Right)' },
+    { id: 'vcc-negative', x: 85, y: 60, name: 'VCC-' },
+  ];
+  // Fixed dot colours, left to right: VCC+ red, GND black, GND black, VCC- blue (light outlines).
+  const colours = ['#dc2626', '#111111', '#111111', '#2563eb'];
+  const terminals = pins.map((p, i) => dot(p, colours[i], '#f2f2f2')).join('');
+  writeFileSync(
+    DIR + 'mego-dual.symbol.json',
+    symbolFile({
+      id: 'eim-mego-dual',
+      name: 'MEGO Dual',
+      product: 'MEGO Dual',
+      description:
+        'EIM MEGO Dual power supply with a positive and a negative output (product illustration). The two voltages shown on its display are set per instance and are illustrative only. The two GND terminals are separate connection points.',
+      keywords: ['MEGO Dual', 'MEGO', 'EIM', 'Dual Power Supply', 'Bipolar Power Supply', 'Positive Negative Supply', 'DC Power Supply', 'power supply', 'instrument'],
+      ...common,
+      defaultValue: 'MEGO Dual',
+      body,
+      pins,
+      bounds,
+      refPos: { x: 0, y: r3(bounds.y - 10) },
+      valuePos: { x: 0, y: r3(bounds.y + bounds.h + 10) },
+      instrument: { type: 'mego-dual', display, terminals },
+    }),
+  );
+}
+
+console.log('EIM instruments: wrote mego, vego, zoolark and mego-dual .symbol.json');

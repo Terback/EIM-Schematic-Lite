@@ -120,6 +120,8 @@ export function checkSymbol(raw: unknown): string[] {
       else ids.add(p.id);
       checkPoint(p, `pin ${i + 1}`, e);
       checkString(p.name, `pin ${i + 1} name`, e, { max: 80 });
+      checkString(p.number, `pin ${i + 1} number`, e, { max: 40 });
+      checkString(p.alt, `pin ${i + 1} alternate functions`, e, { max: 200 });
     });
   }
   if (raw.texts !== undefined) {
@@ -128,6 +130,9 @@ export function checkSymbol(raw: unknown): string[] {
       raw.texts.forEach((t, i) => {
         if (!isObj(t) || !finite(t.x) || !finite(t.y) || typeof t.text !== 'string' || (t.size !== undefined && !finite(t.size))) {
           e.push(`text ${i + 1} is malformed`);
+        } else {
+          if (t.role !== undefined && t.role !== 'pin-name' && t.role !== 'pin-number') e.push(`text ${i + 1} role must be pin-name or pin-number`);
+          if (t.solo !== undefined) checkPoint(t.solo, `text ${i + 1} solo position`, e);
         }
       });
   }
@@ -136,7 +141,7 @@ export function checkSymbol(raw: unknown): string[] {
   return e;
 }
 
-export const INSTRUMENT_TYPES = ['mego', 'vego', 'zoolark'] as const;
+export const INSTRUMENT_TYPES = ['mego', 'vego', 'zoolark', 'mego-dual', 'board'] as const;
 
 /** Configurable instrument data: known type, a display rectangle, safe mode artwork. */
 function checkInstrument(v: unknown, e: string[]): void {
@@ -164,6 +169,9 @@ function checkInstrument(v: unknown, e: string[]): void {
       if (v.terminals.length > MAX_MARKUP) e.push('instrument terminals are too large');
       for (const r of unsafeMarkupReasons(v.terminals)) e.push(`instrument terminals ${r}`);
     }
+  }
+  if (v.pinLabels !== undefined && (!isObj(v.pinLabels) || typeof v.pinLabels.names !== 'boolean' || typeof v.pinLabels.numbers !== 'boolean')) {
+    e.push('instrument pinLabels must be {names, numbers} booleans');
   }
   if (v.fields !== undefined) {
     if (!isObj(v.fields)) e.push('instrument fields must be an object');

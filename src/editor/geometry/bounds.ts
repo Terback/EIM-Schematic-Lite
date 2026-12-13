@@ -1,6 +1,7 @@
-import type { ComponentInstance, Point, Rect, SchematicDoc, SymbolDef, TextAnchor, TextItem } from '../../types';
+import type { ComponentInstance, Point, Rect, SchematicDoc, SymbolDef, SymbolText, TextAnchor, TextItem } from '../../types';
 import { labelAnchorFor, localToWorld, orientPoint, orientRect, readableText } from './orientation';
 import { shapeBounds } from './shapes';
+import { pinLabelsShown } from '../instruments';
 
 export const LABEL_SIZE = 10;
 
@@ -173,8 +174,12 @@ export interface BodyTextLayout {
 
 export function componentBodyTexts(c: ComponentInstance, sym: SymbolDef): BodyTextLayout[] {
   const o = componentOrientation(c);
-  return (sym.texts ?? []).map((t) => {
-    const p = localToWorld(t, o);
+  const shown = pinLabelsShown(c, sym);
+  const visible = (role: SymbolText['role']) => (role === 'pin-name' ? shown.names : role === 'pin-number' ? shown.numbers : true);
+  return (sym.texts ?? []).filter((t) => visible(t.role)).map((t) => {
+    // A pin label alone (its partner hidden) may sit closer to the pin.
+    const alone = t.solo && !visible(t.role === 'pin-name' ? 'pin-number' : 'pin-name');
+    const p = localToWorld(alone ? t.solo! : t, o);
     const r = readableText(!!t.vertical, t.anchor, o);
     return { x: p.x, y: p.y, text: t.text, size: t.size * (c.scale ?? 1), anchor: r.anchor, angle: r.angle };
   });

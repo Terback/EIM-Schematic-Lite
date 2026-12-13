@@ -17,6 +17,7 @@ import { WireColorDialog } from './components/dialogs/WireColorDialog';
 import { LibraryImportDialog } from './components/dialogs/LibraryImportDialog';
 import { LibraryExportDialog } from './components/dialogs/LibraryExportDialog';
 import { ShapeDialog } from './components/dialogs/ShapeDialog';
+import { EquationDialog } from './components/dialogs/EquationDialog';
 import { ShapeContextMenu } from './components/ShapeContextMenu';
 import { screenToWorld } from './editor/geometry/view';
 import { snapPoint } from './editor/geometry/snap';
@@ -48,6 +49,8 @@ function DialogHost() {
       return <RefImageDialog />;
     case 'shape':
       return <ShapeDialog key={d.ids.join(',')} ids={d.ids} base={d.base} />;
+    case 'equation':
+      return <EquationDialog key={d.id ?? 'new'} id={d.id} />;
     case 'help':
       return <HelpDialog />;
   }

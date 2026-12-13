@@ -1,5 +1,6 @@
 import type { IcPinSpec, IcSpec, PinDef, PinSide, SymbolDef, SymbolText } from '../../types';
-import { line, rect } from '../../symbols/draw';
+// Explicit extension: the EIM board generator script (Node, no bundler) imports this module.
+import { line, rect } from '../../symbols/draw.ts';
 
 export type { IcPinSpec, IcSpec, PinSide };
 
@@ -141,18 +142,20 @@ export function generateIcSymbol(input: IcSpec): SymbolDef {
     pins.push({ id, x: px, y: py, name: p.name });
     const nm = p.name.trim();
     const num = p.number.trim();
+    const N = 'pin-name' as const;
+    const U = 'pin-number' as const;
     if (side === 'left') {
-      if (nm) texts.push({ x: x + 4, y, text: nm, size: NAME_SIZE, anchor: 'start' });
-      if (num) texts.push({ x: x - PIN_LEN / 2, y: y - 4, text: num, size: NUM_SIZE, anchor: 'middle' });
+      if (nm) texts.push({ x: x + 4, y, text: nm, size: NAME_SIZE, anchor: 'start', role: N });
+      if (num) texts.push({ x: x - PIN_LEN / 2, y: y - 4, text: num, size: NUM_SIZE, anchor: 'middle', role: U });
     } else if (side === 'right') {
-      if (nm) texts.push({ x: x - 4, y, text: nm, size: NAME_SIZE, anchor: 'end' });
-      if (num) texts.push({ x: x + PIN_LEN / 2, y: y - 4, text: num, size: NUM_SIZE, anchor: 'middle' });
+      if (nm) texts.push({ x: x - 4, y, text: nm, size: NAME_SIZE, anchor: 'end', role: N });
+      if (num) texts.push({ x: x + PIN_LEN / 2, y: y - 4, text: num, size: NUM_SIZE, anchor: 'middle', role: U });
     } else if (side === 'top') {
-      if (nm) texts.push({ x, y: y + 4, text: nm, size: NAME_SIZE, anchor: 'end', vertical: true });
-      if (num) texts.push({ x: x - 4, y: y - PIN_LEN / 2, text: num, size: NUM_SIZE, anchor: 'middle', vertical: true });
+      if (nm) texts.push({ x, y: y + 4, text: nm, size: NAME_SIZE, anchor: 'end', vertical: true, role: N });
+      if (num) texts.push({ x: x - 4, y: y - PIN_LEN / 2, text: num, size: NUM_SIZE, anchor: 'middle', vertical: true, role: U });
     } else {
-      if (nm) texts.push({ x, y: y - 4, text: nm, size: NAME_SIZE, anchor: 'start', vertical: true });
-      if (num) texts.push({ x: x - 4, y: y + PIN_LEN / 2, text: num, size: NUM_SIZE, anchor: 'middle', vertical: true });
+      if (nm) texts.push({ x, y: y - 4, text: nm, size: NAME_SIZE, anchor: 'start', vertical: true, role: N });
+      if (num) texts.push({ x: x - 4, y: y + PIN_LEN / 2, text: num, size: NUM_SIZE, anchor: 'middle', vertical: true, role: U });
     }
   };
 

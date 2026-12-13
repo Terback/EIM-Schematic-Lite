@@ -23,8 +23,11 @@ technical writers who need clean, professional electronic schematic diagrams —
   with search across names, categories, manufacturer, product, family, keywords and symbol type
 - **Configurable EIM instruments**: MEGO (output voltage on a red three-digit display), VEGO
   (measurement mode A / mA / V / Ω, optional reading) and Zoolark (Function Generator with
-  amplitude / frequency / offset, or Oscilloscope screen), each set per placed instrument with
-  **E**. Values are illustrative; nothing is simulated.
+  amplitude / frequency / offset, or Oscilloscope screen) and MEGO Dual (positive and negative
+  output voltages), each set per placed instrument with **E**. Values are illustrative; nothing is
+  simulated.
+- **EIM development boards**: STEPico and STEPFPGA, each as a Board View (product artwork, 40
+  coloured pin indicators) and a Block Diagram, with switchable pin names / numbers
 - Schematic, **full-colour illustration** and block symbols, all wired the same way; optional
   per-part resizing (aspect ratio kept, wires follow)
 - Exchange symbols as `.symbol.json` and whole libraries as `.library.json` packs
@@ -40,6 +43,9 @@ technical writers who need clean, professional electronic schematic diagrams —
   lines, arrows and text boxes with outline / fill / opacity / dash / arrowhead styles, resize
   handles and right-click stacking (behind or above the circuit). Free text has colour, bold,
   italic and alignment. Shapes never affect connections.
+- **Math equations** (Shapes → Math Equation): type LaTeX (or start from a template such as the
+  voltage divider) with a live preview, font size and colour; equations move, resize, rotate and
+  export as vector graphics like other annotations, and stay editable from their source.
 - Box / multi-selection, copy/paste, duplicate, undo/redo
 - PNG (1×–4×, white or transparent) and standalone SVG export, auto-cropped to content
 - `.schematic.json` project files, local autosave and recovery
@@ -96,9 +102,18 @@ Import…** — see [Moving My Library to another site or computer](docs/moving-
   - **Zoolark**: Function Generator or Oscilloscope screen; Function Generator amplitude,
     frequency (Hz / kHz / MHz) and DC offset, shown on the screen on request; four connection dots
     (WAV brown, CH1 yellow, CH2 cyan, GND black — hover a dot to see its name).
+  - **MEGO Dual** (positive / negative supply): Positive voltage (≥ 0) and Negative voltage (≤ 0,
+    typed with its minus sign), shown as "+ 4.5" (red) and "− 4.5" (blue) on the two halves of its
+    screen; four anchors at the bottom holes: VCC+, GND (Left), GND (Right), VCC-.
 
-  Every instrument also has an **Opacity (%)** setting that fades the product illustration while
-  its terminals, wires and labels stay fully visible.
+  **Development Boards**: STEPico and STEPFPGA, each as **Board View** (the board artwork, USB at
+  the top, a coloured indicator on each of the 40 header holes) and **Block Diagram** (generated
+  block with the same pins). Pins 1–20 run down the left side, 40–21 down the right side; hover a
+  pin for its number and name. **Show pin names** and **Show pin numbers** are set per part (Board
+  View: off by default; Block Diagram: on).
+
+  Every instrument and board also has an **Opacity (%)** setting that fades the product
+  illustration while its terminals, wires and labels stay fully visible.
 
   Open the settings with **E**, a double-click, or right-click → **Edit**.
 - **My Library** — symbols you create (Import SVG, IC Builder, duplicates, imports). Use the `⋯`
@@ -138,6 +153,9 @@ Shortcuts act on the selection, or on the object under the mouse cursor if nothi
   Backward / to Back).
 - **Shapes**: pick one from the toolbar Shapes menu and drag to draw (**Shift** for squares, circles
   and 45° lines). Drag the handles of a selected shape to resize it.
+- **Math Equation**: choose it from the Shapes menu, type LaTeX (buttons insert fractions, powers,
+  roots, Greek letters and operators; Enter starts a new line), pick a template if you like, then
+  **Insert** and click to place. **E** edits it again.
 - Drag a symbol from the library onto the canvas, or click it and then click on the canvas
   (repeat clicks to place several; `Esc` when done).
 

@@ -55,6 +55,8 @@ export type Dialog =
   /** Annotation shape style editor (several shapes: shared style fields). */
   /** `base`: document to restore on Cancel and to record history against (a just-drawn text box). */
   | { type: 'shape'; ids: string[]; base?: SchematicDoc }
+  /** Math equation editor: a new equation (no id) or an existing one. */
+  | { type: 'equation'; id?: string }
   | { type: 'help' };
 
 /** Right-click menu for annotation shapes (screen coordinates inside the canvas). */

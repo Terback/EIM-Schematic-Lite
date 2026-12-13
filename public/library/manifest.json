@@ -4,6 +4,115 @@
   "library": "Standard Library",
   "symbols": [
     {
+      "id": "eim-stepfpga-block",
+      "name": "STEPFPGA — Block Diagram",
+      "category": "Development Boards",
+      "path": "eim/development-boards/stepfpga-block.symbol.json",
+      "description": "EIM STEPFPGA development board as a block diagram: the same 40 pins, numbers and names as the Board View. I2C and SPI pins are also GPIO-capable.",
+      "manufacturer": "EIM Technology",
+      "product": "STEPFPGA",
+      "family": "EIM Development Boards",
+      "representation": "block",
+      "keywords": [
+        "STEPFPGA",
+        "EIM",
+        "FPGA",
+        "development board",
+        "block diagram",
+        "pinout",
+        "40-pin"
+      ],
+      "version": "1.0"
+    },
+    {
+      "id": "eim-stepfpga-board",
+      "name": "STEPFPGA — Board View",
+      "category": "Development Boards",
+      "path": "eim/development-boards/stepfpga-board.symbol.json",
+      "description": "EIM STEPFPGA development board (board illustration, USB at the top) with all 40 header pins as connection points: pins 1–20 on the left, 40–21 on the right. I2C and SPI pins are also GPIO-capable. Pin names and numbers can be shown per instance.",
+      "manufacturer": "EIM Technology",
+      "product": "STEPFPGA",
+      "family": "EIM Development Boards",
+      "representation": "illustration",
+      "keywords": [
+        "STEPFPGA",
+        "EIM",
+        "FPGA",
+        "development board",
+        "board view",
+        "pinout",
+        "40-pin"
+      ],
+      "version": "1.0"
+    },
+    {
+      "id": "eim-stepico-block",
+      "name": "STEPico — Block Diagram",
+      "category": "Development Boards",
+      "path": "eim/development-boards/stepico-block.symbol.json",
+      "description": "EIM STEPico development board as a block diagram (RP2040): the same 40 pins, numbers and names as the Board View.",
+      "manufacturer": "EIM Technology",
+      "product": "STEPico",
+      "family": "EIM Development Boards",
+      "representation": "block",
+      "keywords": [
+        "STEPico",
+        "EIM",
+        "development board",
+        "microcontroller",
+        "RP2040",
+        "block diagram",
+        "pinout",
+        "40-pin"
+      ],
+      "version": "1.0"
+    },
+    {
+      "id": "eim-stepico-board",
+      "name": "STEPico — Board View",
+      "category": "Development Boards",
+      "path": "eim/development-boards/stepico-board.symbol.json",
+      "description": "EIM STEPico development board (board illustration, USB at the top) with all 40 header pins as connection points: pins 1–20 on the left, 40–21 on the right. Pin names and numbers can be shown per instance.",
+      "manufacturer": "EIM Technology",
+      "product": "STEPico",
+      "family": "EIM Development Boards",
+      "representation": "illustration",
+      "keywords": [
+        "STEPico",
+        "EIM",
+        "development board",
+        "microcontroller",
+        "RP2040",
+        "board view",
+        "pinout",
+        "40-pin"
+      ],
+      "version": "1.0"
+    },
+    {
+      "id": "eim-mego-dual",
+      "name": "MEGO Dual",
+      "category": "Instruments",
+      "path": "eim/instruments/mego-dual.symbol.json",
+      "description": "EIM MEGO Dual power supply with a positive and a negative output (product illustration). The two voltages shown on its display are set per instance and are illustrative only. The two GND terminals are separate connection points.",
+      "manufacturer": "EIM Technology",
+      "product": "MEGO Dual",
+      "family": "EIM Instruments",
+      "representation": "illustration",
+      "keywords": [
+        "MEGO Dual",
+        "MEGO",
+        "EIM",
+        "Dual Power Supply",
+        "Bipolar Power Supply",
+        "Positive Negative Supply",
+        "DC Power Supply",
+        "power supply",
+        "instrument"
+      ],
+      "version": "1.0"
+    },
+    {
       "id": "eim-mego",
       "name": "MEGO",
       "category": "Instruments",

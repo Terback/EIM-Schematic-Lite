@@ -12,6 +12,7 @@ import type {
   SchematicDoc,
   Settings,
   Shape,
+  ShapeEquation,
   ShapeText,
   SymbolDef,
   TextAlign,
@@ -27,6 +28,7 @@ import { sanitizeFragment } from '../library/custom/svgSanitize';
 import { resolveSymbol } from '../library/registry';
 import { DEFAULT_SETTINGS } from '../store/editorStore';
 import { parseInstrumentConfig } from '../editor/instruments';
+import { DEFAULT_EQUATION_COLOR, MAX_EQUATION_SVG, MAX_LATEX } from '../editor/math/equation';
 
 // File-format id: kept as 'schematic-lite' (pre-rebrand) so existing project files stay compatible.
 export const FORMAT = 'schematic-lite';
@@ -144,7 +146,14 @@ function parseSymbol(v: unknown): SymbolDef | null {
     body: sanitizeFragment(str(v.body)),
     pins: arr(v.pins)
       .filter(isObj)
-      .map((p, i) => ({ id: str(p.id, String(i + 1)), x: num(p.x), y: num(p.y), ...(p.name ? { name: str(p.name) } : {}) })),
+      .map((p, i) => ({
+        id: str(p.id, String(i + 1)),
+        x: num(p.x),
+        y: num(p.y),
+        ...(p.name ? { name: str(p.name) } : {}),
+        ...(typeof p.number === 'string' && p.number ? { number: p.number.slice(0, 40) } : {}),
+        ...(typeof p.alt === 'string' && p.alt ? { alt: p.alt.slice(0, 200) } : {}),
+      })),
     bounds: { x: num(b.x, -20), y: num(b.y, -20), w: num(b.w, 40), h: num(b.h, 40) },
     refPos: pt(v.refPos),
     valuePos: pt(v.valuePos),
@@ -157,12 +166,15 @@ function parseSymbol(v: unknown): SymbolDef | null {
         size: num(t.size, 7),
         anchor: anchor(t.anchor),
         ...(t.vertical ? { vertical: true } : {}),
+        ...(t.role === 'pin-name' || t.role === 'pin-number' ? { role: t.role } : {}),
+        ...(isObj(t.solo) ? { solo: pt(t.solo) } : {}),
       })),
     keywords: arr(v.keywords).filter((k): k is string => typeof k === 'string'),
     kind: v.kind === 'ic' ? 'ic' : 'svg',
     ...(v.isPower ? { isPower: true } : {}),
     ...(v.hideRef === true ? { hideRef: true } : {}),
     ...(v.hideValue === true ? { hideValue: true } : {}),
+    ...(v.showProduct === true ? { showProduct: true } : {}),
     ...(typeof v.colorBody === 'string' && v.colorBody ? { colorBody: sanitizeFragment(v.colorBody) } : {}),
     ...(parseIcSpec(v.ic, sid) ? { ic: parseIcSpec(v.ic, sid) } : {}),
     ...(parseInstrumentDef(v.instrument) ? { instrument: parseInstrumentDef(v.instrument) } : {}),
@@ -175,7 +187,7 @@ function parseSymbol(v: unknown): SymbolDef | null {
   };
 }
 
-const INSTRUMENT_TYPES = new Set(['mego', 'vego', 'zoolark']);
+const INSTRUMENT_TYPES = new Set(['mego', 'vego', 'zoolark', 'mego-dual', 'board']);
 const MODE_KEY = /^[a-z][a-z0-9-]{0,39}$/;
 
 const rect = (v: unknown): Rect | null =>
@@ -204,6 +216,7 @@ function parseInstrumentDef(v: unknown): InstrumentDef | undefined {
     ...(Object.keys(layers).length ? { layers } : {}),
     ...(Object.keys(fields).length ? { fields } : {}),
     ...(typeof v.terminals === 'string' && v.terminals.trim() ? { terminals: sanitizeFragment(v.terminals) } : {}),
+    ...(isObj(v.pinLabels) ? { pinLabels: { names: v.pinLabels.names !== false, numbers: v.pinLabels.numbers !== false } } : {}),
   };
 }
 
@@ -234,8 +247,22 @@ const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const hex = (v: unknown): string | undefined => (typeof v === 'string' && HEX_COLOR.test(v) ? v.toLowerCase() : undefined);
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const align = (v: unknown): TextAlign => (v === 'center' || v === 'right' ? v : 'left');
-const SHAPE_TYPES = new Set(['rect', 'ellipse', 'line', 'textbox']);
+const SHAPE_TYPES = new Set(['rect', 'ellipse', 'line', 'textbox', 'equation']);
 const MAX_TEXT = 5000;
+
+/**
+ * Equation data from untrusted JSON: the LaTeX source, colour, view box and geometry. The
+ * geometry is sanitised again (allow-list: no scripts, handlers, links or external references).
+ * Null when it cannot be drawn: the shape is then dropped.
+ */
+function parseEquation(v: unknown): ShapeEquation | null {
+  if (!isObj(v) || typeof v.latex !== 'string' || typeof v.svg !== 'string') return null;
+  const vb = rect(v.vb);
+  if (!vb || v.latex.length > MAX_LATEX || v.svg.length > MAX_EQUATION_SVG) return null;
+  const svg = sanitizeFragment(v.svg);
+  if (!svg) return null;
+  return { latex: v.latex, color: hex(v.color) ?? DEFAULT_EQUATION_COLOR, vb, svg };
+}
 
 function parseShapeText(v: unknown): ShapeText {
   const t = isObj(v) ? v : {};
@@ -254,6 +281,8 @@ export function parseShape(v: unknown): Shape | null {
   if (!isObj(v) || !SHAPE_TYPES.has(str(v.type))) return null;
   const type = v.type as Shape['type'];
   const line = type === 'line';
+  const equation = type === 'equation' ? parseEquation(v.equation) : null;
+  if (type === 'equation' && !equation) return null;
   const w = clamp(num(v.w, 80), line ? -1e5 : 1, 1e5);
   const h = clamp(num(v.h, line ? 0 : 50), line ? -1e5 : 1, 1e5);
   const stroke = v.stroke === null ? null : hex(v.stroke) ?? (type === 'textbox' ? null : '#1e88e5');
@@ -271,10 +300,11 @@ export function parseShape(v: unknown): Shape | null {
     fill: line ? null : (hex(v.fill) ?? null),
     fillOpacity: clamp(num(v.fillOpacity, 0.25), 0, 1),
     ...(typeof v.radius === 'number' && v.radius > 0 ? { radius: clamp(v.radius, 0, 1000) } : {}),
-    ...(v.lockAspect === true ? { lockAspect: true } : {}),
+    ...(v.lockAspect === true || equation ? { lockAspect: true } : {}),
     ...(line && v.arrowStart === true ? { arrowStart: true } : {}),
     ...(line && v.arrowEnd === true ? { arrowEnd: true } : {}),
     ...(type === 'textbox' ? { label: parseShapeText(v.label) } : {}),
+    ...(equation ? { equation, stroke: null, fill: null } : {}),
     layer: v.layer === 'back' ? 'back' : 'front',
   };
 }

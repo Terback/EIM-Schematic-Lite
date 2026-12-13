@@ -1,4 +1,4 @@
-import type { Point, SchematicDoc, TextAlign } from '../types';
+import type { Point, SchematicDoc, Shape, TextAlign } from '../types';
 import { useEditor, type ToolState } from '../store/editorStore';
 import {
   addComponent,
@@ -632,7 +632,29 @@ export function finishResize(cancel = false) {
 export function editShapes(ids: string[]) {
   const s = st();
   if (s.tool.kind === 'move' || !ids.length) return;
-  s.setDialog({ type: 'shape', ids });
+  // One equation: its own editor (LaTeX, size, colour). Mixed selections use the style editor.
+  const one = ids.length === 1 ? (s.doc.shapes ?? []).find((x) => x.id === ids[0]) : undefined;
+  if (one?.type === 'equation') s.setDialog({ type: 'equation', id: one.id });
+  else s.setDialog({ type: 'shape', ids });
+}
+
+/** Shapes → Math Equation: open the equation editor for a new equation. */
+export function startEquation() {
+  const s = st();
+  if (s.tool.kind === 'move') cancelMove();
+  if (s.tool.kind === 'wire' && s.tool.points.length >= 2) escape();
+  s.setTool({ kind: 'select' });
+  s.setHover(null);
+  s.setDialog({ type: 'equation' });
+}
+
+/** A new equation from the editor follows the cursor until clicked into place (Esc cancels). */
+export function placeEquation(shape: Shape) {
+  const s = st();
+  if (s.tool.kind === 'move') return;
+  const c = s.cursor;
+  const placed = { ...shape, x: c.x - shape.w / 2, y: c.y - shape.h / 2 };
+  beginFloating({ doc: addShape(s.doc, placed), ids: [placed.id] }, 'Place equation');
 }
 
 /** Shapes the stacking commands act on (selection if any, else the hovered shape). */
