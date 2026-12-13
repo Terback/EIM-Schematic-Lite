@@ -235,7 +235,7 @@ export interface TextItem {
 // Purely graphical objects (PowerPoint-style). They never take part in wire connectivity,
 // junctions or pin snapping.
 
-export type ShapeType = 'rect' | 'ellipse' | 'line' | 'textbox';
+export type ShapeType = 'rect' | 'ellipse' | 'line' | 'textbox' | 'equation';
 export type LineDash = 'solid' | 'dashed' | 'dotted';
 /** 'back' = drawn behind the circuit, 'front' = above it. Array order stacks within a layer. */
 export type ShapeLayer = 'back' | 'front';
@@ -248,6 +248,21 @@ export interface ShapeText {
   bold?: boolean;
   italic?: boolean;
   align: TextAlign;
+}
+
+/**
+ * Math equation annotation: the LaTeX source (what the user edits) plus the vector geometry it
+ * was rendered to, so drawing and export never need the renderer. The shape's box scales the
+ * geometry: font size = w / vb.w × 1000 (1 em = 1000 units).
+ */
+export interface ShapeEquation {
+  latex: string;
+  /** #rrggbb */
+  color: string;
+  /** View box of `svg` in renderer units (1 em = 1000). */
+  vb: Rect;
+  /** Sanitised SVG fragment drawn in currentColor (no scripts, links or external references). */
+  svg: string;
 }
 
 export interface Shape {
@@ -273,12 +288,14 @@ export interface Shape {
   fillOpacity: number;
   /** Rectangle / text box corner radius. */
   radius?: number;
-  /** Keep w = h when resizing (circles). */
+  /** Keep the aspect ratio when resizing (circles: w = h; equations). */
   lockAspect?: boolean;
   arrowStart?: boolean;
   arrowEnd?: boolean;
   /** Text boxes only. */
   label?: ShapeText;
+  /** Math equations only. */
+  equation?: ShapeEquation;
   layer: ShapeLayer;
 }
 

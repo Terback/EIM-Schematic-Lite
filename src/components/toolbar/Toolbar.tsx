@@ -146,6 +146,16 @@ function ShapeIcon({ preset }: { preset: ShapePreset }) {
   );
 }
 
+/** "fx" icon for Math Equation (16×16). */
+function FxIcon() {
+  return (
+    <svg width={16} height={16} viewBox="0 0 16 16" aria-hidden fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M7 3.2C5.6 2.6 4.6 3.4 4.4 5L3.3 12.6C3.1 14 2.2 14.4 1.2 13.9M2.4 6.6h3.8" />
+      <path d="M8.6 7.2l5 5.4M13.6 7.2l-5 5.4" />
+    </svg>
+  );
+}
+
 /** Shapes dropdown: pick a shape, then drag on the canvas to draw it. */
 function ShapesMenu() {
   const [open, setOpen] = useState(false);
@@ -192,6 +202,21 @@ function ShapesMenu() {
               {s.label}
             </button>
           ))}
+          <div className="my-1 border-t border-slate-100" />
+          <button
+            role="menuitem"
+            data-testid="shape-equation"
+            className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] text-slate-700 hover:bg-slate-100"
+            onClick={() => {
+              setOpen(false);
+              A.startEquation();
+            }}
+          >
+            <span className="text-slate-500">
+              <FxIcon />
+            </span>
+            Math Equation
+          </button>
           <p className="px-2 pb-1 pt-1.5 text-[11px] leading-snug text-slate-500">Drag on the canvas to draw. Shift keeps squares, circles and 45° lines.</p>
         </div>
       )}

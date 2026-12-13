@@ -12,7 +12,7 @@ const DASHES: { id: LineDash; label: string }[] = [
   { id: 'dashed', label: 'Dashed' },
   { id: 'dotted', label: 'Dotted' },
 ];
-const TYPE_NAMES = { rect: 'Rectangle', ellipse: 'Ellipse', line: 'Line', textbox: 'Text box' };
+const TYPE_NAMES = { rect: 'Rectangle', ellipse: 'Ellipse', line: 'Line', textbox: 'Text box', equation: 'Equation' };
 
 /**
  * E / double-click / right-click → Edit on annotation shapes. Every change previews live on the

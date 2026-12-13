@@ -40,6 +40,9 @@ technical writers who need clean, professional electronic schematic diagrams —
   lines, arrows and text boxes with outline / fill / opacity / dash / arrowhead styles, resize
   handles and right-click stacking (behind or above the circuit). Free text has colour, bold,
   italic and alignment. Shapes never affect connections.
+- **Math equations** (Shapes → Math Equation): type LaTeX (or start from a template such as the
+  voltage divider) with a live preview, font size and colour; equations move, resize, rotate and
+  export as vector graphics like other annotations, and stay editable from their source.
 - Box / multi-selection, copy/paste, duplicate, undo/redo
 - PNG (1×–4×, white or transparent) and standalone SVG export, auto-cropped to content
 - `.schematic.json` project files, local autosave and recovery
@@ -138,6 +141,9 @@ Shortcuts act on the selection, or on the object under the mouse cursor if nothi
   Backward / to Back).
 - **Shapes**: pick one from the toolbar Shapes menu and drag to draw (**Shift** for squares, circles
   and 45° lines). Drag the handles of a selected shape to resize it.
+- **Math Equation**: choose it from the Shapes menu, type LaTeX (buttons insert fractions, powers,
+  roots, Greek letters and operators; Enter starts a new line), pick a template if you like, then
+  **Insert** and click to place. **E** edits it again.
 - Drag a symbol from the library onto the canvas, or click it and then click on the canvas
   (repeat clicks to place several; `Esc` when done).
 

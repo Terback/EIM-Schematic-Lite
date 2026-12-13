@@ -87,6 +87,12 @@ Key separations:
   back shapes; unfilled shapes hit on their outline only. Box shapes rotate clockwise in degrees
   about their centre; lines store start (x, y) and end (x + w, y + h). Untrusted shape JSON goes
   through `parseShape`. `doc.shapes` may be missing in data from older code paths: use `?? []`.
+- Math equations are box shapes (`type: 'equation'`, `editor/math/`). They store the LaTeX
+  source, colour and the rendered geometry (`equation.svg` + `vb`, 1 em = 1000 units); the box
+  scales it (font size = w / vb.w × 1000, `lockAspect`). Rendering and export use only the stored
+  geometry: MathJax (`mathjaxRender.ts`, TeX `base` + `ams` only, `fontCache: 'none'`) is imported
+  dynamically by `EquationDialog` and must never be imported statically. Geometry is sanitised
+  when rendered and again in `parseShape`; ids are scoped per shape at render time.
 - Libraries: Standard Library = built-ins + official (`official: true`, runtime only, stripped by
   `portableSymbol`, never parsed from files). EIM Library = official symbols whose manifest path
   starts with `eim/` (`library: 'eim'`, runtime only like `official`); one manifest serves both.
@@ -102,7 +108,7 @@ Key separations:
   and is drawn after the illustration; `config.opacity` (0–100, stored only when not 100) wraps the
   body, layer and display in one `<g opacity>` and never the terminals, labels or wires. The symbol files are generated from the original
   SVGs by `scripts/eim-instruments.mts`; never edit those SVGs.
-- Keep dependencies minimal: React, Zustand, Tailwind. No backend.
+- Keep dependencies minimal: React, Zustand, Tailwind, and MathJax (loaded lazily, equations only). No backend.
 
 ## Interaction rules (do not break)
 

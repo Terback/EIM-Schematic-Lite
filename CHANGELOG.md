@@ -3,6 +3,37 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] - Unreleased
+
+### Math equation annotations
+- **Shapes → Math Equation** (fx icon) opens a compact equation editor: LaTeX input with a live
+  preview, font size and colour. Buttons insert a fraction, superscript, subscript, square root,
+  ×, ÷, ±, ≈ and parentheses at the caret (wrapping any selected text), plus a Greek-letter list.
+  Several lines (Enter, or \\) are drawn as centred rows. Invalid LaTeX shows the reason and
+  Insert / OK stay disabled.
+- Editable templates: Ohm's law, voltage divider, RC filter cutoff frequency, inverting amplifier,
+  electrical power and RMS voltage.
+- After **Insert** the equation follows the cursor; click to place it (Esc cancels). Equations are
+  annotation shapes: select, move (**M** or drag), edit (**E**, double-click, right-click → Edit),
+  resize with the handles (proportions kept; the font size follows), rotate (**R**), duplicate,
+  copy / paste, delete, undo / redo and the stacking menu. They never create anchors, junctions,
+  connections or snap targets.
+- Rendering uses MathJax 3 (bundled, Apache-2.0) with the TeX `base` and `ams` packages only, so
+  commands for links, styles, classes, HTML or extensions are unavailable. The output is checked by
+  the same SVG sanitiser as imported symbols. MathJax is loaded only when the equation editor first
+  opens (a separate file of about 570 kB gzipped); nothing is fetched from other hosts.
+- Each equation stores its LaTeX source, colour and the vector geometry it was rendered to, so
+  projects, autosave, copy / paste, PNG and SVG export never need MathJax. Exported SVG contains
+  plain paths (no scripts, fonts or remote assets); ids are scoped per equation. Older projects
+  load unchanged; untrusted equation data is sanitised and unusable equations are dropped.
+- Resizing a shape with a locked aspect ratio now keeps its own proportions (circles: unchanged).
+
+### Development
+- Unit tests for LaTeX input, unsafe commands, fractions, scripts, multi-line, templates,
+  insertion, sizing, colour, rotation, ids, clipboard, save / load, sanitising, export and
+  undo / redo (225 tests). Optional Edge check `e2e/equations.mjs` (voltage divider walkthrough).
+- Version 0.6.0.
+
 ## [0.5.0] - 2026-12-12
 
 ### Libraries

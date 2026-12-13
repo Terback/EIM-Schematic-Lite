@@ -111,7 +111,9 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
   shapes (creation, style edits, resize / rotate / mirror, stacking and hit order, no effect on
   connectivity, text styles, save/load and sanitising, undo/redo, SVG export and bounds), EIM
   instruments (library files and loader, voltage formatting, displays, modes, transformations
-  with attached wires, settings persistence and sanitising, themes, export) (201 tests).
+  with attached wires, settings persistence and sanitising, themes, export), math equations
+  (LaTeX validation and unsafe commands, fractions / scripts / multi-line, sizing, colour,
+  rotation, id scoping, clipboard, save/load and sanitising, export, undo/redo) (225 tests).
 - **Standard Library**: `npm run library:validate` (also in CI).
 - **Browser acceptance** (optional, Microsoft Edge): [`e2e/acceptance.mjs`](e2e/acceptance.mjs) has
   its own `package.json` (`cd e2e && npm install`), so `playwright-core` never becomes an app
@@ -126,6 +128,10 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
   with two MEGO, two Zoolark, VEGO, standard parts, coloured wires, shapes and text through the UI
   and checks the libraries, settings dialogs, displays, wiring through rotate / resize / mode
   switches, undo/redo, themes, autosave, save/open and PNG/SVG export.
+  [`e2e/equations.mjs`](e2e/equations.mjs) (`npm run equations` in `e2e/`) draws a voltage
+  divider, inserts its equation from the template, edits size and colour, duplicates it with a
+  numerical example, and checks lazy loading (no other hosts), handles, R / M, clipboard,
+  stacking, autosave, save/open and standalone PNG/SVG export.
 
 ## Known limitations / next steps
 
