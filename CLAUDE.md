@@ -87,7 +87,7 @@ Key separations:
 - Annotation shapes (`doc.shapes`, `editor/geometry/shapes.ts`, `renderer/shapeRender.ts`) are
   graphics only: never add them to anchors, junction detection, wire snapping or connectivity.
   Stacking: `layer` 'back' draws before the circuit, 'front' after; array order within a layer.
-  `restack` treats the circuit as one token. Hit order: front shapes (topmost first) → circuit →
+  `restack` treats the circuit as one token (shapes never interleave with circuit objects). Hit order: front shapes (topmost first) → circuit →
   back shapes; unfilled shapes hit on their outline only. Box shapes rotate clockwise in degrees
   about their centre; lines store start (x, y) and end (x + w, y + h). Untrusted shape JSON goes
   through `parseShape`. `doc.shapes` may be missing in data from older code paths: use `?? []`.
@@ -198,8 +198,18 @@ Key separations:
   expands a board to its mounted parts, attached annotations and wires with both ends on the
   assembly; rotating an assembly uses `rubberBand` so outside wires follow. Boards refuse mirror.
   Breadboard holes count as `holes` (not `pins`) in junction detection: they make a wire end
-  attached but never add a branch, so no dots on boards. Layer order: boards, schematic wires,
-  jumpers, other parts. Geometry only: no strips, nets or electrical rules.
+  attached but never add a branch, so no dots on boards. Boards are always drawn first, below
+  the layer band. Geometry only: no strips, nets or electrical rules.
+- Layer order (v0.9.2, `editor/geometry/layerOrder.ts`): drawing order is back shapes →
+  breadboards → the layer band → junction dots / No Connect markers → front shapes. The band holds
+  every other component, every wire (schematic lines and jumper runs) and every text, sorted by
+  `compareKeys`: optional `z` (default component 0, wire 1, text 2), then that rank, then array
+  index, so by default wires sit above part artwork. `reorderLayers` (right-click → Layer Order,
+  `A.stack`) acts on whole units: a component, a text, or a wire path (`wirePaths`: segments
+  joined where exactly two ends meet; a jumper run is drawn at its topmost segment's key). It
+  writes z = position − count on every band object, so later objects (no z) appear on top.
+  Breadboards never get layer commands. `z` is graphics only: never use it for hit testing,
+  snapping, junctions, connectivity, mounts or assemblies. Splits / copies keep it (spread).
 - Jumper wires are ordinary wires with `style: 'jumper'` and optional `width` (1.5–8), `radius`
   (0–40), `capA` / `capB` (`WireEnd`: bare, male, female, clip; none = absent).
   `renderer/jumperRender.ts` joins segments into runs where exactly two jumper ends of the same

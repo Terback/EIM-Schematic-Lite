@@ -177,12 +177,17 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
       Pushbuttons, Speaker Module from `scripts/eim-modules.mts`, instrument type `module`)
 - [x] One terminal colour standard; a stable anchor and a dot on every contact
 - [x] MEGO: new artwork, landscape display, four bottom-edge terminals; turned 90° it seats on the
-      rails of both boards (red on +, black on −)
+      rails of both boards (red, black, red, black from top to bottom)
 - [x] VEGO: new artwork, fifth mode °C, selector layer per mode (`VEGO_LAYERS`), unit / reading
       fields in the LCD
 - [x] Zoolark: new enclosure, screen images clipped into it, 12 header terminals (legacy ids kept)
 - [x] Older projects keep their embedded definitions (no migration needed)
-- [x] `circuitModules.test.ts`, updated unit tests, `e2e/v092.mjs`, updated e2e suites and examples
+- [x] Placing always uses the current library definition (older embedded copies kept as `--earlier`)
+- [x] MEGO Dual seats on the rails; STEPico / STEPFPGA Board Views attach / detach (optional)
+- [x] Layer order: wires above parts by default, right-click → Layer Order for parts, wire paths,
+      texts and shapes; breadboards always at the bottom (`layerOrder.ts`, optional `z`)
+- [x] `circuitModules.test.ts`, `librarySymbols.test.ts`, `layerOrder.test.ts`, updated unit tests,
+      `e2e/v092.mjs`, `e2e/layers.mjs`, updated e2e suites
 
 ## Testing
 
@@ -267,6 +272,11 @@ Vitest from the canonical path instead.
   STEPFPGA, opens a v0.9.1 project and places new products beside the old ones, steps VEGO through its five modes and Zoolark
   through both, exports full and region PNG / SVG (unique ids, self-contained) and writes
   screenshots of each product for visual review.
+  [`e2e/layers.mjs`](e2e/layers.mjs) (`npm run layers` in `e2e/`) checks the layer order: a
+  jumper in front of, between and behind Zoolark and VEGO (rendered pixels, connectors included),
+  the Layer Order submenu, undo / redo, an R2R DAC and an attached STEPico on a breadboard (never
+  below the board, assembly unchanged), annotations on top, duplicate, autosave, save / reopen and
+  full / region PNG / SVG export in the same order.
   [`e2e/examples.mjs`](e2e/examples.mjs) (`npm run examples` in `e2e/`) rebuilds the projects in
   `examples/` and checks seating and jumper ends.
 - **LTspice import (unit)**: `src/import/ltspice/*.test.ts` compare the nets of every imported

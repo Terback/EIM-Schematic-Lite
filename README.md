@@ -179,8 +179,10 @@ Shortcuts act on the selection, or on the object under the mouse cursor if nothi
   (wires follow). Drag a reference or value label to reposition it.
 - **Drag on empty canvas**: left→right selects enclosed objects; right→left selects anything touched.
 - **Double-click** a component, text, wire or shape to edit it. **Right-click** finishes or cancels
-  the current tool; on a shape it opens the stacking menu (Bring to Front / Forward, Send
-  Backward / to Back).
+  the current tool; on a part, wire, text or shape it opens a menu with **Layer Order** (Bring to
+  Front, Bring Forward, Send Backward, Send to Back). Wires are drawn above parts by default; a
+  wire path moves as one object with its jumper connectors. Breadboards always stay at the bottom,
+  under the parts and wires on them. Shapes stack against the circuit as one block.
 - **Shapes**: pick one from the toolbar Shapes menu and drag to draw (**Shift** for squares, circles
   and 45° lines). Drag the handles of a selected shape to resize it.
 - **Math Equation**: choose it from the Shapes menu, type LaTeX (buttons insert fractions, powers,

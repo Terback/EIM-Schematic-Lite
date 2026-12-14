@@ -47,6 +47,22 @@ review; not deployed.
   in holes and never attached automatically. Stored as a mount without a hole
   (`mount: { board }`); older files are unaffected.
 
+### Layer order
+- Wires (schematic and jumper, with their end connectors) are now drawn **above** parts,
+  instruments, modules and development boards by default, so product artwork no longer hides
+  them. Order from bottom to top: back shapes, breadboards, parts, wires, texts, front shapes and
+  equations.
+- Right-click → **Layer Order** (Bring to Front, Bring Forward, Send Backward, Send to Back) on
+  parts, instruments, modules, development boards, wires, jumper wires and texts, as before on
+  shapes and equations. A drawn wire path moves as one object with its connectors; forward /
+  backward step past the next overlapping object. One undo step each.
+- Breadboards stay at the bottom: parts and wires sent to the back still draw above their board,
+  and a breadboard has no Layer Order. Placement, anchors, snapping, junctions, connectivity and
+  assemblies are unaffected; hit testing is unchanged (a wire behind a part can still be picked).
+- The order is saved (optional `z` on components, wires and texts), autosaved, undone / redone,
+  copied, duplicated and exported (PNG / SVG, full and region) exactly as on the canvas. Older
+  projects have no `z` and use the default order.
+
 ### Compatibility
 - Projects embed the definitions of the official symbols they use, so projects saved with an
   earlier version keep their MEGO / VEGO / Zoolark artwork and anchors, and their wires stay
@@ -56,11 +72,12 @@ review; not deployed.
   already embeds an older one (previously the embedded copy was reused, so new parts showed the
   old artwork). Parts already in the project keep their definition, which is kept under
   `<id>--earlier`; pasting never replaces a different definition.
-- The only file format addition is the optional hole-less mount above.
+- File format additions (both optional, older files unaffected): the hole-less mount and `z`.
 
 ### Testing
-- `circuitModules.test.ts`, updated `instruments.test.ts` / `breadboard.test.ts`
-  (469 unit tests), new `e2e/v092.mjs`, updated e2e suites and regenerated examples (MEGO
+- `circuitModules.test.ts`, `librarySymbols.test.ts`, `layerOrder.test.ts`, updated
+  `instruments.test.ts` / `breadboard.test.ts` / `boards.test.ts` (485 unit tests), new
+  `e2e/v092.mjs` and `e2e/layers.mjs`, updated e2e suites and regenerated examples (MEGO
   seated on the rails).
 
 ## [0.9.1] - 2026-12-13
