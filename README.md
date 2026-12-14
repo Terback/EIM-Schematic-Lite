@@ -23,10 +23,12 @@ technical writers who need clean, professional electronic schematic diagrams —
   and **My Library** (your own symbols, stored in the browser),
   with search across names, categories, manufacturer, product, family, keywords and symbol type
 - **Configurable EIM instruments**: MEGO (output voltage on a red three-digit display), VEGO
-  (measurement mode A / mA / V / Ω, optional reading) and Zoolark (Function Generator with
-  amplitude / frequency / offset, or Oscilloscope screen) and MEGO Dual (positive and negative
-  output voltages), each set per placed instrument with **E**. Values are illustrative; nothing is
+  (measurement mode V / mA / A / Ω / °C with the selector on its marking, optional reading) and
+  Zoolark (Function Generator with amplitude / frequency / offset, or Oscilloscope screen; 12
+  header terminals), each set per placed instrument with **E**. Values are illustrative; nothing is
   simulated.
+- **EIM circuit modules**: MEGO Dual (positive and negative output voltages), 10-bit R2R DAC,
+  Rotary Encoder & Pushbuttons and Speaker Module, with a coloured, named anchor on every contact
 - **EIM development boards**: STEPico and STEPFPGA, each as a Board View (product artwork, 40
   coloured pin indicators) and a Block Diagram, with switchable pin names / numbers
 - Schematic, **full-colour illustration** and block symbols, all wired the same way; optional
@@ -107,15 +109,26 @@ Import…** — see [Moving My Library to another site or computer](docs/moving-
   Modules). Read-only like the Standard Library. The instruments are configured per placed
   instance:
   - **MEGO** (DC power supply): output voltage, shown as 0.00–9.99 / 10.0–99.9 on its display; four
-    terminals on the right in two red/black pairs, with a wider gap between the pairs.
-  - **VEGO** (multimeter): mode A, mA, V or Ω, always visible on the LCD; an optional reading,
-    hidden by default; its three physical terminals are the anchors (red, black GND, red).
+    terminals on the bottom edge in two red (+) / black (GND) pairs. Turned 90° (**R**) beside a
+    breadboard it plugs into the power rails: red on +, black on −.
+  - **VEGO** (multimeter): mode V, mA, A, Ω or °C; the selector knob points at the mode's marking
+    and the LCD shows the unit. An optional reading (hidden by default; with it hidden the unit and
+    knob stay); its three sockets are the anchors (red, black COM, red).
   - **Zoolark**: Function Generator or Oscilloscope screen; Function Generator amplitude,
-    frequency (Hz / kHz / MHz) and DC offset, shown on the screen on request; four connection dots
-    (WAV brown, CH1 yellow, CH2 cyan, GND black — hover a dot to see its name).
+    frequency (Hz / kHz / MHz) and DC offset, shown on the screen on request. Twelve header
+    terminals (2 × 6): +5V, −5V, 3.3V (red), PWM, DC (green), WAV (brown), CH1 (yellow), CH2 (cyan)
+    and a GND (black) beside WAV, DC, CH1 and CH2 — hover a dot to see its name.
+
+  **Circuit Modules** (no settings besides size, opacity and labels):
   - **MEGO Dual** (positive / negative supply): Positive voltage (≥ 0) and Negative voltage (≤ 0,
     typed with its minus sign), shown as "+ 4.5" (red) and "− 4.5" (blue) on the two halves of its
     screen; four anchors at the bottom holes: VCC+, GND (Left), GND (Right), VCC-.
+  - **10-bit R2R DAC**: D9…D0 and GND along the bottom; GND, GND and AOUT on the output header.
+  - **Rotary Encoder & Pushbuttons**: 3V3, GND, A, B, S1, K1, K2.
+  - **Speaker Module**: GND, GND, VCC, AIN.
+
+  Terminal colours: power red, GND black, signal green, analog / CH1 yellow, CH2 cyan, WAV brown,
+  negative supply blue.
 
   **Development Boards**: STEPico and STEPFPGA, each as **Board View** (the board artwork, USB at
   the top, a coloured indicator on each of the 40 header holes) and **Block Diagram** (generated
@@ -123,7 +136,7 @@ Import…** — see [Moving My Library to another site or computer](docs/moving-
   pin for its number and name. **Show pin names** and **Show pin numbers** are set per part (Board
   View: off by default; Block Diagram: on).
 
-  Every instrument and board also has an **Opacity (%)** setting that fades the product
+  Every instrument, module and board also has an **Opacity (%)** setting that fades the product
   illustration while its terminals, wires and labels stay fully visible.
 
   Open the settings with **E**, a double-click, or right-click → **Edit**.
@@ -220,9 +233,10 @@ Breadboards are ordinary parts on the same canvas as your schematic: there is no
   with **W** as usual. Double-click a wire (or **E**) to switch it between schematic and jumper
   style and to set colour, thickness, corner radius and the connector at each end: none, bare
   wire, Dupont male, Dupont female or alligator clip. The contact point is always the wire end.
-- **EIM instruments**: VEGO and Zoolark connect with jumper wires. MEGO's terminals lie on the
-  2.54 mm pitch, so it can seat on a board in the editor. Its real insertion geometry has not been
-  verified, though, so wire it with jumpers for instructional drawings (see the examples).
+- **EIM instruments**: VEGO and Zoolark connect with jumper wires. MEGO turned 90° seats on the
+  power rails of the 400- and 830-hole boards (red on +, black on −); MEGO Dual turned 90° lines
+  up with them. This is an editor alignment; the real products' insertion geometry has not been
+  checked against physical hardware.
 
 Examples: [`examples/`](examples/) has an LED experiment, an NE555 blinker and a supply +
 divider with VEGO and Zoolark, as editable projects with their exports.

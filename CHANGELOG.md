@@ -3,6 +3,48 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [0.9.2] - Unreleased
+
+EIM Library reorganisation and new product artwork. Prepared on `develop/v0.9.2` for visual
+review; not deployed.
+
+### EIM Library
+- Three categories: **Instruments** (MEGO, VEGO, Zoolark), **Development Boards** (STEPico /
+  STEPFPGA, unchanged) and **Circuit Modules** (MEGO Dual, moved from Instruments with the same id
+  and calibration, plus three new modules).
+- New circuit modules, drawn from the supplied artwork with a coloured dot and a named anchor on
+  every contact: **10-bit R2R DAC** (14: D9…D0, GND, and a GND / GND / AOUT header),
+  **Rotary Encoder & Pushbuttons** (7: 3V3, GND, A, B, S1, K1, K2) and **Speaker Module** (4: GND,
+  GND, VCC, AIN; the test pads are not anchors). Size, rotation, opacity, reference and product
+  label like the other products; no instrument settings.
+- One terminal colour standard: power red, GND black (thin light outline), signal green, analog /
+  CH1 yellow, CH2 cyan, WAV brown, MEGO Dual negative blue.
+
+### Instruments
+- **MEGO**: new artwork with the seven-segment display in the new screen; four terminals on the
+  bottom edge in two red / black pairs (ids `terminal-1`…`terminal-4` kept). Turned 90°, its
+  installation orientation, beside a 400- or 830-hole board, it seats with both red terminals on
+  + rails and both black on − rails (TP / TN and BP / BN of the first rail column).
+- **VEGO**: new artwork and a fifth mode, **°C**. The selector knob points at the printed marking
+  of the mode (V, mA, A, Ω, °C) and the LCD shows the unit; size and terminals are the same in
+  every mode. With the reading hidden the unit and knob position stay. Terminal ids
+  `left-terminal`, `center-terminal`, `right-terminal` kept.
+- **Zoolark**: new enclosure with the Function Generator / Oscilloscope screen images clipped into
+  its screen; the mode switches the screen only. Twelve header terminals (2 × 6): +5V, −5V, PWM,
+  3.3V, WAV, DC, CH1, CH2 and a separate GND beside WAV, DC, CH1 and CH2. The old ids `wav`,
+  `ch1`, `ch2` and `gnd` are kept (`gnd` is the GND in the WAV row).
+
+### Compatibility
+- Projects embed the definitions of the official symbols they use, so projects saved with an
+  earlier version keep their MEGO / VEGO / Zoolark artwork and anchors, and their wires stay
+  attached; newly placed products use the new artwork. Settings (voltages, modes, readings,
+  opacity) load unchanged. The file format is unchanged.
+
+### Testing
+- `circuitModules.test.ts`, updated `instruments.test.ts` / `breadboard.test.ts`
+  (469 unit tests), new `e2e/v092.mjs`, updated e2e suites and regenerated examples (MEGO
+  seated on the rails).
+
 ## [0.9.1] - 2026-12-13
 
 First public release since 0.7.0: it includes 0.8.0, 0.8.1, 0.8.2 and 0.9.0 below.

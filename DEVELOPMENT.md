@@ -171,6 +171,19 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
       Microphone (2-pin); Audio category
 - [x] Unit tests (`breadboardParts.test.ts`) and `e2e/v091.mjs`
 
+### V0.9.2: EIM Library reorganisation and instrument artwork
+- [x] EIM categories Instruments (MEGO, VEGO, Zoolark), Development Boards (unchanged) and
+      Circuit Modules (MEGO Dual moved with the same id; 10-bit R2R DAC, Rotary Encoder &
+      Pushbuttons, Speaker Module from `scripts/eim-modules.mts`, instrument type `module`)
+- [x] One terminal colour standard; a stable anchor and a dot on every contact
+- [x] MEGO: new artwork, landscape display, four bottom-edge terminals; turned 90° it seats on the
+      rails of both boards (red on +, black on −)
+- [x] VEGO: new artwork, fifth mode °C, selector layer per mode (`VEGO_LAYERS`), unit / reading
+      fields in the LCD
+- [x] Zoolark: new enclosure, screen images clipped into it, 12 header terminals (legacy ids kept)
+- [x] Older projects keep their embedded definitions (no migration needed)
+- [x] `circuitModules.test.ts`, updated unit tests, `e2e/v092.mjs`, updated e2e suites and examples
+
 ## Testing
 
 Run unit tests with `npm test` (it goes through `scripts/test.mjs`). On Windows a bare `npx vitest`
@@ -201,8 +214,9 @@ Vitest from the canonical path instead.
   DIP across the channel, fitting, rotation, scaling, independent boards, mounts, assemblies,
   clipboard, delete, persistence, junction rules, layer order) and jumper wires (runs, rounded
   paths, connectors, splits / merges, colour, dots, hit-testing, style editing, export,
-  persistence), and the v0.9.1 parts (footprints, seating, knob, labels, settings, persistence,
-  export) (455 tests).
+  persistence), the v0.9.1 parts (footprints, seating, knob, labels, settings, persistence,
+  export) and the v0.9.2 EIM products (categories, module terminals and colours, MEGO rail seating,
+  VEGO modes and layers, Zoolark terminals and screens, older embedded definitions) (469 tests).
 - **Standard Library**: `npm run library:validate` (also in CI).
 - **Browser acceptance** (optional, Microsoft Edge): [`e2e/acceptance.mjs`](e2e/acceptance.mjs) has
   its own `package.json` (`cd e2e && npm install`), so `playwright-core` never becomes an app
@@ -246,6 +260,11 @@ Vitest from the canonical path instead.
   and microphone on and off a board and checks seating, the switch position and MOSFET label /
   letters in Properties, rotation, the board assembly, copy / paste, duplicate, delete, undo / redo,
   the MEGO / MEGO Dual rail alignment, autosave, save / open and full / region PNG / SVG export.
+  [`e2e/v092.mjs`](e2e/v092.mjs) (`npm run v092` in `e2e/`) checks the EIM
+  categories, places and wires the three circuit modules, edits size / opacity / labels / rotation,
+  seats MEGO and lines up MEGO Dual on both boards, steps VEGO through its five modes and Zoolark
+  through both, exports full and region PNG / SVG (unique ids, self-contained) and writes
+  screenshots of each product for visual review.
   [`e2e/examples.mjs`](e2e/examples.mjs) (`npm run examples` in `e2e/`) rebuilds the projects in
   `examples/` and checks seating and jumper ends.
 - **LTspice import (unit)**: `src/import/ltspice/*.test.ts` compare the nets of every imported
@@ -267,13 +286,22 @@ Vitest from the canonical path instead.
   the body. Some full-size boards split their power rails in the
   middle; the drawing does not show this.
 - MEGO / MEGO Dual on breadboards: the terminal pairs are calibrated to a breadboard's power rails
-  (one pitch within a pair, 18 pitches pair to pair). Placed beside a board, MEGO upright and MEGO
-  Dual turned 90°, the top pair lands on TN / TP and the bottom pair on BN / BP of the first rail
-  column; MEGO seats there, MEGO Dual (not mountable) only lines up. For this, MEGO is drawn at
-  19/12 of the shared instrument scale and MEGO Dual's anchors sit within 0.7 units of its artwork
-  holes. This is an editor calibration, not verified against the real products. As drawn, MEGO's
-  red terminals land on the rows marked − (TN, BN): check polarity before relying on it. Corrections
-  only need the terminal positions in `scripts/eim-instruments.mts`.
+  (one pitch within a pair, 18 pitches pair to pair). Turned 90° beside a board (MEGO origin 100
+  units left of the first rail column, MEGO Dual 60), MEGO's red terminals land on TP / BP and its
+  black ones on TN / BN, and it seats; MEGO Dual (not mountable) only lines up (VCC+ / GND on
+  BP / BN, GND / VCC− on TP / TN). An upright MEGO does not fit a board. This is an editor
+  calibration, not checked against the real products. Corrections only need the terminal positions
+  in `scripts/eim-instruments.mts`.
+- EIM anchors and artwork (v0.9.2): anchors are on the 10-unit grid unless a second connector of a
+  product has a different pitch; those keep their exact positions, as the board header columns do:
+  the R2R DAC output header (GND / GND / AOUT, up to 3.6 units off the grid) and the encoder's
+  3V3 / GND pair. Other anchors are within 0.5 units of the artwork contact (Speaker ≤ 0.31,
+  Zoolark ≤ 0.25); the dot is drawn on the anchor. VEGO's three sockets cannot all be on the grid at
+  one scale: the anchors keep their earlier positions and the COM socket is redrawn on its anchor,
+  2.9 units above its spot in the artwork.
+- Projects embed the official definitions they use, so a project saved before v0.9.2 keeps the old
+  MEGO / VEGO / Zoolark artwork and anchors (wires stay attached). To use the new artwork, place the
+  product again and re-wire it.
 - Jumper connectors have one fixed design each; the dialog styles a whole drawn path (segments
   joined end to end), not single segments.
 
@@ -307,8 +335,7 @@ Vitest from the canonical path instead.
 - EIM instruments are illustrations: values are typed in, never calculated. The Zoolark screens are
   the supplied bitmaps (sharp at normal zoom, soft when greatly enlarged); the Oscilloscope screen
   is static. VEGO's terminals sit on the front of the meter, so a wire arriving from above runs
-  under the artwork; route wires to them from below. VEGO's centre terminal anchor is on the grid
-  point nearest the drawn terminal centre (0.4 units away). Display text uses system fonts.
+  under the artwork; route wires to them from below. Display text uses system fonts.
 - Board Views use a header pitch of exactly 10 units, so every pin's y is on the grid, but the two
   pin columns are where the holes are (STEPico x = ±30.96, STEPFPGA ±29.34): the row spacing is not
   a whole number of pitches and the artwork is not distorted. Wires still attach (pin snapping is
