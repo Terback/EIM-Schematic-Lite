@@ -364,6 +364,7 @@ by side shrinks less. Text positions are approximate, reference / value labels u
 the EIM default positions, `ARC`, `BUSTAP` and `DATAFLAG` records are skipped (and reported), IOPIN
 directions are not drawn and the `ind2` phase dot is not shown.
 
+
 ## Project files
 
 Projects are saved as human-readable, versioned JSON (`*.schematic.json`). Custom symbols used in a
