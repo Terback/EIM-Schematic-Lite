@@ -116,12 +116,17 @@ await page.click('[data-testid=shape-ok]');
 st = await state();
 check('highlight style: dashed orange, yellow 30 % fill', st.doc.shapes[0].dash === 'dashed' && st.doc.shapes[0].fill === '#fdd835' && Math.abs(st.doc.shapes[0].fillOpacity - 0.3) < 1e-9 && st.past === 2);
 
+// Layer Order is a submenu of the right-click menu (v0.9.2): open it, then pick the command.
+const layerCmd = async (op) => {
+  await page.hover('[data-testid=menu-layer]');
+  await page.click(`[data-testid=stack-${op}]`);
+};
 // Right-click → Send to Back (behind the circuit).
 await page.keyboard.press('Escape');
 await clickAt(160, 30, { button: 'right' });
 await page.waitForSelector('[data-testid=shape-menu]');
 check('right-click opens the shape menu', true);
-await page.click('[data-testid=stack-back]');
+await layerCmd('back');
 st = await state();
 check('Send to Back puts the highlight behind the circuit', st.doc.shapes[0].layer === 'back' && !st.menu);
 const order = await page.evaluate(() => {
@@ -151,12 +156,12 @@ await page.click('[data-testid=shape-ok]');
 await page.keyboard.press('Escape');
 await clickAt(240, -30, { button: 'right' });
 await page.waitForSelector('[data-testid=shape-menu]');
-await page.click('[data-testid=stack-backward]');
+await layerCmd('backward');
 st = await state();
 check('Send Backward moves the ellipse behind the circuit (above the highlight)', st.doc.shapes.map((s) => s.layer).join() === 'back,back' && st.doc.shapes[1].id === el.id);
 await clickAt(240, -30, { button: 'right' });
 await page.waitForSelector('[data-testid=shape-menu]');
-await page.click('[data-testid=stack-forward]');
+await layerCmd('forward');
 st = await state();
 check('Bring Forward brings it back above the circuit', st.doc.shapes.find((s) => s.id === el.id).layer === 'front');
 await page.keyboard.press('Escape');
@@ -291,13 +296,17 @@ await page.keyboard.press('Escape');
 await clickAt(70, -30, { button: 'right' });
 await page.waitForSelector('[data-testid=shape-menu]');
 const menuItems = await page.$$eval('[data-testid=shape-menu] button', (b) => b.map((x) => x.textContent));
-check('menu lists the four stacking commands plus edit/duplicate/delete', menuItems.length === 7, menuItems.join(' | '));
+check('menu lists Layer Order plus edit/duplicate/delete', menuItems.length === 4 && menuItems[0].startsWith('Layer Order'), menuItems.join(' | '));
+await page.hover('[data-testid=menu-layer]');
+const layerItems = await page.$$eval('[data-testid=layer-menu] button', (b) => b.map((x) => x.textContent));
+check('Layer Order submenu lists the four stacking commands', layerItems.join() === 'Bring to Front,Bring Forward,Send Backward,Send to Back', layerItems.join(' | '));
 await page.keyboard.press('Escape');
 check('Escape closes the menu', !(await state()).menu);
 // Right-click on a component with nothing selected: no shape menu.
 await page.keyboard.press('Escape');
 await clickAt(0, 0, { button: 'right' });
-check('no shape menu on circuit objects', !(await state()).menu);
+await page.waitForSelector('[data-testid=shape-menu]');
+check('circuit objects get the Layer Order menu, without the shape Edit command', (await page.locator('[data-testid=menu-layer]').count()) === 1 && (await page.locator('[data-testid=menu-edit]').count()) === 0);
 await page.keyboard.press('Escape');
 
 // ── 8. Autosave + reload ──

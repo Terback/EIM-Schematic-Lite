@@ -211,7 +211,7 @@ check('Zoolark terminal name on hover (GND beside WAV)', (await page.locator('[d
 await key('Escape');
 await clickAt(-20, 300, { button: 'right' });
 await page.waitForSelector('[data-testid=shape-menu]');
-check('right-click menu on an instrument: Edit / Duplicate / Delete, no stacking', (await page.locator('[data-testid=menu-edit]').count()) === 1 && (await page.locator('[data-testid^=stack-]').count()) === 0);
+check('right-click menu on an instrument: Layer Order, Edit, Duplicate, Delete', (await page.locator('[data-testid=menu-edit]').count()) === 1 && (await page.locator('[data-testid=menu-layer]').count()) === 1 && (await page.locator('[data-testid=menu-duplicate]').count()) === 1 && (await page.locator('[data-testid=menu-delete]').count()) === 1);
 await page.click('[data-testid=menu-edit]');
 await page.waitForSelector('[data-testid=inst-amplitude]');
 await page.fill('[data-testid=inst-amplitude]', '2.5');
@@ -382,7 +382,8 @@ await page.locator('[data-testid=shape-opacity]').fill('25');
 await page.click('[data-testid=shape-ok]');
 await key('Escape');
 await clickAt(470, 0, { button: 'right' });
-await page.waitForSelector('[data-testid=stack-back]');
+await page.waitForSelector('[data-testid=menu-layer]');
+await page.hover('[data-testid=menu-layer]'); // Layer Order submenu (v0.9.2)
 await page.click('[data-testid=stack-back]');
 await pickShape('arrow');
 await drag([-150, -150], [-40, 20]);

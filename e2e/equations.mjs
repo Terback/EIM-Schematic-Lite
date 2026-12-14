@@ -208,7 +208,8 @@ await key('Delete');
 check('Delete removes the pasted equation', (await eqs()).length === 2);
 await key('Escape');
 await clickAt(...centre(list[1]), { button: 'right' });
-await page.waitForSelector('[data-testid=stack-back]');
+await page.waitForSelector('[data-testid=menu-layer]');
+await page.hover('[data-testid=menu-layer]'); // Layer Order submenu (v0.9.2)
 await page.click('[data-testid=stack-back]');
 check('stacking: send behind the circuit', (await eqs()).find((s) => s.id === list[1].id).layer === 'back');
 await key('Control+z');
