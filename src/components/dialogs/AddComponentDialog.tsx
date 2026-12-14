@@ -72,7 +72,7 @@ export function AddComponentDialog({ category }: { category?: string }) {
             >
               <span className="flex-1 truncate">{s.name}</span>
               <span className={`text-[11px] ${i === idx ? 'text-blue-100' : 'text-slate-400'}`}>
-                {s.library === 'eim' ? `EIM · ${s.category}` : s.category}
+                {s.library === 'eim' ? `EIM · ${s.category}` : s.physical ? `Breadboard · ${s.category}` : s.category}
               </span>
             </button>
           ))}

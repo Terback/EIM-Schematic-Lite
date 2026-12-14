@@ -6,6 +6,8 @@ import type {
   PinSide,
   Rect,
   Junction,
+  Mount,
+  NoConnect,
   Point,
   ReferenceImage,
   Representation,
@@ -18,11 +20,12 @@ import type {
   TextAlign,
   TextItem,
   Wire,
+  WireEnd,
 } from '../types';
 import { normRot } from '../editor/geometry/orientation';
 import { normScale } from '../editor/tools/docOps';
 import { pinWorldPositions } from '../editor/geometry/bounds';
-import { samePoint } from '../editor/geometry/snap';
+import { pointKey, samePoint } from '../editor/geometry/snap';
 import { newId } from '../utils/id';
 import { sanitizeFragment } from '../library/custom/svgSanitize';
 import { resolveSymbol } from '../library/registry';
@@ -53,20 +56,30 @@ export interface ProjectFileV1 {
   texts: TextItem[];
   /** Annotation shapes (v0.4+; absent in older files). */
   shapes?: Shape[];
+  /** No Connect markers (v0.8.2+; written only when there are any). */
+  noConnects?: NoConnect[];
   referenceImage?: ReferenceImage | null;
 }
 
 /** Geometric pin attachments of wire endpoints (informational; recomputed on load). */
 export function computeAttachments(doc: SchematicDoc): Map<string, { a?: Attachment; b?: Attachment }> {
-  const pins: { p: Point; at: Attachment }[] = [];
+  // Keyed by rounded position (breadboards add hundreds of pins); the first pin at a point wins.
+  const pins = new Map<string, { p: Point; at: Attachment }[]>();
   for (const c of doc.components) {
     const sym = resolveSymbol(c.symbolId, doc.symbols);
-    pinWorldPositions(c, sym).forEach((p, i) => pins.push({ p, at: { component: c.id, pin: sym.pins[i].id } }));
+    pinWorldPositions(c, sym).forEach((p, i) => {
+      const k = pointKey(p);
+      const l = pins.get(k);
+      const e = { p, at: { component: c.id, pin: sym.pins[i].id } };
+      if (l) l.push(e);
+      else pins.set(k, [e]);
+    });
   }
+  const find = (q: Point) => pins.get(pointKey(q))?.find((x) => samePoint(x.p, q))?.at;
   const out = new Map<string, { a?: Attachment; b?: Attachment }>();
   for (const w of doc.wires) {
-    const a = pins.find((x) => samePoint(x.p, w.a))?.at;
-    const b = pins.find((x) => samePoint(x.p, w.b))?.at;
+    const a = find(w.a);
+    const b = find(w.b);
     if (a || b) out.set(w.id, { ...(a && { a }), ...(b && { b }) });
   }
   return out;
@@ -98,6 +111,7 @@ export function serializeProject(
     junctions: doc.junctions,
     texts: doc.texts,
     shapes: doc.shapes ?? [],
+    ...(doc.noConnects?.length ? { noConnects: doc.noConnects.map(({ id, component, pin }) => ({ id, component, pin })) } : {}),
     ...(includeRefImage && refImage ? { referenceImage: refImage } : {}),
   };
   return JSON.stringify(file, null, 2);
@@ -306,6 +320,7 @@ export function parseShape(v: unknown): Shape | null {
     ...(type === 'textbox' ? { label: parseShapeText(v.label) } : {}),
     ...(equation ? { equation, stroke: null, fill: null } : {}),
     layer: v.layer === 'back' ? 'back' : 'front',
+    ...(typeof v.mount === 'string' && SAFE_ID.test(v.mount) ? { mount: v.mount } : {}),
   };
 }
 
@@ -336,6 +351,29 @@ function parseRefImage(v: unknown): ReferenceImage | null {
     opacity: Math.min(1, Math.max(0, num(v.opacity, 0.5))),
     locked: bool(v.locked, false),
     visible: bool(v.visible, true),
+  };
+}
+
+const WIRE_ENDS = new Set(['none', 'bare', 'male', 'female', 'clip']);
+
+/** Breadboard attachment of a part: board component id + hole id (both plain ids). */
+function parseMount(v: unknown): Mount | undefined {
+  if (!isObj(v) || typeof v.board !== 'string' || typeof v.hole !== 'string') return undefined;
+  return SAFE_ID.test(v.board) && /^[A-Z]{1,2}\d{1,3}$/.test(v.hole) ? { board: v.board, hole: v.hole } : undefined;
+}
+
+/** Jumper wire style fields (v0.9+); schematic wires have none. */
+function parseJumper(w: Obj): Partial<Wire> {
+  if (w.style !== 'jumper') return {};
+  const end = (v: unknown) => (typeof v === 'string' && WIRE_ENDS.has(v) && v !== 'none' ? (v as WireEnd) : undefined);
+  const capA = end(w.capA);
+  const capB = end(w.capB);
+  return {
+    style: 'jumper',
+    ...(typeof w.width === 'number' && Number.isFinite(w.width) ? { width: clamp(w.width, 1.5, 8) } : {}),
+    ...(typeof w.radius === 'number' && Number.isFinite(w.radius) ? { radius: clamp(w.radius, 0, 40) } : {}),
+    ...(capA ? { capA } : {}),
+    ...(capB ? { capB } : {}),
   };
 }
 
@@ -389,6 +427,7 @@ export function parseProject(text: string): ParsedProject {
       ...(c.showProduct === true ? { showProduct: true } : {}),
       ...(optPt(c.productPos) ? { productPos: optPt(c.productPos) } : {}),
       ...(parseInstrumentConfig(c.config) ? { config: parseInstrumentConfig(c.config) } : {}),
+      ...(parseMount(c.mount) ? { mount: parseMount(c.mount) } : {}),
     }));
 
   const wires: Wire[] = arr(raw.wires)
@@ -398,6 +437,7 @@ export function parseProject(text: string): ParsedProject {
       a: pt(w.a),
       b: pt(w.b),
       ...(typeof w.color === 'string' && HEX_COLOR.test(w.color) ? { color: w.color.toLowerCase() } : {}),
+      ...parseJumper(w),
     }));
   const junctions: Junction[] = arr(raw.junctions)
     .filter(isObj)
@@ -416,13 +456,27 @@ export function parseProject(text: string): ParsedProject {
       ...(t.bold === true ? { bold: true } : {}),
       ...(t.italic === true ? { italic: true } : {}),
       ...(t.align === 'center' || t.align === 'right' ? { align: t.align } : {}),
+      ...(t.kind !== 'label' && typeof t.mount === 'string' && SAFE_ID.test(t.mount) ? { mount: t.mount } : {}),
     }));
   const shapes: Shape[] = arr(raw.shapes)
     .map(parseShape)
     .filter((s): s is Shape => !!s);
 
+  // No Connect markers: only on components of this file, one per pin.
+  const compIds = new Set(components.map((c) => c.id));
+  const ncSeen = new Set<string>();
+  const noConnects: NoConnect[] = arr(raw.noConnects)
+    .filter(isObj)
+    .map((m) => ({ id: id(m.id, 'n'), component: str(m.component), pin: str(m.pin) }))
+    .filter((m) => {
+      const k = `${m.component}\u0000${m.pin}`;
+      if (!compIds.has(m.component) || !m.pin || ncSeen.has(k)) return false;
+      ncSeen.add(k);
+      return true;
+    });
+
   return {
-    doc: { components, wires, junctions, texts, shapes, symbols },
+    doc: { components, wires, junctions, texts, shapes, ...(noConnects.length ? { noConnects } : {}), symbols },
     settings: parseSettings(raw.settings),
     refImage: parseRefImage(raw.referenceImage),
   };

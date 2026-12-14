@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type {
   Clipboard,
   Point,
+  Rect,
   ReferenceImage,
   Rotation,
   SchematicDoc,
@@ -14,6 +15,8 @@ import type { Hit } from '../editor/geometry/hitTest';
 import type { ShapeHandle, ShapePreset } from '../editor/geometry/shapes';
 import { resolveSymbol } from '../library/registry';
 import { GRID } from '../editor/geometry/snap';
+import { pruneNoConnects } from '../editor/tools/noConnect';
+import { pruneMounts } from '../editor/tools/breadboard';
 
 export type ToolState =
   | { kind: 'select' }
@@ -36,14 +39,17 @@ export type ToolState =
   /** Draw an annotation shape by dragging from `draft.a` to `draft.b`. */
   | { kind: 'shape'; preset: ShapePreset; draft?: { a: Point; b: Point } }
   /** Dragging a resize handle of one shape (mouse only; commits on release). */
-  | { kind: 'resize'; id: string; handle: ShapeHandle; orig: SchematicDoc };
+  | { kind: 'resize'; id: string; handle: ShapeHandle; orig: SchematicDoc }
+  /** Choosing the rectangle for Selected Region export (never changes the document). */
+  | { kind: 'region'; rect: Rect | null };
 
 export type Dialog =
   | null
   | { type: 'add'; category?: string }
   | { type: 'props'; id: string }
   | { type: 'text'; id?: string; at?: Point; textKind: 'text' | 'label' }
-  | { type: 'export' }
+  /** area 'region': reopened after choosing a region (Entire Drawing is the default). */
+  | { type: 'export'; area?: 'drawing' | 'region' }
   | { type: 'import-svg' }
   /** componentId: edit the pins of a placed IC instead of creating a new symbol. */
   | { type: 'ic'; componentId?: string }
@@ -57,6 +63,8 @@ export type Dialog =
   | { type: 'shape'; ids: string[]; base?: SchematicDoc }
   /** Math equation editor: a new equation (no id) or an existing one. */
   | { type: 'equation'; id?: string }
+  /** LTspice import summary: the chosen file's bytes, or why it could not be read. */
+  | { type: 'import-ltspice'; fileName: string; bytes?: Uint8Array; error?: string }
   | { type: 'help' };
 
 /** Right-click menu for annotation shapes (screen coordinates inside the canvas). */
@@ -83,6 +91,8 @@ export interface EditorState {
   hover: Hit | null;
   /** Cursor in world coordinates (snapped). */
   cursor: Point;
+  /** Pointer in world coordinates (not snapped): picks pins for No Connect markers. */
+  pointer: Point;
   tool: ToolState;
   dialog: Dialog;
   contextMenu: ContextMenu | null;
@@ -99,6 +109,10 @@ export interface EditorState {
   refImage: ReferenceImage | null;
   /** Colour applied to newly drawn wires; undefined = theme default. */
   wireColor: string | undefined;
+  /** Newly drawn wires are jumper wires (breadboard style) instead of schematic wires. */
+  jumperWires: boolean;
+  /** Last region chosen for Selected Region export (world units; session only, not saved). */
+  exportRegion: Rect | null;
 
   // ── actions ──
   getSym: GetSym;
@@ -117,6 +131,7 @@ export interface EditorState {
   setSelection: (ids: string[]) => void;
   setHover: (h: Hit | null) => void;
   setCursor: (p: Point) => void;
+  setPointer: (p: Point) => void;
   setTool: (t: ToolState) => void;
   setDialog: (d: Dialog) => void;
   setContextMenu: (m: ContextMenu | null) => void;
@@ -129,6 +144,8 @@ export interface EditorState {
   setClipboard: (c: Clipboard | null) => void;
   setRefImage: (r: ReferenceImage | null) => void;
   setWireColor: (c: string | undefined) => void;
+  setJumperWires: (on: boolean) => void;
+  setExportRegion: (r: Rect | null) => void;
 }
 
 let toastId = 0;
@@ -155,6 +172,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   selection: [],
   hover: null,
   cursor: { x: 0, y: 0 },
+  pointer: { x: 0, y: 0 },
   tool: { kind: 'select' },
   dialog: null,
   contextMenu: null,
@@ -168,12 +186,20 @@ export const useEditor = create<EditorState>((set, get) => ({
   clipboard: null,
   refImage: null,
   wireColor: undefined,
+  jumperWires: false,
+  exportRegion: null,
 
   getSym: (id) => resolveSymbol(id, get().doc.symbols, get().officialLibrary, get().customLibrary),
 
-  commit: (doc, base) =>
+  commit: (next, base) =>
     set((s) => {
       const prev = base ?? s.doc;
+      // No Connect markers stay consistent in the same undo step: a marker whose pin got a wire
+      // (or whose component was deleted) is removed here, whatever operation caused it.
+      // Breadboard attachments likewise: a part stays mounted only while all its pins sit in holes
+      // of its board; annotation attachments end with their board.
+      const sym = (id: string) => resolveSymbol(id, next.symbols, s.officialLibrary, s.customLibrary);
+      const doc = pruneMounts(pruneNoConnects(next, sym), sym);
       if (prev === doc) return {};
       return { doc, past: [...s.past, prev].slice(-HISTORY_LIMIT), future: [], dirty: true };
     }),
@@ -231,6 +257,7 @@ export const useEditor = create<EditorState>((set, get) => ({
     const c = get().cursor;
     if (c.x !== cursor.x || c.y !== cursor.y) set({ cursor });
   },
+  setPointer: (pointer) => set({ pointer }),
   setTool: (tool) => set({ tool }),
   setDialog: (dialog) => set({ dialog, contextMenu: null }),
   setContextMenu: (contextMenu) => set({ contextMenu }),
@@ -243,6 +270,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   setClipboard: (clipboard) => set({ clipboard }),
   setRefImage: (refImage) => set({ refImage, dirty: true }),
   setWireColor: (wireColor) => set({ wireColor }),
+  setJumperWires: (jumperWires) => set({ jumperWires }),
+  setExportRegion: (exportRegion) => set({ exportRegion }),
 }));
 
 function existsIn(doc: SchematicDoc, id: string): boolean {
@@ -251,7 +280,8 @@ function existsIn(doc: SchematicDoc, id: string): boolean {
     doc.wires.some((w) => w.id === id) ||
     doc.junctions.some((j) => j.id === id) ||
     doc.texts.some((t) => t.id === id) ||
-    (doc.shapes ?? []).some((s) => s.id === id)
+    (doc.shapes ?? []).some((s) => s.id === id) ||
+    (doc.noConnects ?? []).some((m) => m.id === id)
   );
 }
 

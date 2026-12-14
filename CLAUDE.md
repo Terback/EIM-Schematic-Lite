@@ -35,6 +35,8 @@ src/
   editor/shortcuts/ Global keyboard handler (KiCad-style, hover-targeted)
   editor/canvas/    <SchematicCanvas/> — grid, scene layer, overlay layer
   library/builtin/  Built-in SymbolDefs (+ CATEGORIES = Standard Library category order)
+  library/breadboard/ Breadboard Library: geometry.ts (ONE hole layout + artwork), parts.ts,
+                    resistorCode.ts (physical, procedural, original artwork)
   library/custom/   My Library IndexedDB store + IC generator + SVG import/sanitiser
   library/official.ts     Standard + EIM Library loader (BASE_URL/library/manifest.json, non-blocking)
   library/symbolCheck.ts  DOM-free validator shared by the app and scripts/library.mts
@@ -42,6 +44,8 @@ src/
   store/            Zustand store: document, history, view, tool state, settings
   export/           PNG (canvas raster of scene SVG) and SVG export
   persistence/      .schematic.json (de)serialization, autosave, file open/save
+  import/ltspice/   LTspice .asc import: asc.ts (parser), symbols.ts (verified pin maps),
+                    convert.ts (→ SchematicDoc + report), connectivity.ts (source vs native nets)
   components/       React UI: toolbar, sidebar, statusbar, dialogs
 ```
 
@@ -118,6 +122,68 @@ Key separations:
   `role` 'pin-name' / 'pin-number' are filtered by `config.showPinNames` / `showPinNumbers`
   (defaults `instrument.pinLabels`) in `componentBodyTexts`; `solo` is the position used when the
   partner label is hidden. Indicator colours are graphics only: never on wires or connectivity.
+- LTspice import (`src/import/ltspice`, More menu → Import LTspice) is a one-way converter to
+  ordinary native data: built-in symbols only (`doc.symbols` stays `{}`), wires, `gnd`, labels,
+  texts and back-layer shapes. Pure and DOM-free; never evaluates SPICE, never reads `.asy` or
+  model files. LTspice orientation: Rn = n × 90° clockwise, Mn = Rn then x → −x (`ltTransform`).
+  A symbol is mapped only through an explicit `LtMapping` in `symbols.ts` whose pins were verified
+  against real files; anything else becomes a placeholder text box and is reported, never
+  substituted by a look-alike. Resistors always map to the zigzag `resistor_us`. `convert.ts`
+  scales by `LT_SCALE` (1.25), bridges native pins to LTspice pin positions with lead wires, then
+  compares the native partition (EIM junction rules) with the source partition (LTspice rules:
+  any end, pin or flag on a wire connects; crossings do not) and repairs placements; any
+  remaining difference is reported as unresolved and makes the import partial. Layout
+  compaction (`compact.ts`, default 'compact', option 'original' / 'strong') runs last: 1-D
+  constraint compaction per axis (y then x) that only shrinks gaps between objects facing each
+  other, keeps their order, keeps rows / columns aligned, never lengthens a wire and moves in whole
+  grid steps. Keep it order-preserving (that is what guarantees connectivity); the importer
+  re-checks the nets after it and falls back to the original spacing on any difference. Directives import
+  only as text and only when the option is ticked. Fixtures: `fixtures/synthetic` (hand-written)
+  and `fixtures/real` (unmodified MIT-licensed files, attribution in `fixtures/README.md`).
+- No Connect markers (`doc.noConnects`, `editor/tools/noConnect.ts`) are graphics only, stored as
+  `{ id, component, pin }`; their position is always computed from the pin (`localToWorld`), so
+  transforms need no special handling. `store.commit` runs `pruneNoConnects`: markers whose part or
+  pin is gone, whose pin is now attached (wire end, another pin or a label there) or duplicates are
+  dropped in the same history step; markers on unresolved symbols are kept. Never remove wires for
+  a marker, and never use markers for connectivity, junctions or snapping. `doc.noConnects` may be
+  missing: use `?? []`; files write it only when non-empty. `X` (`A.xKey`): selection / place /
+  move → mirror; else a hovered marker → remove; else a pin within 8 screen px → toggle; else
+  mirror the hovered object.
+- Region export (`ExportOptions.region`, `buildRegionSvg` in `export/exporters.ts`): viewBox =
+  region ± padding, one `<clipPath id="eim-export-region">` (`REGION_CLIP_ID`) of exactly the region
+  around the whole scene, objects fully outside dropped by `docInRegion`. PNG rasterises the same
+  SVG. The region tool (`tool.kind 'region'`, `editor/tools/region.ts`) only edits the session
+  `exportRegion`: it never changes the document or history, and only Enter / Esc / zoom keys work.
+- Breadboard Library (v0.9.0, `src/library/breadboard`): ONE pitch, `BREADBOARD_PITCH_MM` = 2.54 =
+  `PITCH` 10 units = GRID. Boards (`physical.kind 'breadboard'`, `bb-half-400` / `bb-full-830`)
+  expose every hole as a pin anchor (ids `A1`…`J63`, `TN`/`TP`/`BN`/`BP` + column), generated
+  from `breadboardLayout`, the single source of hole positions and artwork. Physical parts
+  (`physical.kind 'part'`, ids `bb-*`) have one fixed footprint each; the Generic DIP is
+  `bb-dip-N` (N = 4…20, only DIP-8 listed, others via `swapSymbol`), pin 1 at the origin, no
+  chip-specific pin data. Built-in only (`BUILTIN_BY_ID`), never in `BUILTIN_SYMBOLS`. Artwork is
+  original: Fritzing (CC BY-SA) was a geometric reference only, see THIRD_PARTY_ASSETS.md; never
+  copy its SVGs. Resistor bands come from `resistorBands(value)` (null = draw none).
+  Per-instance part settings live in `ComponentInstance.config` (`physicalConfig`,
+  `hasPhysicalConfig`): `physical.slider` + `config.switchPosition` ('left' | 'right', default
+  left) draws the slide switch knob; `physical.pinLabels` + `config.showPinNames` (default hidden)
+  prints pin letters (MOSFET G / D / S). Both are drawn in `physicalOverlay`.
+- Attachment (`editor/tools/breadboard.ts`): `ComponentInstance.mount = { board, hole }` (hole of
+  pin 1), `Shape.mount` / `TextItem.mount` = board id (explicit Attach only, never from overlap).
+  A part seats only when EVERY pin is exactly on a hole of one board (`boardFit` / `seatedOn`),
+  at scale 1 on an unscaled board. `store.commit` runs `pruneMounts` after `pruneNoConnects`;
+  placing / moving calls `settleMounts`. Mountable = physical parts and MEGO. `withAssemblies`
+  expands a board to its mounted parts, attached annotations and wires with both ends on the
+  assembly; rotating an assembly uses `rubberBand` so outside wires follow. Boards refuse mirror.
+  Breadboard holes count as `holes` (not `pins`) in junction detection: they make a wire end
+  attached but never add a branch, so no dots on boards. Layer order: boards, schematic wires,
+  jumpers, other parts. Geometry only: no strips, nets or electrical rules.
+- Jumper wires are ordinary wires with `style: 'jumper'` and optional `width` (1.5–8), `radius`
+  (0–40), `capA` / `capB` (`WireEnd`: bare, male, female, clip; none = absent).
+  `renderer/jumperRender.ts` joins segments into runs where exactly two jumper ends of the same
+  style meet and draws one rounded path; connectors are drawn with the contact at the wire end.
+  Splits keep `capA` on the first piece and `capB` on the last; merges need `sameWireStyle`.
+  No junction dots where a jumper is involved. Style edits go through `editor/tools/wireStyle.ts`
+  (whole drawn path).
 - Keep dependencies minimal: React, Zustand, Tailwind, and MathJax (loaded lazily, equations only). No backend.
 
 ## Interaction rules (do not break)
@@ -170,3 +236,5 @@ Key separations:
 
 Excluded on purpose: simulation, SPICE, ERC, PCB, footprints, netlists, auto-routing, collaboration,
 accounts, servers, AI recognition, hierarchy. Prefer simplicity over features.
+The LTspice importer reads schematics for redrawing only: no simulation, RAW files, ASY parsing or
+LTspice export.

@@ -1,0 +1,2 @@
+# LTspice import fixtures are test data: store their bytes exactly (encodings, CRLF / LF).
+src/import/ltspice/fixtures/**/*.asc -text

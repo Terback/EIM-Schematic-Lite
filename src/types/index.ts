@@ -62,6 +62,8 @@ export type PinSide = 'left' | 'right' | 'top' | 'bottom';
 export type InstrumentType = 'mego' | 'vego' | 'zoolark' | 'mego-dual' | 'board';
 export type ZoolarkMode = 'function-generator' | 'oscilloscope';
 export type MeasurementMode = 'A' | 'mA' | 'V' | 'Ω';
+/** Breadboard slide switch: where the slider knob is drawn. */
+export type SwitchPosition = 'left' | 'right';
 export type FrequencyUnit = 'Hz' | 'kHz' | 'MHz';
 
 /** Where a value is drawn on an instrument screen (symbol-local; baseline-centred text). */
@@ -115,6 +117,8 @@ export interface InstrumentConfig {
   /** Boards: pin name / pin number labels (undefined = the symbol's default). */
   showPinNames?: boolean;
   showPinNumbers?: boolean;
+  /** Breadboard slide switch: knob position (illustration only). */
+  switchPosition?: SwitchPosition;
   /** All instruments: opacity of the product illustration, 0–100 % (terminals stay opaque). */
   opacity?: number;
 }
@@ -190,6 +194,44 @@ export interface SymbolDef {
    * (public/library/eim/). Never written to or read from files.
    */
   library?: 'eim';
+  /**
+   * Breadboard Library (physical illustrations, built-in only): breadboards and parts drawn
+   * at the common 2.54 mm pitch. Runtime data from code; never read from files.
+   */
+  physical?: PhysicalDef;
+}
+
+/** Text printed on a physical part's body (the instance value), in symbol-local coordinates. */
+export interface PhysicalLabel {
+  x: number;
+  y: number;
+  size: number;
+  /** #rrggbb */
+  color: string;
+  maxWidth: number;
+}
+
+export interface PhysicalDef {
+  /** 'breadboard': holes are anchors and parts mount on it; 'part': a physical component. */
+  kind: 'breadboard' | 'part';
+  /** Value text printed on the body (e.g. the generic DIP's top label). */
+  label?: PhysicalLabel;
+  /** Axial resistor: the four colour-band rectangles (colours come from the resistance value). */
+  bands?: Rect[];
+  /** Generic DIP family: the pin count of this variant. */
+  dipPins?: number;
+  /**
+   * Slide switch: the knob (drawn per instance from `config.switchPosition`, default left), its
+   * size and its centre x for each position, in symbol-local coordinates.
+   */
+  slider?: { y: number; w: number; h: number; x: Record<SwitchPosition, number> };
+  /**
+   * Optional pin letters printed on the body (e.g. G / D / S), shown when
+   * `config.showPinNames` is true; hidden by default.
+   */
+  pinLabels?: { x: number; y: number; text: string }[];
+  /** Style of the pin letters. */
+  pinLabelStyle?: { size: number; color: string };
 }
 
 export interface ComponentInstance {
@@ -217,7 +259,22 @@ export interface ComponentInstance {
   productPos?: Point;
   /** Instrument settings (symbols with an `instrument`); belongs to this instance only. */
   config?: InstrumentConfig;
+  /**
+   * Breadboard attachment (v0.9+): the breadboard this part is inserted into and the hole its
+   * first pin sits in. Kept only while every pin of the part sits on a hole of that board.
+   */
+  mount?: Mount;
 }
+
+export interface Mount {
+  /** Breadboard component id. */
+  board: string;
+  /** Hole id (e.g. "E15") of the part's first pin. */
+  hole: string;
+}
+
+/** Jumper wire end connector (graphics only; the contact point is always the wire end). */
+export type WireEnd = 'none' | 'bare' | 'male' | 'female' | 'clip';
 
 export interface Wire {
   id: string;
@@ -225,12 +282,31 @@ export interface Wire {
   b: Point;
   /** Optional colour (#rrggbb); undefined = theme wire colour. Never affects connectivity. */
   color?: string;
+  /** 'jumper' = insulated breadboard wire (v0.9+); undefined = schematic wire. Graphics only. */
+  style?: 'jumper';
+  /** Jumper wires: thickness and corner radius in world units (undefined = defaults). */
+  width?: number;
+  radius?: number;
+  /** Jumper wires: connector drawn at end a / end b when that end is a free end of the run. */
+  capA?: WireEnd;
+  capB?: WireEnd;
 }
 
 export interface Junction {
   id: string;
   x: number;
   y: number;
+}
+
+/**
+ * No Connect marker: a graphical cross on an intentionally unused pin. Stored by component id
+ * and pin id only (its position always comes from the pin), so it follows every move, rotation,
+ * mirror and resize. Graphics only: never part of connectivity or junction detection.
+ */
+export interface NoConnect {
+  id: string;
+  component: string;
+  pin: string;
 }
 
 export type TextKind = 'text' | 'label';
@@ -253,6 +329,8 @@ export interface TextItem {
   italic?: boolean;
   /** Horizontal alignment relative to (x, y); undefined = left. */
   align?: TextAlign;
+  /** Free text attached to a breadboard (board component id): moves with its assembly. */
+  mount?: string;
 }
 
 // ───────────────────────── Annotation shapes ─────────────────────────
@@ -321,6 +399,8 @@ export interface Shape {
   /** Math equations only. */
   equation?: ShapeEquation;
   layer: ShapeLayer;
+  /** Attached to a breadboard (board component id): moves with its assembly (v0.9+). */
+  mount?: string;
 }
 
 export interface SchematicDoc {
@@ -330,11 +410,13 @@ export interface SchematicDoc {
   texts: TextItem[];
   /** Annotation shapes, bottom to top within each layer. */
   shapes: Shape[];
+  /** No Connect markers (v0.8.2+; absent in older documents: use `?? []`). */
+  noConnects?: NoConnect[];
   /** Custom symbol definitions used by this document (built-ins are not embedded). */
   symbols: Record<string, SymbolDef>;
 }
 
-export type ItemType = 'component' | 'wire' | 'junction' | 'text' | 'shape';
+export type ItemType = 'component' | 'wire' | 'junction' | 'text' | 'shape' | 'noconnect';
 
 export interface ReferenceImage {
   dataUrl: string;
@@ -390,5 +472,7 @@ export interface Clipboard {
   junctions: Junction[];
   texts: TextItem[];
   shapes: Shape[];
+  /** Markers on copied components' pins (component ids are the copied ones). */
+  noConnects?: NoConnect[];
   symbols: Record<string, SymbolDef>;
 }

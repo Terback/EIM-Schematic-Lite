@@ -14,6 +14,9 @@ import { renderShape } from './shapeRender';
 import { shapesInLayer } from '../geometry/shapes';
 import { instrumentDisplay } from './instrumentRender';
 import { componentConfig, instrumentLayer, validOpacity } from '../instruments';
+import { renderNoConnects } from '../tools/noConnect';
+import { physicalOverlay } from './physicalRender';
+import { isJumper, renderJumpers } from './jumperRender';
 
 export const SYMBOL_STROKE = 1.5;
 export const WIRE_STROKE = 1.5;
@@ -141,6 +144,7 @@ export function renderComponent(c: ComponentInstance, sym: SymbolDef, o: SceneOp
     if (validOpacity(op) && op < 100) art = `<g opacity="${Math.round(op * 10) / 1000}">${art}</g>`;
     if (sym.instrument.terminals) art += `<use href="#${terminalsDefId(sym)}" transform="${orientTransform(c)}" color="${color}"/>`;
   }
+  if (sym.physical) art += physicalOverlay(c, sym);
   s += art;
   for (const bt of componentBodyTexts(c, sym)) {
     s += textEl(bt.x, bt.y, bt.text, bt.size, bt.anchor, color, t.font, bt.angle);
@@ -192,8 +196,13 @@ export function renderScene(doc: SchematicDoc, o: SceneOptions): string {
   // Annotation shapes sent behind the circuit.
   for (const sh of shapesInLayer(doc, 'back')) s += renderShape(sh, t.font, !!o.editor);
 
+  // Breadboards are the base of a physical assembly: drawn before wires and the other parts.
+  const boards = doc.components.filter((c) => used.get(c.symbolId)!.physical?.kind === 'breadboard');
+  for (const c of boards) s += renderComponent(c, used.get(c.symbolId)!, o, hl.has(c.id));
+
   s += `<g stroke="${t.wire}" stroke-width="${WIRE_STROKE}" stroke-linecap="round" fill="none">`;
   for (const w of doc.wires) {
+    if (isJumper(w)) continue;
     const stroke = hl.has(w.id)
       ? ` stroke="${o.highlightColor}"`
       : w.color && HEX.test(w.color)
@@ -203,8 +212,13 @@ export function renderScene(doc: SchematicDoc, o: SceneOptions): string {
     s += `<line x1="${fmt(w.a.x)}" y1="${fmt(w.a.y)}" x2="${fmt(w.b.x)}" y2="${fmt(w.b.y)}"${stroke}${data}/>`;
   }
   s += '</g>';
+  // Jumper wires: rounded insulated runs with their end connectors.
+  s += renderJumpers(doc.wires, { editor: !!o.editor, highlight: hl, highlightColor: o.highlightColor });
 
-  for (const c of doc.components) s += renderComponent(c, used.get(c.symbolId)!, o, hl.has(c.id));
+  for (const c of doc.components) {
+    if (used.get(c.symbolId)!.physical?.kind === 'breadboard') continue;
+    s += renderComponent(c, used.get(c.symbolId)!, o, hl.has(c.id));
+  }
 
   s += `<g fill="${t.junction}" stroke="none">`;
   // Explicit (J) junctions plus automatic dots wherever ≥ 3 branches meet, never doubled.
@@ -214,6 +228,9 @@ export function renderScene(doc: SchematicDoc, o: SceneOptions): string {
     s += `<circle cx="${fmt(p.x)}" cy="${fmt(p.y)}" r="${JUNCTION_R}"${fill}/>`;
   }
   s += '</g>';
+
+  // No Connect markers on their pins (graphics only).
+  s += renderNoConnects(doc, o.getSym, !!o.editor, hl, o.highlightColor);
 
   for (const tx of doc.texts) s += renderTextItem(tx, o, hl.has(tx.id));
 

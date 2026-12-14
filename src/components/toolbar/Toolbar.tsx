@@ -7,6 +7,7 @@ import { THEMES } from '../../editor/renderer/themes';
 import type { ThemeId } from '../../types';
 import { ColorPicker, WIRE_COLORS } from '../ColorPicker';
 import { SHAPE_PRESETS, type ShapePreset } from '../../editor/geometry/shapes';
+import { openLtspiceImport } from '../dialogs/LtspiceImportDialog';
 
 function ToolButton({
   title,
@@ -50,6 +51,8 @@ function WireColorControl() {
   const ref = useRef<HTMLDivElement>(null);
   const wireColor = useEditor((s) => s.wireColor);
   const setWireColor = useEditor((s) => s.setWireColor);
+  const jumper = useEditor((s) => s.jumperWires);
+  const setJumper = useEditor((s) => s.setJumperWires);
   const themeWire = THEMES[useEditor((s) => s.settings.theme)].wire;
 
   useEffect(() => {
@@ -68,14 +71,15 @@ function WireColorControl() {
   return (
     <div className="relative" ref={ref}>
       <button
-        title={`New wire colour: ${label}`}
+        title={`New wires: ${jumper ? 'jumper wire' : 'schematic wire'}, ${label}`}
         aria-label="New wire colour"
         data-testid="wire-color-btn"
         onClick={() => setOpen((o) => !o)}
         className={`flex h-8 w-5 items-center justify-center rounded-md ${open ? 'bg-blue-100' : 'hover:bg-slate-100'}`}
       >
         <span
-          className="block h-3.5 w-3.5 rounded-full border border-slate-400"
+          className={`block h-3.5 w-3.5 rounded-full ${jumper ? 'border-[3px] border-slate-700' : 'border border-slate-400'}`}
+          data-jumper={jumper ? '1' : ''}
           style={{ background: wireColor ?? themeWire }}
           data-testid="wire-color-swatch"
           data-color={wireColor ?? ''}
@@ -83,9 +87,22 @@ function WireColorControl() {
       </button>
       {open && (
         <div className="absolute left-0 top-9 z-40 w-[300px] rounded-lg border border-slate-200 bg-white p-2.5 shadow-xl" data-testid="wire-color-menu">
+          <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">New wire style</div>
+          <div className="mb-2.5 grid grid-cols-2 gap-1" data-testid="wire-style">
+            {([['Schematic wire', false], ['Jumper wire', true]] as const).map(([name, on]) => (
+              <button
+                key={name}
+                className={`rounded-md border px-2 py-1 text-[12px] ${jumper === on ? 'border-blue-500 bg-blue-50 text-blue-800' : 'border-slate-200 hover:bg-slate-50'}`}
+                onClick={() => setJumper(on)}
+                data-testid={on ? 'wire-style-jumper' : 'wire-style-schematic'}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
           <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">New wire colour</div>
           <ColorPicker value={wireColor} onChange={setWireColor} presets={WIRE_COLORS} noneLabel="Default theme" testId="draw-colors" />
-          <p className="mt-1.5 text-[11px] leading-snug text-slate-500">Used for wires you draw next. Press E on a wire to recolour it.</p>
+          <p className="mt-1.5 text-[11px] leading-snug text-slate-500">Used for wires you draw next (W). Jumper wires are thick, rounded breadboard wires. Press E on a wire to change it.</p>
         </div>
       )}
     </div>
@@ -238,8 +255,9 @@ function MoreMenu() {
     return () => window.removeEventListener('pointerdown', close);
   }, [open]);
 
-  const item = (label: string, icon: ReactNode, fn: () => void) => (
+  const item = (label: string, icon: ReactNode, fn: () => void, testId?: string) => (
     <button
+      data-testid={testId}
       className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[13px] text-slate-700 hover:bg-slate-100"
       onClick={() => {
         setOpen(false);
@@ -280,6 +298,7 @@ function MoreMenu() {
           {item('Import SVG symbol…', <Icon.Upload />, () => setDialog({ type: 'import-svg' }))}
           <div className="my-1 h-px bg-slate-200" />
           {item('Save as…', <Icon.Save />, () => void saveProject(true))}
+          {item('Import LTspice (.asc)…', <Icon.Open />, () => void openLtspiceImport(), 'import-ltspice')}
           {item('Keyboard shortcuts', <Icon.Keyboard />, () => setDialog({ type: 'help' }))}
         </div>
       )}

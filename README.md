@@ -6,7 +6,7 @@
 
 **https://terback.github.io/EIM-Schematic-Lite/** — runs entirely in your browser; nothing to install.
 
-**Version 0.3.0** · [Changelog](CHANGELOG.md)
+**Version 0.8.2** · [Changelog](CHANGELOG.md)
 
 A lightweight, browser-based schematic drawing application for educators, engineers, students and
 technical writers who need clean, professional electronic schematic diagrams — fast.
@@ -18,8 +18,9 @@ technical writers who need clean, professional electronic schematic diagrams —
 
 - Infinite SVG canvas with a configurable grid (dots/lines, spacing, opacity; display and snap are
   independent), mouse-centred zoom and middle-mouse panning
-- Three libraries: **Standard Library** (built-in and generic official symbols), **EIM Library**
-  (official EIM Technology products) and **My Library** (your own symbols, stored in the browser),
+- Four libraries: **Standard Library** (built-in and generic official symbols), **Breadboard
+  Library** (breadboards and physical parts), **EIM Library** (official EIM Technology products)
+  and **My Library** (your own symbols, stored in the browser),
   with search across names, categories, manufacturer, product, family, keywords and symbol type
 - **Configurable EIM instruments**: MEGO (output voltage on a red three-digit display), VEGO
   (measurement mode A / mA / V / Ω, optional reading) and Zoolark (Function Generator with
@@ -32,7 +33,8 @@ technical writers who need clean, professional electronic schematic diagrams —
   per-part resizing (aspect ratio kept, wires follow)
 - Exchange symbols as `.symbol.json` and whole libraries as `.library.json` packs
 - KiCad-style hover shortcuts: **A** add · **W** wire · **R** rotate · **M** move · **G** drag ·
-  **E** edit · **X/Y** mirror · **J** junction · **T** text · **L** label · **P** power
+  **E** edit · **X/Y** mirror · **J** junction · **T** text · **L** label · **P** power ·
+  **X** on a pin: No Connect marker
 - Orthogonal wire drawing with anchor snapping; wires follow components when dragged (**G**)
 - Automatic junction dots where three or more branches meet; crossings stay unconnected unless you
   press **J** on them
@@ -47,9 +49,18 @@ technical writers who need clean, professional electronic schematic diagrams —
   voltage divider) with a live preview, font size and colour; equations move, resize, rotate and
   export as vector graphics like other annotations, and stay editable from their source.
 - Box / multi-selection, copy/paste, duplicate, undo/redo
-- PNG (1×–4×, white or transparent) and standalone SVG export, auto-cropped to content
+- PNG (1×–4×, white or transparent) and standalone SVG export, auto-cropped to content, of the
+  entire drawing or of a **selected region** (true clipping at the region edge)
+- **No Connect markers** (**X** on a pin) to show that a pin is left unconnected on purpose
+- **Breadboards on the same canvas**: half (400 holes) and full (830 holes) breadboards, physical
+  resistors (colour bands), capacitors, LED, diode, TO-92, TO-220 MOSFET, push button, slide
+  switch, passive buzzer, electret microphone and a Generic DIP IC with any label; parts snap into holes and move, rotate and copy with their board; **jumper wires** with
+  thickness, rounded corners and Dupont / bare / alligator-clip ends. Illustration only: nothing
+  is simulated or checked electrically.
 - `.schematic.json` project files, local autosave and recovery
 - Custom SVG symbol import, IC/module symbol generator, reference image tracing, three themes
+- **LTspice import** (`.asc`): rebuilds an LTspice schematic as an editable EIM drawing with
+  Standard Library parts, checks that the connections match and reports anything it could not map
 
 ## Getting started
 
@@ -116,6 +127,11 @@ Import…** — see [Moving My Library to another site or computer](docs/moving-
   illustration while its terminals, wires and labels stay fully visible.
 
   Open the settings with **E**, a double-click, or right-click → **Edit**.
+- **Breadboard Library** — a half breadboard (400 holes), a full breadboard (830 holes) and
+  physical parts with real 2.54 mm footprints: axial resistor and diode, ceramic and electrolytic
+  capacitors, 5 mm LED, TO-92, TO-220 MOSFET, tactile push button, 3-pin slide switch, passive
+  buzzer, electret microphone and a **Generic DIP IC (physical)**. See
+  [Breadboards and jumper wires](#breadboards-and-jumper-wires).
 - **My Library** — symbols you create (Import SVG, IC Builder, duplicates, imports). Use the `⋯`
   button on a symbol (or right-click it) for Export / Delete, and **Import… / Export…** in the
   section header for `.symbol.json` files and `.library.json` packs. Imports are checked first:
@@ -140,6 +156,7 @@ symbol later changes or disappears.
 | J | Junction | Ctrl+C / Ctrl+V | Copy / Paste |
 | T / L | Text / Label | Home | Fit to view |
 | P | Power symbol | Wheel / Middle drag | Zoom / Pan |
+| X on a pin | No Connect marker on / off | Ctrl+E | Export |
 
 Shortcuts act on the selection, or on the object under the mouse cursor if nothing is selected.
 
@@ -158,6 +175,128 @@ Shortcuts act on the selection, or on the object under the mouse cursor if nothi
   **Insert** and click to place. **E** edits it again.
 - Drag a symbol from the library onto the canvas, or click it and then click on the canvas
   (repeat clicks to place several; `Esc` when done).
+
+## No Connect markers
+
+With nothing selected, point at a pin (or connection anchor) of any part, including generic ICs,
+development boards and custom symbols, and press **X**: a small blue cross marks the pin as
+intentionally unconnected. **X** on the same pin removes it again; a marker can also be hovered or
+selected and deleted with **Del**. Elsewhere **X** still mirrors (and always mirrors a selection).
+
+- Markers belong to the part and pin: they follow move, drag, rotate, mirror and resize, are copied
+  by duplicate and copy / paste, and disappear with their part. Undo / redo, save / open, autosave
+  and PNG / SVG export include them.
+- A pin that already has a wire, a touching pin or a label gets no marker (the status bar says so).
+  If you later wire a marked pin, the marker is removed in the same undoable step; wires are never
+  removed for a marker.
+- Markers are graphics only: there is no ERC, netlist or connection checking.
+
+## Breadboards and jumper wires
+
+Breadboards are ordinary parts on the same canvas as your schematic: there is no separate mode.
+
+- **Holes**: hover a hole to see its name (`A1`…`J30` / `J63`, rails `TN` / `TP` (top − / +),
+  `BN` / `BP` (bottom)). Every hole is a 2.54 mm (one grid step) anchor; no junction dots are drawn
+  on boards.
+- **Placing parts**: drop a Breadboard Library part over a board. When every lead fits a hole, green
+  squares show where it will go and the part snaps in. A part that does not fit stays where you drop
+  it, standalone. Parts can be rotated while placing or moving (**R**).
+- **Generic DIP IC**: a black DIP package with an editable top label (U5, LM358, NE555, CD4017 …).
+  Choose 4–20 pins in Properties. It straddles the centre channel, pin 1 bottom left beside the
+  notch. It has no chip-specific pin data: draw the schematic beside it.
+- **Sliding Switch (3-pin)**: choose the knob position (Left / Right) in Properties.
+- **MOSFET (TO-220, 3-pin)**: an editable top label (IRLZ34N, IRFZ44N, Q1 …) and optional G / D / S
+  letters (Properties → Show pin letters; the common N-channel order, check the datasheet).
+- **Resistor colour bands** follow the value (e.g. 4.7k → yellow, violet, red, gold) when four
+  bands can show it exactly; otherwise the resistor is drawn without bands.
+- **Assemblies**: moving or rotating a board moves everything plugged into it, the jumpers between
+  its holes and annotations attached to it (one undo step). Wires to parts off the board stay
+  attached and stretch. Moving a part to another board re-seats it there. **Detach** in a part's
+  Properties unplugs it without moving it. Boards cannot be mirrored, and seated parts keep their
+  true size.
+- **Annotations**: select a board together with text or shapes, right-click → **Attach to
+  breadboard**; **Detach from breadboard** undoes it. Overlap alone never attaches anything.
+- **Jumper wires**: in the toolbar's wire colour menu choose **New wire style → Jumper**, then draw
+  with **W** as usual. Double-click a wire (or **E**) to switch it between schematic and jumper
+  style and to set colour, thickness, corner radius and the connector at each end: none, bare
+  wire, Dupont male, Dupont female or alligator clip. The contact point is always the wire end.
+- **EIM instruments**: VEGO and Zoolark connect with jumper wires. MEGO's terminals lie on the
+  2.54 mm pitch, so it can seat on a board in the editor. Its real insertion geometry has not been
+  verified, though, so wire it with jumpers for instructional drawings (see the examples).
+
+Examples: [`examples/`](examples/) has an LED experiment, an NE555 blinker and a supply +
+divider with VEGO and Zoolark, as editable projects with their exports.
+
+## Exporting a selected region
+
+In the **Export** dialog choose **Area → Selected region** (the default stays **Entire drawing**).
+The dialog steps aside and the canvas dims around a dashed rectangle:
+
+- drag anywhere to draw a region (any direction), drag inside it to move it, drag an edge or corner
+  handle to resize it; zoom and pan work as usual, and nothing in the drawing can be selected or
+  changed meanwhile;
+- **Enter** or **Use region** returns to the dialog; **Esc** or **Cancel** leaves without exporting.
+
+The dialog then shows the region and the output size; resolution, background and padding work as
+before (padding is added around the region). Everything is cut exactly at the region edge:
+wires, symbols, board and instrument artwork, shapes, equations and text. The grid and editor
+decorations are never exported. SVG output is a vector file with a `viewBox` of the region plus
+padding and one clip path; parts completely outside the region are left out. Exporting never
+changes the drawing or its undo history. **Change…** picks a new region; the region is kept until
+the page is reloaded.
+
+## Importing LTspice schematics
+
+**More menu (`⋯`) → Import LTspice (.asc)…** turns an LTspice schematic into an ordinary, fully
+editable EIM drawing: Standard Library parts, native wires, GND symbols, net labels and text. It
+is for redrawing and illustrating a circuit; nothing is simulated, no SPICE directive is run and no
+model or `.asy` file is read. Everything happens in the browser.
+
+1. Choose the `.asc` file. It is read and checked first; a file that is not a valid LTspice
+   schematic shows an error and your drawing is not changed.
+2. A summary lists the components (mapped / unsupported), wire segments, grounds, net labels,
+   texts, SPICE directives, the nets checked and any unresolved connections, and says whether the
+   import is **complete** or **partial**.
+3. Optionally tick **Include SPICE Directives as Text** (off by default) to keep `.tran`, `.model`
+   … lines as plain text. Comments are always imported.
+   **Layout** chooses the spacing: **Compact layout slightly** (default) shortens long empty wire
+   runs and gaps, **Compact layout strongly** shortens them further, **Preserve original layout**
+   keeps the LTspice spacing. The drawing size before and after is shown next to it.
+   Compaction only moves things closer along their rows and columns: connections, junctions,
+   crossings, alignment and the arrangement of the circuit stay as they were, wires stay
+   orthogonal, nothing is moved onto anything else and no wire gets longer.
+4. **Import** opens the result as a new, unsaved drawing (you are asked first if the current one
+   has unsaved changes) and fits it to the view. **Cancel** changes nothing.
+
+Supported LTspice symbols (pins verified against real files):
+
+| LTspice | EIM symbol |
+| --- | --- |
+| `res`, `res2` | Resistor (US, zigzag) |
+| `cap` / `polcap` | Capacitor / Polarized Capacitor (`+` kept) |
+| `ind`, `ind2` | Inductor |
+| `voltage` / `current` | DC Voltage Source / Current Source (polarity and arrow kept) |
+| `diode`, `zener`, `schottky`, `LED` | Diode, Zener Diode, Schottky Diode, LED (anode / cathode kept) |
+| `npn`, `pnp` | NPN / PNP Transistor (C, B, E) |
+| `nmos`, `pmos` | N-MOSFET / P-MOSFET (D, G, S) |
+| `Opamps/opamp`, `Opamps/opamp2`, `Opamps/UniversalOpamp2` | Op-Amp (In+, In−, Out) |
+| `FLAG 0` / other `FLAG` | GND symbol / net label |
+
+All eight LTspice orientations (R0 … R270, M0 … M270) are supported. Other symbols (for example
+`nmos4`, switches, controlled sources, vendor op-amps such as `LT1001`, ICs like `NE555` or your
+own `.asy` symbols) are never replaced by a look-alike: they appear as a dashed placeholder box
+with their name, reference and value, their wires are kept, and the summary lists their pins as
+unresolved. After converting, the importer compares the connections of the drawing with those of
+the LTspice file and reports every difference.
+
+Known limitations: the EIM Op-Amp has no supply pins, so wires to the V+ / V− pins of `opamp2` /
+`UniversalOpamp2` are left open (and reported). The drawing is scaled by 1.25 (one LTspice grid
+step = two EIM grid steps) before the optional compaction; where an EIM symbol is shorter than the
+LTspice one, short lead wires join it to the original pin positions. Compaction is deliberately
+mild: it never re-routes wires or reorders parts, so a drawing with crowded and empty areas side
+by side shrinks less. Text positions are approximate, reference / value labels use
+the EIM default positions, `ARC`, `BUSTAP` and `DATAFLAG` records are skipped (and reported), IOPIN
+directions are not drawn and the `ind2` phase dot is not shown.
 
 ## Project files
 

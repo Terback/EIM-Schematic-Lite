@@ -329,17 +329,17 @@ describe('Board instances: properties, labels, opacity, editing', () => {
 describe('MEGO Dual', () => {
   it('four anchors in order with names, colours and positions on the grid', () => {
     expect(DUAL.pins.map((p) => [p.id, p.name, p.x, p.y])).toEqual([
-      ['vcc-positive', 'VCC+', -85, 60],
-      ['gnd-left', 'GND (Left)', -75, 60],
-      ['gnd-right', 'GND (Right)', 75, 60],
-      ['vcc-negative', 'VCC-', 85, 60],
+      ['vcc-positive', 'VCC+', -100, 60],
+      ['gnd-left', 'GND (Left)', -90, 60],
+      ['gnd-right', 'GND (Right)', 80, 60],
+      ['vcc-negative', 'VCC-', 90, 60],
     ]);
     const dots = [...DUAL.instrument!.terminals!.matchAll(/<circle cx="(-?\d+)" cy="60" r="3.5" fill="(#[0-9a-f]{6})" stroke="#f2f2f2"/g)].map((m) => [Number(m[1]), m[2]]);
     expect(dots).toEqual([
-      [-85, '#dc2626'],
-      [-75, '#111111'],
-      [75, '#111111'],
-      [85, '#2563eb'],
+      [-100, '#dc2626'],
+      [-90, '#111111'],
+      [80, '#111111'],
+      [90, '#2563eb'],
     ]);
     expect(DUAL.instrument!.type).toBe('mego-dual');
     expect(DUAL.keywords).toEqual(expect.arrayContaining(['MEGO Dual', 'EIM', 'Dual Power Supply', 'Bipolar Power Supply', 'Positive Negative Supply', 'DC Power Supply']));

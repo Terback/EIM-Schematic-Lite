@@ -18,6 +18,10 @@ import { allAnchors } from '../geometry/hitTest';
 import { samePoint } from '../geometry/snap';
 import { danglingEnds, onAnyWire } from '../geometry/junctions';
 import { boardPinTitle } from '../../library/eim/boards';
+import { NC_HALF, placedNoConnects } from '../tools/noConnect';
+import { regionHandles } from '../tools/region';
+import { holeUnder, seatedOn } from '../tools/breadboard';
+import { isMountable } from '../../library/breadboard';
 
 function Grid() {
   const view = useEditor((s) => s.view);
@@ -109,7 +113,9 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
   const cursor = useEditor((s) => s.cursor);
   const theme = THEMES[useEditor((s) => s.settings.theme)];
   const wireColor = useEditor((s) => s.wireColor);
+  const jumperWires = useEditor((s) => s.jumperWires);
   const getSym = useEditor((s) => s.getSym);
+  const viewport = useEditor((s) => s.viewport);
   const z = view.zoom;
   const dangling = useMemo(() => danglingEnds(doc, getSym), [doc, getSym]);
 
@@ -123,7 +129,9 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
     const c = doc.components.find((x) => x.id === hover.id);
     if (c && hover.type === 'component') {
       out.push(<g key="hv">{rectEl(compRect(c), z, HOVER_COLOR, true, 'rgba(14,165,233,0.05)')}</g>);
-      for (const [i, p] of pinWorldPositions(c, getSym(c.symbolId)).entries()) {
+      const hsym = getSym(c.symbolId);
+      // A breadboard has hundreds of holes: only the hole under the cursor is marked (below).
+      for (const [i, p] of (hsym.physical?.kind === 'breadboard' ? [] : pinWorldPositions(c, hsym)).entries()) {
         out.push(<circle key={`hp${i}`} cx={p.x} cy={p.y} r={2.5 / z + 0.8} fill="none" stroke={HOVER_COLOR} strokeWidth={1 / z} />);
       }
     }
@@ -143,6 +151,10 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
     if (j) out.push(<circle key="hj" cx={j.x} cy={j.y} r={6} fill="none" stroke={HOVER_COLOR} strokeWidth={1 / z} />);
     const sh = (doc.shapes ?? []).find((x) => x.id === hover.id);
     if (sh) out.push(shapeOutline(sh, z, HOVER_COLOR, true, 'hs'));
+    if (hover.type === 'noconnect') {
+      const nc = placedNoConnects(doc, getSym).find((x) => x.m.id === hover.id);
+      if (nc) out.push(<circle key="hn" cx={nc.p.x} cy={nc.p.y} r={NC_HALF + 3} fill="none" stroke={HOVER_COLOR} strokeWidth={1 / z} />);
+    }
   }
 
   // Selection boxes.
@@ -161,6 +173,9 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
   }
   for (const j of doc.junctions) {
     if (sel.has(j.id)) out.push(<circle key={`s${j.id}`} cx={j.x} cy={j.y} r={6} fill="none" stroke={SELECTION_COLOR} strokeWidth={1 / z} />);
+  }
+  for (const { m, p } of placedNoConnects(doc, getSym)) {
+    if (sel.has(m.id)) out.push(<circle key={`s${m.id}`} cx={p.x} cy={p.y} r={NC_HALF + 3} fill="none" stroke={SELECTION_COLOR} strokeWidth={1 / z} />);
   }
   const selShapes = (doc.shapes ?? []).filter((x) => sel.has(x.id));
   for (const sh of selShapes) out.push(shapeOutline(sh, z, SELECTION_COLOR, false, `s${sh.id}`));
@@ -187,7 +202,8 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
   // Wire tool: preview, anchors and snap target.
   if (tool.kind === 'wire') {
     const anchors = allAnchors(doc, getSym);
-    for (const [i, p] of anchors.entries()) {
+    const shown = allAnchors(doc, getSym, new Set(doc.components.filter((c) => getSym(c.symbolId).physical?.kind === 'breadboard').map((c) => c.id)));
+    for (const [i, p] of shown.entries()) {
       out.push(<circle key={`a${i}`} cx={p.x} cy={p.y} r={2 / z + 0.5} fill="none" stroke="#94a3b8" strokeWidth={1 / z} />);
     }
     const route = tool.points.length ? [...tool.points, ...wirePreview(cursor).slice(1)] : [];
@@ -197,8 +213,8 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
           key="wp"
           points={route.map((p) => `${p.x},${p.y}`).join(' ')}
           fill="none"
-          stroke={wireColor ?? theme.wire}
-          strokeWidth={1.5}
+          stroke={wireColor ?? (jumperWires ? '#2f6fd8' : theme.wire)}
+          strokeWidth={jumperWires ? 3.5 : 1.5}
           strokeLinecap="round"
           strokeLinejoin="round"
           opacity={0.75}
@@ -219,6 +235,32 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
     const s = 2 / z + 1;
     for (const [i, p] of dangling.entries()) {
       out.push(<rect key={`de${i}`} x={p.x - s} y={p.y - s} width={s * 2} height={s * 2} fill="none" stroke="#f59e0b" strokeWidth={1 / z} />);
+    }
+  }
+
+  // Selected Region export: dim everything outside the rectangle (editor-only, never exported).
+  if (tool.kind === 'region') {
+    const vw = viewport.width / z;
+    const vh = viewport.height / z;
+    const vx = -view.offsetX / z;
+    const vy = -view.offsetY / z;
+    const r = tool.rect;
+    const outer = `M${vx - 10} ${vy - 10}h${vw + 20}v${vh + 20}h${-(vw + 20)}Z`;
+    const hole = r ? `M${r.x} ${r.y}v${r.h}h${r.w}v${-r.h}Z` : '';
+    out.push(<path key="rg-mask" d={outer + hole} fillRule="evenodd" fill="rgba(15,23,42,0.38)" data-testid="region-mask" />);
+    if (r) {
+      out.push(
+        <rect key="rg-box" x={r.x} y={r.y} width={r.w} height={r.h} fill="none" stroke={SELECTION_COLOR} strokeWidth={1.5 / z} strokeDasharray={`${6 / z} ${4 / z}`} data-testid="region-box" />,
+      );
+      const hs = 4 / z;
+      for (const h of regionHandles(r)) {
+        out.push(<rect key={`rg-${h.id}`} x={h.p.x - hs} y={h.p.y - hs} width={hs * 2} height={hs * 2} fill="#ffffff" stroke={SELECTION_COLOR} strokeWidth={1.2 / z} />);
+      }
+      out.push(
+        <text key="rg-size" x={r.x} y={r.y - 6 / z} fontSize={11 / z} fill={SELECTION_COLOR} fontFamily="Arial, sans-serif">
+          {`${r.w} × ${r.h}`}
+        </text>,
+      );
     }
   }
 
@@ -260,6 +302,42 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
           </text>
         </g>,
       );
+    }
+  }
+
+  // Breadboard: the hole under the cursor (subtle ring + its name), only while it is relevant.
+  if (tool.kind === 'select' || tool.kind === 'wire') {
+    const h = holeUnder(doc, cursor, getSym, 3.5);
+    if (h && !terminalAt(doc, getSym, cursor, 5 / z + 1)) {
+      out.push(
+        <g key="hole-tip" data-testid="hole-tip">
+          <rect x={h.at.x - 3.6} y={h.at.y - 3.6} width={7.2} height={7.2} rx={1.2} fill="none" stroke="#16a34a" strokeWidth={1.4 / z} />
+          {tool.kind === 'select' || z > 1.2 ? (
+            <text x={h.at.x + 7 / z} y={h.at.y - 7 / z} fontSize={10 / z} fontFamily={theme.font} fill="#14532d" stroke="#ffffff" strokeWidth={3 / z} paintOrder="stroke">
+              {h.name}
+            </text>
+          ) : null}
+        </g>,
+      );
+    }
+  }
+
+  // Breadboard seat preview: the holes a moved / placed part's pins will sit in.
+  if (tool.kind === 'move' || tool.kind === 'place') {
+    const parts: ComponentInstance[] = [];
+    if (tool.kind === 'move') {
+      const ids = new Set(tool.ids);
+      const boardMoving = doc.components.some((c) => ids.has(c.id) && getSym(c.symbolId).physical?.kind === 'breadboard');
+      if (!boardMoving) for (const c of doc.components) if (ids.has(c.id) && isMountable(getSym(c.symbolId))) parts.push(c);
+    } else if (isMountable(getSym(tool.symbolId))) {
+      parts.push({ id: '__ghost__', symbolId: tool.symbolId, name: '', ref: '', value: '', x: cursor.x, y: cursor.y, rotation: tool.rotation, mirror: tool.mirror, showRef: false, showValue: false });
+    }
+    for (const c of parts.slice(0, 20)) {
+      const others = tool.kind === 'move' ? { ...doc, components: doc.components.filter((k) => !tool.ids.includes(k.id) || k.id === c.id) } : doc;
+      if (!seatedOn(others, c, getSym)) continue;
+      for (const [i, p] of pinWorldPositions(c, getSym(c.symbolId)).entries()) {
+        out.push(<rect key={`seat-${c.id}-${i}`} x={p.x - 3.4} y={p.y - 3.4} width={6.8} height={6.8} rx={1.2} fill="rgba(22,163,74,0.18)" stroke="#16a34a" strokeWidth={1 / z} data-testid="seat-preview" />);
+      }
     }
   }
 

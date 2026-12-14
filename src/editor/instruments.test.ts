@@ -97,15 +97,15 @@ describe('EIM Library files', () => {
     // MEGO dots are the instrument's terminals (not in the faded body), red / black / red / black.
     const dots = [...MEGO.instrument!.terminals!.matchAll(/<circle cx="50" cy="(-?\d+)" r="3.5" fill="(#[0-9a-f]+)"/g)].map((m) => [Number(m[1]), m[2]]);
     expect(dots).toEqual([
-      [-60, '#de2c2c'],
-      [-50, '#1a1a1a'],
-      [50, '#de2c2c'],
-      [60, '#1a1a1a'],
+      [-90, '#de2c2c'],
+      [-80, '#1a1a1a'],
+      [90, '#de2c2c'],
+      [100, '#1a1a1a'],
     ]);
-    // Two close pairs, a larger gap between them.
+    // Two close pairs, a larger gap between them: the spacing of a breadboard's power rails.
     const y = MEGO.pins.map((p) => p.y);
     expect([y[1] - y[0], y[3] - y[2]]).toEqual([10, 10]);
-    expect(y[2] - y[1]).toBe(100);
+    expect(y[2] - y[0]).toBe(180);
     // Zoolark dots, top to bottom: WAV brown, CH1 yellow, CH2 cyan, GND black (fixed colours).
     const zDots = [...ZOOLARK.instrument!.terminals!.matchAll(/<circle cx="60" cy="(-?\d+)" r="3.5" fill="(#[0-9a-f]{6})"/g)].map((m) => [Number(m[1]), m[2]]);
     expect(zDots).toEqual([

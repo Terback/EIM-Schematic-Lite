@@ -3,6 +3,155 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [0.9.1] - 2026-12-13
+
+First public release since 0.7.0: it includes 0.8.0, 0.8.1, 0.8.2 and 0.9.0 below.
+
+### Breadboard Library
+- Four more physical parts, each with one fixed footprint on the 2.54 mm pitch, seating in
+  breadboard holes like the other parts:
+  - **Sliding Switch (3-pin)**: miniature SPDT slide switch seen from above, 3 pins one pitch
+    apart; the knob position (Left / Right) is set in Properties and drawn per instance. Two
+    positions only: a centre position is not a resting state of this switch type.
+  - **MOSFET (TO-220, 3-pin)**: generic TO-220 package (front view, metal tab with hole), leads one
+    pitch apart, editable top label (IRLZ34N, IRFZ44N, Q1 …), optional G / D / S letters (hidden by
+    default; the order common to N-channel TO-220 MOSFETs, check the datasheet).
+  - **Passive Buzzer (2-pin)**: 12 mm buzzer from above, pins 3 pitches (7.62 mm) apart.
+  - **Electret Microphone (2-pin)**: 9.7 mm capsule from above, pins one pitch apart.
+- New **Audio** category for the buzzer and the microphone.
+- The switch position and the pin letter toggle are stored in the part's `config` (optional
+  fields `switchPosition`, `showPinNames`); invalid values in files are dropped. Older files open
+  unchanged.
+
+### EIM products
+- MEGO and MEGO Dual are calibrated to the breadboard power rails (see 0.9.0 below): projects
+  wired to their terminals with an earlier version need those wires re-attached.
+
+### Testing
+- `breadboardParts.test.ts` (13 tests) and `e2e/v091.mjs` for the new parts and the calibration.
+
+## [0.9.0] - Not released separately (included in 0.9.1)
+
+### Breadboard Library
+- New library group between Standard and EIM: half breadboard (400 holes) and full breadboard
+  (830 holes) on one 2.54 mm pitch, every hole a named anchor (hover to see it), original
+  procedural artwork; no junction dots on boards.
+- Physical parts with fixed footprints: axial resistor (colour bands from the value when four
+  bands show it exactly), ceramic and electrolytic capacitors, 5 mm LED (per-instance colour),
+  axial diode, TO-92, tactile push button and a **Generic DIP IC (physical)**: black package,
+  4–20 pins, editable top label, no chip-specific pin data.
+- Parts snap only when every lead fits a hole (green seat preview) and are then mounted on the
+  board. Moving, rotating, copying or deleting a board takes its parts, internal jumpers and
+  attached annotations with it in one undo step; outside wires stay attached. Detach (Properties),
+  moving between boards, explicit **Attach / Detach** for text and shapes. Boards cannot be
+  mirrored; mounted parts keep their true size.
+
+### Jumper wires
+- Wires can be drawn or switched to a jumper style (toolbar wire menu, wire dialog): colour,
+  thickness, rounded corners and an end connector at each free end (none, bare, Dupont male,
+  Dupont female, alligator clip). Graphics only: connections are unchanged and the contact point is
+  the wire end. Saved, autosaved, undone and exported (full and region, PNG and SVG) like any wire.
+
+### EIM products
+- MEGO and MEGO Dual are calibrated to the breadboard power rails: placed beside a board (MEGO
+  upright, MEGO Dual turned 90°) the top terminal pair lands on the first top rail pair and the
+  bottom pair on the first bottom rail pair. MEGO is drawn larger (19/12) for this and seats on the
+  board; the anchors of both moved (projects wired to them need their wires re-attached). The
+  physical fit is not verified (see DEVELOPMENT.md). VEGO and Zoolark connect with jumper wires.
+  STEPico and STEPFPGA are unchanged.
+
+### Examples and documentation
+- `examples/`: LED experiment, NE555 blinker, supply + divider with VEGO and Zoolark (editable
+  projects with PNG / SVG exports). THIRD_PARTY_ASSETS.md records the Fritzing reference (no
+  artwork copied).
+
+### Compatibility
+- All new fields are optional; v0.7 / v0.8 projects open unchanged and files without breadboards
+  are written as before.
+
+## [0.8.2] - Not released separately (included in 0.9.1)
+
+### No Connect markers
+- With nothing selected, press **X** on a pin (or connection anchor) to mark it as intentionally
+  unconnected with a small blue cross; **X** again removes it. Markers can be hovered, selected and
+  deleted. Elsewhere, and on a selection, **X** still mirrors.
+- Markers are attached to the part and pin: they follow move, drag, rotate, mirror and resize, are
+  copied by duplicate and copy / paste, disappear with their part, and work on built-in symbols,
+  generic ICs, development boards and custom symbols.
+- A connected pin gets no marker. Wiring a marked pin later removes its marker in the same undo
+  step; wires are never removed. Graphics only: no ERC, netlist or connection checking.
+- Saved in project files (only when present; older projects open unchanged), autosave and
+  recovery, and included in PNG / SVG export.
+
+### Selected region export
+- The Export dialog has an **Area** option: **Entire drawing** (default, unchanged) or **Selected
+  region**. Region mode dims the canvas around a rectangle that can be drawn in any direction,
+  moved and resized at any zoom; **Enter** / **Use region** confirms, **Esc** / **Cancel** leaves.
+- Exports are clipped exactly at the region edge (wires, symbols, artwork, shapes, equations and
+  text), with resolution, background and padding as before. SVG keeps vector geometry, a viewBox of
+  region + padding, one clip path and no outside objects; PNG is rendered from the same SVG and is
+  not limited to the visible view. Exporting never changes the drawing or its history.
+
+### Fixed
+- `npm test` failed to load every test file ("Cannot read properties of undefined (reading
+  'config')") when the shell's working directory used a lower-case Windows drive letter
+  (`c:\...`): Vitest loaded its runner through `c:\` while test files imported it through `C:\`.
+  `npm test` now starts Vitest from the canonical project path (`scripts/test.mjs`). Run tests with
+  `npm test`, not a bare `npx vitest`.
+
+## [0.8.1] - Not released separately (included in 0.9.1)
+
+### LTspice import: layout compaction
+- Imported schematics are now more compact by default. The import dialog has a **Layout** option:
+  **Compact layout slightly** (default), **Compact layout strongly** or **Preserve original
+  layout** (the 0.8.0 result), and shows the drawing size before and after.
+- Long empty wire runs and gaps between parts, labels and texts that face each other are
+  shortened (gaps up to 40 units are kept, longer ones lose half of the excess; strongly: 30 units,
+  three quarters). Rows and columns stay aligned, the order of everything along a row or column is
+  kept, wires stay orthogonal, nothing is moved onto anything else, no wire gets longer, and
+  everything moves in whole grid steps.
+- Connections are unchanged by construction, and the importer re-checks them after compacting; on
+  any difference it keeps the original spacing and says so in the import notes.
+- Typical results: the CE amplifier example shrinks from 1325 × 1107 to about 1045 × 935 (slightly)
+  or 865 × 795 (strongly); over 737 real LTspice files the drawing area drops by 14 % on average
+  (24 % strongly), with no connectivity difference in any file.
+
+## [0.8.0] - Not released separately (included in 0.9.1)
+
+### LTspice schematic import
+- **More menu (`⋯`) → Import LTspice (.asc)…** rebuilds an LTspice schematic as an ordinary,
+  fully editable drawing: Standard Library parts, native wires, GND symbols, net labels, text and
+  dashed outline graphics. Nothing is simulated, no SPICE directive is run and no model or `.asy`
+  file is read; everything happens in the browser.
+- The file is checked before anything changes. A summary shows the file name, components (mapped /
+  unsupported), wire segments, grounds, net labels, texts, SPICE directives, the nets checked,
+  unresolved connections and warnings, and whether the import is **complete** or **partial**.
+  Malformed files show an error with the line number and leave the drawing untouched. **Cancel**
+  changes nothing; **Import** asks first if the current drawing has unsaved changes, then opens the
+  result as a new, unsaved drawing fitted to the view.
+- **Include SPICE Directives as Text** (off by default) keeps `.tran`, `.model` … lines as plain
+  text. Comments are always imported.
+- Supported symbols, with pins verified against real LTspice files: `res`, `res2` (always the
+  zigzag Resistor (US)), `cap`, `polcap`, `ind`, `ind2`, `voltage`, `current`, `diode`, `zener`,
+  `schottky`, `LED`, `npn`, `pnp`, `nmos`, `pmos`, `Opamps/opamp`, `Opamps/opamp2` and
+  `Opamps/UniversalOpamp2`, in all eight orientations. `FLAG 0` becomes GND, other flags net labels.
+  References, values (including `SpiceLine` text, kept exactly as written) and hidden labels are
+  kept.
+- Other symbols are never replaced by a look-alike: they become a dashed placeholder box with
+  their name, reference and value, their wires are kept and the summary reports them.
+- Every import is checked: the connections of the new drawing are compared with those of the
+  LTspice file (junctions, T-joints, unconnected crossings and open pins included), and any
+  difference is reported as unresolved.
+- Reads UTF-8, Windows-1252 and UTF-16 files (with or without a byte-order mark), CRLF or LF.
+
+### Known limitations
+- The EIM Op-Amp has no supply pins: wires to V+ / V− of `opamp2` / `UniversalOpamp2` are left
+  open and reported.
+- The drawing is scaled by 1.25; short lead wires join the smaller EIM symbols to the original pin
+  positions. Text positions are approximate; reference / value labels use EIM default positions.
+- `ARC`, `BUSTAP` and `DATAFLAG` are skipped and reported; IOPIN directions and the `ind2` phase
+  dot are not drawn; diagonal wires are kept as drawn.
+
 ## [0.7.0] - 2026-12-12
 
 This release also contains the Math Equation annotations developed as 0.6.0 (see below):

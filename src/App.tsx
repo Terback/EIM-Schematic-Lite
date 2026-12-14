@@ -18,7 +18,9 @@ import { LibraryImportDialog } from './components/dialogs/LibraryImportDialog';
 import { LibraryExportDialog } from './components/dialogs/LibraryExportDialog';
 import { ShapeDialog } from './components/dialogs/ShapeDialog';
 import { EquationDialog } from './components/dialogs/EquationDialog';
+import { LtspiceImportDialog } from './components/dialogs/LtspiceImportDialog';
 import { ShapeContextMenu } from './components/ShapeContextMenu';
+import { RegionBar } from './components/RegionBar';
 import { screenToWorld } from './editor/geometry/view';
 import { snapPoint } from './editor/geometry/snap';
 import { addComponent, createComponent } from './editor/tools/docOps';
@@ -51,6 +53,8 @@ function DialogHost() {
       return <ShapeDialog key={d.ids.join(',')} ids={d.ids} base={d.base} />;
     case 'equation':
       return <EquationDialog key={d.id ?? 'new'} id={d.id} />;
+    case 'import-ltspice':
+      return <LtspiceImportDialog key={d.fileName} fileName={d.fileName} bytes={d.bytes} error={d.error} />;
     case 'help':
       return <HelpDialog />;
   }
@@ -107,6 +111,7 @@ export default function App() {
         >
           <SchematicCanvas />
           <ShapeContextMenu />
+          <RegionBar />
         </main>
       </div>
       <StatusBar />

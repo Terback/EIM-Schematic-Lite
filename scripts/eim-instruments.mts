@@ -6,8 +6,9 @@
 // Output:                   public/library/eim/instruments/{mego,vego,zoolark,mego-dual}.symbol.json
 //
 // The artwork is copied as authored (Inkscape metadata removed) and placed in symbol-local
-// coordinates by one wrapping transform. All three products share one scale, chosen so VEGO's two
-// red terminals are exactly 60 units (6 grid steps) apart; every anchor sits on the 10-unit grid.
+// coordinates by one wrapping transform. VEGO and Zoolark share one scale, chosen so VEGO's two
+// red terminals are exactly 60 units (6 grid steps) apart; MEGO is drawn 19/12 larger so its
+// terminal pairs match a breadboard's power rails; every anchor sits on the 10-unit grid.
 // Derived content, all clearly separate from the source artwork:
 //  - terminals (drawn at full opacity, apart from the faded illustration): MEGO four dots (red,
 //    black, red, black) on the right edge; VEGO its three rings redrawn red, black (GND), red;
@@ -26,14 +27,19 @@ const K = S / PX; // local units per mm (the SVG files' user unit)
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 type Pt = { x: number; y: number };
 
-/** Map from source units (after the files' own translations) to symbol-local coordinates. */
-function frame(off: Pt, c: Pt, p: Pt) {
-  // mm = PX * src + off  →  local = S * (src - c) + p = K * mm + t
-  const t = { x: -K * off.x - S * c.x + p.x, y: -K * off.y - S * c.y + p.y };
+/**
+ * Map from source units (after the files' own translations) to symbol-local coordinates.
+ * `m` enlarges one product relative to the shared scale (1 = shared scale).
+ */
+function frame(off: Pt, c: Pt, p: Pt, m = 1) {
+  const s = S * m;
+  const k = K * m;
+  // mm = PX * src + off  →  local = s * (src - c) + p = k * mm + t
+  const t = { x: -k * off.x - s * c.x + p.x, y: -k * off.y - s * c.y + p.y };
   return {
-    src: (q: Pt): Pt => ({ x: r3(S * (q.x - c.x) + p.x), y: r3(S * (q.y - c.y) + p.y) }),
-    mm: (q: Pt): Pt => ({ x: r3(K * q.x + t.x), y: r3(K * q.y + t.y) }),
-    wrap: (markup: string) => `<g transform="matrix(${Math.round(K * 1e6) / 1e6} 0 0 ${Math.round(K * 1e6) / 1e6} ${r3(t.x)} ${r3(t.y)})">${markup}</g>`,
+    src: (q: Pt): Pt => ({ x: r3(s * (q.x - c.x) + p.x), y: r3(s * (q.y - c.y) + p.y) }),
+    mm: (q: Pt): Pt => ({ x: r3(k * q.x + t.x), y: r3(k * q.y + t.y) }),
+    wrap: (markup: string) => `<g transform="matrix(${Math.round(k * 1e6) / 1e6} 0 0 ${Math.round(k * 1e6) / 1e6} ${r3(t.x)} ${r3(t.y)})">${markup}</g>`,
   };
 }
 
@@ -88,17 +94,22 @@ const common = {
 // ── MEGO (DC power supply) ──
 {
   // Source units of group g58; its translations sum to (−1.2712, −139.0391) mm.
-  const f = frame({ x: -32.68323398 + 31.41202858, y: -6.515677973 - 132.5234281 }, { x: 101.805, y: 597.2 }, { x: 50, y: 0 });
+  // Breadboard calibration: the terminal pairs must match a breadboard's power rails (two rows
+  // 10 apart, top pair to bottom pair 180; breadboard/geometry.ts RAILS), so MEGO is drawn at
+  // 19/12 of the shared scale (the old pins at ±50 / ±60 scale to the same places on the straight
+  // right edge) with its centre at y = 5, so every anchor stays on the grid.
+  const f = frame({ x: -32.68323398 + 31.41202858, y: -6.515677973 - 132.5234281 }, { x: 101.805, y: 597.2 }, { x: 50, y: 5 }, 19 / 12);
   // Dark outline (path52 in g57, offset −35.895 / +4.202): x 3.905…101.805, y 524.3…670.1.
   const bounds = rect(f.src({ x: 3.905, y: 524.3 }), f.src({ x: 101.805, y: 670.1 }));
   // Black screen (path53 in g57): x 21.105…46.105, y 611.302…650.902.
   const display = rect(f.src({ x: 21.105, y: 611.302 }), f.src({ x: 46.105, y: 650.902 }));
   const pins = [
-    // Two red/black pairs: 10 units within a pair, 100 between the pairs (inside the straight right edge, y -68..68).
-    { id: 'terminal-1', x: 50, y: -60, name: 'Terminal 1 (red)' },
-    { id: 'terminal-2', x: 50, y: -50, name: 'Terminal 2 (black)' },
-    { id: 'terminal-3', x: 50, y: 50, name: 'Terminal 3 (red)' },
-    { id: 'terminal-4', x: 50, y: 60, name: 'Terminal 4 (black)' },
+    // Two red/black pairs, one pitch within a pair and 18 pitches pair to pair, like a breadboard's
+    // rails TN/TP (−90/−80) and BN/BP (90/100) (inside the straight right edge, y ≈ −100…110).
+    { id: 'terminal-1', x: 50, y: -90, name: 'Terminal 1 (red)' },
+    { id: 'terminal-2', x: 50, y: -80, name: 'Terminal 2 (black)' },
+    { id: 'terminal-3', x: 50, y: 90, name: 'Terminal 3 (red)' },
+    { id: 'terminal-4', x: 50, y: 100, name: 'Terminal 4 (black)' },
   ];
   const colours = ['#de2c2c', '#1a1a1a', '#de2c2c', '#1a1a1a'];
   const body = `<g stroke="none">${f.wrap(layer('MEGO.svg'))}</g>`;
@@ -255,10 +266,13 @@ const common = {
   // the image position cancel out). Measured in mm: bottom terminal holes at y 60.78, x 6.68
   // (Ve, positive), 11.48 (GND), 82.43 (GND), 87.25 (Ve, negative); the blank slate screen
   // panel x 25.5…61.85, y 16.85…37.8 (the artwork shows no numbers, so nothing is covered).
-  // Scale: the two outer terminals are 170 units apart, which puts all four within 0.15 units of
-  // the 10-unit grid (−85, −75, 75, 85); the anchors are the grid points, the row is at y = 60.
-  const KD = 170 / (87.25 - 6.68);
-  const cx = (6.68 + 87.25) / 2;
+  // Breadboard calibration: the centres of the two terminal pairs (9.08 and 84.84 mm) are 180
+  // units apart, the distance between a breadboard's top and bottom power-rail pairs (TN/TP
+  // −90/−80, BN/BP 90/100). The anchors are one pitch apart, centred on each pair (within 0.7
+  // units of the artwork holes): −100, −90 | 80, 90, row at y = 60. Turned 90° (terminals on the
+  // right), blue/black is the top pair and black/red the bottom pair.
+  const KD = 180 / ((82.43 + 87.25) / 2 - (6.68 + 11.48) / 2);
+  const cx = (6.68 + 11.48) / 2 + 95 / KD;
   const cy = 60.78 - 60 / KD;
   const mm = (q: Pt): Pt => ({ x: r3(KD * (q.x - cx)), y: r3(KD * (q.y - cy)) });
   const k = Math.round(KD * 1e6) / 1e6;
@@ -266,10 +280,10 @@ const common = {
   const bounds = rect(mm({ x: 0, y: 0 }), mm({ x: 94.09500121, y: 69.17725763 }));
   const display = rect(mm({ x: 25.5, y: 16.85 }), mm({ x: 61.85, y: 37.8 }));
   const pins = [
-    { id: 'vcc-positive', x: -85, y: 60, name: 'VCC+' },
-    { id: 'gnd-left', x: -75, y: 60, name: 'GND (Left)' },
-    { id: 'gnd-right', x: 75, y: 60, name: 'GND (Right)' },
-    { id: 'vcc-negative', x: 85, y: 60, name: 'VCC-' },
+    { id: 'vcc-positive', x: -100, y: 60, name: 'VCC+' },
+    { id: 'gnd-left', x: -90, y: 60, name: 'GND (Left)' },
+    { id: 'gnd-right', x: 80, y: 60, name: 'GND (Right)' },
+    { id: 'vcc-negative', x: 90, y: 60, name: 'VCC-' },
   ];
   // Fixed dot colours, left to right: VCC+ red, GND black, GND black, VCC- blue (light outlines).
   const colours = ['#dc2626', '#111111', '#111111', '#2563eb'];
@@ -288,8 +302,8 @@ const common = {
       body,
       pins,
       bounds,
-      refPos: { x: 0, y: r3(bounds.y - 10) },
-      valuePos: { x: 0, y: r3(bounds.y + bounds.h + 10) },
+      refPos: { x: r3(bounds.x + bounds.w / 2), y: r3(bounds.y - 10) },
+      valuePos: { x: r3(bounds.x + bounds.w / 2), y: r3(bounds.y + bounds.h + 10) },
       instrument: { type: 'mego-dual', display, terminals },
     }),
   );

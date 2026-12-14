@@ -1,6 +1,6 @@
 # EIM Schematic Lite — Development Roadmap
 
-Current release: **v0.3.0** (see [CHANGELOG.md](CHANGELOG.md)).
+Current release: **v0.7.0**; in development: **v0.8.2** (see [CHANGELOG.md](CHANGELOG.md)).
 Live application: **https://terback.github.io/EIM-Schematic-Lite/** (deployed automatically from `main`
 by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
 
@@ -110,7 +110,73 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
       red / blue display, opacity
 - [x] Persistence, clipboard, undo/redo, PNG / SVG export; unit tests and `e2e/boards.mjs`
 
+### V0.8: LTspice schematic import
+- [x] `.asc` parser (`src/import/ltspice/asc.ts`): Version, SHEET, WIRE, FLAG, IOPIN, SYMBOL,
+      SYMATTR, WINDOW, TEXT, LINE / RECTANGLE / CIRCLE / ARC; UTF-8, Windows-1252, UTF-16 (with or
+      without BOM), CRLF, variable whitespace, negative coordinates; unknown records reported;
+      malformed files rejected with the line number
+- [x] Explicit pin maps for res, res2, cap, polcap, ind, ind2, voltage, current, diode, zener,
+      schottky, LED, npn, pnp, nmos, pmos, Opamps/opamp, opamp2, UniversalOpamp2, each verified
+      against real schematics (737 public files, 6,700+ placements); all eight orientations
+- [x] Topology-first conversion: wires split at every connection point, deduplicated, merged;
+      FLAG 0 → GND, other flags → net labels; placeholders for unsupported symbols
+- [x] Connectivity check after every import (native nets vs LTspice nets) with placement repair;
+      remaining differences listed as unresolved; complete / partial status
+- [x] Import dialog (More menu): summary, unsupported parts, unresolved connections, warnings,
+      "Include SPICE Directives as Text" (off by default); unsaved-changes protection; cancel
+      changes nothing; result opens as a new unsaved drawing, fitted to the view
+- [x] 14 synthetic and 8 real fixtures, connectivity comparison and fault-injection tests,
+      `e2e/ltspice.mjs`
+
+### V0.8.1: LTspice import layout compaction
+- [x] `src/import/ltspice/compact.ts`: per-axis constraint compaction (gaps between facing objects
+      shrink: up to the threshold kept, above it threshold + keep × rest; whole grid steps;
+      rows / columns stay aligned; no gap grows, so no wire gets longer; order kept, so
+      connectivity, crossings and non-overlap are preserved)
+- [x] Layout option in the import dialog: Preserve original / Compact slightly (default) /
+      Compact strongly, with the drawing size before → after
+- [x] Nets re-checked after compaction with fallback to the original spacing; unit tests on all
+      22 fixtures × 2 modes (same nets, no longer wires, no new overlaps, alignment, grid), solver
+      tests, save/reopen; sweep of 737 real files; browser checks of the option
+
+### V0.8.2: Drawing & export enhancements
+- [x] No Connect markers: `doc.noConnects` ({ id, component, pin }), `X` on a pin toggles,
+      hover / select / delete, follow every transform, clipboard and duplicate, pruned in
+      `commit` when the pin is wired (same undo step), save / load (old files unchanged), export
+- [x] Selected Region export: Area option in the export dialog, region mode on the canvas (draw in
+      any direction, move, resize, dimmed outside, Enter / Esc), true clipping via one SVG clip
+      path, viewBox = region + padding, PNG from the same SVG, never edits the document
+- [x] Unit tests (`noConnect.test.ts`, `regionExport.test.ts`) and `e2e/v082.mjs`
+
+### V0.9.0: Breadboard Library
+- [x] Phase 0 checkpoint: `stable/pre-breadboard-v0.8.2` + tag `checkpoint-pre-breadboard-v0.8.2`,
+      [docs/PRE_BREADBOARD_CHECKPOINT.md](docs/PRE_BREADBOARD_CHECKPOINT.md)
+- [x] Breadboard Library group; half (400) and full (830) boards on one 2.54 mm pitch, stable hole
+      anchors, procedural original artwork (Fritzing = geometric reference, THIRD_PARTY_ASSETS.md)
+- [x] Physical parts: resistor (colour bands), ceramic / electrolytic capacitor, 5 mm LED, diode,
+      TO-92, tactile button, Generic DIP IC (4–20 pins, editable top label)
+- [x] Footprint snapping with seat preview, mounts, assemblies (move / rotate / copy / delete as
+      one undo step, outside wires rubber-banded), detach, board-to-board moves, explicit
+      annotation attachment, hole tooltip
+- [x] Jumper wires: colour, thickness, corner radius, five end connectors, wire dialog and
+      toolbar style, persistence and export
+- [x] EIM: MEGO / MEGO Dual terminal pairs calibrated to the power rails (MEGO seats; geometric
+      only, unverified), VEGO / Zoolark via jumpers
+- [x] Unit tests (`breadboard.test.ts`, `jumper.test.ts`), `e2e/v090.mjs`, `e2e/examples.mjs`,
+      three example projects in `examples/`
+
+### V0.9.1: more breadboard parts (released with 0.8.0 – 0.9.0)
+- [x] Sliding Switch (3-pin) with a Left / Right knob position, MOSFET (TO-220, 3-pin) with an
+      editable top label and optional G / D / S letters, Passive Buzzer (2-pin), Electret
+      Microphone (2-pin); Audio category
+- [x] Unit tests (`breadboardParts.test.ts`) and `e2e/v091.mjs`
+
 ## Testing
+
+Run unit tests with `npm test` (it goes through `scripts/test.mjs`). On Windows a bare `npx vitest`
+started from a lower-case drive path (`c:\...`) loads two copies of the Vitest runner and every file
+fails at `describe` with "Cannot read properties of undefined (reading 'config')"; the script starts
+Vitest from the canonical path instead.
 
 - **Unit (Vitest, `npm test`)**: view transform, orientation (all 8 orientations), snapping and
   routing, hit-testing, box selection, rubber-band drag, references, clipboard, label layout at every
@@ -126,7 +192,17 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
   (LaTeX validation and unsafe commands, fractions / scripts / multi-line, sizing, colour,
   rotation, id scoping, clipboard, save/load and sanitising, export, undo/redo), EIM boards and
   MEGO Dual (pin mappings, anchors, indicators, label toggles, opacity, transformations with
-  wires, persistence, voltages and display) (245 tests).
+  wires, persistence, voltages and display), LTspice import (parser, encodings, malformed files,
+  pin maps, every fixture's nets, fault injection, save/reopen, editing, layout compaction),
+  No Connect markers (placement, toggle, connected pins, every symbol kind, transforms, delete,
+  clipboard, wiring removes the marker in one step, persistence, export) and region export
+  (geometry, viewBox / size / clip path, exclusion, partial objects, transparency, unique ids,
+  document unchanged), breadboards (hole counts and ids, lattice, artwork per anchor, footprints,
+  DIP across the channel, fitting, rotation, scaling, independent boards, mounts, assemblies,
+  clipboard, delete, persistence, junction rules, layer order) and jumper wires (runs, rounded
+  paths, connectors, splits / merges, colour, dots, hit-testing, style editing, export,
+  persistence), and the v0.9.1 parts (footprints, seating, knob, labels, settings, persistence,
+  export) (455 tests).
 - **Standard Library**: `npm run library:validate` (also in CI).
 - **Browser acceptance** (optional, Microsoft Edge): [`e2e/acceptance.mjs`](e2e/acceptance.mjs) has
   its own `package.json` (`cd e2e && npm install`), so `playwright-core` never becomes an app
@@ -148,8 +224,68 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
   [`e2e/boards.mjs`](e2e/boards.mjs) (`npm run boards` in `e2e/`) places all four board symbols
   and MEGO Dual, checks search, tooltips, pin label toggles, opacity, voltages, coloured wiring,
   resize / rotate, an equation, clipboard, undo, autosave, save/open and PNG/SVG export.
+  [`e2e/ltspice.mjs`](e2e/ltspice.mjs) (`npm run ltspice` in `e2e/`) imports real and synthetic
+  `.asc` files through the menu and checks the summary (complete / partial / malformed), cancel,
+  unsaved-changes protection, the directives option, then edits the result (rotate, mirror,
+  delete, drag with rubber-band wires, properties, duplicate, paste, undo/redo), adds a MEGO, a
+  STEPico board and an equation, and checks save/open and PNG/SVG export. `LT_FIXTURES`
+  overrides the fixture folder.
+  [`e2e/v082.mjs`](e2e/v082.mjs) (`npm run v082` in `e2e/`) builds an acceptance drawing (an
+  imported LTspice circuit, an LED circuit with coloured wires, a STEPico board with No Connect
+  markers, a MEGO, text, an arrow and an equation) and checks X on pins (toggle, connected pins,
+  mirror kept elsewhere), delete, drag / rotate / mirror / resize, duplicate, paste, wiring a
+  marked pin, undo / redo, autosave, save / open, then region mode (zoom and pan, reverse drag,
+  move, resize, blocked keys, Esc / Cancel / Enter) and four region exports (PNG and SVG sizes,
+  viewBox, clip path, contents, transparency, unique ids, no network, document unchanged).
+  [`e2e/v090.mjs`](e2e/v090.mjs) (`npm run v090` in `e2e/`) places boards and every physical part
+  through the sidebar, checks seat preview, snapping, mounts, undo, DIP pin-count swap, assembly
+  drag / rotate / undo, mirror refusal, moving between boards, Detach, annotation attachment,
+  jumper drawing and styling, MEGO seating, VEGO via jumpers, autosave, save / open, full and
+  region PNG / SVG export, and times a scene with 6 boards, 36 parts and 60 jumpers.
+  [`e2e/v091.mjs`](e2e/v091.mjs) (`npm run v091` in `e2e/`) places the switch, MOSFET, buzzer
+  and microphone on and off a board and checks seating, the switch position and MOSFET label /
+  letters in Properties, rotation, the board assembly, copy / paste, duplicate, delete, undo / redo,
+  the MEGO / MEGO Dual rail alignment, autosave, save / open and full / region PNG / SVG export.
+  [`e2e/examples.mjs`](e2e/examples.mjs) (`npm run examples` in `e2e/`) rebuilds the projects in
+  `examples/` and checks seating and jumper ends.
+- **LTspice import (unit)**: `src/import/ltspice/*.test.ts` compare the nets of every imported
+  fixture with hand-written expected nets (tokens such as `R1.2`, `@label`, `GND`), check that
+  wires have no zero-length, duplicate or overlapping segments, and inject faults (a removed wire,
+  a moved part, a bridging wire) to prove the comparison catches them. A sweep over 737 public
+  LTspice schematics (not in the repo) gave 0 parse errors and 0 connectivity differences.
 
 ## Known limitations / next steps
+
+- Breadboards (v0.9.0): illustration only — no strips, nets, shorts or ERC; a jumper lying across
+  holes does not connect to them (only its ends count). Physical parts are drawn front-on
+  (capacitors, LED, TO-92 stand up), so a tall body can cover neighbouring holes; place parts so
+  their bodies do not hide other leads. Footprints are fixed (resistor / diode 4 pitches, ceramic
+  2, electrolytic / LED 1, button 2 × 3, slide switch / MOSFET 1, buzzer 3, microphone 1); there
+  are no alternative lead spacings (real buzzers are about 6.5–7.6 mm). TO-92 pinout depends on the
+  device and is not assumed; the MOSFET's optional G / D / S letters show the common N-channel
+  order only. The slide switch, buzzer and microphone are drawn from above, so their pins sit under
+  the body. Some full-size boards split their power rails in the
+  middle; the drawing does not show this.
+- MEGO / MEGO Dual on breadboards: the terminal pairs are calibrated to a breadboard's power rails
+  (one pitch within a pair, 18 pitches pair to pair). Placed beside a board, MEGO upright and MEGO
+  Dual turned 90°, the top pair lands on TN / TP and the bottom pair on BN / BP of the first rail
+  column; MEGO seats there, MEGO Dual (not mountable) only lines up. For this, MEGO is drawn at
+  19/12 of the shared instrument scale and MEGO Dual's anchors sit within 0.7 units of its artwork
+  holes. This is an editor calibration, not verified against the real products. As drawn, MEGO's
+  red terminals land on the rows marked − (TN, BN): check polarity before relying on it. Corrections
+  only need the terminal positions in `scripts/eim-instruments.mts`.
+- Jumper connectors have one fixed design each; the dialog styles a whole drawn path (segments
+  joined end to end), not single segments.
+
+- LTspice import: only the symbols listed in the README are mapped; others are placeholders with
+  their pins reported as unresolved. The EIM Op-Amp has no supply pins, so V+ / V− connections of
+  `opamp2` / `UniversalOpamp2` stay open (reported). The drawing is scaled by 1.25 and short lead
+  wires join the smaller EIM symbols to the LTspice pin positions. Layout compaction is mild by
+  design: it never re-routes or reorders, so gaps beside a crowded area in the same row or column
+  stay, and the result depends slightly on font metrics (browser text widths vs. tests); text positions are approximate
+  and reference / value labels use EIM default positions. `ARC`, `BUSTAP` and `DATAFLAG` are
+  skipped (reported); IOPIN directions and the `ind2` phase dot are not drawn; diagonal wires are
+  kept as they are.
 
 - `G` keeps routing orthogonal by sliding one adjacent corner / T-joint or adding an elbow. It does
   not re-route complex paths.
@@ -183,3 +319,10 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
   "Edit pins…" (their pinout is fixed); build a custom module with the IC Builder instead.
 - MEGO Dual's display shows magnitudes up to 99.9 V (one decimal): a display limit, not a hardware
   limit. The supplied artwork's title reads "MEGO_DUEL_Module" and is kept as supplied.
+- No Connect markers have a fixed size and colour (they do not scale with a resized part). `X` on
+  a pin places a marker only when nothing is selected and the pointer is within 8 screen pixels of
+  the pin; otherwise `X` mirrors as before.
+- Region export: a new region must be started outside the current one (a drag inside moves it);
+  Esc in region mode leaves without reopening the dialog; the region is kept for the session only.
+  Clipping uses an SVG clip path, so objects partly inside keep their full geometry in the SVG file
+  (hidden outside the region); embedded bitmap artwork (Zoolark screens, MEGO Dual) stays bitmap.
