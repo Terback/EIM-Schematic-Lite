@@ -97,6 +97,11 @@ Key separations:
   geometry: MathJax (`mathjaxRender.ts`, TeX `base` + `ams` only, `fontCache: 'none'`) is imported
   dynamically by `EquationDialog` and must never be imported statically. Geometry is sanitised
   when rendered and again in `parseShape`; ids are scoped per shape at render time.
+- Placing (`placeAt`, drop, ghost) resolves symbols with `placeSym` (library first), never
+  `getSym` (document first). `addComponent` adopts the library definition of an official symbol
+  (`adoptLibrarySymbol`): an older embedded copy still in use is renamed `<id>--earlier` (then
+  `-2` …) with its components re-pointed. Paste never overwrites a different definition
+  (`freeSymbolId`); `sameSymbolDef` ignores id / official / library.
 - Libraries: Standard Library = built-ins + official (`official: true`, runtime only, stripped by
   `portableSymbol`, never parsed from files). EIM Library = official symbols whose manifest path
   starts with `eim/` (`library: 'eim'`, runtime only like `official`); one manifest serves both.
@@ -122,7 +127,8 @@ Key separations:
   0.5 units of the contact, except a second connector with a different pitch (exact position, as
   the board header columns). MEGO: four terminals on the bottom edge, ids `terminal-1`…`4`
   (R / B / R / B); its installation orientation is rotation 90 at x = first rail column − 100,
-  seating red on TP / BP and black on TN / BN. VEGO: modes A / mA / V / Ω / °C; `VEGO_LAYERS`
+  reading red, black, red, black top to bottom: red on TN / BN, black on TP / BP (as requested;
+  the board's rail markings are not taken into account). VEGO: modes A / mA / V / Ω / °C; `VEGO_LAYERS`
   maps the mode to a selector layer, `fields.unit` / `fields.reading` place the LCD text (old
   definitions without them use the old layout). Zoolark: 12 header pins; legacy ids `wav`,
   `ch1`, `ch2`, `gnd` (= GND in the WAV row) kept. Circuit modules (R2R DAC, Rotary
@@ -184,10 +190,11 @@ Key separations:
   left) draws the slide switch knob; `physical.pinLabels` + `config.showPinNames` (default hidden)
   prints pin letters (MOSFET G / D / S). Both are drawn in `physicalOverlay`.
 - Attachment (`editor/tools/breadboard.ts`): `ComponentInstance.mount = { board, hole }` (hole of
-  pin 1), `Shape.mount` / `TextItem.mount` = board id (explicit Attach only, never from overlap).
+  pin 1); `hole` absent = an explicit attachment (`attachParts`, only `isAttachable`: STEPico /
+  STEPFPGA Board Views), never seated, never created automatically, left alone by `settleMounts`; `Shape.mount` / `TextItem.mount` = board id (explicit Attach only, never from overlap).
   A part seats only when EVERY pin is exactly on a hole of one board (`boardFit` / `seatedOn`),
   at scale 1 on an unscaled board. `store.commit` runs `pruneMounts` after `pruneNoConnects`;
-  placing / moving calls `settleMounts`. Mountable = physical parts and MEGO. `withAssemblies`
+  placing / moving calls `settleMounts`. Mountable = physical parts, MEGO and MEGO Dual. `withAssemblies`
   expands a board to its mounted parts, attached annotations and wires with both ends on the
   assembly; rotating an assembly uses `rubberBand` so outside wires follow. Boards refuse mirror.
   Breadboard holes count as `holes` (not `pins`) in junction detection: they make a wire end

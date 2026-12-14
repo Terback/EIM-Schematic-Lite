@@ -234,8 +234,10 @@ Breadboards are ordinary parts on the same canvas as your schematic: there is no
   style and to set colour, thickness, corner radius and the connector at each end: none, bare
   wire, Dupont male, Dupont female or alligator clip. The contact point is always the wire end.
 - **EIM instruments**: VEGO and Zoolark connect with jumper wires. MEGO turned 90° seats on the
-  power rails of the 400- and 830-hole boards (red on +, black on −); MEGO Dual turned 90° lines
-  up with them. This is an editor alignment; the real products' insertion geometry has not been
+  power rails of the 400- and 830-hole boards, its terminals reading red, black, red, black from
+  top to bottom; MEGO Dual turned 90° seats on them too, and both move with the board. STEPico /
+  STEPFPGA Board Views can be attached to a board (Properties → Attach to, or the context menu)
+  and detached again; attached, they move with it. This is an editor alignment; the real products' insertion geometry has not been
   checked against physical hardware.
 
 Examples: [`examples/`](examples/) has an LED experiment, an NE555 blinker and a supply +

@@ -262,7 +262,9 @@ Vitest from the canonical path instead.
   the MEGO / MEGO Dual rail alignment, autosave, save / open and full / region PNG / SVG export.
   [`e2e/v092.mjs`](e2e/v092.mjs) (`npm run v092` in `e2e/`) checks the EIM
   categories, places and wires the three circuit modules, edits size / opacity / labels / rotation,
-  seats MEGO and lines up MEGO Dual on both boards, steps VEGO through its five modes and Zoolark
+  checks MEGO's terminal order in all four rotations, seats MEGO and MEGO Dual on both boards
+  and moves them with the board, checks the DAC pitch on a board, attaches and detaches STEPico /
+  STEPFPGA, opens a v0.9.1 project and places new products beside the old ones, steps VEGO through its five modes and Zoolark
   through both, exports full and region PNG / SVG (unique ids, self-contained) and writes
   screenshots of each product for visual review.
   [`e2e/examples.mjs`](e2e/examples.mjs) (`npm run examples` in `e2e/`) rebuilds the projects in
@@ -287,9 +289,10 @@ Vitest from the canonical path instead.
   middle; the drawing does not show this.
 - MEGO / MEGO Dual on breadboards: the terminal pairs are calibrated to a breadboard's power rails
   (one pitch within a pair, 18 pitches pair to pair). Turned 90° beside a board (MEGO origin 100
-  units left of the first rail column, MEGO Dual 60), MEGO's red terminals land on TP / BP and its
-  black ones on TN / BN, and it seats; MEGO Dual (not mountable) only lines up (VCC+ / GND on
-  BP / BN, GND / VCC− on TP / TN). An upright MEGO does not fit a board. This is an editor
+  units left of the first rail column, MEGO Dual 60), MEGO's terminals read red, black, red, black
+  from top to bottom (red on TN / BN, black on TP / BP: the order requested for v0.9.2, which does
+  not follow the board's +/− markings), and both seat (MEGO Dual: VCC+ / GND on BP / BN, GND /
+  VCC− on TP / TN). An upright MEGO does not fit a board. This is an editor
   calibration, not checked against the real products. Corrections only need the terminal positions
   in `scripts/eim-instruments.mts`.
 - EIM anchors and artwork (v0.9.2): anchors are on the 10-unit grid unless a second connector of a

@@ -16,29 +16,47 @@ review; not deployed.
   every contact: **10-bit R2R DAC** (14: D9…D0, GND, and a GND / GND / AOUT header),
   **Rotary Encoder & Pushbuttons** (7: 3V3, GND, A, B, S1, K1, K2) and **Speaker Module** (4: GND,
   GND, VCC, AIN; the test pads are not anchors). Size, rotation, opacity, reference and product
-  label like the other products; no instrument settings.
+  label like the other products; no instrument settings. The DAC's D9…D0 / GND row uses one
+  continuous 2.54 mm pitch (no skipped hole), so it seats in 11 neighbouring holes.
 - One terminal colour standard: power red, GND black (thin light outline), signal green, analog /
   CH1 yellow, CH2 cyan, WAV brown, MEGO Dual negative blue.
 
 ### Instruments
 - **MEGO**: new artwork with the seven-segment display in the new screen; four terminals on the
   bottom edge in two red / black pairs (ids `terminal-1`…`terminal-4` kept). Turned 90°, its
-  installation orientation, beside a 400- or 830-hole board, it seats with both red terminals on
-  + rails and both black on − rails (TP / TN and BP / BN of the first rail column).
+  installation orientation, the terminals read red, black, red, black from top to bottom; beside
+  a 400- or 830-hole board it seats on the first rail column with the red terminals in the TN / BN
+  rows and the black ones in TP / BP.
 - **VEGO**: new artwork and a fifth mode, **°C**. The selector knob points at the printed marking
   of the mode (V, mA, A, Ω, °C) and the LCD shows the unit; size and terminals are the same in
-  every mode. With the reading hidden the unit and knob position stay. Terminal ids
+  every mode. A light index line on the knob marks the pointing end. A reading is drawn in
+  seven-segment digits over faint unlit segments; with the reading hidden the LCD shows four
+  light dashes and keeps the unit and knob position. Terminal ids
   `left-terminal`, `center-terminal`, `right-terminal` kept.
 - **Zoolark**: new enclosure with the Function Generator / Oscilloscope screen images clipped into
   its screen; the mode switches the screen only. Twelve header terminals (2 × 6): +5V, −5V, PWM,
   3.3V, WAV, DC, CH1, CH2 and a separate GND beside WAV, DC, CH1 and CH2. The old ids `wav`,
   `ch1`, `ch2` and `gnd` are kept (`gnd` is the GND in the WAV row).
 
+### Breadboard attachment
+- **MEGO Dual** seats on the power rails like MEGO (turned 90°, first rail column) and moves
+  with the board as part of its assembly.
+- **STEPico / STEPFPGA Board Views** can be attached to a breadboard and detached again
+  (Properties → Attach to, or select the board and the development board and choose Attach /
+  Detach from the context menu). An attached board moves with the breadboard; it is never seated
+  in holes and never attached automatically. Stored as a mount without a hole
+  (`mount: { board }`); older files are unaffected.
+
 ### Compatibility
 - Projects embed the definitions of the official symbols they use, so projects saved with an
   earlier version keep their MEGO / VEGO / Zoolark artwork and anchors, and their wires stay
   attached; newly placed products use the new artwork. Settings (voltages, modes, readings,
-  opacity) load unchanged. The file format is unchanged.
+  opacity) load unchanged.
+- Placing an EIM product always uses the current library definition, also in a project that
+  already embeds an older one (previously the embedded copy was reused, so new parts showed the
+  old artwork). Parts already in the project keep their definition, which is kept under
+  `<id>--earlier`; pasting never replaces a different definition.
+- The only file format addition is the optional hole-less mount above.
 
 ### Testing
 - `circuitModules.test.ts`, updated `instruments.test.ts` / `breadboard.test.ts`
