@@ -3,10 +3,11 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
-## [0.9.3] - Unreleased
+## [0.9.3] - 2026-12-13
 
 Flexible jumper wires, inserted images, attachment for more products and new Standard Library
-boards and displays. Prepared on `develop/v0.9.3` for visual review; not deployed.
+boards and displays. This release also includes 0.9.2 (EIM Library reorganisation and new
+product artwork), which was not released separately.
 
 ### Jumper wires
 - Three routing styles for **jumper** wires (toolbar wire menu → Jumper, or the wire dialog):
@@ -70,10 +71,9 @@ boards and displays. Prepared on `develop/v0.9.3` for visual review; not deploye
 - Equation dialog: a key typed straight after an insertion button (± , Greek letters …) could be
   lost; focus and caret now return as soon as the text is updated.
 
-## [0.9.2] - Unreleased
+## [0.9.2] - Not released separately (included in 0.9.3)
 
-EIM Library reorganisation and new product artwork. Prepared on `develop/v0.9.2` for visual
-review; not deployed.
+EIM Library reorganisation and new product artwork.
 
 ### EIM Library
 - Three categories: **Instruments** (MEGO, VEGO, Zoolark), **Development Boards** (STEPico /
