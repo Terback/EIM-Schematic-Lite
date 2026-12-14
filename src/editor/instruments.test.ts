@@ -38,6 +38,25 @@ import { resolveSymbol } from '../library/registry';
 import { junctionDots } from './geometry/junctions';
 import { hitTest } from './geometry/hitTest';
 
+/** Inner markup of every `<g opacity="…">` element (balanced on nested groups). */
+function opacityGroups(svg: string): string[] {
+  const out: string[] = [];
+  for (let i = svg.indexOf('<g opacity="'); i >= 0; i = svg.indexOf('<g opacity="', i + 1)) {
+    const tag = /<\/?g\b[^>]*>/g;
+    tag.lastIndex = i;
+    let depth = 0;
+    for (let m = tag.exec(svg); m; m = tag.exec(svg)) {
+      if (m[0].startsWith('</')) depth--;
+      else if (!m[0].endsWith('/>')) depth++;
+      if (depth === 0) {
+        out.push(svg.slice(svg.indexOf('>', i) + 1, m.index));
+        break;
+      }
+    }
+  }
+  return out;
+}
+
 const RAW = Object.fromEntries(
   Object.entries(import.meta.glob('/public/library/**/*.json', { query: '?raw', import: 'default', eager: true }) as Record<string, string>).map(
     ([k, v]) => [k.replace(/^\/public\//, ''), v],
@@ -580,8 +599,11 @@ describe('Instruments in documents', () => {
     expect(part(v.id)).toContain('sym-eim-vego--terminals');
     // The terminals definitions are emitted once each.
     for (const id of ['mego', 'vego', 'zoolark']) expect(svg.split(`id="sym-eim-${id}--terminals"`).length).toBe(2);
-    // Wires are never inside an opacity group.
-    expect(svg).not.toMatch(/<g opacity="[^"]*">[^]*?<line/);
+    // Wires are never inside an opacity group (they are drawn after the parts since v0.9.2).
+    const groups = opacityGroups(svg);
+    expect(groups.length).toBeGreaterThan(0);
+    expect(svg).toContain('<line');
+    for (const inner of groups) expect(inner).not.toContain('<line');
   });
 
   it('at 0 % an instrument is still hit, moved, rotated, resized and keeps its terminals and opacity', () => {

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useEditor } from '../store/editorStore';
 import * as A from '../editor/actions';
 import type { StackOp } from '../editor/geometry/shapes';
@@ -11,15 +11,17 @@ const STACK: { op: StackOp; label: string }[] = [
 ];
 
 /**
- * Right-click menu for annotation shapes (stacking order plus a few common commands) and for
- * configurable instruments (Edit, Duplicate, Delete).
- * The circuit counts as one object in the order, so "Send Backward" from just above it
- * places the shape behind the components and wires.
+ * Right-click menu: Layer Order (annotation shapes, parts, wire paths, texts), Edit for shapes and
+ * configurable instruments / parts, Attach / Detach, Duplicate and Delete.
+ * Shapes stack against the circuit as one object, so "Send Backward" from just above it places a
+ * shape behind the components and wires; parts, wires and texts order among themselves above the
+ * breadboards (editor/geometry/layerOrder.ts).
  */
 export function ShapeContextMenu() {
   const menu = useEditor((s) => s.contextMenu);
   const setMenu = useEditor((s) => s.setContextMenu);
   const ref = useRef<HTMLDivElement>(null);
+  const [layerOpen, setLayerOpen] = useState(false);
 
   useEffect(() => {
     if (!menu) return;
@@ -30,8 +32,12 @@ export function ShapeContextMenu() {
     return () => window.removeEventListener('pointerdown', close, true);
   }, [menu, setMenu]);
 
+  useEffect(() => setLayerOpen(false), [menu]);
+
   if (!menu) return null;
   const att = A.attachState();
+  const shapes = A.stackTargets();
+  const layered = shapes.length + A.layerTargets().length > 0;
   const run = (fn: () => void) => () => {
     setMenu(null);
     fn();
@@ -46,17 +52,37 @@ export function ShapeContextMenu() {
       onContextMenu={(e) => e.preventDefault()}
       data-testid="shape-menu"
     >
-      {!menu.component && !menu.attach && (
+      {layered && (
         <>
-          {STACK.map((s) => (
-            <button key={s.op} role="menuitem" className={item} onClick={run(() => A.stack(s.op))} data-testid={`stack-${s.op}`}>
-              {s.label}
+          <div className="relative" onMouseEnter={() => setLayerOpen(true)} onMouseLeave={() => setLayerOpen(false)}>
+            <button
+              role="menuitem"
+              aria-haspopup="menu"
+              aria-expanded={layerOpen}
+              className={item}
+              onClick={() => setLayerOpen((v) => !v)}
+              data-testid="menu-layer"
+            >
+              Layer Order<span className="float-right text-slate-400">▸</span>
             </button>
-          ))}
+            {layerOpen && (
+              <div
+                role="menu"
+                className="absolute left-full top-0 -mt-1 min-w-[10rem] rounded border border-slate-300 bg-white py-1 shadow-lg"
+                data-testid="layer-menu"
+              >
+                {STACK.map((s) => (
+                  <button key={s.op} role="menuitem" className={item} onClick={run(() => A.stack(s.op))} data-testid={`stack-${s.op}`}>
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           <div className="my-1 border-t border-slate-200" />
         </>
       )}
-      {!menu.attach && (
+      {!menu.attach && (menu.component || shapes.length > 0) && (
         <button
           role="menuitem"
           className={item}

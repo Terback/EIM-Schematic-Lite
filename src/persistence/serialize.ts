@@ -366,6 +366,11 @@ function parseMount(v: unknown): Mount | undefined {
   return typeof v.hole === 'string' && /^[A-Z]{1,2}\d{1,3}$/.test(v.hole) ? { board: v.board, hole: v.hole } : undefined;
 }
 
+/** Optional layer order (v0.9.2): a finite number within a sane range, else absent. */
+function layerZ(v: unknown): { z?: number } {
+  return typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 1e6 ? { z: v } : {};
+}
+
 /** Jumper wire style fields (v0.9+); schematic wires have none. */
 function parseJumper(w: Obj): Partial<Wire> {
   if (w.style !== 'jumper') return {};
@@ -432,6 +437,7 @@ export function parseProject(text: string): ParsedProject {
       ...(optPt(c.productPos) ? { productPos: optPt(c.productPos) } : {}),
       ...(parseInstrumentConfig(c.config) ? { config: parseInstrumentConfig(c.config) } : {}),
       ...(parseMount(c.mount) ? { mount: parseMount(c.mount) } : {}),
+      ...layerZ(c.z),
     }));
 
   const wires: Wire[] = arr(raw.wires)
@@ -442,6 +448,7 @@ export function parseProject(text: string): ParsedProject {
       b: pt(w.b),
       ...(typeof w.color === 'string' && HEX_COLOR.test(w.color) ? { color: w.color.toLowerCase() } : {}),
       ...parseJumper(w),
+      ...layerZ(w.z),
     }));
   const junctions: Junction[] = arr(raw.junctions)
     .filter(isObj)
@@ -461,6 +468,7 @@ export function parseProject(text: string): ParsedProject {
       ...(t.italic === true ? { italic: true } : {}),
       ...(t.align === 'center' || t.align === 'right' ? { align: t.align } : {}),
       ...(t.kind !== 'label' && typeof t.mount === 'string' && SAFE_ID.test(t.mount) ? { mount: t.mount } : {}),
+      ...layerZ(t.z),
     }));
   const shapes: Shape[] = arr(raw.shapes)
     .map(parseShape)

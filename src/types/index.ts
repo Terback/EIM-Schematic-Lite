@@ -267,6 +267,8 @@ export interface ComponentInstance {
    * first pin sits in. Kept only while every pin of the part sits on a hole of that board.
    */
   mount?: Mount;
+  /** Layer order in the circuit band (editor/geometry/layerOrder.ts); undefined = default. Graphics only. */
+  z?: number;
 }
 
 export interface Mount {
@@ -297,6 +299,8 @@ export interface Wire {
   /** Jumper wires: connector drawn at end a / end b when that end is a free end of the run. */
   capA?: WireEnd;
   capB?: WireEnd;
+  /** Layer order in the circuit band (editor/geometry/layerOrder.ts); undefined = default. Graphics only. */
+  z?: number;
 }
 
 export interface Junction {
@@ -338,6 +342,8 @@ export interface TextItem {
   align?: TextAlign;
   /** Free text attached to a breadboard (board component id): moves with its assembly. */
   mount?: string;
+  /** Layer order in the circuit band (editor/geometry/layerOrder.ts); undefined = default. Graphics only. */
+  z?: number;
 }
 
 // ───────────────────────── Annotation shapes ─────────────────────────

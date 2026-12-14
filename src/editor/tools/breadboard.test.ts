@@ -9,6 +9,7 @@ import { BREADBOARD_PITCH_MM, breadboardArtwork, breadboardLayout, holeAtLocal, 
 import { BAND_COLORS, parseResistance, resistorBands } from '../../library/breadboard/resistorCode';
 import { pinWorldPositions } from '../geometry/bounds';
 import { pointKey } from '../geometry/snap';
+import { reorderLayers } from '../geometry/layerOrder';
 import { danglingEnds, junctionDots } from '../geometry/junctions';
 import { renderScene } from '../renderer/scene';
 import { THEMES } from '../renderer/themes';
@@ -511,7 +512,7 @@ describe('breadboards in the junction rules and the scene', () => {
     expect(danglingEnds(doc, getSym).map(pointKey)).toEqual([pointKey({ x: 100, y: 200 })]);
   });
 
-  it('draws boards first, then wires, then parts', () => {
+  it('draws boards first, then parts, then wires (v0.9.2 default layer order)', () => {
     const { doc } = onBoard('bb-led', { x: 0, y: 30 });
     const d = { ...doc, wires: [{ id: 'j', a: { x: -50, y: 20 }, b: { x: -50, y: -50 }, style: 'jumper' as const }] };
     const svg = renderScene(d, { getSym, theme: THEMES.modern, editor: true });
@@ -519,8 +520,13 @@ describe('breadboards in the junction rules and the scene', () => {
     const iWire = svg.indexOf('data-id="j"');
     const iPart = svg.indexOf('data-id="' + d.components[1].id + '"');
     expect(iBoard).toBeGreaterThan(-1);
-    expect(iBoard).toBeLessThan(iWire);
-    expect(iWire).toBeLessThan(iPart);
+    expect(iBoard).toBeLessThan(iPart);
+    expect(iPart).toBeLessThan(iWire);
+    // Sending the wire to the back keeps it above the board (boards are never in the band).
+    const back = reorderLayers(d, ['j'], 'back', getSym);
+    const s2 = renderScene(back, { getSym, theme: THEMES.modern, editor: true });
+    expect(s2.indexOf('data-id="' + d.components[0].id + '"')).toBeLessThan(s2.indexOf('data-id="j"'));
+    expect(s2.indexOf('data-id="j"')).toBeLessThan(s2.indexOf('data-id="' + d.components[1].id + '"'));
   });
 
   it('keeps No Connect markers off board holes', () => {

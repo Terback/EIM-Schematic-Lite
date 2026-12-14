@@ -30,6 +30,7 @@ import { fitRect, zoomAt } from './geometry/view';
 import { mirrorX, mirrorY, rotateCCW } from './geometry/orientation';
 import { distToSegment, nearestPoint, orthoRoute, pointKey, samePoint, snapPoint } from './geometry/snap';
 import { projectOnSegment, wireIntersections } from './geometry/junctions';
+import { layerTargetIds, reorderLayers } from './geometry/layerOrder';
 import { createShape, isLine, resizeShape, shapeHandles, type ShapeHandle, type ShapePreset, type StackOp } from './geometry/shapes';
 import { newId } from '../utils/id';
 import { toggleNoConnect } from './tools/noConnect';
@@ -766,17 +767,31 @@ export function stackTargets(): string[] {
   return selectedShapeIds(targetIds());
 }
 
+/** Components (not breadboards), wires and texts the layer commands act on. */
+export function layerTargets(): string[] {
+  const s = st();
+  return layerTargetIds(s.doc, targetIds(), s.getSym);
+}
+
+/**
+ * Layer Order: annotation shapes move in their stack (the circuit is one block there); parts,
+ * wire paths and texts move within the circuit band. One undo step.
+ */
 export function stack(op: StackOp) {
   const s = st();
-  const ids = stackTargets();
-  if (!ids.length) return;
-  const doc = stackShapes(s.doc, ids, op);
+  const shapes = stackTargets();
+  const parts = layerTargets();
+  if (!shapes.length && !parts.length) return;
+  let doc = s.doc;
+  if (shapes.length) doc = stackShapes(doc, shapes, op);
+  if (parts.length) doc = reorderLayers(doc, parts, op, s.getSym);
   if (doc !== s.doc) s.commit(doc);
 }
 
 /**
- * Right click on the canvas (select tool): the shape menu if a shape is involved, or the
- * Edit / Duplicate / Delete menu for a single configurable instrument.
+ * Right click on the canvas (select tool): the shape menu if a shape is involved, the
+ * Edit / Duplicate / Delete menu for a single configurable instrument, the attach menu for a
+ * breadboard with parts, else the Layer Order menu for parts, wires and texts.
  */
 export function openContextMenu(screen: Point, hitId: string | null) {
   const s = st();
@@ -789,12 +804,19 @@ export function openContextMenu(screen: Point, hitId: string | null) {
   const ids = targetIds();
   const c = ids.length === 1 ? s.doc.components.find((k) => k.id === ids[0]) : undefined;
   const sym = c && s.getSym(c.symbolId);
-  if (c && sym && (sym.instrument || sym.physical)) s.setContextMenu({ x: screen.x, y: screen.y, component: c.id });
-  else if (ids.length > 1) {
+  if (c && sym && (sym.instrument || sym.physical)) {
+    s.setContextMenu({ x: screen.x, y: screen.y, component: c.id });
+    return;
+  }
+  if (ids.length > 1) {
     // A breadboard selected with parts that can be attached to it (or attached parts).
     const att = attachState();
-    s.setContextMenu((att.board && att.parts.length) || att.attached.length ? { x: screen.x, y: screen.y, attach: true } : null);
-  } else s.setContextMenu(null);
+    if ((att.board && att.parts.length) || att.attached.length) {
+      s.setContextMenu({ x: screen.x, y: screen.y, attach: true });
+      return;
+    }
+  }
+  s.setContextMenu(layerTargets().length ? { x: screen.x, y: screen.y } : null);
 }
 
 // ───────────────────────── Breadboard attachment ─────────────────────────

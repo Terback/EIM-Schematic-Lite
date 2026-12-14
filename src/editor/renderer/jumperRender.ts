@@ -190,30 +190,33 @@ export interface JumperRenderOptions {
 
 /** All jumper runs as SVG markup. */
 export function renderJumpers(wires: Wire[], o: JumperRenderOptions): string {
+  return jumperRuns(wires).map((run) => renderJumperRun(run, o)).join('');
+}
+
+/** One jumper run (insulated path plus its end connectors) as one SVG group. */
+export function renderJumperRun(run: JumperRun, o: JumperRenderOptions): string {
   let s = '';
-  for (const run of jumperRuns(wires)) {
-    const w0 = run.wires[0];
-    const hl = run.wires.some((w) => o.highlight.has(w.id));
-    const color = hl && o.highlightColor ? o.highlightColor : (w0.color ?? JUMPER_COLOR);
-    const width = jumperWidth(w0);
-    const radius = jumperRadius(w0);
-    const start = run.start ?? 'none';
-    const end = run.end ?? 'none';
-    const d = roundedPath(run.points, radius, TRIM[start], TRIM[end]);
-    const data = o.editor ? ` data-id="${w0.id}"` : '';
-    s +=
-      `<g${data}>` +
-      `<path d="${d}" fill="none" stroke="${shade(color, 0.62)}" stroke-width="${n(width + 1)}" stroke-linecap="round" stroke-linejoin="round"/>` +
-      `<path d="${d}" fill="none" stroke="${color}" stroke-width="${n(width)}" stroke-linecap="round" stroke-linejoin="round"/>` +
-      `<path d="${d}" fill="none" stroke="#ffffff" stroke-opacity="0.32" stroke-width="${n(Math.max(0.6, width * 0.28))}" stroke-linecap="round" stroke-linejoin="round"/>`;
-    const cap = (kind: WireEnd, p: Point, from: Point) => {
-      if (kind === 'none') return '';
-      const u = unit(from, p);
-      const ang = Math.round((Math.atan2(u.y, u.x) * 180) / Math.PI * 100) / 100;
-      return `<g transform="translate(${n(p.x)} ${n(p.y)}) rotate(${ang})">${connectorMarkup(kind, width, color)}</g>`;
-    };
-    const P = run.points;
-    s += cap(start, P[0], P[1]) + cap(end, P[P.length - 1], P[P.length - 2]) + '</g>';
-  }
+  const w0 = run.wires[0];
+  const hl = run.wires.some((w) => o.highlight.has(w.id));
+  const color = hl && o.highlightColor ? o.highlightColor : (w0.color ?? JUMPER_COLOR);
+  const width = jumperWidth(w0);
+  const radius = jumperRadius(w0);
+  const start = run.start ?? 'none';
+  const end = run.end ?? 'none';
+  const d = roundedPath(run.points, radius, TRIM[start], TRIM[end]);
+  const data = o.editor ? ` data-id="${w0.id}"` : '';
+  s +=
+    `<g${data}>` +
+    `<path d="${d}" fill="none" stroke="${shade(color, 0.62)}" stroke-width="${n(width + 1)}" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<path d="${d}" fill="none" stroke="${color}" stroke-width="${n(width)}" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<path d="${d}" fill="none" stroke="#ffffff" stroke-opacity="0.32" stroke-width="${n(Math.max(0.6, width * 0.28))}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const cap = (kind: WireEnd, p: Point, from: Point) => {
+    if (kind === 'none') return '';
+    const u = unit(from, p);
+    const ang = Math.round((Math.atan2(u.y, u.x) * 180) / Math.PI * 100) / 100;
+    return `<g transform="translate(${n(p.x)} ${n(p.y)}) rotate(${ang})">${connectorMarkup(kind, width, color)}</g>`;
+  };
+  const P = run.points;
+  s += cap(start, P[0], P[1]) + cap(end, P[P.length - 1], P[P.length - 2]) + '</g>';
   return s;
 }
