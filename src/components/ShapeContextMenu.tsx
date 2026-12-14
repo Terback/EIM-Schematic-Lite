@@ -44,6 +44,9 @@ export function ShapeContextMenu() {
   };
   const item = 'block w-full px-3 py-1 text-left hover:bg-blue-50';
   const bend = menu.bend;
+  // One product illustration: attach to a breadboard / change board / detach.
+  const comp = menu.component ? useEditor.getState().doc.components.find((c) => c.id === menu.component) : undefined;
+  const choices = comp ? A.attachChoices(comp.id) : [];
   return (
     <div
       ref={ref}
@@ -114,6 +117,21 @@ export function ShapeContextMenu() {
         >
           Edit…<span className="float-right text-slate-400">E</span>
         </button>
+      )}
+      {comp && choices.length > 0 && (
+        <>
+          {choices.map((b) => (
+            <button
+              key={b.id}
+              role="menuitem"
+              className={item}
+              onClick={run(() => A.attachComponent(comp.id, b.id))}
+              data-testid={`menu-attach-to-${b.id}`}
+            >
+              {comp.mount ? 'Move attachment to' : 'Attach to'} {b.name}
+            </button>
+          ))}
+        </>
       )}
       {att.board && att.annotations.length + att.parts.length > 0 && (
         <button role="menuitem" className={item} onClick={run(A.attachToBoard)} data-testid="menu-attach">

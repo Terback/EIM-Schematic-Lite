@@ -18,14 +18,14 @@ import type { GetSym } from './docOps';
 import { pinWorldPositions } from '../geometry/bounds';
 import { localToWorld, worldToLocal } from '../geometry/orientation';
 import { pointKey } from '../geometry/snap';
-import { holeAt, isAttachable, isBreadboard, isMountable, breadboardKind } from '../../library/breadboard';
+import { holeAt, isAttachable, isBreadboard, isMountable, breadboardKind, mountPinIndices } from '../../library/breadboard';
 import { holeAtLocal, PITCH } from '../../library/breadboard/geometry';
 
 export interface BoardFit {
   /** Translation to apply to the part. */
   d: Point;
   board: string;
-  /** Hole of the part's first pin after the translation. */
+  /** Hole of the part's first footprint pin after the translation. */
   hole: string;
   /** World positions of the holes the pins land in. */
   holes: Point[];
@@ -38,9 +38,16 @@ export interface BoardFit {
 /** Physical size only: a resized part (or board) never seats, so footprints stay true to scale. */
 const trueSize = (c: ComponentInstance) => (c.scale ?? 1) === 1;
 
+/** World positions of the pins that go into holes (the insertion footprint, else every pin). */
+export function mountPinPositions(c: ComponentInstance, sym: SymbolDef): Point[] {
+  const all = pinWorldPositions(c, sym);
+  return mountPinIndices(sym).map((i) => all[i]);
+}
+
 export function boardFit(doc: SchematicDoc, c: ComponentInstance, sym: SymbolDef, getSym: GetSym, tol: number, exclude?: Set<string>): BoardFit | null {
   if (!isMountable(sym) || !sym.pins.length || !trueSize(c)) return null;
-  const pins = pinWorldPositions(c, sym);
+  const pins = mountPinPositions(c, sym);
+  if (!pins.length) return null;
   let best: BoardFit | null = null;
   let bestD = Infinity;
   for (const b of doc.components) {
@@ -83,11 +90,15 @@ export function boardFit(doc: SchematicDoc, c: ComponentInstance, sym: SymbolDef
 
 const round2 = (v: number) => Math.round(v * 100) / 100;
 
-/** The board and hole of pin 1 if every pin of `c` sits exactly on holes of one board. */
+/**
+ * The board and hole of the first footprint pin if every footprint pin of `c` (every pin when the
+ * symbol declares no footprint) sits exactly on holes of one board.
+ */
 export function seatedOn(doc: SchematicDoc, c: ComponentInstance, getSym: GetSym, preferBoard?: string): { board: string; hole: string } | null {
   const sym = getSym(c.symbolId);
   if (!isMountable(sym) || !sym.pins.length || !trueSize(c)) return null;
-  const pins = pinWorldPositions(c, sym);
+  const pins = mountPinPositions(c, sym);
+  if (!pins.length) return null;
   const boards = doc.components.filter((b) => b.id !== c.id && trueSize(b) && isBreadboard(getSym(b.symbolId)));
   boards.sort((a, b) => (a.id === preferBoard ? -1 : b.id === preferBoard ? 1 : 0));
   for (const b of boards) {
@@ -217,12 +228,15 @@ export function attachAnnotations(doc: SchematicDoc, ids: Set<string>, board: st
   return { ...doc, shapes, texts };
 }
 
-/** Attach the attachable parts in `ids` (development Board Views) to `board` without moving them. */
+/**
+ * Attach the attachable parts in `ids` (development boards, modules, MEGO Dual) to `board` without
+ * moving them. A part already attached elsewhere (or seated on another board) changes board.
+ */
 export function attachParts(doc: SchematicDoc, ids: Set<string>, board: string, getSym: GetSym): SchematicDoc {
   let changed = false;
   const components = doc.components.map((c) => {
     if (!ids.has(c.id) || c.id === board || !isAttachable(getSym(c.symbolId))) return c;
-    if (c.mount?.board === board && !c.mount.hole) return c;
+    if (c.mount?.board === board) return c; // already on it (attached or seated)
     changed = true;
     return { ...c, mount: { board } };
   });

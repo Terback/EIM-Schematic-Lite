@@ -94,7 +94,14 @@
         "w": 200,
         "h": 79.412
       },
-      "terminals": "<circle cx=\"-86.601\" cy=\"-2.358\" r=\"3.5\" fill=\"#dc2626\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-76.928\" cy=\"-2.358\" r=\"3.5\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-90\" cy=\"30\" r=\"3.5\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-80\" cy=\"30\" r=\"3.5\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-70\" cy=\"30\" r=\"3.5\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-60\" cy=\"30\" r=\"3.5\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-50\" cy=\"30\" r=\"3.5\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/>"
+      "terminals": "<circle cx=\"-86.601\" cy=\"-2.358\" r=\"3.5\" fill=\"#dc2626\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-76.928\" cy=\"-2.358\" r=\"3.5\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-90\" cy=\"30\" r=\"3.5\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-80\" cy=\"30\" r=\"3.5\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-70\" cy=\"30\" r=\"3.5\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-60\" cy=\"30\" r=\"3.5\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-50\" cy=\"30\" r=\"3.5\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/>",
+      "mountPins": [
+        "a",
+        "b",
+        "s1",
+        "k1",
+        "k2"
+      ]
     }
   }
 }

@@ -232,7 +232,14 @@ function parseInstrumentDef(v: unknown): InstrumentDef | undefined {
     ...(Object.keys(fields).length ? { fields } : {}),
     ...(typeof v.terminals === 'string' && v.terminals.trim() ? { terminals: sanitizeFragment(v.terminals) } : {}),
     ...(isObj(v.pinLabels) ? { pinLabels: { names: v.pinLabels.names !== false, numbers: v.pinLabels.numbers !== false } } : {}),
+    ...mountPinsOf(v.mountPins),
   };
+}
+
+/** Insertion footprint pin ids (plain ids, at most 128); checked against the pins when used. */
+function mountPinsOf(v: unknown): { mountPins?: string[] } {
+  const ids = arr(v).filter((x): x is string => typeof x === 'string' && /^[A-Za-z0-9_.+-]{1,64}$/.test(x)).slice(0, 128);
+  return ids.length ? { mountPins: [...new Set(ids)] } : {};
 }
 
 const SIDES = new Set(['left', 'right', 'top', 'bottom']);

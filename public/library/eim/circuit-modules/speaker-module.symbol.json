@@ -75,7 +75,13 @@
         "w": 151.875,
         "h": 218.75
       },
-      "terminals": "<circle cx=\"-20\" cy=\"110\" r=\"3.5\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-10\" cy=\"110\" r=\"3.5\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"0\" cy=\"110\" r=\"3.5\" fill=\"#dc2626\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"10\" cy=\"110\" r=\"3.5\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/>"
+      "terminals": "<circle cx=\"-20\" cy=\"110\" r=\"3.5\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-10\" cy=\"110\" r=\"3.5\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"0\" cy=\"110\" r=\"3.5\" fill=\"#dc2626\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"10\" cy=\"110\" r=\"3.5\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/>",
+      "mountPins": [
+        "gnd-1",
+        "gnd-2",
+        "vcc",
+        "ain"
+      ]
     }
   }
 }

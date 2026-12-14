@@ -21,7 +21,7 @@ import { danglingEnds, onAnyWire } from '../geometry/junctions';
 import { boardPinTitle } from '../../library/eim/boards';
 import { NC_HALF, placedNoConnects } from '../tools/noConnect';
 import { regionHandles } from '../tools/region';
-import { holeUnder, seatedOn } from '../tools/breadboard';
+import { holeUnder, mountPinPositions, seatedOn } from '../tools/breadboard';
 import { isMountable } from '../../library/breadboard';
 
 function Grid() {
@@ -412,7 +412,7 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
     for (const c of parts.slice(0, 20)) {
       const others = tool.kind === 'move' ? { ...doc, components: doc.components.filter((k) => !tool.ids.includes(k.id) || k.id === c.id) } : doc;
       if (!seatedOn(others, c, c.id === '__ghost__' ? symOf : getSym)) continue;
-      for (const [i, p] of pinWorldPositions(c, symOf(c.symbolId)).entries()) {
+      for (const [i, p] of mountPinPositions(c, symOf(c.symbolId)).entries()) {
         out.push(<rect key={`seat-${c.id}-${i}`} x={p.x - 3.4} y={p.y - 3.4} width={6.8} height={6.8} rx={1.2} fill="rgba(22,163,74,0.18)" stroke="#16a34a" strokeWidth={1 / z} data-testid="seat-preview" />);
       }
     }

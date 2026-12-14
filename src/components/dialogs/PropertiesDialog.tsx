@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useEditor } from '../../store/editorStore';
 import { MAX_SCALE, MIN_SCALE, normScale, scaleComponents, swapSymbol, updateComponent } from '../../editor/tools/docOps';
-import { DIP_PIN_COUNTS, dipSymbolId, isAttachable, isBreadboard } from '../../library/breadboard';
+import { DIP_PIN_COUNTS, dipSymbolId, isAttachable, isBreadboard, mountPinIndices } from '../../library/breadboard';
 import { resistorBands } from '../../library/breadboard/resistorCode';
 import { isIcSymbol } from '../../library/custom/icGenerator';
 import { Modal } from './Modal';
@@ -37,9 +37,17 @@ export function PropertiesDialog({ id }: { id: string }) {
   // Breadboards and parts inserted into one keep their physical size (holes and pins must align).
   const sizeLocked = isBreadboard(sym) || !!c.mount?.hole;
   const board = c.mount ? doc.components.find((b) => b.id === c.mount!.board) : undefined;
-  // Development Board Views can be attached to a breadboard explicitly (they never seat).
-  const breadboards = isAttachable(sym) && !c.mount ? doc.components.filter((b) => isBreadboard(getSym(b.symbolId))) : [];
+  // Product illustrations (development boards, modules, MEGO Dual) can be attached to a
+  // breadboard explicitly, and an explicit attachment can move to another board.
+  const allBoards = isAttachable(sym) ? doc.components.filter((b) => b.id !== c.id && isBreadboard(getSym(b.symbolId))) : [];
+  const breadboards = c.mount ? [] : allBoards;
   const attachTarget = breadboards.some((b) => b.id === attachTo) ? attachTo : breadboards[0]?.id;
+  const otherBoards = c.mount && !c.mount.hole ? allBoards.filter((b) => b.id !== c.mount!.board) : [];
+  const changeTarget = otherBoards.some((b) => b.id === attachTo) ? attachTo : otherBoards[0]?.id;
+  const boardName = (b: { ref: string; symbolId: string }) => b.ref || getSym(b.symbolId).name;
+  // The footprint pin whose hole is recorded (pin 1, or the first pin of the insertion footprint).
+  const firstMountPin = sym.pins[mountPinIndices(sym)[0]];
+  const firstMountName = sym.instrument?.mountPins?.length ? firstMountPin?.name || firstMountPin?.id || 'pin 1' : 'pin 1';
   const inst = sym.instrument?.type ?? null;
   const errors = inst ? configErrors(inst, cfg) : [];
   /** Breadboard parts with settings: slide switch knob, MOSFET pin letters. */
@@ -218,7 +226,7 @@ export function PropertiesDialog({ id }: { id: string }) {
           <div className="col-span-2 flex items-center justify-between rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[12px] text-emerald-900" data-testid="props-mounted">
             <span>
               {c.mount.hole
-                ? `Inserted in ${board?.ref || 'a breadboard'} (pin 1 in ${c.mount.hole}). It moves with the board.`
+                ? `Inserted in ${board?.ref || 'a breadboard'} (${firstMountName} in ${c.mount.hole}). It moves with the board.`
                 : `Attached to ${board?.ref || 'a breadboard'}. It moves with the board until detached.`}
             </span>
             <button
@@ -231,6 +239,29 @@ export function PropertiesDialog({ id }: { id: string }) {
               data-testid="props-detach"
             >
               Detach
+            </button>
+          </div>
+        )}
+        {changeTarget && (
+          <div className="col-span-2 flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[12px] text-slate-700" data-testid="props-attach-change">
+            <span className="flex-1">Attach to another breadboard instead (it stays where it is).</span>
+            <select className="input w-28" value={changeTarget} onChange={(e) => setAttachTo(e.target.value)} data-testid="props-attach-change-board">
+              {otherBoards.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {boardName(b)}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                commitPatch({ ...buildPatch(), mount: { board: changeTarget } });
+                setDialog(null);
+              }}
+              data-testid="props-attach-change-go"
+            >
+              Change
             </button>
           </div>
         )}

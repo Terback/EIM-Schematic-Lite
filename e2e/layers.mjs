@@ -3,7 +3,7 @@
 //   node layers.mjs <app url> <output folder>
 // Default order (breadboards, parts, wires, texts / annotations), the right-click Layer Order
 // submenu on jumper wires, instruments and modules, a wire in front of and behind Zoolark / VEGO
-// (sampled from the rendered pixels), jumper connectors moving with their wire, an R2R DAC and an
+// (sampled from the rendered pixels), jumper connectors moving with their wire, a seated R2R DAC and an
 // attached STEPico on a breadboard (never below the board, assembly unchanged), undo / redo,
 // duplicate, save / reopen, autosave, and full / region PNG / SVG export in the same order.
 // Screenshots of each state are written to the output folder for visual review.
@@ -243,9 +243,9 @@ await look(60, 350, 1.4);
 const board = await place('bb-half-400', 0, 350);
 const dac = await place('eim-r2r-dac', -50, 280);
 st = await state();
-// Circuit modules are not mountable (the DAC's GND / GND / AOUT header is off the 2.54 mm pitch):
-// it lies on the board with its D9…D0 / GND row over holes, outside the board's assembly.
-check('R2R DAC placed over the breadboard (not part of its assembly)', !comp(st.doc, dac).mount && comp(st.doc, dac).y === 280);
+// v0.9.3: the DAC seats on its insertion footprint (the D9…D0 / GND row in holes; the GND / GND /
+// AOUT header is off the 2.54 mm pitch and stays free), so it is part of the board's assembly.
+check('R2R DAC seated on the breadboard by its bottom row (part of its assembly)', comp(st.doc, dac).mount?.board === board && !!comp(st.doc, dac).mount?.hole && comp(st.doc, dac).y === 280, JSON.stringify(comp(st.doc, dac).mount));
 const pico = await place('eim-stepico-board', 230, 350);
 await move(230, 290);
 await key('e');
@@ -296,7 +296,7 @@ check('… STEPico still attached, nothing moved', JSON.stringify(comp(st.doc, p
   await clickAt(140, 330);
   const d1 = (await state()).doc;
   const dx = (id) => comp(d1, id).x - comp(d0, id).x;
-  check('moving the board carries the attached STEPico (layer value kept), not the unmounted DAC', dx(board) === 40 && dx(pico) === 40 && dx(dac) === 0 && comp(d1, pico).z === comp(d0, pico).z, `${dx(board)} ${dx(pico)} ${dx(dac)}`);
+  check('moving the board carries the attached STEPico (layer value kept) and the seated DAC', dx(board) === 40 && dx(pico) === 40 && dx(dac) === 40 && comp(d1, pico).z === comp(d0, pico).z && comp(d1, dac).z === comp(d0, dac).z, `${dx(board)} ${dx(pico)} ${dx(dac)}`);
   [ib, idac, ij, ip] = await drawIndex([board, dac, jb, pico]);
   check('after the move: board still drawn first', ib < idac && ib < ip && ib < ij);
   await key('Control+z');

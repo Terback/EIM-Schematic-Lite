@@ -1010,6 +1010,28 @@ export function attachToBoard() {
 }
 
 /** Detach the selected annotations and parts from their breadboard (nothing moves). */
+/**
+ * Right-click Attach for one part: the breadboards an attachable product illustration (not yet on
+ * a board, or attached explicitly to another one) can be attached to.
+ */
+export function attachChoices(compId: string): { id: string; name: string }[] {
+  const s = st();
+  const c = s.doc.components.find((x) => x.id === compId);
+  if (!c || !isAttachable(s.getSym(c.symbolId)) || c.mount?.hole) return [];
+  return s.doc.components
+    .filter((b) => b.id !== c.id && b.id !== c.mount?.board && isBreadboard(s.getSym(b.symbolId)))
+    .map((b) => ({ id: b.id, name: b.ref || s.getSym(b.symbolId).name }));
+}
+
+/** Attach one part to `board` (explicitly, without moving it). */
+export function attachComponent(compId: string, board: string) {
+  const s = st();
+  const next = attachParts(s.doc, new Set([compId]), board, s.getSym);
+  if (next === s.doc) return;
+  s.commit(next);
+  s.showToast('Attached to the breadboard: it moves with the board until detached');
+}
+
 export function detachFromBoard() {
   const s = st();
   const { attached } = attachState();

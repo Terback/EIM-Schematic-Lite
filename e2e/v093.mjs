@@ -4,7 +4,8 @@
 // Sidebar symbol menus (never clipped, in all four library groups, at the top, bottom and left
 // edge, after scrolling and at two window sizes). Flexible jumper wires: angled / free curve
 // drawing, bend point editing, connector angles, conversion, moves, layer order, clipboard,
-// save / reopen, autosave and export.
+// save / reopen, autosave and export. Breadboard attachment: the R2R DAC seating on its bottom
+// row, manual attach / change board / detach for modules, never for block diagrams or VEGO.
 // Screenshots are written to the output folder for visual review.
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
@@ -605,6 +606,123 @@ check('PNG export written', fs.statSync(fpng).size > 2000);
 const rsvg = fs.readFileSync(await exportFlex('SVG', 'flex-region.svg', true), 'utf8');
 check('region SVG export: clipped and keeps the curve', rsvg.includes('id="eim-export-region"') && /d="M[^"]*C/.test(rsvg));
 await shotFlex('08-flex-final.png');
+
+// ════════════ Breadboard attachment for modules (insertion footprint, manual attach) ════════════
+await page.evaluate(() => window.__schematic.getState().commit({ components: [], wires: [], junctions: [], texts: [], shapes: [], symbols: {} }));
+await look(100, 150, 1.4);
+const bb1 = await place('bb-half-400', 0, 120);
+const bb2 = await place('bb-half-400', 0, 420);
+const comp2 = async (id) => (await state()).doc.components.find((c) => c.id === id);
+const a5 = await pinAt(bb1, 'A5');
+// Place the DAC slightly off so that its bottom row (d9 at local -50, 20) lands near A5 … A15.
+await page.click('[data-testid="sym-eim-r2r-dac"]');
+await move(a5.x + 50 + 3, a5.y - 20 + 2);
+await move(a5.x + 50 + 2, a5.y - 20 + 1);
+const seatPreview = await page.locator('[data-testid=seat-preview]').count();
+check('DAC placement preview marks exactly its 11 footprint holes', seatPreview === 11, String(seatPreview));
+await clickAt(a5.x + 50 + 2, a5.y - 20 + 1);
+await key('Escape');
+let ds = (await state()).doc;
+const dac = ds.components[ds.components.length - 1];
+check('DAC snaps onto the holes and seats on its bottom row (d9 in A5)', dac.symbolId === 'eim-r2r-dac' && dac.mount?.board === bb1 && dac.mount?.hole === 'A5' && dac.x === a5.x + 50 && dac.y === a5.y - 20, JSON.stringify({ x: dac.x, y: dac.y, mount: dac.mount }));
+const d9 = await pinAt(dac.id, 'd9');
+const hdr = await pinAt(dac.id, 'gnd-header-1');
+check('DAC artwork not distorted: header contact keeps its off-pitch offset', Math.abs(hdr.x - d9.x - 81.818) < 0.01 && Math.abs(hdr.y - d9.y + 30) < 0.01, JSON.stringify({ d9, hdr }));
+await select([dac.id]);
+await key('e');
+await page.waitForSelector('[data-testid=props-mounted]');
+check('Properties: DAC inserted, D9 in A5', (await page.textContent('[data-testid=props-mounted]')).includes('D9 in A5'));
+await key('Escape');
+await key('Escape');
+await page.mouse.move(box.x + 5, box.y + 5);
+await shotFlex('09-module-seated.png');
+// The Rotary Encoder far from the boards: attached explicitly from the context menu.
+const enc = await place('eim-rotary-encoder', 520, 120);
+let ep = await comp2(enc);
+check('Rotary Encoder placed away from the board is not attached', !ep.mount);
+{
+  await select([]);
+  const p = await scr(ep.x - 20, ep.y);
+  await page.mouse.click(p.x, p.y, { button: 'right' });
+  await page.waitForSelector(`[data-testid=menu-attach-to-${bb1}]`);
+  const items = await page.locator('[data-testid^=menu-attach-to-]').count();
+  check('context menu offers both breadboards', items === 2, String(items));
+  await page.click(`[data-testid=menu-attach-to-${bb1}]`);
+}
+ep = await comp2(enc);
+const encPos = { x: ep.x, y: ep.y };
+check('context menu: Rotary Encoder attached without moving', ep.mount?.board === bb1 && !ep.mount.hole && ep.x === encPos.x);
+// Move the board: the seated DAC and the attached encoder come along.
+{
+  const b = await comp2(bb1);
+  await select([bb1]);
+  await move(b.x + 5, b.y + 5);
+  await key('g');
+  await move(b.x + 45, b.y + 5);
+  await clickAt(b.x + 45, b.y + 5);
+  const d2 = (await state()).doc;
+  const dx = d2.components.find((c) => c.id === bb1).x - b.x;
+  check('board move carries the seated DAC and the attached encoder', dx === 40 && d2.components.find((c) => c.id === dac.id).x === dac.x + 40 && d2.components.find((c) => c.id === enc).x === encPos.x + 40, `dx ${dx}`);
+  await key('Control+z');
+}
+// Change board from Properties, then detach from the context menu.
+await select([enc]);
+await key('e');
+await page.waitForSelector('[data-testid=props-attach-change]');
+await page.selectOption('[data-testid=props-attach-change-board]', bb2);
+await page.click('[data-testid=props-attach-change-go]');
+ep = await comp2(enc);
+check('Properties: attachment moved to the other breadboard', ep.mount?.board === bb2 && ep.x === encPos.x);
+await key('Control+z');
+ep = await comp2(enc);
+check('undo restores the first board', ep.mount?.board === bb1);
+{
+  const p = await scr(ep.x - 20, ep.y);
+  await page.mouse.click(p.x, p.y);
+  await page.mouse.click(p.x, p.y, { button: 'right' });
+  await page.waitForSelector('[data-testid=menu-detach]');
+  await page.click('[data-testid=menu-detach]');
+}
+ep = await comp2(enc);
+check('context menu: Detach (the encoder stays where it is)', !ep.mount && ep.x === encPos.x);
+await key('Control+z');
+// Speaker and MEGO Dual: attachable; VEGO and a Block Diagram: never.
+await look(250, 300, 0.8);
+const spk = await place('eim-speaker-module', 520, 400);
+const blk = await place('eim-stepico-block', 760, 300);
+const vego = await place('eim-vego', 760, 560);
+check('module test parts placed (Speaker, Block Diagram, VEGO)', new Set([spk, blk, vego]).size === 3 && (await comp2(blk)).symbolId === 'eim-stepico-block' && (await comp2(vego)).symbolId === 'eim-vego');
+for (const [id, name, want] of [[spk, 'Speaker Module', true], [blk, 'STEPico Block Diagram', false], [vego, 'VEGO', false]]) {
+  const c = await comp2(id);
+  await select([]);
+  const p = await scr(c.x, c.y);
+  await page.mouse.click(p.x, p.y, { button: 'right' });
+  await page.waitForSelector('[data-testid=shape-menu]');
+  const n = await page.locator('[data-testid^=menu-attach-to-]').count();
+  check(`${name}: ${want ? 'offers' : 'never offers'} Attach`, want ? n === 2 : n === 0, String(n));
+  await key('Escape');
+  await page.mouse.click(box.x + 5, box.y + 5);
+}
+await select([blk]);
+await key('e');
+await page.waitForSelector('[data-testid=props-ok]');
+check('Block Diagram Properties: no attach option', (await page.locator('[data-testid=props-attach]').count()) === 0);
+await key('Escape');
+// Save / reopen keeps seat and attachment.
+{
+  const savedM = (await state()).doc;
+  const [dl] = await Promise.all([page.waitForEvent('download'), key('Control+s')]);
+  const file = path.join(OUT, 'mounts.schematic.json');
+  await dl.saveAs(file);
+  await page.evaluate(() => window.__schematic.getState().commit({ components: [], wires: [], junctions: [], texts: [], shapes: [], symbols: {} }));
+  const [fc] = await Promise.all([page.waitForEvent('filechooser'), key('Control+o')]);
+  await fc.setFiles(file);
+  await page.waitForFunction((n) => window.__schematic.getState().doc.components.length === n, savedM.components.length);
+  const m = (await state()).doc;
+  check('save / reopen keeps the DAC seat and the encoder attachment', JSON.stringify(m.components.find((c) => c.id === dac.id).mount) === JSON.stringify({ board: bb1, hole: 'A5' }) && m.components.find((c) => c.id === enc).mount?.board === bb1);
+}
+await page.mouse.move(box.x + 5, box.y + 5);
+await shotFlex('10-module-attached.png');
 
 check('no page errors', errors.length === 0, errors.join(' | '));
 fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify(results, null, 2));

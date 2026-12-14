@@ -75,6 +75,11 @@ interface ModuleSpec {
   /** A source point that maps onto a grid point (on the main contact row). */
   origin: Pt;
   contacts: Contact[];
+  /**
+   * Insertion footprint: the contacts that go into breadboard holes (a row drawn at the 2.54 mm
+   * pitch). Each must land exactly on a grid point; the build fails otherwise.
+   */
+  mount: string[];
 }
 
 function build(m: ModuleSpec) {
@@ -103,6 +108,10 @@ function build(m: ModuleSpec) {
   const b = map({ x: art.w, y: art.h });
   const bounds = { x: r3(a.x), y: r3(a.y), w: r3(b.x - a.x), h: r3(b.y - a.y) };
   const terminals = pins.map((p, i) => dot(p, m.contacts[i].colour)).join('');
+  for (const id of m.mount) {
+    const p = pins.find((q) => q.id === id);
+    if (!p || p.x % GRID !== 0 || p.y % GRID !== 0) throw new Error(`${m.id}: footprint contact ${id} is not on the 2.54 mm lattice`);
+  }
   const file = {
     format: 'schematic-lite-symbol',
     schemaVersion: 1,
@@ -127,7 +136,7 @@ function build(m: ModuleSpec) {
       bounds,
       refPos: { x: r3(bounds.x + bounds.w / 2), y: r3(bounds.y - 10) },
       valuePos: { x: r3(bounds.x + bounds.w / 2), y: r3(bounds.y + bounds.h + 10) },
-      instrument: { type: 'module', display: bounds, terminals },
+      instrument: { type: 'module', display: bounds, terminals, mountPins: m.mount },
     },
   };
   writeFileSync(DIR + m.out, JSON.stringify(file, null, 2) + '\n');
@@ -160,6 +169,8 @@ build({
     { id: 'gnd-header-2', name: 'GND (connector 2)', at: { x: 1692, y: 213 }, colour: TERMINAL.gnd },
     { id: 'aout', name: 'AOUT', at: { x: 1839, y: 213 }, colour: TERMINAL.analog },
   ],
+  // The eleven bottom sockets seat; the off-pitch upper connector stays free.
+  mount: ['d9', 'd8', 'd7', 'd6', 'd5', 'd4', 'd3', 'd2', 'd1', 'd0', 'gnd'],
 });
 
 // ── Rotary Encoder & Pushbuttons ──
@@ -184,6 +195,8 @@ build({
       { id: 'gnd', name: 'GND', at: pad(222), colour: TERMINAL.gnd },
       ...['A', 'B', 'S1', 'K1', 'K2'].map((n, i) => ({ id: n.toLowerCase(), name: n, at: { x: 126 + 102 * i, y: 684 }, colour: TERMINAL.signal })),
     ],
+    // The five bottom sockets seat; the power connector (another pitch) stays free.
+    mount: ['a', 'b', 's1', 'k1', 'k2'],
   });
 }
 
@@ -209,4 +222,6 @@ build({
     { id: 'vcc', name: 'VCC', at: { x: 123, y: 344 }, colour: TERMINAL.power },
     { id: 'ain', name: 'AIN', at: { x: 139, y: 344 }, colour: TERMINAL.signal },
   ],
+  // The whole four-pin header seats (drawn within 0.32 units of the 2.54 mm pitch).
+  mount: ['gnd-1', 'gnd-2', 'vcc', 'ain'],
 });

@@ -96,6 +96,12 @@ export interface InstrumentDef {
   terminals?: string;
   /** Boards: default visibility of the pin names / pin numbers (instances can override). */
   pinLabels?: { names: boolean; numbers: boolean };
+  /**
+   * Insertion footprint (v0.9.3): ids of the pins that go into breadboard holes. Only these pins
+   * must land on holes for the part to seat; other contacts (a second connector with a different
+   * pitch) stay free. Every listed pin lies on the 10-unit (2.54 mm) lattice relative to the first.
+   */
+  mountPins?: string[];
 }
 
 /** Per-instance instrument settings. Missing values use the defaults (see editor/instruments). */

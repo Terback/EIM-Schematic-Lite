@@ -190,11 +190,18 @@ Key separations:
   left) draws the slide switch knob; `physical.pinLabels` + `config.showPinNames` (default hidden)
   prints pin letters (MOSFET G / D / S). Both are drawn in `physicalOverlay`.
 - Attachment (`editor/tools/breadboard.ts`): `ComponentInstance.mount = { board, hole }` (hole of
-  pin 1); `hole` absent = an explicit attachment (`attachParts`, only `isAttachable`: STEPico /
-  STEPFPGA Board Views), never seated, never created automatically, left alone by `settleMounts`; `Shape.mount` / `TextItem.mount` = board id (explicit Attach only, never from overlap).
-  A part seats only when EVERY pin is exactly on a hole of one board (`boardFit` / `seatedOn`),
-  at scale 1 on an unscaled board. `store.commit` runs `pruneMounts` after `pruneNoConnects`;
-  placing / moving calls `settleMounts`. Mountable = physical parts, MEGO and MEGO Dual. `withAssemblies`
+  the first footprint pin); `hole` absent = an explicit attachment (`attachParts`, only
+  `isAttachable`: product illustrations of type board / module / mego-dual, i.e. development Board
+  Views, circuit and display modules, MEGO Dual; never block diagrams or MEGO / VEGO / Zoolark),
+  never seated, never created automatically, left alone by `settleMounts`; attaching to another
+  board changes it. `Shape.mount` / `TextItem.mount` = board id (explicit Attach only, never from overlap).
+  A part seats only when every pin of its insertion footprint is exactly on a hole of one board
+  (`boardFit` / `seatedOn` via `mountPinPositions`), at scale 1 on an unscaled board. The
+  footprint is `instrument.mountPins` (v0.9.3; validated to lie on the 10-unit lattice, written by
+  the generator only for rows drawn at the 2.54 mm pitch, e.g. the R2R DAC's bottom eleven) or, without
+  it, every pin. Never add `mountPins` for an unverified connector. `store.commit` runs `pruneMounts` after `pruneNoConnects`;
+  placing / moving calls `settleMounts`. Mountable = physical parts, MEGO, MEGO Dual and illustrations
+  with `mountPins`. `withAssemblies`
   expands a board to its mounted parts, attached annotations and wires with both ends on the
   assembly; rotating an assembly uses `rubberBand` so outside wires follow. Boards refuse mirror.
   Breadboard holes count as `holes` (not `pins`) in junction detection: they make a wire end
