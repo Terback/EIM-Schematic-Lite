@@ -96,7 +96,9 @@ Key separations:
   `doc.images` under a content key (`imageKey`), so copies share it. `store.commit` runs
   `pruneImages` (after `pruneMounts`); the clipboard carries the assets it needs. Never put images in
   My Library. PNG is kept byte for byte (size from its header, never from the file); SVG is
-  sanitised on load and again in `parseImages`, ids scoped `img-<shapeId>-` at render time. Crop
+  sanitised on load and again in `parseImages`, ids scoped `img-<shapeId>-` at render time. The
+  editor draws PNGs from cached object URLs (`SceneOptions.imageHref`, `images/imageUrls.ts`);
+  exports never pass it and keep self-contained data URLs. Crop
   is in image units and non-destructive: the shape draws a nested `<svg viewBox=crop>`;
   `withCrop` changes it while keeping every visible point fixed in the world (rotation and size
   included). The crop tool (`tool.kind 'crop'`) shows the whole image transiently and commits one

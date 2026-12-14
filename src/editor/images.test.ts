@@ -187,6 +187,21 @@ describe('rendering, persistence, clipboard and export', () => {
     expect(renderShape(c, 'Arial', false, {})).toMatch(/stroke-dasharray/);
   });
 
+  it('the editor can draw PNGs from its own URLs; SVG images and exports never use them', () => {
+    const { doc, s } = docWithImage();
+    const asked: string[] = [];
+    const href = (key: string) => (asked.push(key), `blob:test/${key}`);
+    const m = renderShape(s, 'Arial', true, doc.images, href);
+    expect(m).toContain(`href="blob:test/${s.image!.asset}"`);
+    expect(m).not.toContain('base64');
+    expect(asked).toEqual([s.image!.asset]);
+    const v = docWithImage(svgAsset('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10"/></svg>'));
+    expect(renderShape(v.s, 'Arial', true, v.doc.images, href)).not.toContain('blob:');
+    expect(asked).toHaveLength(1);
+    const o: ExportOptions = { theme: THEMES.monochrome, getSym: (id) => resolveSymbol(id, {}), background: 'white', padding: 4, includeRefImage: false, refImage: null };
+    expect(buildExportSvg(doc, o)!.svg).toMatch(/href="data:image\/png;base64,/);
+  });
+
   it('round-trips through the project file, unused assets dropped', () => {
     const { doc, s } = docWithImage();
     const cropped = withCrop(s, png(), { x: 10, y: 20, w: 100, h: 50 });

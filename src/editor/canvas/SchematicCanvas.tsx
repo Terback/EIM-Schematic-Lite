@@ -22,6 +22,7 @@ import { boardPinTitle } from '../../library/eim/boards';
 import { NC_HALF, placedNoConnects } from '../tools/noConnect';
 import { regionHandles } from '../tools/region';
 import { cropCorners, cropHandles, imageShape } from '../images/imageActions';
+import { pngObjectUrl, releaseImageUrls } from '../images/imageUrls';
 import { holeUnder, mountPinPositions, seatedOn } from '../tools/breadboard';
 import { isMountable } from '../../library/breadboard';
 
@@ -532,10 +533,14 @@ export function SchematicCanvas() {
         highlight: new Set(selection),
         highlightColor: SELECTION_COLOR,
         editor: true,
+        imageHref: pngObjectUrl,
       }),
     // customLibrary is included so symbols re-resolve after the library loads.
     [doc, theme, selection, getSym, customLibrary],
   );
+
+  // Object URLs of images that left the document (after the scene above stopped using them).
+  useEffect(() => releaseImageUrls(doc.images), [doc.images]);
 
   const refHtml = useMemo(() => (refImage?.visible ? renderReferenceImage(refImage) : ''), [refImage]);
 

@@ -10,7 +10,7 @@ import { orientTransform } from '../geometry/orientation';
 import type { GetSym } from '../tools/docOps';
 import { junctionDots } from '../geometry/junctions';
 import { scopeSvgIds } from '../../library/svgIds';
-import { renderShape } from './shapeRender';
+import { renderShape, type ImageHref } from './shapeRender';
 import { shapesInLayer } from '../geometry/shapes';
 import { instrumentDisplay } from './instrumentRender';
 import { componentConfig, instrumentLayer, validOpacity } from '../instruments';
@@ -124,6 +124,8 @@ export interface SceneOptions {
   highlightColor?: string;
   /** Add data-id attributes (editor). */
   editor?: boolean;
+  /** Editor-only: where PNG images are drawn from (cached object URLs); exports keep data URLs. */
+  imageHref?: ImageHref;
 }
 
 export function renderComponent(c: ComponentInstance, sym: SymbolDef, o: SceneOptions, hl: boolean): string {
@@ -195,7 +197,7 @@ export function renderScene(doc: SchematicDoc, o: SceneOptions): string {
     '</defs>';
 
   // Annotation shapes sent behind the circuit.
-  for (const sh of shapesInLayer(doc, 'back')) s += renderShape(sh, t.font, !!o.editor, doc.images);
+  for (const sh of shapesInLayer(doc, 'back')) s += renderShape(sh, t.font, !!o.editor, doc.images, o.imageHref);
 
   // Breadboards are the base of a physical assembly: always drawn first, below the layer band.
   const isBoard = (c: ComponentInstance) => used.get(c.symbolId)!.physical?.kind === 'breadboard';
@@ -252,7 +254,7 @@ export function renderScene(doc: SchematicDoc, o: SceneOptions): string {
   s += renderNoConnects(doc, o.getSym, !!o.editor, hl, o.highlightColor);
 
   // Annotation shapes above the circuit.
-  for (const sh of shapesInLayer(doc, 'front')) s += renderShape(sh, t.font, !!o.editor, doc.images);
+  for (const sh of shapesInLayer(doc, 'front')) s += renderShape(sh, t.font, !!o.editor, doc.images, o.imageHref);
   return s;
 }
 
