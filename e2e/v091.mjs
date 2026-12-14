@@ -246,12 +246,13 @@ await look(-150, 0, 1);
 await place('eim-mego', -230, 0, 1);
 st = await state();
 const mego = lastComp(st.doc);
-check('MEGO turned 90° beside the board: red / black on TP2 / TN2 and BP2 / BN2, seated', mego.rotation === 90 && (await holeIdsOf(mego.id, board.id)) === 'TP2,TN2,BP2,BN2' && mego.mount?.hole === 'TP2', await holeIdsOf(mego.id, board.id));
+// v0.9.2: terminals read red, black, red, black from top to bottom (terminal-1 red on TN2).
+check('MEGO turned 90° beside the board: red / black on TN2 / TP2 and BN2 / BP2, seated', mego.rotation === 90 && (await holeIdsOf(mego.id, board.id)) === 'TN2,TP2,BN2,BP2' && mego.mount?.hole === 'TN2', await holeIdsOf(mego.id, board.id));
 await key('Control+z');
 await place('eim-mego-dual', -190, 0, 1);
 st = await state();
 const dual = lastComp(st.doc);
-check('MEGO Dual turned 90°: blue/black on TN2 / TP2, black/red on BN2 / BP2', dual.rotation === 90 && (await holeIdsOf(dual.id, board.id)) === 'BP2,BN2,TP2,TN2', await holeIdsOf(dual.id, board.id));
+check('MEGO Dual turned 90°: blue/black on TN2 / TP2, black/red on BN2 / BP2', dual.rotation === 90 && (await holeIdsOf(dual.id, board.id)) === 'BP2,BN2,TP2,TN2' && dual.mount?.board === board.id && dual.mount?.hole === 'BP2', `${await holeIdsOf(dual.id, board.id)} mount ${JSON.stringify(dual.mount)}`);
 await key('Control+z');
 st = await state();
 check('both calibration placements undone', !st.doc.components.some((c) => c.symbolId.startsWith('eim-')));

@@ -3,15 +3,22 @@
 // (Microsoft Edge via playwright-core). Optional and self-contained, like the other scripts here.
 //   node v092.mjs <app url> <output folder>
 // Places every module from the sidebar, wires a terminal of each, edits size / opacity / labels /
-// rotation, seats MEGO and MEGO Dual on the 400- and 830-hole boards, steps VEGO through its five
-// modes and Zoolark through both, and exports (full and region, PNG and SVG). Screenshots of each
-// product are written to the output folder for visual review.
+// rotation, checks the R2R DAC's 2.54 mm row on a breadboard, MEGO's terminal colours in all four
+// rotations (sampled from the rendered pixels), seats MEGO and MEGO Dual on the 400- and 830-hole
+// boards and moves the boards with them, attaches / detaches STEPico and STEPFPGA Board Views,
+// steps VEGO through its five modes and Zoolark through both (screen inside its display region),
+// exports (full and region, PNG and SVG), and opens a project saved with v0.9.1 (older MEGO / VEGO
+// / Zoolark definitions embedded) to check that newly placed products use the current artwork.
+// Screenshots of each product are written to the output folder for visual review.
+//   E2E_FIXTURES overrides the fixture folder (default: ./fixtures next to this script).
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const BASE = process.argv[2] ?? 'http://localhost:4317/';
 const OUT = process.argv[3] ?? 'output-v092';
+const FIXTURES = process.env.E2E_FIXTURES ?? path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures');
 fs.mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 const ctx = await browser.newContext({ viewport: { width: 1500, height: 950 }, acceptDownloads: true });
@@ -104,6 +111,28 @@ const wire = async (from, ...pts) => {
   await key('Escape');
   await key('Escape');
 };
+/** RGB of the rendered pixels at world points (from a screenshot of the page). */
+const pixels = async (points) => {
+  const b64 = (await page.screenshot()).toString('base64');
+  const pts = [];
+  for (const p of points) pts.push(await scr(p.x, p.y));
+  return page.evaluate(async ({ b64, pts }) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await img.decode();
+    const cv = document.createElement('canvas');
+    cv.width = img.width;
+    cv.height = img.height;
+    const g = cv.getContext('2d');
+    g.drawImage(img, 0, 0);
+    return pts.map((p) => [...g.getImageData(Math.round(p.x), Math.round(p.y), 1, 1).data].slice(0, 3));
+  }, { b64, pts });
+};
+const isRed = ([r, g, b]) => r > 150 && g < 100 && b < 100;
+const isBlack = ([r, g, b]) => r < 70 && g < 70 && b < 70;
+const colourName = (px) => (isRed(px) ? 'red' : isBlack(px) ? 'black' : `rgb(${px})`);
+/** The canvas's symbol / layer definitions (shared by all instances). */
+const layerDefs = () => page.evaluate(() => [...document.querySelectorAll('[data-testid=canvas] defs')].map((d) => d.innerHTML).join(''));
 const openProps = async (x, y) => {
   await move(x, y);
   await key('e');
@@ -142,6 +171,11 @@ for (const m of MODULES) {
   const html = await compHtml(c.id);
   check(`${m.id}: one dot per terminal, drawn for the instance`, dots === m.n && html.includes(`${m.id}--terminals"`), `${dots}`);
 }
+{
+  const ps = await pinsOf(placedModules['eim-r2r-dac']);
+  const row = ps.slice(0, 11);
+  check('R2R DAC: D9…D0, GND in one row at the continuous 2.54 mm pitch (10 units, no skipped hole)', row.map((p) => p.id).join() === 'd9,d8,d7,d6,d5,d4,d3,d2,d1,d0,gnd' && row.every((p, i) => i === 0 || (p.x - row[i - 1].x === 10 && p.y === row[0].y)), row.map((p) => p.x).join(' '));
+}
 // Wire one terminal of each (two are off the grid: the DAC AOUT header and the encoder 3V3).
 await look(0, -450, 1.4);
 for (const m of MODULES) {
@@ -160,7 +194,7 @@ for (const m of MODULES) {
 // Properties: size, opacity, product label; no instrument fields for a module.
 const dac = placedModules['eim-r2r-dac'];
 await look(0, -450, 1.4);
-await openProps(-400, -470);
+await openProps(-400, -450);
 check('module Properties: no instrument fields', (await page.locator('[data-testid^="inst-"]').count()) === 0);
 check('module Properties: size and opacity controls', (await page.isVisible('[data-testid=props-size]')) && (await page.isVisible('[data-testid=props-opacity]')));
 await page.fill('[data-testid=props-size]', '150');
@@ -175,7 +209,7 @@ check('module size 150 %: stored scale, wire still on AOUT', c.scale === 1.5 && 
 check('module opacity 40 %: artwork faded, terminals at full opacity', c.config?.opacity === 40 && /<g opacity="0.4">[^]*sym-eim-r2r-dac"/.test(html) && html.includes('sym-eim-r2r-dac--terminals') && html.indexOf('sym-eim-r2r-dac--terminals') > html.indexOf('</g>', html.indexOf('<g opacity="0.4">')));
 check('module ref label and product label shown', html.includes('>DAC1<') && html.includes('>10-bit R2R DAC<'), '');
 const dacPins = await pinsOf(dac);
-await move(-400, -470);
+await move(-400, -450);
 await key('r');
 st = await state();
 c = comp(st.doc, dac);
@@ -186,6 +220,31 @@ await key('Control+z');
 st = await state();
 c = comp(st.doc, dac);
 check('undo restores rotation and the Properties edit', c.rotation === 0 && JSON.stringify(await pinsOf(dac)) !== JSON.stringify(dacPins) && (c.scale ?? 1) === 1 && !c.config?.opacity && (await wiredPins(dac)).includes('aout:1'));
+
+// ════════════ MEGO terminal order in all four rotations ════════════
+// Read from the rendered pixels at each anchor: terminal-1 … terminal-4 must be red, black, red,
+// black in every rotation; turned 90° (the installation orientation) that is the top-to-bottom order.
+await look(0, -900, 1.1);
+const ROT_X = [-405, -135, 135, 405];
+const rotIds = [];
+for (const [i, x] of ROT_X.entries()) {
+  await place('eim-mego', x, -900, i);
+  rotIds.push(lastComp((await state()).doc).id);
+}
+await key('Escape');
+await page.mouse.move(box.x + 5, box.y + 5);
+await sleep(200);
+for (const [i, id] of rotIds.entries()) {
+  const c = comp((await state()).doc, id);
+  const ps = await pinsOf(id);
+  const colours = (await pixels(ps)).map(colourName);
+  check(`MEGO rotated ${c.rotation}°: terminals 1–4 drawn red, black, red, black on their anchors`, c.rotation === i * 90 && colours.join() === 'red,black,red,black', colours.join(' '));
+  if (c.rotation === 90) {
+    const byY = [...ps].sort((a, b) => a.y - b.y).map((p) => p.id);
+    check('MEGO turned 90°: top to bottom terminal 1, 2, 3, 4 = red, black, red, black', byY.join() === 'terminal-1,terminal-2,terminal-3,terminal-4', byY.join(' '));
+  }
+}
+await page.screenshot({ path: path.join(OUT, '02-mego-rotations.png') });
 
 // ════════════ MEGO and MEGO Dual on both breadboards ════════════
 await look(0, 0, 1);
@@ -205,33 +264,133 @@ for (const b of BOARDS) {
   st = await state();
   const mego = lastComp(st.doc);
   const ids = await holeIdsOf(mego.id, b.id);
-  const want = `TP${b.col},TN${b.col},BP${b.col},BN${b.col}`;
-  check(`MEGO on the ${b.name} board (turned 90°): seat preview, red on + rails and black on − rails`, preview === 4 && mego.rotation === 90 && ids === want && mego.mount?.board === b.id && mego.mount?.hole === `TP${b.col}`, `${preview} ${ids} ${JSON.stringify(mego.mount)}`);
-  await page.screenshot({ path: path.join(OUT, `02-mego-${b.name}-board.png`) });
+  const want = `TN${b.col},TP${b.col},BN${b.col},BP${b.col}`;
+  check(`MEGO on the ${b.name} board (turned 90°): seat preview, terminals 1–4 on TN / TP / BN / BP, seated`, preview === 4 && mego.rotation === 90 && ids === want && mego.mount?.board === b.id && mego.mount?.hole === `TN${b.col}`, `${preview} ${ids} ${JSON.stringify(mego.mount)}`);
+  await key('Escape');
+  await page.mouse.move(box.x + 5, box.y + 5);
+  const colours = (await pixels(await pinsOf(mego.id))).map(colourName);
+  check(`MEGO on the ${b.name} board: dots read red, black, red, black from top to bottom`, colours.join() === 'red,black,red,black', colours.join(' '));
+  await page.screenshot({ path: path.join(OUT, `03-mego-${b.name}-board.png`) });
   await key('Control+z');
-  await place('eim-mego-dual', b.rail - 60, b.y, 1);
+  const dualPreview = await place('eim-mego-dual', b.rail - 60, b.y, 1);
   st = await state();
   const dual = lastComp(st.doc);
   const dids = await holeIdsOf(dual.id, b.id);
-  // (MEGO Dual lines up with the rails but is not a mountable part: no seat / mount, as in v0.9.1.)
-  check(`MEGO Dual on the ${b.name} board (turned 90°): VCC+ / GND / GND / VCC− on BP / BN / TP / TN`, dual.symbolId === 'eim-mego-dual' && dual.rotation === 90 && dids === `BP${b.col},BN${b.col},TP${b.col},TN${b.col}`, dids);
-  await page.screenshot({ path: path.join(OUT, `03-mego-dual-${b.name}-board.png`) });
+  check(`MEGO Dual on the ${b.name} board (turned 90°): seat preview, VCC+ / GND / GND / VCC− on BP / BN / TP / TN, seated`, dualPreview === 4 && dual.symbolId === 'eim-mego-dual' && dual.rotation === 90 && dids === `BP${b.col},BN${b.col},TP${b.col},TN${b.col}` && dual.mount?.board === b.id && dual.mount?.hole === `BP${b.col}`, `${dualPreview} ${dids} ${JSON.stringify(dual.mount)}`);
+  await page.screenshot({ path: path.join(OUT, `04-mego-dual-${b.name}-board.png`) });
   await key('Control+z');
-  await place('eim-mego', b.rail - 100, b.y, 1);
-  seated[b.name] = lastComp((await state()).doc).id;
 }
+// Final state: MEGO seated on the half board, MEGO Dual on the full board; both follow their board.
+await look(BOARDS[0].rail, 0, 1.3);
+await place('eim-mego', BOARDS[0].rail - 100, 0, 1);
+seated.mego = lastComp((await state()).doc).id;
+await look(BOARDS[1].rail, 450, 1.3);
+await place('eim-mego-dual', BOARDS[1].rail - 60, 450, 1);
+seated.dual = lastComp((await state()).doc).id;
 st = await state();
-check('both MEGOs stay seated', BOARDS.every((b) => comp(st.doc, seated[b.name])?.mount?.board === b.id));
-// Moving the board carries the seated MEGO with it.
-const megoHalf = comp(st.doc, seated.half);
-await look(0, 0, 1);
-await move(60, 30);
-await key('g');
-await move(70, 30);
-await clickAt(80, 30);
+check('MEGO and MEGO Dual stay seated', comp(st.doc, seated.mego)?.mount?.board === half && comp(st.doc, seated.dual)?.mount?.board === full);
+const moveBoard = async (at, dx) => {
+  // Shortcuts target the selection first: clear it so G takes the hovered board.
+  await page.evaluate(() => window.__schematic.getState().setSelection([]));
+  await move(at.x, at.y);
+  await key('g');
+  await move(at.x + dx / 2, at.y);
+  await clickAt(at.x + dx, at.y);
+};
+{
+  const m0 = comp(st.doc, seated.mego);
+  await look(0, 0, 1);
+  await moveBoard({ x: 60, y: 30 }, 20);
+  st = await state();
+  check('moving the half board carries the seated MEGO', comp(st.doc, seated.mego).x === m0.x + 20 && comp(st.doc, seated.mego).mount?.board === half, `${comp(st.doc, seated.mego).x}`);
+  await key('Control+z');
+  const d0 = comp(st.doc, seated.dual);
+  await look(0, 450, 1);
+  await moveBoard({ x: 60, y: 480 }, 30);
+  st = await state();
+  const d1 = comp(st.doc, seated.dual);
+  check('moving the full board carries the seated MEGO Dual (assembly)', d1.x === d0.x + 30 && d1.y === d0.y && d1.mount?.board === full && (await holeIdsOf(d1.id, full)) === 'BP3,BN3,TP3,TN3', `dual ${d0.x}→${d1.x} board ${comp(st.doc, full).x} hover ${JSON.stringify(await page.evaluate(() => window.__schematic.getState().hover))} tool ${st.tool.kind} full ${full} comps ${JSON.stringify(st.doc.components.filter((k) => Math.abs(k.y - 450) < 200).map((k) => [k.id, k.symbolId, k.x, k.y]))}`);
+  await look(-150, 450, 1.2);
+  await page.screenshot({ path: path.join(OUT, '04-mego-dual-moved-with-board.png') });
+  await key('Control+z');
+}
+
+// ════════════ R2R DAC on a breadboard row ════════════
+// Its eleven bottom contacts land in eleven adjacent holes (J5 … J15): no skipped hole.
+await look(0, -60, 2.2);
+await place('eim-r2r-dac', -50, -70);
+const dacOnBoard = lastComp((await state()).doc).id;
+check('R2R DAC row over the half board: D9 … D0, GND in J5 … J15 (adjacent holes)', (await holeIdsOf(dacOnBoard, half)).split(',').slice(0, 11).join() === 'J5,J6,J7,J8,J9,J10,J11,J12,J13,J14,J15', await holeIdsOf(dacOnBoard, half));
+await key('Escape');
+await page.mouse.move(box.x + 5, box.y + 5);
+await page.screenshot({ path: path.join(OUT, '05-dac-on-breadboard.png') });
+
+// ════════════ STEPico / STEPFPGA attached to breadboards (optional) ════════════
+await look(320, 0, 1);
+await place('eim-stepico-board', 320, 0);
+const pico = lastComp((await state()).doc).id;
+check('STEPico placed independently: not attached', !comp((await state()).doc, pico).mount);
+await openProps(320, -60);
+check('STEPico Properties offer "Attach to breadboard"', await page.isVisible('[data-testid=props-attach]'));
+await page.selectOption('[data-testid=props-attach-board]', half);
+await page.click('[data-testid=props-attach-go]');
 st = await state();
-check('moving the half board carries the seated MEGO', comp(st.doc, seated.half).x === megoHalf.x + 20 && comp(st.doc, seated.half).mount?.board === half, `${comp(st.doc, seated.half).x}`);
-await key('Control+z');
+check('STEPico attached to the half board (explicit, no hole)', JSON.stringify(comp(st.doc, pico).mount) === JSON.stringify({ board: half }), JSON.stringify(comp(st.doc, pico).mount));
+{
+  const p0 = comp(st.doc, pico);
+  await look(100, 0, 1);
+  await moveBoard({ x: 60, y: 30 }, 40);
+  st = await state();
+  check('moving the half board carries the attached STEPico', comp(st.doc, pico).x === p0.x + 40 && comp(st.doc, pico).mount?.board === half, `${comp(st.doc, pico).x}`);
+  await key('Escape');
+  await page.mouse.move(box.x + 5, box.y + 5);
+  await page.screenshot({ path: path.join(OUT, '06-stepico-attached-moved.png') });
+  await key('Control+z');
+  await look(320, 0, 1);
+  await openProps(320, -60);
+  check('attached STEPico shows "Attached to …" with Detach', (await page.textContent('[data-testid=props-mounted]')).includes('Attached to'));
+  await page.click('[data-testid=props-detach]');
+  st = await state();
+  check('Detach: STEPico no longer attached, not moved', !comp(st.doc, pico).mount && comp(st.doc, pico).x === p0.x);
+  await look(100, 0, 1);
+  await moveBoard({ x: 60, y: 30 }, 40);
+  st = await state();
+  check('after Detach the board moves without it', comp(st.doc, pico).x === p0.x);
+  await key('Control+z');
+}
+// STEPFPGA via the context menu: select the full board and the STEPFPGA, right-click → Attach.
+await look(480, 450, 1);
+await place('eim-stepfpga-board', 480, 450);
+const fpga = lastComp((await state()).doc).id;
+await page.evaluate(([a, b]) => window.__schematic.getState().setSelection([a, b]), [full, fpga]);
+{
+  const p = await scr(480, 390);
+  await page.mouse.click(p.x, p.y, { button: 'right' });
+}
+await page.waitForSelector('[data-testid=menu-attach]');
+await page.click('[data-testid=menu-attach]');
+st = await state();
+check('STEPFPGA attached to the full board from the context menu', JSON.stringify(comp(st.doc, fpga).mount) === JSON.stringify({ board: full }), JSON.stringify(comp(st.doc, fpga).mount));
+{
+  const f0 = comp(st.doc, fpga);
+  await key('Escape');
+  await look(200, 450, 0.9);
+  await moveBoard({ x: 60, y: 480 }, -20);
+  st = await state();
+  check('moving the full board carries the attached STEPFPGA', comp(st.doc, fpga).x === f0.x - 20, `${comp(st.doc, fpga).x}`);
+  await key('Escape');
+  await page.mouse.move(box.x + 5, box.y + 5);
+  await page.screenshot({ path: path.join(OUT, '06-stepfpga-attached-moved.png') });
+  await key('Control+z');
+  await look(480, 450, 1);
+  const p = await scr(480, 390);
+  await page.mouse.click(p.x, p.y);
+  await page.mouse.click(p.x, p.y, { button: 'right' });
+  await page.waitForSelector('[data-testid=menu-detach]');
+  await page.click('[data-testid=menu-detach]');
+  st = await state();
+  check('STEPFPGA detached from the context menu', !comp(st.doc, fpga).mount);
+}
 
 // ════════════ VEGO: five modes ════════════
 await look(900, 0, 2);
@@ -257,7 +416,7 @@ await openProps(900, -40);
 await page.uncheck('[data-testid=inst-show-reading]');
 await page.click('[data-testid=props-ok]');
 html = await compHtml(vego);
-check('VEGO reading hidden: unit and selector position stay', html.includes('>°C<') && html.includes('__temp"') && !html.includes('<polygon'));
+check('VEGO reading hidden: idle dashes, unit and selector position stay; no digits', html.includes('>°C<') && html.includes('__temp"') && html.includes('<g fill="#b5b2b0">') && !html.includes('<g fill="#544f4d"><polygon'));
 await shot(vego, 'vego-temp-no-reading.png');
 
 // ════════════ Zoolark: both modes ════════════
@@ -268,6 +427,20 @@ const zPins = await pinsOf(zoo);
 check('Zoolark: 12 header terminals with separate GND ids', zPins.length === 12 && new Set(zPins.map((p) => p.id)).size === 12 && ['gnd', 'gnd-dc', 'gnd-ch1', 'gnd-ch2', 'wav', 'ch1', 'ch2'].every((id) => zPins.some((p) => p.id === id)));
 html = await compHtml(zoo);
 check('Zoolark default: Function Generator screen', html.includes('__function-generator"'));
+{
+  // The screen image fills the enclosure's dark display region and nothing outside it.
+  const d = await page.evaluate((id) => window.__schematic.getState().getSym(id).instrument.display, 'eim-zoolark');
+  const z = comp((await state()).doc, zoo);
+  const R0 = { x: z.x + d.x, y: z.y + d.y, w: d.w, h: d.h };
+  await key('Escape');
+  await page.mouse.move(box.x + 5, box.y + 5);
+  const inside = [[0.5, 0.5], [0.15, 0.15], [0.85, 0.15], [0.15, 0.85], [0.85, 0.85]].map(([u, v]) => ({ x: R0.x + u * R0.w, y: R0.y + v * R0.h }));
+  const outside = [{ x: R0.x - 4, y: R0.y + R0.h / 2 }, { x: R0.x + R0.w + 4, y: R0.y + R0.h / 2 }, { x: R0.x + R0.w / 2, y: R0.y - 4 }, { x: R0.x + R0.w / 2, y: R0.y + R0.h + 4 }];
+  const pin = await pixels(inside);
+  const pout = await pixels(outside);
+  const light = ([r, g, b]) => r > 225 && g > 225 && b > 225;
+  check('Zoolark screen content sits inside the display region (dark inside, enclosure light around it)', pin.every((p) => !light(p)) && pout.every(light) && (await layerDefs()).includes('screen-clip'), `in ${pin.map((p) => p.join('/')).join(' ')} out ${pout.map((p) => p.join('/')).join(' ')}`);
+}
 await shot(zoo, 'zoolark-fg.png');
 await openProps(860, 430);
 await page.click('[data-testid=inst-mode-oscilloscope]');
@@ -331,6 +504,47 @@ await page.click('button:text-is("PNG")');
 await dl.saveAs(path.join(OUT, 'v092-region.png'));
 png = fs.readFileSync(path.join(OUT, 'v092-region.png'));
 check('region PNG written', png.length > 20000 && png.subarray(1, 4).toString() === 'PNG', `${png.length} bytes`);
+
+// ════════════ A project saved with v0.9.1: placing from the EIM Library shows the new artwork ════════════
+// The file embeds the v0.9.1 MEGO, VEGO and Zoolark (one wire on a terminal of each). Those keep
+// their artwork and anchors; newly placed products must use the current library definitions.
+{
+  const [fc] = await Promise.all([page.waitForEvent('filechooser'), key('Control+o')]);
+  await fc.setFiles(path.join(FIXTURES, 'v091-instruments.schematic.json'));
+  await page.waitForFunction(() => window.__schematic.getState().doc.components.length === 3);
+  st = await state();
+  const libPins = await page.evaluate(() => Object.fromEntries(['eim-mego', 'eim-vego', 'eim-zoolark'].map((id) => [id, window.__schematic.getState().officialLibrary[id].pins.length])));
+  const oldPins = await page.evaluate(() => Object.fromEntries(Object.entries(window.__schematic.getState().doc.symbols).map(([k, v]) => [k, v.pins.length])));
+  check('v0.9.1 project opened with its own (older) MEGO / VEGO / Zoolark definitions', oldPins['eim-zoolark'] === 4 && libPins['eim-zoolark'] === 12 && st.doc.wires.length === 3, JSON.stringify(oldPins));
+  const oldWired = async () => {
+    const d = (await state()).doc;
+    let n = 0;
+    for (const c of d.components.filter((k) => !k.symbolId.startsWith('eim-') || k.symbolId.includes('--earlier') || ['m', 'v', 'z'].includes(k.id))) {
+      const p0 = (await pinsOf(c.id))[0];
+      if (d.wires.some((w) => [w.a, w.b].some((e) => Math.abs(e.x - p0.x) < 0.01 && Math.abs(e.y - p0.y) < 0.01))) n++;
+    }
+    return n;
+  };
+  const before = await Promise.all(['m', 'v', 'z'].map((id) => compHtml(id)));
+  await look(0, 300, 0.9);
+  await place('eim-zoolark', 300, 330);
+  const zNew = lastComp((await state()).doc);
+  await place('eim-vego', 0, 330);
+  const vNew = lastComp((await state()).doc);
+  await place('eim-mego', -300, 330);
+  const mNew = lastComp((await state()).doc);
+  st = await state();
+  const symOf = (c) => page.evaluate((id) => window.__schematic.getState().getSym(id).pins.length, c.symbolId);
+  check('newly placed Zoolark uses the current artwork (12 terminals, screen clipped into the enclosure)', zNew.symbolId === 'eim-zoolark' && (await symOf(zNew)) === 12 && (await compHtml(zNew.id)).includes('__function-generator') && (await layerDefs()).includes('screen-clip'));
+  check('newly placed VEGO uses the current artwork (selector layer and LCD fields)', vNew.symbolId === 'eim-vego' && (await compHtml(vNew.id)).includes('__v"'));
+  check('newly placed MEGO uses the current artwork (bottom-edge terminals)', mNew.symbolId === 'eim-mego' && (await page.evaluate(() => window.__schematic.getState().getSym('eim-mego').pins[0].x)) === 90);
+  const oldIds = ['m', 'v', 'z'].map((id) => comp(st.doc, id).symbolId);
+  check('the v0.9.1 instances keep their own copies (renamed earlier copies) and look unchanged', oldIds.join() === 'eim-mego--earlier,eim-vego--earlier,eim-zoolark--earlier' && (await Promise.all(['m', 'v', 'z'].map((id) => compHtml(id)))).every((h, i) => h.replace(/--earlier/g, '') === before[i].replace(/--earlier/g, '')), oldIds.join());
+  check('their wires stay attached', (await oldWired()) === 3);
+  await key('Escape');
+  await page.mouse.move(box.x + 5, box.y + 5);
+  await page.screenshot({ path: path.join(OUT, '09-v091-project-old-and-new.png') });
+}
 
 check('no page errors', errors.length === 0, errors.join(' | '));
 check('no remote requests', requests.every((u) => u.startsWith(new URL(BASE).origin) || u.startsWith('data:') || u.startsWith('blob:')), requests.filter((u) => !u.startsWith(new URL(BASE).origin)).slice(0, 3).join(' '));

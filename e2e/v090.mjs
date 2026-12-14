@@ -326,7 +326,8 @@ const megoPreview = await place('eim-mego', bb.x - 130 - 100, bb.y, 1);
 st = await state();
 const mego = lastComp(st.doc);
 check('MEGO beside the board: seat preview on its four terminals', mego.symbolId === 'eim-mego' && megoPreview === 4, `preview squares ${megoPreview}`);
-check('MEGO (turned 90°): red / black on TP2 / TN2 and BP2 / BN2, seated', mego.rotation === 90 && (await holeIdsOf(mego.id, board.id)) === 'TP2,TN2,BP2,BN2' && mego.mount?.hole === 'TP2' && (await allSeated(mego.id, board.id)), `${await holeIdsOf(mego.id, board.id)} mount ${JSON.stringify(mego.mount)}`);
+// v0.9.2: terminals read red, black, red, black from top to bottom (terminal-1 red on TN2).
+check('MEGO (turned 90°): red / black on TN2 / TP2 and BN2 / BP2, seated', mego.rotation === 90 && (await holeIdsOf(mego.id, board.id)) === 'TN2,TP2,BN2,BP2' && mego.mount?.hole === 'TN2' && (await allSeated(mego.id, board.id)), `${await holeIdsOf(mego.id, board.id)} mount ${JSON.stringify(mego.mount)}`);
 {
   // MEGO Dual turned 90° (terminals on the right) beside the second board: blue/black on TN2 / TP2,
   // black/red on BN2 / BP2 (anchor order: VCC+, GND left, GND right, VCC−).
@@ -336,7 +337,7 @@ check('MEGO (turned 90°): red / black on TP2 / TN2 and BP2 / BN2, seated', mego
   st = await state();
   const dual = lastComp(st.doc);
   const ids = await holeIdsOf(dual.id, b2.id);
-  check('MEGO Dual (turned 90°) top pair on TN2 / TP2, bottom pair on BN2 / BP2', dual.symbolId === 'eim-mego-dual' && dual.rotation === 90 && ids === 'BP2,BN2,TP2,TN2', ids);
+  check('MEGO Dual (turned 90°) top pair on TN2 / TP2, bottom pair on BN2 / BP2', dual.symbolId === 'eim-mego-dual' && dual.rotation === 90 && ids === 'BP2,BN2,TP2,TN2' && dual.mount?.board === b2.id && dual.mount?.hole === 'BP2', `${ids} mount ${JSON.stringify(dual.mount)}`);
   // Undo it again: its artwork is a bitmap, and the export checks below expect a vector-only scene.
   await key('Control+z');
   check('MEGO Dual placement undone', !(await state()).doc.components.some((c) => c.id === dual.id));

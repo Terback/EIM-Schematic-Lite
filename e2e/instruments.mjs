@@ -99,6 +99,8 @@ async function wiredPins(ref) {
   return ps.map((p) => `${p.id}:${on(p)}`);
 }
 const allOne = (list) => list.every((s) => s.endsWith(':1'));
+// VEGO with the reading hidden: four idle dashes in the light ink, no digits in the reading ink.
+const idleOnly = (html) => html.includes('<g fill="#b5b2b0">') && !html.includes('<g fill="#544f4d"><polygon');
 /** Markup of one component on the canvas. */
 const compHtml = (id) => page.$eval(`[data-testid=canvas] g[data-id="${id}"]`, (e) => e.outerHTML);
 const litSegments = (html) => (/<g fill="#ff3131">(.*?)<\/g><\/g>/.exec(html)?.[1].match(/<(polygon|circle)/g) ?? []).length;
@@ -165,7 +167,7 @@ check('official MEGO definition unchanged', (await page.evaluate(() => JSON.stri
 check('second MEGO: a wire on each of the four terminals', allOne(await wiredPins(m2.ref)), (await wiredPins(m2.ref)).join(' '));
 await move(-300 + 10, -10);
 const tipM = await (async () => {
-  await move(-300 + 80, 100); // terminal-1
+  await move(-300 + 90, 100); // terminal-1
   await page.waitForTimeout(100);
   return page.locator('[data-testid=pin-tip]').textContent().catch(() => null);
 })();
@@ -264,12 +266,12 @@ await placeFromSidebar('eim-vego', 410, 60);
 const v1 = await comp('U5');
 check('VEGO placed from the EIM Library', v1?.symbolId === 'eim-vego');
 let vh = await compHtml(v1.id);
-check('VEGO default: mode V shown, no reading', vh.includes('>V<') && !vh.includes('<polygon'));
-await wire([80, 100], [80, 150], [150, 150], [150, -60], [170, -60]); // MEGO terminal 1 (+, red) → R1
+check('VEGO default: mode V shown, no reading', vh.includes('>V<') && idleOnly(vh));
+await wire([90, 100], [90, 150], [150, 150], [150, -60], [170, -60]); // MEGO terminal 1 (+, red) → R1
 await wire([230, -60], [290, -60]); // R1 → D1
 await wire([350, -60], [380, -60], [380, 110]); // D1 → VEGO left terminal
 await page.evaluate(() => window.__schematic.getState().setWireColor('#212121'));
-await wire([410, 120], [410, 190], [-90, 190], [-90, 100]); // VEGO centre → MEGO terminal 4 (GND, black)
+await wire([410, 120], [410, 190], [-100, 190], [-100, 100]); // VEGO centre → MEGO terminal 4 (GND, black)
 await page.evaluate(() => window.__schematic.getState().setWireColor('#43a047'));
 await wire([440, 110], [480, 110]); // right terminal
 check('wires on all three VEGO terminals', allOne(await wiredPins('U5')), (await wiredPins('U5')).join(' '));
@@ -293,14 +295,14 @@ await page.check('[data-testid=inst-show-reading]');
 await page.fill('[data-testid=inst-reading]', '35.2');
 await page.click('[data-testid=props-ok]');
 vh = await compHtml(v1.id);
-check('optional reading 35.2 mA shown with the mode', vh.includes('<polygon') && vh.includes('>mA<') && (await comp('U5')).config.displayReading === '35.2');
+check('optional reading 35.2 mA shown with the mode', vh.includes('<g fill="#544f4d"><polygon') && !vh.includes('<g fill="#b5b2b0">') && vh.includes('>mA<') && (await comp('U5')).config.displayReading === '35.2');
 await move(410, 20);
 await key('e');
 await page.waitForSelector('[data-testid=inst-show-reading]');
 await page.uncheck('[data-testid=inst-show-reading]');
 await page.click('[data-testid=props-ok]');
 vh = await compHtml(v1.id);
-check('reading off: mode only, value kept for later', !vh.includes('<polygon') && vh.includes('>mA<') && (await comp('U5')).config.displayReading === '35.2');
+check('reading off: mode only, value kept for later', idleOnly(vh) && vh.includes('>mA<') && (await comp('U5')).config.displayReading === '35.2');
 await move(410, 20);
 await key('e');
 await page.waitForSelector('[data-testid=inst-show-reading]');
@@ -351,7 +353,7 @@ await clickAt(m2p.x - 20, m2p.y + 20);
 check('0 % instrument is still selectable by clicking its body', (await state()).selection.includes(m2.id));
 check('0 % instrument keeps its wires on the terminals', allOne(await wiredPins(m2.ref)));
 await key('Escape');
-await move(m2p.x + 80, m2p.y + 100);
+await move(m2p.x + 90, m2p.y + 100); // terminal-1
 await page.waitForTimeout(100);
 check('0 % instrument terminals still respond (name tip)', (await page.locator('[data-testid=pin-tip]').textContent().catch(() => null)) === 'Terminal 1 (+, red)');
 await key('Control+z');
