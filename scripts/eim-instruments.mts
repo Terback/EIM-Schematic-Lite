@@ -1,22 +1,24 @@
 // Build the EIM Library instrument symbols from the original product SVGs.
 //
-//   node scripts/eim-instruments.mts      (then: npm run library:sync)
+//   node scripts/eim-instruments.mts [mego] [vego] [zoolark] [mego-dual]   (then: npm run library:sync)
 //
-// Sources (never modified): public/library/eim/instruments/{MEGO,VEGO,Zoolark_FG,Zoolark_Osc}.svg,
+// Sources (never modified): public/library/eim/instruments/
+//                             MEGO.svg, VEGO.svg, Zoolark.svg (enclosure),
+//                             Zoolark_FG.svg, Zoolark_Osc.svg (only their screen images are used)
 //                           public/library/eim/circuit-modules/MEGO Dual.svg
 // Output:                   public/library/eim/instruments/{mego,vego,zoolark}.symbol.json,
 //                           public/library/eim/circuit-modules/mego-dual.symbol.json
 //
-// The artwork is copied as authored (Inkscape metadata removed) and placed in symbol-local
-// coordinates by one wrapping transform. VEGO and Zoolark share one scale, chosen so VEGO's two
-// red terminals are exactly 60 units (6 grid steps) apart; MEGO is drawn 19/12 larger so its
-// terminal pairs match a breadboard's power rails; every anchor sits on the 10-unit grid.
-// Derived content, all clearly separate from the source artwork:
-//  - terminals (drawn at full opacity, apart from the faded illustration): MEGO four dots (red,
-//    black, red, black) on the right edge; VEGO its three rings redrawn red, black (GND), red;
-//  - Zoolark: four connection dots on the right edge (WAV brown, CH1 yellow, CH2 cyan, GND black), and in the Function Generator screen
-//    four background-coloured patches over the numbers printed in the screenshot (1.0, 10.00, 0,
-//    kHz) so the app can draw the user's own values (or none) in their place.
+// The artwork is copied as authored (editor metadata removed) and placed in symbol-local
+// coordinates by one uniform transform per product; every anchor sits on the 10-unit grid.
+// Derived content, all clearly separate from the source artwork (see each product below):
+//  - terminals, drawn at full opacity over the fade-able illustration, in the EIM terminal
+//    colours (power red, GND black with a light outline, signal green, WAV brown, CH1 yellow,
+//    CH2 cyan; MEGO Dual's negative output blue): MEGO four dots on its bottom edge, VEGO its
+//    three sockets redrawn, Zoolark twelve dots on its header pads, MEGO Dual four dots;
+//  - mode layers: VEGO's selector pointer per measurement mode, Zoolark's two screens (with
+//    background-coloured patches over the numbers printed in the Function Generator screenshot,
+//    so the app can draw the user's own values, or none, in their place).
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -26,28 +28,8 @@ const MODULES = fileURLToPath(new URL('../public/library/eim/circuit-modules/', 
 /** Products to build (all when no names are given): mego vego zoolark mego-dual. */
 const ONLY = new Set(process.argv.slice(2));
 const want = (name: string) => ONLY.size === 0 || ONLY.has(name);
-const PX = 0.2645833333; // Inkscape: mm per source unit (96 dpi)
-const S = 60 / (247.9 - 195.2); // local units per source unit (VEGO red terminals 60 apart)
-const K = S / PX; // local units per mm (the SVG files' user unit)
-
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 type Pt = { x: number; y: number };
-
-/**
- * Map from source units (after the files' own translations) to symbol-local coordinates.
- * `m` enlarges one product relative to the shared scale (1 = shared scale).
- */
-function frame(off: Pt, c: Pt, p: Pt, m = 1) {
-  const s = S * m;
-  const k = K * m;
-  // mm = PX * src + off  →  local = s * (src - c) + p = k * mm + t
-  const t = { x: -k * off.x - s * c.x + p.x, y: -k * off.y - s * c.y + p.y };
-  return {
-    src: (q: Pt): Pt => ({ x: r3(s * (q.x - c.x) + p.x), y: r3(s * (q.y - c.y) + p.y) }),
-    mm: (q: Pt): Pt => ({ x: r3(k * q.x + t.x), y: r3(k * q.y + t.y) }),
-    wrap: (markup: string) => `<g transform="matrix(${Math.round(k * 1e6) / 1e6} 0 0 ${Math.round(k * 1e6) / 1e6} ${r3(t.x)} ${r3(t.y)})">${markup}</g>`,
-  };
-}
 
 /** The drawing layer of an Inkscape file, without editor metadata or line breaks. */
 function layer(file: string, dir = DIR): string {
@@ -91,11 +73,6 @@ function plain(file: string, dir = DIR): string {
 const ART = '<g fill="#000" stroke="none" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter">';
 const art = (markup: string) => `${ART}${markup}</g>`;
 
-function image(markup: string): { tag: string; rest: string } {
-  const m = /<image\b[^>]*\/>/.exec(markup);
-  if (!m) throw new Error('no <image> in Zoolark artwork');
-  return { tag: m[0], rest: markup.replace(m[0], '') };
-}
 const attr = (tag: string, name: string) => Number(new RegExp(`\\s${name}="([^"]+)"`).exec(tag)?.[1]);
 const href = (tag: string) => /\shref="([^"]+)"/.exec(tag)![1];
 
@@ -286,73 +263,118 @@ if (want('vego')) {
 
 // ── Zoolark (function generator / oscilloscope) ──
 if (want('zoolark')) {
-  // Both files place the casing (group g218) at the same mm offset (−81.8356, −150.7596).
-  const f = frame({ x: -81.835625, y: -150.759583 }, { x: 427.0, y: 620.5 }, { x: 60, y: 0 });
-  const bounds = rect(f.mm({ x: 0, y: 0 }), f.mm({ x: 31.19437591, y: 26.82875141 }));
-  const fg = image(layer('Zoolark_FG.svg'));
-  const osc = image(layer('Zoolark_Osc.svg'));
-  // <image> positions are in each file's own frame: FG inside layer1 + g2, Osc inside layer1.
-  const screen = (tag: string, dx: number, dy: number) => {
-    const a = f.mm({ x: attr(tag, 'x') + dx, y: attr(tag, 'y') + dy });
-    const b = f.mm({ x: attr(tag, 'x') + dx + attr(tag, 'width'), y: attr(tag, 'y') + dy + attr(tag, 'height') });
-    return rect(a, b);
-  };
-  const fgRect = screen(fg.tag, -7.675154801 - 0.9655886466, -8.796419835 - 41.71248095);
-  const oscRect = screen(osc.tag, -29.46870756, -13.03061814);
-  const img = (r: { x: number; y: number; w: number; h: number }, tag: string) =>
-    `<image x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" preserveAspectRatio="none" href="${href(tag)}"/>`;
+  // Zoolark.svg: the enclosure, a plain 800 × 800 drawing (outline x 129.5…668, y 191.1…616.5,
+  // stroke 5) with the screen <path id="screen" d="M 221,269 H 469 V 512 H 221 Z"> (stroke 4).
+  // Its 2 × 6 header: <g id="g16" transform="matrix(1.2600113,0,0,1.2600113,-156.39677,-83.586095)">
+  // with 8 × 8 pads at x 581.5 / 601.5, y 338.5, 359.5, 380.5, 401.5, 422.5, 444.5 (rect5…rect16).
+  // Labels: left column +5V, PWM, WAV, DC, CH1, CH2; right column −5V, 3.3V and four GND (the
+  // ground symbol joins the right pads of rows 3–6).
+  const HM = 1.2600113;
+  const pad = (x: number, y: number): Pt => ({ x: HM * (x + 4) - 156.39677, y: HM * (y + 4) - 83.586095 });
+  const COLS = [581.5, 601.5];
+  const ROWS = [338.5, 359.5, 380.5, 401.5, 422.5, 444.5];
+  // Scale: one grid step per header row (the drawn rows are 26.46 apart, the last 27.72; the
+  // columns 25.2). s = 0.3772 keeps every pad centre within 0.25 units of its grid anchor
+  // (largest-error fit); the header's column midpoint sits on x = 75, row 1 on y ≈ −20.
+  const s = 0.3772;
+  const p0 = pad((COLS[0] + COLS[1]) / 2, ROWS[0]);
+  const map = (q: Pt): Pt => ({ x: r3(s * (q.x - p0.x) + 75), y: r3(s * (q.y - p0.y) - 20.16) });
+  const t = map({ x: 0, y: 0 });
+  const k = Math.round(s * 1e6) / 1e6;
+  const wrap = (markup: string) => `<g transform="matrix(${k} 0 0 ${k} ${t.x} ${t.y})">${markup}</g>`;
+  // Terminals, row by row (left, right). The four ids of the previous Zoolark keep their
+  // meaning: wav, ch1, ch2 and gnd, which is the GND beside WAV (the topmost GND).
+  const BROWN = '#8b5a2b';
+  const YELLOW = '#f2c94c';
+  const CYAN = '#27c7d9';
+  const spec: [string, string, string][][] = [
+    [['pos-5v', '+5V', RED], ['neg-5v', '−5V', RED]],
+    [['pwm', 'PWM', GREEN], ['3v3', '3.3V', RED]],
+    [['wav', 'WAV', BROWN], ['gnd', 'GND (WAV row)', BLACK]],
+    [['dc', 'DC', GREEN], ['gnd-dc', 'GND (DC row)', BLACK]],
+    [['ch1', 'CH1', YELLOW], ['gnd-ch1', 'GND (CH1 row)', BLACK]],
+    [['ch2', 'CH2', CYAN], ['gnd-ch2', 'GND (CH2 row)', BLACK]],
+  ];
+  const pins: { id: string; x: number; y: number; name: string }[] = [];
+  const colours: string[] = [];
+  spec.forEach((row, r) =>
+    row.forEach(([id, name, colour], c) => {
+      const p = map(pad(COLS[c], ROWS[r]));
+      const g = { x: Math.round(p.x / 10) * 10, y: Math.round(p.y / 10) * 10 };
+      if (Math.hypot(g.x - p.x, g.y - p.y) > 0.5) throw new Error(`Zoolark: pad ${id} is ${Math.hypot(g.x - p.x, g.y - p.y)} from the grid`);
+      pins.push({ id, ...g, name });
+      colours.push(colour);
+    }),
+  );
+  const terminals = pins.map((p, i) => dot(p, colours[i], '#f2f2f2')).join('');
 
+  // Screens: only the screen images of the earlier product files (Zoolark_FG.svg <image id="image1-7">,
+  // Zoolark_Osc.svg <image id="image1">; their grey enclosures are not used), scaled to cover the
+  // screen inside its stroke (x 223…467, y 271…510; aspect kept, centred, cropped by a clip).
+  const screenImage = (file: string, imageId: string) => {
+    const m = new RegExp(`<image\\b[^>]*\\sid="${imageId}"[^>]*/>`).exec(layer(file));
+    if (!m) throw new Error(`${file}: <image id="${imageId}"> not found`);
+    return m[0];
+  };
+  const fg = screenImage('Zoolark_FG.svg', 'image1-7');
+  const osc = screenImage('Zoolark_Osc.svg', 'image1');
+  const inner = { x: 223, y: 271, w: 244, h: 239 };
+  const cover = (tag: string) => {
+    const aspect = attr(tag, 'height') / attr(tag, 'width');
+    const w = Math.max(inner.w, inner.h / aspect);
+    const h = w * aspect;
+    return { x: inner.x + (inner.w - w) / 2, y: inner.y + (inner.h - h) / 2, w, h };
+  };
+  const clip = `<clipPath id="screen-clip"><rect x="${inner.x}" y="${inner.y}" width="${inner.w}" height="${inner.h}"/></clipPath>`;
+  const img = (tag: string) => {
+    const r = cover(tag);
+    return `<image x="${r3(r.x)}" y="${r3(r.y)}" width="${r3(r.w)}" height="${r3(r.h)}" preserveAspectRatio="none" href="${href(tag)}"/>`;
+  };
   // Function Generator screenshot: 1120 × 1119 px; measured boxes of the printed numbers.
+  const fgr = cover(fg);
   const PW = 1120;
   const PH = 1119;
-  const px = (x: number, y: number): Pt => ({ x: r3(fgRect.x + (x * fgRect.w) / PW), y: r3(fgRect.y + (y * fgRect.h) / PH) });
+  const px = (x: number, y: number): Pt => ({ x: fgr.x + (x * fgr.w) / PW, y: fgr.y + (y * fgr.h) / PH });
   const patch = (x0: number, y0: number, x1: number, y1: number) => {
-    const r = rect(px(x0 - 10, y0 - 8), px(x1 + 10, y1 + 8));
-    return `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="#262626"/>`;
+    const a = px(x0 - 10, y0 - 8);
+    const b = px(x1 + 10, y1 + 8);
+    return `<rect x="${r3(a.x)}" y="${r3(a.y)}" width="${r3(b.x - a.x)}" height="${r3(b.y - a.y)}" fill="#262626"/>`;
   };
   const patches = [patch(662, 500, 755, 553), patch(625, 713, 802, 766), patch(697, 927, 732, 980), patch(926, 710, 1037, 765)].join('');
   // Value text: centred where the original numbers were, baseline on their baseline; the
   // digits were 53 px tall (≈ 74 px type). Free width: between the labels and the units.
-  const size = r3((74 * fgRect.w) / PW);
-  const field = (cx: number, base: number, maxPx: number) => ({ ...px(cx, base), size, maxWidth: r3((maxPx * fgRect.w) / PW) });
+  const field = (cx: number, base: number, maxPx: number) => ({ ...map(px(cx, base)), size: r3((74 * fgr.w * s) / PW), maxWidth: r3((maxPx * fgr.w * s) / PW) });
   const fields = {
     amplitude: field(711, 553, 300),
     frequency: field(711, 766, 300),
     dcOffset: field(711, 980, 300),
     frequencyUnit: field(981.5, 765, 150),
   };
-
-  const pins = [
-    { id: 'wav', x: 60, y: -30, name: 'WAV' },
-    { id: 'ch1', x: 60, y: -10, name: 'CH1' },
-    { id: 'ch2', x: 60, y: 10, name: 'CH2' },
-    { id: 'gnd', x: 60, y: 30, name: 'GND' },
-  ];
-  // Fixed dot colours, top to bottom: WAV brown, CH1 yellow, CH2 cyan, GND black.
-  const colours = ['#8b5a2b', '#f2c94c', '#27c7d9', '#222222'];
-  const body = `<g stroke="none">${f.wrap(fg.rest)}</g>`;
-  const terminals = pins.map((p, i) => dot(p, colours[i], '#f2f2f2')).join('');
+  const screenLayer = (markup: string) => art(wrap(`<defs>${clip}</defs><g clip-path="url(#screen-clip)">${markup}</g>`));
+  const display = rect(map({ x: inner.x, y: inner.y }), map({ x: inner.x + inner.w, y: inner.y + inner.h }));
+  const outline = rect(map({ x: 129.5 - 2.5, y: 191.1 - 2.5 }), map({ x: 668 + 2.5, y: 616.5 + 2.5 }));
   writeFileSync(
     DIR + 'zoolark.symbol.json',
     symbolFile({
       id: 'eim-zoolark',
       name: 'Zoolark',
       product: 'Zoolark',
-      description: 'EIM Zoolark instrument (product illustration) with a Function Generator or Oscilloscope screen, chosen per instance. Display values are illustrative only.',
+      description:
+        'EIM Zoolark instrument (product illustration) with a Function Generator or Oscilloscope screen, chosen per instance, and its 2 × 6 header: +5V, PWM, WAV, DC, CH1, CH2 on the left; −5V, 3.3V and four separate GND on the right. Display values are illustrative only.',
       keywords: ['Zoolark', 'EIM', 'function generator', 'signal generator', 'oscilloscope', 'instrument'],
       ...common,
       defaultValue: 'Zoolark',
-      body,
+      body: art(wrap(plain('Zoolark.svg'))),
       pins,
-      bounds: { x: bounds.x, y: bounds.y, w: r3(bounds.w + 2), h: bounds.h },
-      refPos: { x: r3(bounds.x + bounds.w / 2), y: r3(bounds.y - 10) },
-      valuePos: { x: r3(bounds.x + bounds.w / 2), y: r3(bounds.y + bounds.h + 10) },
+      bounds: outline,
+      refPos: { x: r3(outline.x + outline.w / 2), y: r3(outline.y - 10) },
+      valuePos: { x: r3(outline.x + outline.w / 2), y: r3(outline.y + outline.h + 10) },
       instrument: {
         type: 'zoolark',
-        display: fgRect,
+        display,
         layers: {
-          'function-generator': `<g stroke="none">${img(fgRect, fg.tag)}${patches}</g>`,
-          oscilloscope: `<g stroke="none">${img(oscRect, osc.tag)}</g>`,
+          'function-generator': screenLayer(img(fg) + patches),
+          oscilloscope: screenLayer(img(osc)),
         },
         fields,
         terminals,

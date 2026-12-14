@@ -225,6 +225,26 @@
       "version": "1.0"
     },
     {
+      "id": "eim-zoolark",
+      "name": "Zoolark",
+      "category": "Instruments",
+      "path": "eim/instruments/zoolark.symbol.json",
+      "description": "EIM Zoolark instrument (product illustration) with a Function Generator or Oscilloscope screen, chosen per instance, and its 2 × 6 header: +5V, PWM, WAV, DC, CH1, CH2 on the left; −5V, 3.3V and four separate GND on the right. Display values are illustrative only.",
+      "manufacturer": "EIM Technology",
+      "product": "Zoolark",
+      "family": "EIM Instruments",
+      "representation": "illustration",
+      "keywords": [
+        "Zoolark",
+        "EIM",
+        "function generator",
+        "signal generator",
+        "oscilloscope",
+        "instrument"
+      ],
+      "version": "1.0"
+    },
+    {
       "id": "std-generic-3pin-module-illustration",
       "name": "Generic 3-Pin Module (Illustration)",
       "category": "Other Components",
