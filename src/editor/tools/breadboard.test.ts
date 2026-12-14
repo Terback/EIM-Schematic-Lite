@@ -424,17 +424,21 @@ describe('assemblies', () => {
     let doc = place(emptyDoc(), 'bb-half-400').doc;
     expect(isMountable(MEGO)).toBe(true);
     expect(isMountable(VEGO)).toBe(false);
-    // Upright beside the board: the right-edge terminals (local x 50) on the first rail column.
-    const m = createComponent(doc, MEGO, { x: 0, y: 0 });
-    const fit = boardFit(doc, { ...m, x: -177, y: 3 }, MEGO, getSym, TOL);
+    // Installed turned 90° counter-clockwise: the bottom-edge terminals (local y 100) face the
+    // board, on the first rail column (x −130).
+    const m = { ...createComponent(doc, MEGO, { x: 0, y: 0 }), rotation: 90 as const };
+    const fit = boardFit(doc, { ...m, x: -227, y: 3 }, MEGO, getSym, TOL);
     expect(fit?.d).toEqual({ x: -3, y: -3 });
-    doc = addComponent(doc, { ...m, x: -180, y: 0 }, MEGO);
+    doc = addComponent(doc, { ...m, x: -230, y: 0 }, MEGO);
     doc = settleMounts(doc, [m.id], getSym);
-    expect(comp(doc, m.id).mount).toEqual({ board: doc.components[0].id, hole: 'TN2' });
+    expect(comp(doc, m.id).mount).toEqual({ board: doc.components[0].id, hole: 'TP2' });
+    // Upright (rotation 0) the terminals are in one horizontal row: never seated on the rails.
+    const up = createComponent(doc, MEGO, { x: 0, y: 0 });
+    expect(boardFit(doc, { ...up, x: -230, y: 0 }, MEGO, getSym, TOL)).toBeNull();
   });
 
-  // Calibration: placed beside a board, the top terminal pair lands on the first top rail pair
-  // (TN/TP) and the bottom pair on the first bottom rail pair (BN/BP).
+  // Calibration: installed beside a board (turned 90°), the top terminal pair lands on the first
+  // top rail pair (TN/TP) and the bottom pair on the first bottom rail pair (BN/BP), at once.
   const railHoles = (doc: SchematicDoc, board: string, id: string) => {
     const b = comp(doc, board);
     const kind = b.symbolId === 'bb-half-400' ? 'half' : 'full';
@@ -444,10 +448,15 @@ describe('assemblies', () => {
     it(`MEGO terminals align with the first rail pairs of the ${symbolId} board`, () => {
       const { doc: d0, c: board } = place(emptyDoc(), symbolId);
       const x = (symbolId === 'bb-half-400' ? col - 15 : col - 32) * PITCH; // first rail column
-      const { doc, c } = place(d0, MEGO.id, { x: x - 50, y: 0 });
-      // terminal-1 red, terminal-2 black (top pair); terminal-3 red, terminal-4 black (bottom pair).
-      expect(railHoles(doc, board.id, c.id)).toEqual([`TN${col}`, `TP${col}`, `BN${col}`, `BP${col}`]);
-      expect(seatedOn(doc, comp(doc, c.id), getSym)).toEqual({ board: board.id, hole: `TN${col}` });
+      // Turned 90° counter-clockwise the bottom-edge row (local y 100) becomes the right edge.
+      const { doc, c } = place(d0, MEGO.id, { x: x - 100, y: 0 }, { rotation: 90 });
+      // terminal-1 red, terminal-2 black (top pair); terminal-3 red, terminal-4 black (bottom pair):
+      // red on the + rails (TP, BP), black on the − rails (TN, BN).
+      expect(MEGO.pins.map((p) => p.id)).toEqual(['terminal-1', 'terminal-2', 'terminal-3', 'terminal-4']);
+      expect(railHoles(doc, board.id, c.id)).toEqual([`TP${col}`, `TN${col}`, `BP${col}`, `BN${col}`]);
+      const colours = [...MEGO.instrument!.terminals!.matchAll(/fill="(#[0-9a-f]{6})"/g)].map((m) => m[1]);
+      expect(colours).toEqual(['#dc2626', '#111111', '#dc2626', '#111111']);
+      expect(seatedOn(doc, comp(doc, c.id), getSym)).toEqual({ board: board.id, hole: `TP${col}` });
     });
 
     it(`MEGO Dual terminals align with the first rail pairs of the ${symbolId} board (turned 90°)`, () => {

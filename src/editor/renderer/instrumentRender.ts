@@ -127,18 +127,21 @@ const LCD_INK = '#1d1d1d';
 const FG_VALUE = '#9d6a05';
 
 /**
- * MEGO's screen is upright-portrait; the number reads along its long side, i.e. turned 90°
- * counter-clockwise (bottom to top). Laid out in the turned frame, then rotated about the centre.
+ * MEGO's number reads along the screen's long side: a landscape screen (the current artwork) shows
+ * it horizontally; a portrait screen turns it 90° counter-clockwise (bottom to top), laid out in
+ * the turned frame and rotated about the centre.
  */
 function megoDisplay(c: ComponentInstance, d: Rect): string {
   const v = formatVoltage(componentConfig(c).outputVoltage) ?? '---';
   const cx = d.x + d.w / 2;
   const cy = d.y + d.h / 2;
-  // In the turned frame the screen is d.h wide and d.w tall.
-  const w = d.h * 0.84;
-  const h = d.w * 0.64;
+  const landscape = d.w >= d.h;
+  // Along the long side 84 %, across it 64 %.
+  const w = (landscape ? d.w : d.h) * 0.84;
+  const h = (landscape ? d.h : d.w) * 0.64;
   const box = { x: cx - w / 2, y: cy - h / 2, w, h };
-  const digits = `<g transform="rotate(-90 ${f2(cx)} ${f2(cy)})">${sevenSegment(v, box, MEGO_RED, MEGO_GHOST, 2.1)}</g>`;
+  const seg = sevenSegment(v, box, MEGO_RED, MEGO_GHOST, 2.1);
+  const digits = landscape ? seg : `<g transform="rotate(-90 ${f2(cx)} ${f2(cy)})">${seg}</g>`;
   return unmirror(digits, cx, c.mirror);
 }
 

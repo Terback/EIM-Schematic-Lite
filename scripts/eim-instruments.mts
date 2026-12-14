@@ -66,6 +66,31 @@ function layer(file: string, dir = DIR): string {
     .trim();
 }
 
+/**
+ * The drawing of a plain SVG file: everything inside <svg>, without <title> and editor metadata,
+ * on one line. Place it with `art`, which restores SVG's defaults (black fill, no stroke): symbol
+ * bodies are drawn inside fill="none" stroke="currentColor", which the artwork must not inherit.
+ */
+function plain(file: string, dir = DIR): string {
+  const text = readFileSync(dir + file, 'utf8');
+  const open = /<svg\b[^>]*>/.exec(text);
+  const end = text.lastIndexOf('</svg>');
+  if (!open || end < 0) throw new Error(`${file}: <svg> element not found`);
+  return text
+    .slice(open.index + open[0].length, end)
+    .replace(/<title\b[^>]*>[\s\S]*?<\/title>/, '')
+    .replace(/<sodipodi:namedview\b[^>]*?(\/>|>[\s\S]*?<\/sodipodi:namedview>)/, '')
+    .replace(/<metadata\b[\s\S]*?<\/metadata>/, '')
+    .replace(/\s(?:inkscape|sodipodi):[\w-]+="[^"]*"/g, '')
+    .replace(/\sxmlns:xlink="[^"]*"/g, '')
+    .replace(/xlink:href=/g, 'href=')
+    .replace(/>\s+</g, '><')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+const ART = '<g fill="#000" stroke="none" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter">';
+const art = (markup: string) => `${ART}${markup}</g>`;
+
 function image(markup: string): { tag: string; rest: string } {
   const m = /<image\b[^>]*\/>/.exec(markup);
   if (!m) throw new Error('no <image> in Zoolark artwork');
@@ -86,6 +111,11 @@ function symbolFile(sym: Record<string, unknown>) {
   return JSON.stringify({ format: 'schematic-lite-symbol', schemaVersion: 1, app: 'EIM Schematic Lite', symbol: sym }, null, 2) + '\n';
 }
 
+/** EIM terminal colours: power red, GND black (drawn with a light outline), signal green. */
+const RED = '#dc2626';
+const BLACK = '#111111';
+const GREEN = '#16a34a';
+
 const common = {
   category: 'Instruments',
   representation: 'illustration',
@@ -99,40 +129,51 @@ const common = {
 
 // ── MEGO (DC power supply) ──
 if (want('mego')) {
-  // Source units of group g58; its translations sum to (−1.2712, −139.0391) mm.
-  // Breadboard calibration: the terminal pairs must match a breadboard's power rails (two rows
-  // 10 apart, top pair to bottom pair 180; breadboard/geometry.ts RAILS), so MEGO is drawn at
-  // 19/12 of the shared scale (the old pins at ±50 / ±60 scale to the same places on the straight
-  // right edge) with its centre at y = 5, so every anchor stays on the grid.
-  const f = frame({ x: -32.68323398 + 31.41202858, y: -6.515677973 - 132.5234281 }, { x: 101.805, y: 597.2 }, { x: 50, y: 5 }, 19 / 12);
-  // Dark outline (path52 in g57, offset −35.895 / +4.202): x 3.905…101.805, y 524.3…670.1.
-  const bounds = rect(f.src({ x: 3.905, y: 524.3 }), f.src({ x: 101.805, y: 670.1 }));
-  // Black screen (path53 in g57): x 21.105…46.105, y 611.302…650.902.
-  const display = rect(f.src({ x: 21.105, y: 611.302 }), f.src({ x: 46.105, y: 650.902 }));
+  // MEGO.svg: a plain 800 × 800 drawing (no Inkscape transforms). Body outline (first path):
+  // x 70…729.5, y 143…657, stroke 5; its bottom edge is straight from x 111 (y 657) to x 686
+  // (y 656.2). No terminals are drawn in the artwork: the four terminals are derived dots on
+  // that bottom edge.
+  // Scale 0.4 local units per source unit (264 × 206 local, about the old MEGO's size). The
+  // source point (399.5, 656.6), the middle of the bottom edge, maps to (−5, 100), so the dots
+  // sit on the edge line (within 0.2 units along the drawn slope) and on the grid.
+  // Breadboard calibration: two red/black pairs, one pitch within a pair and 18 pitches pair to
+  // pair, like a breadboard's power rails (breadboard/geometry.ts RAILS: TN −90, TP −80, BN 90,
+  // BP 100). Installed turned 90° counter-clockwise (bottom edge facing the board), local
+  // (x, 100) goes to (100, −x): terminal 1 (80) → TP (+, red), terminal 2 (90) → TN (−, black),
+  // terminal 3 (−100) → BP (+, red), terminal 4 (−90) → BN (−, black).
+  const s = 0.4;
+  const map = (q: Pt): Pt => ({ x: r3(s * (q.x - 399.5) - 5), y: r3(s * (q.y - 656.6) + 100) });
+  const k = s;
+  const t = map({ x: 0, y: 0 });
+  const body = art(`<g transform="matrix(${k} 0 0 ${k} ${t.x} ${t.y})">${plain('MEGO.svg')}</g>`);
+  // Outline including its stroke (2.5 each side).
+  const outline = rect(map({ x: 67.5, y: 140.5 }), map({ x: 732, y: 659.5 }));
+  // Dark screen: M186.5 205.5H386.5V331.5H186.5Z (stroke 3), inside the stroke.
+  const display = rect(map({ x: 188, y: 207 }), map({ x: 385, y: 330 }));
   const pins = [
-    // Two red/black pairs, one pitch within a pair and 18 pitches pair to pair, like a breadboard's
-    // rails TN/TP (−90/−80) and BN/BP (90/100) (inside the straight right edge, y ≈ −100…110).
-    { id: 'terminal-1', x: 50, y: -90, name: 'Terminal 1 (red)' },
-    { id: 'terminal-2', x: 50, y: -80, name: 'Terminal 2 (black)' },
-    { id: 'terminal-3', x: 50, y: 90, name: 'Terminal 3 (red)' },
-    { id: 'terminal-4', x: 50, y: 100, name: 'Terminal 4 (black)' },
+    { id: 'terminal-1', x: 80, y: 100, name: 'Terminal 1 (+, red)' },
+    { id: 'terminal-2', x: 90, y: 100, name: 'Terminal 2 (GND, black)' },
+    { id: 'terminal-3', x: -100, y: 100, name: 'Terminal 3 (+, red)' },
+    { id: 'terminal-4', x: -90, y: 100, name: 'Terminal 4 (GND, black)' },
   ];
-  const colours = ['#de2c2c', '#1a1a1a', '#de2c2c', '#1a1a1a'];
-  const body = `<g stroke="none">${f.wrap(layer('MEGO.svg'))}</g>`;
+  const colours = [RED, BLACK, RED, BLACK];
   const terminals = pins.map((p, i) => dot(p, colours[i], '#f2f2f2')).join('');
+  // Bounds: the outline, extended to cover the dots on the bottom edge.
+  const bounds = { ...outline, h: r3(Math.max(outline.y + outline.h, 100 + 4.3) - outline.y) };
   writeFileSync(
     DIR + 'mego.symbol.json',
     symbolFile({
       id: 'eim-mego',
       name: 'MEGO',
       product: 'MEGO',
-      description: 'EIM MEGO DC power supply (product illustration). The output voltage shown on its display is set per instance and is illustrative only.',
-      keywords: ['MEGO', 'EIM', 'power supply', 'DC power supply', 'voltage source', 'instrument'],
+      description:
+        'EIM MEGO portable DC power supply (product illustration) with two red (+) / black (GND) terminal pairs on its bottom edge. Turned 90° counter-clockwise, the pairs match a breadboard’s two power-rail pairs. The output voltage shown on its display is set per instance and is illustrative only.',
+      keywords: ['MEGO', 'EIM', 'power supply', 'DC power supply', 'portable power supply', 'voltage source', 'instrument'],
       ...common,
       defaultValue: 'MEGO',
       body,
       pins,
-      bounds: { x: bounds.x, y: bounds.y, w: r3(bounds.w + 3.5), h: bounds.h },
+      bounds,
       refPos: { x: r3(bounds.x + bounds.w / 2), y: r3(bounds.y - 10) },
       valuePos: { x: r3(bounds.x + bounds.w / 2), y: r3(bounds.y + bounds.h + 10) },
       instrument: { type: 'mego', display, terminals },
