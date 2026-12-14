@@ -46,7 +46,7 @@ export function ShapeContextMenu() {
       onContextMenu={(e) => e.preventDefault()}
       data-testid="shape-menu"
     >
-      {!menu.component && (
+      {!menu.component && !menu.attach && (
         <>
           {STACK.map((s) => (
             <button key={s.op} role="menuitem" className={item} onClick={run(() => A.stack(s.op))} data-testid={`stack-${s.op}`}>
@@ -56,15 +56,17 @@ export function ShapeContextMenu() {
           <div className="my-1 border-t border-slate-200" />
         </>
       )}
-      <button
-        role="menuitem"
-        className={item}
-        onClick={run(() => (menu.component ? useEditor.getState().setDialog({ type: 'props', id: menu.component }) : A.editShapes(A.stackTargets())))}
-        data-testid="menu-edit"
-      >
-        Edit…<span className="float-right text-slate-400">E</span>
-      </button>
-      {att.board && att.annotations.length > 0 && (
+      {!menu.attach && (
+        <button
+          role="menuitem"
+          className={item}
+          onClick={run(() => (menu.component ? useEditor.getState().setDialog({ type: 'props', id: menu.component }) : A.editShapes(A.stackTargets())))}
+          data-testid="menu-edit"
+        >
+          Edit…<span className="float-right text-slate-400">E</span>
+        </button>
+      )}
+      {att.board && att.annotations.length + att.parts.length > 0 && (
         <button role="menuitem" className={item} onClick={run(A.attachToBoard)} data-testid="menu-attach">
           Attach to breadboard
         </button>

@@ -140,7 +140,9 @@ const pitch = (x0: number, step: number, n: number) => Array.from({ length: n },
 // ── 10-bit R2R DAC ──
 // Bottom row: eleven sockets, <circle cx="195 + 165·k" cy="708" r="52.5">, silkscreen 9 … 0, GND.
 // Upper-right connector: three pads, <g transform="translate(1545|1692|1839 213)"> (pad squares
-// centred on the origin), silkscreen GND, GND, Aout. Scale: two grid steps per socket pitch.
+// centred on the origin), silkscreen GND, GND, Aout. Scale: one grid step (2.54 mm) per socket
+// pitch, so the eleven bottom contacts sit in eleven adjacent breadboard holes. The connector's
+// pads are 147 source units apart (8.9 units), not a whole pitch: they keep their exact positions.
 build({
   id: 'eim-r2r-dac',
   file: '10bit-R2R-DAC.svg',
@@ -149,7 +151,7 @@ build({
   description:
     'EIM 10-bit R2R resistor network DAC module (product illustration): ten digital inputs D9–D0 and GND along the bottom, and GND, GND and the analog output AOUT on the upper-right connector. Each GND contact is a separate connection point.',
   keywords: ['R2R', 'R-2R', 'DAC', 'digital to analog', 'resistor network', 'ladder', 'EIM', 'circuit module', 'module'],
-  scale: 20 / 165,
+  scale: 10 / 165,
   origin: { x: 195, y: 708 },
   contacts: [
     ...pitch(195, 165, 10).map((x, i) => ({ id: `d${9 - i}`, name: `D${9 - i}`, at: { x, y: 708 }, colour: TERMINAL.signal })),

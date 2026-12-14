@@ -3,9 +3,11 @@
 // - Footprint fitting: a part snaps to a board only when EVERY pin lands exactly on a hole of
 //   that board (one translation for the whole footprint; nothing is stretched).
 // - Attachment: ComponentInstance.mount = { board, hole of pin 1 }; Shape / TextItem .mount =
-//   board id (explicit "Attach to breadboard" only, never inferred from overlap).
-// - pruneMounts (run by store.commit): a part's mount survives only while every pin still sits on
-//   a hole of that board; annotation mounts survive while the board exists.
+//   board id (explicit "Attach to breadboard" only, never inferred from overlap). Attachable
+//   parts (development Board Views) take an explicit mount { board } without a hole.
+// - pruneMounts (run by store.commit): a seated part's mount survives only while every pin still
+//   sits on a hole of that board; explicit mounts (annotations, attachable parts) survive while
+//   the board exists.
 // - Assembly: a board plus its mounted parts, its attached annotations and the wires whose two
 //   ends both sit on the assembly (holes or mounted parts' pins). Moving / rotating a board moves
 //   the whole assembly; wires with one end on it follow that end (rubber-banding).
@@ -16,7 +18,7 @@ import type { GetSym } from './docOps';
 import { pinWorldPositions } from '../geometry/bounds';
 import { localToWorld, worldToLocal } from '../geometry/orientation';
 import { pointKey } from '../geometry/snap';
-import { holeAt, isBreadboard, isMountable, breadboardKind } from '../../library/breadboard';
+import { holeAt, isAttachable, isBreadboard, isMountable, breadboardKind } from '../../library/breadboard';
 import { holeAtLocal, PITCH } from '../../library/breadboard/geometry';
 
 export interface BoardFit {
@@ -108,6 +110,7 @@ export function pruneMounts(doc: SchematicDoc, getSym: GetSym): SchematicDoc {
   let changed = false;
   const components = doc.components.map((c) => {
     if (!c.mount) return c;
+    if (!c.mount.hole && boards.has(c.mount.board) && isAttachable(getSym(c.symbolId))) return c;
     const seat = boards.has(c.mount.board) ? seatedOn(doc, c, getSym, c.mount.board) : null;
     if (seat && seat.board === c.mount.board) {
       if (seat.hole === c.mount.hole) return c;
@@ -142,6 +145,8 @@ export function settleMounts(doc: SchematicDoc, ids: Iterable<string>, getSym: G
   let changed = false;
   const components = doc.components.map((c) => {
     if (!s.has(c.id)) return c;
+    // An explicit attachment stays until Detach (pruneMounts drops it if the board goes).
+    if (c.mount && !c.mount.hole) return c;
     const seat = seatedOn(doc, c, getSym, c.mount?.board);
     if (seat) {
       if (c.mount && c.mount.board === seat.board && c.mount.hole === seat.hole) return c;
@@ -210,6 +215,18 @@ export function attachAnnotations(doc: SchematicDoc, ids: Set<string>, board: st
     return rest;
   });
   return { ...doc, shapes, texts };
+}
+
+/** Attach the attachable parts in `ids` (development Board Views) to `board` without moving them. */
+export function attachParts(doc: SchematicDoc, ids: Set<string>, board: string, getSym: GetSym): SchematicDoc {
+  let changed = false;
+  const components = doc.components.map((c) => {
+    if (!ids.has(c.id) || c.id === board || !isAttachable(getSym(c.symbolId))) return c;
+    if (c.mount?.board === board && !c.mount.hole) return c;
+    changed = true;
+    return { ...c, mount: { board } };
+  });
+  return changed ? { ...doc, components } : doc;
 }
 
 /** Detach parts in `ids` from their boards without moving them. */

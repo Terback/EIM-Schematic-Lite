@@ -356,10 +356,14 @@ function parseRefImage(v: unknown): ReferenceImage | null {
 
 const WIRE_ENDS = new Set(['none', 'bare', 'male', 'female', 'clip']);
 
-/** Breadboard attachment of a part: board component id + hole id (both plain ids). */
+/**
+ * Breadboard attachment of a part: board component id + hole id (both plain ids). Without a hole:
+ * an explicit attachment (v0.9.2), kept by pruneMounts only for attachable parts.
+ */
 function parseMount(v: unknown): Mount | undefined {
-  if (!isObj(v) || typeof v.board !== 'string' || typeof v.hole !== 'string') return undefined;
-  return SAFE_ID.test(v.board) && /^[A-Z]{1,2}\d{1,3}$/.test(v.hole) ? { board: v.board, hole: v.hole } : undefined;
+  if (!isObj(v) || typeof v.board !== 'string' || !SAFE_ID.test(v.board)) return undefined;
+  if (v.hole === undefined) return { board: v.board };
+  return typeof v.hole === 'string' && /^[A-Z]{1,2}\d{1,3}$/.test(v.hole) ? { board: v.board, hole: v.hole } : undefined;
 }
 
 /** Jumper wire style fields (v0.9+); schematic wires have none. */

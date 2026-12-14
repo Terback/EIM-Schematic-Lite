@@ -185,7 +185,7 @@
       "name": "MEGO",
       "category": "Instruments",
       "path": "eim/instruments/mego.symbol.json",
-      "description": "EIM MEGO portable DC power supply (product illustration) with two red (+) / black (GND) terminal pairs on its bottom edge. Turned 90° counter-clockwise, the pairs match a breadboard’s two power-rail pairs. The output voltage shown on its display is set per instance and is illustrative only.",
+      "description": "EIM MEGO portable DC power supply (product illustration) with two red (+) / black (GND) terminal pairs on its bottom edge. Turned 90° counter-clockwise, the terminals read red, black, red, black from top to bottom and the pairs match a breadboard’s two power-rail pairs. The output voltage shown on its display is set per instance and is illustrative only.",
       "manufacturer": "EIM Technology",
       "product": "MEGO",
       "family": "EIM Instruments",

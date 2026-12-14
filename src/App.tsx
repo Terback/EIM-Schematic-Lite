@@ -85,7 +85,7 @@ function onDrop(e: React.DragEvent<HTMLDivElement>) {
   const s = useEditor.getState();
   const r = e.currentTarget.getBoundingClientRect();
   const p = snapPoint(screenToWorld(s.view, { x: e.clientX - r.left, y: e.clientY - r.top }), s.settings.gridSize, s.settings.snap);
-  const sym = s.getSym(id);
+  const sym = s.placeSym(id);
   const c = createComponent(s.doc, sym, p);
   s.commit(addComponent(s.doc, c, sym));
   s.setSelection([c.id]);

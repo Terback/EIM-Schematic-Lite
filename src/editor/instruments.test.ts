@@ -22,7 +22,7 @@ import { pinWorldPositions } from './geometry/bounds';
 import { renderScene } from './renderer/scene';
 import { THEMES } from './renderer/themes';
 import { buildExportSvg } from '../export/exporters';
-import { instrumentDisplay, segmentCells } from './renderer/instrumentRender';
+import { VEGO_IDLE_INK, VEGO_INK, instrumentDisplay, segmentCells } from './renderer/instrumentRender';
 import {
   MEASUREMENT_MODES,
   VEGO_LAYERS,
@@ -79,6 +79,10 @@ function wireAll(doc: SchematicDoc, c: ComponentInstance, sym: SymbolDef): Schem
 }
 const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 const scene = (doc: SchematicDoc, theme = THEMES.monochrome) => renderScene(doc, { theme, getSym });
+/** Lit segments drawn in `fill` (VEGO: digits in VEGO_INK, idle dashes in VEGO_IDLE_INK). */
+const segmentsIn = (markup: string, fill: string) => [...markup.matchAll(new RegExp(`<g fill="${fill}">(.*?)</g>`, 'g'))].reduce((n, m) => n + (m[1].match(/<polygon/g) ?? []).length, 0);
+/** A VEGO display without a reading: the four idle dashes and no digits. */
+const idle = (markup: string) => segmentsIn(markup, VEGO_IDLE_INK) === 4 && segmentsIn(markup, VEGO_INK) === 0;
 
 describe('EIM Library files', () => {
   it('instrument symbols validate and are listed in the manifest under eim/', () => {
@@ -148,15 +152,16 @@ describe('EIM Library files', () => {
     // each exactly on its anchor.
     const dots = [...MEGO.instrument!.terminals!.matchAll(/<circle cx="(-?\d+)" cy="(-?\d+)" r="3.5" fill="(#[0-9a-f]+)"/g)].map((m) => [Number(m[1]), Number(m[2]), m[3]]);
     expect(dots).toEqual([
-      [80, 100, '#dc2626'],
-      [90, 100, '#111111'],
-      [-100, 100, '#dc2626'],
-      [-90, 100, '#111111'],
+      [90, 100, '#dc2626'],
+      [80, 100, '#111111'],
+      [-90, 100, '#dc2626'],
+      [-100, 100, '#111111'],
     ]);
     expect(dots.map((d) => [d[0], d[1]])).toEqual(MEGO.pins.map((p) => [p.x, p.y]));
     // Two close pairs, a larger gap between them: the spacing of a breadboard's power rails.
     const x = MEGO.pins.map((p) => p.x);
-    expect([x[1] - x[0], x[3] - x[2]]).toEqual([10, 10]);
+    // Each + terminal one pitch to the right of its GND (turned 90°: above it), as the product orders them.
+    expect([x[1] - x[0], x[3] - x[2]]).toEqual([-10, -10]);
     expect(x[0] - x[2]).toBe(180);
     // Zoolark dots on their anchors: power red, GND black, PWM / DC green, WAV brown, CH1 yellow, CH2 cyan.
     const zDots = [...ZOOLARK.instrument!.terminals!.matchAll(/<circle cx="(-?\d+)" cy="(-?\d+)" r="3.5" fill="(#[0-9a-f]{6})"/g)].map((m) => [Number(m[1]), Number(m[2]), m[3]]);
@@ -375,7 +380,7 @@ describe('VEGO', () => {
     expect(d.showReading).toBe(false);
     const m = instrumentDisplay(c, VEGO);
     expect(m).toContain('>V<');
-    expect(m).not.toContain('<polygon');
+    expect(idle(m)).toBe(true);
     for (const mode of ['A', 'mA', 'V', 'Ω', '°C'] as const) {
       const out = instrumentDisplay({ ...c, config: { measurementMode: mode } }, VEGO);
       expect(out).toContain(`>${mode}<`);
@@ -426,7 +431,8 @@ describe('VEGO', () => {
     for (const [mode, reading] of cases) {
       const out = instrumentDisplay({ ...c, config: { measurementMode: mode, showReading: true, displayReading: reading } }, VEGO);
       expect(out, mode).toContain(`>${mode}</text>`);
-      expect(out, mode).toContain('<polygon');
+      expect(segmentsIn(out, VEGO_INK), mode).toBeGreaterThan(0);
+      expect(segmentsIn(out, VEGO_IDLE_INK), mode).toBe(0);
       // Unit at the printed unit's place (baseline), reading digits inside the reading box.
       expect(out).toContain(`x="${Math.round(f.unit.x * 100) / 100}" y="${Math.round(f.unit.y * 100) / 100}"`);
       const pts = [...out.matchAll(/points="([^"]+)"/g)].flatMap((m) => m[1].split(' ').map((q) => q.split(',').map(Number)));
@@ -436,7 +442,7 @@ describe('VEGO', () => {
       }
       const hidden = instrumentDisplay({ ...c, config: { measurementMode: mode, showReading: false, displayReading: reading } }, VEGO);
       expect(hidden, mode).toContain(`>${mode}</text>`);
-      expect(hidden, mode).not.toContain('<polygon');
+      expect(idle(hidden), mode).toBe(true);
       expect(instrumentLayer({ ...c, config: { measurementMode: mode, showReading: false } }, VEGO)).toBe(VEGO_LAYERS[mode]);
     }
     // °C round-trips through files; unknown modes are dropped.
@@ -459,11 +465,11 @@ describe('VEGO', () => {
   it('an optional reading is drawn with the unit; the mode stays visible', () => {
     const { c } = place(emptyDoc(), VEGO, 0, 0, { config: { measurementMode: 'mA', showReading: true, displayReading: '35.2' } });
     const out = instrumentDisplay(c, VEGO);
-    expect(out).toContain('<polygon');
+    expect(segmentsIn(out, VEGO_INK)).toBeGreaterThan(0);
     expect(out).toContain('>mA<');
-    // Turned off again: no number, the stored value is kept.
+    // Turned off again: no number (the idle dashes), the stored value is kept.
     const off = { ...c, config: { ...c.config, showReading: false } };
-    expect(instrumentDisplay(off, VEGO)).not.toContain('<polygon');
+    expect(idle(instrumentDisplay(off, VEGO))).toBe(true);
     expect(off.config.displayReading).toBe('35.2');
     expect(configErrors('vego', resolveConfig({ showReading: true, displayReading: '12a' })).length).toBe(1);
   });

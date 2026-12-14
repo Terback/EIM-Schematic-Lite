@@ -115,6 +115,7 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
   const wireColor = useEditor((s) => s.wireColor);
   const jumperWires = useEditor((s) => s.jumperWires);
   const getSym = useEditor((s) => s.getSym);
+  const placeSym = useEditor((s) => s.placeSym);
   const viewport = useEditor((s) => s.viewport);
   const z = view.zoom;
   const dangling = useMemo(() => danglingEnds(doc, getSym), [doc, getSym]);
@@ -329,13 +330,15 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
       const ids = new Set(tool.ids);
       const boardMoving = doc.components.some((c) => ids.has(c.id) && getSym(c.symbolId).physical?.kind === 'breadboard');
       if (!boardMoving) for (const c of doc.components) if (ids.has(c.id) && isMountable(getSym(c.symbolId))) parts.push(c);
-    } else if (isMountable(getSym(tool.symbolId))) {
+    } else if (isMountable(placeSym(tool.symbolId))) {
       parts.push({ id: '__ghost__', symbolId: tool.symbolId, name: '', ref: '', value: '', x: cursor.x, y: cursor.y, rotation: tool.rotation, mirror: tool.mirror, showRef: false, showValue: false });
     }
+    // The placement ghost is the library version of the symbol (what will be placed).
+    const symOf: typeof getSym = tool.kind === 'place' ? (id) => (id === tool.symbolId ? placeSym(id) : getSym(id)) : getSym;
     for (const c of parts.slice(0, 20)) {
       const others = tool.kind === 'move' ? { ...doc, components: doc.components.filter((k) => !tool.ids.includes(k.id) || k.id === c.id) } : doc;
-      if (!seatedOn(others, c, getSym)) continue;
-      for (const [i, p] of pinWorldPositions(c, getSym(c.symbolId)).entries()) {
+      if (!seatedOn(others, c, c.id === '__ghost__' ? symOf : getSym)) continue;
+      for (const [i, p] of pinWorldPositions(c, symOf(c.symbolId)).entries()) {
         out.push(<rect key={`seat-${c.id}-${i}`} x={p.x - 3.4} y={p.y - 3.4} width={6.8} height={6.8} rx={1.2} fill="rgba(22,163,74,0.18)" stroke="#16a34a" strokeWidth={1 / z} data-testid="seat-preview" />);
       }
     }
@@ -377,11 +380,11 @@ function PlacementGhost() {
   const cursor = useEditor((s) => s.cursor);
   const doc = useEditor((s) => s.doc);
   const themeId = useEditor((s) => s.settings.theme);
-  const getSym = useEditor((s) => s.getSym);
+  const placeSym = useEditor((s) => s.placeSym);
   const html = useMemo(() => {
     if (tool.kind !== 'place') return '';
     // Own def id so the ghost never shares element ids with the placed symbols' defs.
-    const sym = { ...getSym(tool.symbolId), id: `ghost__${tool.symbolId}` };
+    const sym = { ...placeSym(tool.symbolId), id: `ghost__${tool.symbolId}` };
     const ref = `${sym.refPrefix}?`;
     const c: ComponentInstance = {
       id: 'ghost',
@@ -397,7 +400,7 @@ function PlacementGhost() {
       showValue: !sym.hideValue,
     };
     return `<defs>${symbolDef(sym)}</defs>` + renderComponent(c, sym, { theme: THEMES[themeId], getSym: () => sym }, false);
-  }, [tool, cursor, themeId, getSym, doc.symbols]);
+  }, [tool, cursor, themeId, placeSym, doc.symbols]);
   if (!html) return null;
   return <g opacity={0.55} pointerEvents="none" dangerouslySetInnerHTML={{ __html: html }} />;
 }

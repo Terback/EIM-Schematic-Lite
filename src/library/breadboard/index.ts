@@ -13,10 +13,17 @@ export const isBreadboard = (sym: SymbolDef): boolean => sym.physical?.kind === 
 export const isPhysicalPart = (sym: SymbolDef): boolean => sym.physical?.kind === 'part';
 
 /**
- * Can this symbol be inserted into a breadboard? Physical parts and the MEGO (its four terminals
- * are 2.54 mm apart in pairs, on the common pitch).
+ * Can this symbol be inserted into a breadboard? Physical parts, MEGO and MEGO Dual (their four
+ * terminals are 2.54 mm apart in pairs, on the common pitch, matching the power rails).
  */
-export const isMountable = (sym: SymbolDef): boolean => isPhysicalPart(sym) || sym.instrument?.type === 'mego';
+export const isMountable = (sym: SymbolDef): boolean => isPhysicalPart(sym) || sym.instrument?.type === 'mego' || sym.instrument?.type === 'mego-dual';
+
+/**
+ * Can this symbol be attached to a breadboard explicitly (without its pins in holes)? The EIM
+ * development boards' Board Views: their header columns are not on the hole lattice, so they never
+ * seat, but an attached board moves with the breadboard until it is detached.
+ */
+export const isAttachable = (sym: SymbolDef): boolean => sym.instrument?.type === 'board' && sym.representation === 'illustration';
 
 export function breadboardKind(sym: SymbolDef): BreadboardKind | null {
   if (!isBreadboard(sym)) return null;

@@ -110,8 +110,57 @@ export function createComponent(
 }
 
 export function addComponent(doc: SchematicDoc, c: ComponentInstance, sym: SymbolDef): SchematicDoc {
-  const symbols = sym.kind === 'builtin' ? doc.symbols : { ...doc.symbols, [sym.id]: sym };
-  return { ...doc, symbols, components: [...doc.components, c] };
+  if (sym.kind === 'builtin') return { ...doc, components: [...doc.components, c] };
+  const d = sym.official ? adoptLibrarySymbol(doc, sym) : doc;
+  return { ...d, symbols: { ...d.symbols, [sym.id]: sym }, components: [...d.components, c] };
+}
+
+/** Comparable form of a definition: no id or runtime-only fields, keys sorted, no undefined. */
+function symbolKey(sym: SymbolDef): string {
+  const { id: _id, official: _o, library: _l, ...rest } = sym;
+  return JSON.stringify(rest, (_k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => [k, v[k]])) : v));
+}
+
+/** Do two definitions describe the same symbol (ignoring their ids and runtime-only fields)? */
+export function sameSymbolDef(a: SymbolDef, b: SymbolDef): boolean {
+  return a === b || symbolKey(a) === symbolKey(b);
+}
+
+/** Suffix of the ids given to earlier embedded copies of a symbol ("eim-vego--earlier", "-2" …). */
+export const EARLIER_SUFFIX = '--earlier';
+
+/**
+ * Id under which `sym` can sit in `symbols` without replacing a different definition: its own id
+ * when free or identical, an existing identical earlier copy, or the next free earlier-copy id.
+ */
+function freeSymbolId(symbols: Record<string, SymbolDef>, sym: SymbolDef, base: string): string {
+  if (!symbols[base] || sameSymbolDef(symbols[base], sym)) return base;
+  for (let n = 1; ; n++) {
+    const id = `${base}${EARLIER_SUFFIX}${n > 1 ? `-${n}` : ''}`;
+    if (!symbols[id] || sameSymbolDef(symbols[id], sym)) return id;
+  }
+}
+
+/**
+ * Make the library definition `sym` the document's definition of its id. Placing a part from the
+ * library must show the current library version, but a document can hold an older copy of the
+ * same id (projects embed the definitions they use). Components using that older copy keep it,
+ * renamed to an earlier-copy id, so their artwork and anchors (and the wires on them) never change.
+ */
+export function adoptLibrarySymbol(doc: SchematicDoc, sym: SymbolDef): SchematicDoc {
+  const old = doc.symbols[sym.id];
+  if (!old || sameSymbolDef(old, sym)) return old ? { ...doc, symbols: { ...doc.symbols, [sym.id]: sym } } : doc;
+  const rest = { ...doc.symbols };
+  delete rest[sym.id];
+  const users = doc.components.some((c) => c.symbolId === sym.id);
+  if (!users) return { ...doc, symbols: { ...rest, [sym.id]: sym } };
+  const id = freeSymbolId(rest, { ...old, id: `${sym.id}${EARLIER_SUFFIX}` }, `${sym.id}${EARLIER_SUFFIX}`);
+  const earlier = { ...old, id };
+  return {
+    ...doc,
+    symbols: { ...rest, [id]: earlier, [sym.id]: sym },
+    components: doc.components.map((c) => (c.symbolId === sym.id ? { ...c, symbolId: id } : c)),
+  };
 }
 
 /**
@@ -802,6 +851,15 @@ export function pasteClipboard(
   const newRefs: string[] = [];
   const newIds = new Map<string, string>();
   for (const c of clip.components) newIds.set(c.id, newId('c'));
+  // A pasted definition never replaces a different one already in the document (an older copy
+  // of an official symbol, say): the pasted parts keep theirs under a free earlier-copy id.
+  const symbols = { ...doc.symbols };
+  const symbolIds = new Map<string, string>();
+  for (const [k, def] of Object.entries(clip.symbols ?? {})) {
+    const id = freeSymbolId(symbols, { ...def, id: k }, k);
+    symbols[id] = id === k ? def : { ...def, id };
+    symbolIds.set(k, id);
+  }
   const components = clip.components.map((c) => {
     const sym = getSym(c.symbolId);
     const taken = doc.components.some((o) => o.ref === c.ref) || newRefs.includes(c.ref);
@@ -811,7 +869,8 @@ export function pasteClipboard(
     // Attachments follow a copied board; a part copied without its board is not attached.
     const { mount, ...rest } = c;
     const board = mount && newIds.get(mount.board);
-    return { ...rest, id, ref, x: c.x + offset.x, y: c.y + offset.y, ...(mount && board ? { mount: { ...mount, board } } : {}) };
+    const symbolId = symbolIds.get(c.symbolId) ?? c.symbolId;
+    return { ...rest, id, symbolId, ref, x: c.x + offset.x, y: c.y + offset.y, ...(mount && board ? { mount: { ...mount, board } } : {}) };
   });
   const remount = <T extends { mount?: string }>(o: T): T => {
     if (!o.mount) return o;
@@ -834,7 +893,7 @@ export function pasteClipboard(
       texts: [...doc.texts, ...texts],
       shapes: [...(doc.shapes ?? []), ...shapes],
       ...(doc.noConnects?.length || noConnects.length ? { noConnects: [...noConnectsOf(doc), ...noConnects] } : {}),
-      symbols: { ...doc.symbols, ...clip.symbols },
+      symbols,
     },
     ids: [...components, ...wires, ...junctions, ...texts, ...shapes].map((i) => i.id),
   };

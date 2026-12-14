@@ -272,8 +272,12 @@ export interface ComponentInstance {
 export interface Mount {
   /** Breadboard component id. */
   board: string;
-  /** Hole id (e.g. "E15") of the part's first pin. */
-  hole: string;
+  /**
+   * Hole id (e.g. "E15") of the part's first pin, for a part seated in the board. Absent for a part
+   * attached explicitly without being seated (EIM development Board Views): it moves with the
+   * board until it is detached, wherever its pins are.
+   */
+  hole?: string;
 }
 
 /** Jumper wire end connector (graphics only; the contact point is always the wire end). */

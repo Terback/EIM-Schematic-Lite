@@ -6,7 +6,7 @@
     "id": "eim-mego",
     "name": "MEGO",
     "product": "MEGO",
-    "description": "EIM MEGO portable DC power supply (product illustration) with two red (+) / black (GND) terminal pairs on its bottom edge. Turned 90° counter-clockwise, the pairs match a breadboard’s two power-rail pairs. The output voltage shown on its display is set per instance and is illustrative only.",
+    "description": "EIM MEGO portable DC power supply (product illustration) with two red (+) / black (GND) terminal pairs on its bottom edge. Turned 90° counter-clockwise, the terminals read red, black, red, black from top to bottom and the pairs match a breadboard’s two power-rail pairs. The output voltage shown on its display is set per instance and is illustrative only.",
     "keywords": [
       "MEGO",
       "EIM",
@@ -29,25 +29,25 @@
     "pins": [
       {
         "id": "terminal-1",
-        "x": 80,
+        "x": 90,
         "y": 100,
         "name": "Terminal 1 (+, red)"
       },
       {
         "id": "terminal-2",
-        "x": 90,
+        "x": 80,
         "y": 100,
         "name": "Terminal 2 (GND, black)"
       },
       {
         "id": "terminal-3",
-        "x": -100,
+        "x": -90,
         "y": 100,
         "name": "Terminal 3 (+, red)"
       },
       {
         "id": "terminal-4",
-        "x": -90,
+        "x": -100,
         "y": 100,
         "name": "Terminal 4 (GND, black)"
       }
@@ -74,7 +74,7 @@
         "w": 78.8,
         "h": 49.2
       },
-      "terminals": "<circle cx=\"80\" cy=\"100\" r=\"3.5\" fill=\"#dc2626\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"90\" cy=\"100\" r=\"3.5\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-100\" cy=\"100\" r=\"3.5\" fill=\"#dc2626\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-90\" cy=\"100\" r=\"3.5\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/>"
+      "terminals": "<circle cx=\"90\" cy=\"100\" r=\"3.5\" fill=\"#dc2626\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"80\" cy=\"100\" r=\"3.5\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-90\" cy=\"100\" r=\"3.5\" fill=\"#dc2626\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-100\" cy=\"100\" r=\"3.5\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/>"
     }
   }
 }

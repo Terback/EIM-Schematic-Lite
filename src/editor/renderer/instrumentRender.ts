@@ -147,6 +147,11 @@ function megoDisplay(c: ComponentInstance, d: Rect): string {
 
 /** VEGO screen ink (the colour of the texts printed on its screen). */
 export const VEGO_INK = '#544f4d';
+/** Unlit LCD segments behind a VEGO reading. */
+export const VEGO_GHOST = 'rgba(84,79,77,0.07)';
+/** What the VEGO LCD shows when no reading is set: idle dashes, in a lighter ink. */
+export const VEGO_IDLE = '----';
+export const VEGO_IDLE_INK = '#b5b2b0';
 
 /**
  * VEGO: the unit (= the measurement mode) where the artwork prints it, always shown, and the
@@ -164,11 +169,13 @@ function vegoDisplay(c: ComponentInstance, sym: SymbolDef): string {
     const u = f.unit;
     const size = Math.min(u.size, u.maxWidth / ([...mode].length * 0.66));
     let out = unmirror(text(u.x, u.y, mode, size, VEGO_INK, 'middle', true), u.x, c.mirror);
-    if (reading) {
-      const r = f.reading;
-      const box = { x: r.x - r.maxWidth / 2, y: r.y - r.size, w: r.maxWidth, h: r.size };
-      out += unmirror(sevenSegment(reading, box, VEGO_INK, undefined, 1.9, 'end'), r.x, c.mirror);
-    }
+    const r = f.reading;
+    const box = { x: r.x - r.maxWidth / 2, y: r.y - r.size, w: r.maxWidth, h: r.size };
+    // A reading: lit digits over faint unlit segments, like the meter's LCD. No reading: the
+    // meter's idle dashes in a lighter ink, so the unit and the selector still read as a mode.
+    out += reading
+      ? unmirror(sevenSegment(reading, box, VEGO_INK, VEGO_GHOST, 1.9, 'end'), r.x, c.mirror)
+      : unmirror(sevenSegment(VEGO_IDLE, box, VEGO_IDLE_INK, undefined, 1.9, 'end'), r.x, c.mirror);
     return out;
   }
   let s: string;

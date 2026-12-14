@@ -116,8 +116,10 @@ if (want('mego')) {
   // Breadboard calibration: two red/black pairs, one pitch within a pair and 18 pitches pair to
   // pair, like a breadboard's power rails (breadboard/geometry.ts RAILS: TN −90, TP −80, BN 90,
   // BP 100). Installed turned 90° counter-clockwise (bottom edge facing the board), local
-  // (x, 100) goes to (100, −x): terminal 1 (80) → TP (+, red), terminal 2 (90) → TN (−, black),
-  // terminal 3 (−100) → BP (+, red), terminal 4 (−90) → BN (−, black).
+  // (x, 100) goes to (100, −x), so the terminals read 1, 2, 3, 4 = red, black, red, black from top
+  // to bottom: terminal 1 (+, x 90) → TN, terminal 2 (GND, 80) → TP, terminal 3 (+, −90) → BN,
+  // terminal 4 (GND, −100) → BP. (The order is the product's; the board's rail markings are not
+  // taken into account.)
   const s = 0.4;
   const map = (q: Pt): Pt => ({ x: r3(s * (q.x - 399.5) - 5), y: r3(s * (q.y - 656.6) + 100) });
   const k = s;
@@ -128,10 +130,10 @@ if (want('mego')) {
   // Dark screen: M186.5 205.5H386.5V331.5H186.5Z (stroke 3), inside the stroke.
   const display = rect(map({ x: 188, y: 207 }), map({ x: 385, y: 330 }));
   const pins = [
-    { id: 'terminal-1', x: 80, y: 100, name: 'Terminal 1 (+, red)' },
-    { id: 'terminal-2', x: 90, y: 100, name: 'Terminal 2 (GND, black)' },
-    { id: 'terminal-3', x: -100, y: 100, name: 'Terminal 3 (+, red)' },
-    { id: 'terminal-4', x: -90, y: 100, name: 'Terminal 4 (GND, black)' },
+    { id: 'terminal-1', x: 90, y: 100, name: 'Terminal 1 (+, red)' },
+    { id: 'terminal-2', x: 80, y: 100, name: 'Terminal 2 (GND, black)' },
+    { id: 'terminal-3', x: -90, y: 100, name: 'Terminal 3 (+, red)' },
+    { id: 'terminal-4', x: -100, y: 100, name: 'Terminal 4 (GND, black)' },
   ];
   const colours = [RED, BLACK, RED, BLACK];
   const terminals = pins.map((p, i) => dot(p, colours[i], '#f2f2f2')).join('');
@@ -144,7 +146,7 @@ if (want('mego')) {
       name: 'MEGO',
       product: 'MEGO',
       description:
-        'EIM MEGO portable DC power supply (product illustration) with two red (+) / black (GND) terminal pairs on its bottom edge. Turned 90° counter-clockwise, the pairs match a breadboard’s two power-rail pairs. The output voltage shown on its display is set per instance and is illustrative only.',
+        'EIM MEGO portable DC power supply (product illustration) with two red (+) / black (GND) terminal pairs on its bottom edge. Turned 90° counter-clockwise, the terminals read red, black, red, black from top to bottom and the pairs match a breadboard’s two power-rail pairs. The output voltage shown on its display is set per instance and is illustrative only.',
       keywords: ['MEGO', 'EIM', 'power supply', 'DC power supply', 'portable power supply', 'voltage source', 'instrument'],
       ...common,
       defaultValue: 'MEGO',
@@ -198,6 +200,8 @@ if (want('vego')) {
   // mV 325°, Ω 355°, °C 25°, NCV 55°, A 85°, mA 115°). The pointer's narrow end points west
   // before rotation, so it turns by (marking − 270°); V is the artwork's own 24°. The shadow
   // turns with it, keeping its offset (−1, 4.5) from the bar (the light stays where it was).
+  // The bar is nearly symmetric (20 vs 39 tall at its ends), so modes 180° apart would look
+  // alike: a light index line along its narrow end marks the tip, as on the real knob.
   const modes: [string, number, boolean][] = [
     ['v', 24, true],
     ['ohm', 84, false],
@@ -210,7 +214,8 @@ if (want('vego')) {
     const turn = angle - 24;
     const sh = turn ? `<g transform="translate(-1 4.5) rotate(${turn} 962 615) translate(1 -4.5)">${shadow}</g>` : shadow;
     const b = bar.replace('rotate(24 962 615)', `rotate(${angle} 962 615)`);
-    layers[key] = art(wrap(`<defs>${gradient}</defs>${isDc ? dc : ''}${sh}${b}`));
+    const index = `<path d="M877 614H930" stroke="#ecebe8" stroke-width="5" stroke-linecap="round" transform="rotate(${angle} 962 615)"/>`;
+    layers[key] = art(wrap(`<defs>${gradient}</defs>${isDc ? dc : ''}${sh}${b}${index}`));
   }
   // White screen: x 812.5…1112.5, y 224…449 (rx 7).
   const display = rect(map({ x: 812.5, y: 224 }), map({ x: 1112.5, y: 449 }));

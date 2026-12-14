@@ -67,11 +67,16 @@ describe('Circuit Modules: terminals', () => {
     expect(DAC.pins.map((p) => p.id)).toEqual(['d9', 'd8', 'd7', 'd6', 'd5', 'd4', 'd3', 'd2', 'd1', 'd0', 'gnd', 'gnd-header-1', 'gnd-header-2', 'aout']);
     expect(DAC.pins.map((p) => p.name)).toEqual(['D9', 'D8', 'D7', 'D6', 'D5', 'D4', 'D3', 'D2', 'D1', 'D0', 'GND', 'GND (connector 1)', 'GND (connector 2)', 'AOUT']);
     const bottom = DAC.pins.slice(0, 11);
-    // One row on the grid, 20 apart, left to right.
-    expect(bottom.map((p) => p.x)).toEqual([-100, -80, -60, -40, -20, 0, 20, 40, 60, 80, 100]);
-    expect(new Set(bottom.map((p) => p.y))).toEqual(new Set([30]));
+    // One row on the grid at the continuous 2.54 mm pitch (10 units, no skipped hole), left to
+    // right: eleven adjacent breadboard holes.
+    expect(bottom.map((p) => p.x)).toEqual([-50, -40, -30, -20, -10, 0, 10, 20, 30, 40, 50]);
+    expect(bottom.slice(1).every((p, i) => p.x - bottom[i].x === 10)).toBe(true);
+    expect(new Set(bottom.map((p) => p.y))).toEqual(new Set([20]));
+    // The module is drawn at the same scale: its 11 sockets span 10 pitches, its outline ~124 units.
+    expect(DAC.bounds.w).toBeGreaterThan(110);
+    expect(DAC.bounds.w).toBeLessThan(130);
     const top = DAC.pins.slice(11);
-    expect(new Set(top.map((p) => p.y))).toEqual(new Set([-30]));
+    expect(new Set(top.map((p) => p.y))).toEqual(new Set([-10]));
     expect(top[0].x).toBeLessThan(top[1].x);
     expect(top[1].x).toBeLessThan(top[2].x);
     expect(dots(DAC).map((d) => d[2])).toEqual([...Array(10).fill(GREEN), BLACK, BLACK, BLACK, YELLOW]);

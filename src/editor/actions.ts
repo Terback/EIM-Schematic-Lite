@@ -34,8 +34,8 @@ import { createShape, isLine, resizeShape, shapeHandles, type ShapeHandle, type 
 import { newId } from '../utils/id';
 import { toggleNoConnect } from './tools/noConnect';
 import { dragRegion, regionFromPoints, regionGripAt, validRegion, type RegionGrip } from './tools/region';
-import { attachAnnotations, boardFit, detachParts, hasBoard, settleMounts, withAssemblies } from './tools/breadboard';
-import { isBreadboard, isMountable } from '../library/breadboard';
+import { attachAnnotations, attachParts, boardFit, detachParts, hasBoard, settleMounts, withAssemblies } from './tools/breadboard';
+import { isAttachable, isBreadboard, isMountable } from '../library/breadboard';
 import { PITCH } from '../library/breadboard/geometry';
 
 /** How far (world units) a moved / placed part may jump to seat its whole footprint in holes. */
@@ -121,7 +121,7 @@ export function placeAt(p: Point) {
   const s = st();
   const t = s.tool;
   if (t.kind !== 'place') return;
-  const sym = s.getSym(t.symbolId);
+  const sym = s.placeSym(t.symbolId);
   const c = createComponent(s.doc, sym, p, t.rotation, t.mirror);
   s.commit(settleMounts(addComponent(s.doc, c, sym), [c.id], s.getSym));
   s.setSelection([]);
@@ -342,7 +342,7 @@ export function placeSnap(raw: Point): Point {
   const t = s.tool;
   if (t.kind !== 'place') return snapPoint(raw, s.settings.gridSize, s.settings.snap);
   const p = placeSnapBase(raw);
-  const sym = s.getSym(t.symbolId);
+  const sym = s.placeSym(t.symbolId);
   if (!isMountable(sym)) return p;
   const ghost = { id: '', symbolId: sym.id, name: '', ref: '', value: '', x: p.x, y: p.y, rotation: t.rotation, mirror: t.mirror, showRef: false, showValue: false };
   const fit = boardFit(s.doc, ghost, sym, s.getSym, SEAT_TOL);
@@ -353,7 +353,7 @@ function placeSnapBase(raw: Point): Point {
   const s = st();
   const t = s.tool;
   if (t.kind !== 'place' || s.settings.snap) return snapPoint(raw, s.settings.gridSize, s.settings.snap);
-  const sym = s.getSym(t.symbolId);
+  const sym = s.placeSym(t.symbolId);
   const pins = pinWorldPositions(
     { id: '', symbolId: sym.id, name: '', ref: '', value: '', x: 0, y: 0, rotation: t.rotation, mirror: t.mirror, showRef: false, showValue: false },
     sym,
@@ -790,35 +790,45 @@ export function openContextMenu(screen: Point, hitId: string | null) {
   const c = ids.length === 1 ? s.doc.components.find((k) => k.id === ids[0]) : undefined;
   const sym = c && s.getSym(c.symbolId);
   if (c && sym && (sym.instrument || sym.physical)) s.setContextMenu({ x: screen.x, y: screen.y, component: c.id });
-  else s.setContextMenu(null);
+  else if (ids.length > 1) {
+    // A breadboard selected with parts that can be attached to it (or attached parts).
+    const att = attachState();
+    s.setContextMenu((att.board && att.parts.length) || att.attached.length ? { x: screen.x, y: screen.y, attach: true } : null);
+  } else s.setContextMenu(null);
 }
 
 // ───────────────────────── Breadboard attachment ─────────────────────────
 
 /** What the attach / detach commands would do for the current targets. */
-export function attachState(): { board: string | null; annotations: string[]; attached: string[] } {
+export function attachState(): { board: string | null; annotations: string[]; parts: string[]; attached: string[] } {
   const s = st();
   const ids = new Set(targetIds());
   const boards = s.doc.components.filter((c) => ids.has(c.id) && isBreadboard(s.getSym(c.symbolId)));
   const annotations = [...(s.doc.shapes ?? []).filter((x) => ids.has(x.id)).map((x) => x.id), ...s.doc.texts.filter((x) => ids.has(x.id) && x.kind === 'text').map((x) => x.id)];
+  // Parts attached explicitly (development Board Views), not yet on the selected board.
+  const parts = s.doc.components.filter((c) => ids.has(c.id) && isAttachable(s.getSym(c.symbolId)) && !(boards.length === 1 && c.mount?.board === boards[0].id)).map((c) => c.id);
   const attached = [
     ...(s.doc.shapes ?? []).filter((x) => ids.has(x.id) && x.mount).map((x) => x.id),
     ...s.doc.texts.filter((x) => ids.has(x.id) && x.mount).map((x) => x.id),
     ...s.doc.components.filter((x) => ids.has(x.id) && x.mount).map((x) => x.id),
   ];
-  return { board: boards.length === 1 ? boards[0].id : null, annotations, attached };
+  return { board: boards.length === 1 ? boards[0].id : null, annotations, parts, attached };
 }
 
-/** Attach the selected annotations (shapes, free text) to the one selected breadboard. */
+/**
+ * Attach the selected annotations (shapes, free text) and development Board Views to the one
+ * selected breadboard.
+ */
 export function attachToBoard() {
   const s = st();
-  const { board, annotations } = attachState();
-  if (!board || !annotations.length) {
-    s.showToast('Select one breadboard and the annotations to attach to it');
+  const { board, annotations, parts } = attachState();
+  if (!board || !(annotations.length + parts.length)) {
+    s.showToast('Select one breadboard and the annotations or development boards to attach to it');
     return;
   }
-  s.commit(attachAnnotations(s.doc, new Set(annotations), board));
-  s.showToast(`Attached ${annotations.length} annotation${annotations.length > 1 ? 's' : ''} to the breadboard`);
+  s.commit(attachParts(attachAnnotations(s.doc, new Set(annotations), board), new Set(parts), board, s.getSym));
+  const n = annotations.length + parts.length;
+  s.showToast(`Attached ${n} object${n > 1 ? 's' : ''} to the breadboard`);
 }
 
 /** Detach the selected annotations and parts from their breadboard (nothing moves). */

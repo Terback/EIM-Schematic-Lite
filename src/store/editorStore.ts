@@ -73,6 +73,8 @@ export interface ContextMenu {
   y: number;
   /** Set for a configurable instrument (no stacking commands, Edit opens its properties). */
   component?: string;
+  /** Several parts selected with a breadboard: attach / detach, duplicate and delete only. */
+  attach?: boolean;
 }
 
 const HISTORY_LIMIT = 200;
@@ -116,6 +118,11 @@ export interface EditorState {
 
   // ── actions ──
   getSym: GetSym;
+  /**
+   * Definition used when placing a new part: the current library version of an official symbol,
+   * even when the document still embeds an older copy of it (see adoptLibrarySymbol).
+   */
+  placeSym: GetSym;
   /** Replace the document and record history. */
   commit: (doc: SchematicDoc, base?: SchematicDoc) => void;
   /** Replace the document without history (live drag previews). */
@@ -190,6 +197,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   exportRegion: null,
 
   getSym: (id) => resolveSymbol(id, get().doc.symbols, get().officialLibrary, get().customLibrary),
+  placeSym: (id) => resolveSymbol(id, get().officialLibrary, get().doc.symbols, get().customLibrary),
 
   commit: (next, base) =>
     set((s) => {
