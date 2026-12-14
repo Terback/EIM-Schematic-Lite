@@ -43,6 +43,7 @@ export function ShapeContextMenu() {
     fn();
   };
   const item = 'block w-full px-3 py-1 text-left hover:bg-blue-50';
+  const bend = menu.bend;
   return (
     <div
       ref={ref}
@@ -52,6 +53,28 @@ export function ShapeContextMenu() {
       onContextMenu={(e) => e.preventDefault()}
       data-testid="shape-menu"
     >
+      {bend && (
+        <>
+          {bend.index === undefined ? (
+            <button role="menuitem" className={item} onClick={run(() => A.addBendPoint(bend.wire, bend.at))} data-testid="menu-bend-add">
+              Add Bend Point
+            </button>
+          ) : (
+            <button role="menuitem" className={item} onClick={run(() => A.removeBendPoint(bend.wire, bend.index!))} data-testid="menu-bend-remove">
+              Remove Bend Point
+            </button>
+          )}
+          <button
+            role="menuitem"
+            className={item}
+            onClick={run(() => useEditor.getState().setDialog({ type: 'wire-color', ids: [bend.wire] }))}
+            data-testid="menu-edit"
+          >
+            Edit…<span className="float-right text-slate-400">E</span>
+          </button>
+          <div className="my-1 border-t border-slate-200" />
+        </>
+      )}
       {layered && (
         <>
           <div className="relative" onMouseEnter={() => setLayerOpen(true)} onMouseLeave={() => setLayerOpen(false)}>

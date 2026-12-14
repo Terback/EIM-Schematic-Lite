@@ -299,6 +299,16 @@ export interface Wire {
   /** Jumper wires: connector drawn at end a / end b when that end is a free end of the run. */
   capA?: WireEnd;
   capB?: WireEnd;
+  /**
+   * Jumper wires (v0.9.3, editor/geometry/jumperPath.ts): 'angled' or 'curve' = one flexible wire
+   * from a through `via` to b, connected only at its ends; undefined = orthogonal segments.
+   */
+  route?: 'angled' | 'curve';
+  /** Bend points of a flexible jumper wire, in order from a to b. */
+  via?: Point[];
+  /** Manual connector angle at end a / b (degrees, counter-clockwise from +x); undefined = Auto. */
+  angleA?: number;
+  angleB?: number;
   /** Layer order in the circuit band (editor/geometry/layerOrder.ts); undefined = default. Graphics only. */
   z?: number;
 }

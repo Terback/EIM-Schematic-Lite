@@ -1,6 +1,7 @@
 import type { Point, Rect, SchematicDoc, Shape, TextAlign } from '../types';
 import { useEditor, type ToolState } from '../store/editorStore';
 import {
+  commitFlexibleWire,
   addComponent,
   addShape,
   addText,
@@ -31,6 +32,7 @@ import { mirrorX, mirrorY, rotateCCW } from './geometry/orientation';
 import { distToSegment, nearestPoint, orthoRoute, pointKey, samePoint, snapPoint } from './geometry/snap';
 import { projectOnSegment, wireIntersections } from './geometry/junctions';
 import { layerTargetIds, reorderLayers } from './geometry/layerOrder';
+import { MAX_BEND_POINTS, bendInsertIndex, isFlexible, snapAngle, wireCenterline, wirePoints, type JumperRoute } from './geometry/jumperPath';
 import { createShape, isLine, resizeShape, shapeHandles, type ShapeHandle, type ShapePreset, type StackOp } from './geometry/shapes';
 import { newId } from '../utils/id';
 import { toggleNoConnect } from './tools/noConnect';
@@ -80,6 +82,10 @@ export function escape() {
     finishResize(true);
     return;
   }
+  if (t.kind === 'bend') {
+    finishBend(true);
+    return;
+  }
   if (t.kind === 'region') {
     cancelRegion();
     return;
@@ -87,8 +93,7 @@ export function escape() {
   if (t.kind === 'wire') {
     if (t.points.length >= 2) {
       // Keep the clicked part, discard the live preview.
-      const { doc } = commitWirePath(s.doc, t.points, s.wireColor, s.jumperWires);
-      s.commit(doc);
+      s.commit(commitDrawnWire(s.doc, t.points));
     }
     if (t.points.length) s.setTool({ kind: 'wire', points: [], horizontalFirst: null });
     else s.setTool({ kind: 'select' });
@@ -442,6 +447,8 @@ function beginFloating(res: { doc: SchematicDoc; ids: string[] }, label: string)
 
 /** Snap radius for anchors, in screen pixels. */
 const ANCHOR_SNAP_PX = 10;
+/** Grab tolerance of bend handles, in screen pixels (as the canvas uses for shape handles). */
+export const HANDLE_TOL_PX = 6;
 
 /**
  * Cursor position for wire drawing: pin anchors win, then wire ends, then a point on a nearby
@@ -472,6 +479,8 @@ function nearestWire(p: Point, r: number) {
   let best: { a: Point; b: Point } | null = null;
   let bestD = r;
   for (const w of st().doc.wires) {
+    // Flexible jumpers only connect at their ends (wire ends are snapped separately).
+    if (isFlexible(w)) continue;
     const d = distToSegment(p, w.a, w.b);
     if (d <= bestD) {
       bestD = d;
@@ -501,10 +510,38 @@ export function startWireTool() {
   s.setTool({ kind: 'wire', points: [start], horizontalFirst: null });
 }
 
+/** Route of newly drawn wires: angled / curve only for jumper wires. */
+export function drawRoute(): JumperRoute {
+  const s = st();
+  return s.jumperWires ? s.jumperRoute : 'orthogonal';
+}
+
+/** Commit a drawn polyline as the current wire style (orthogonal segments or one flexible jumper). */
+function commitDrawnWire(doc: SchematicDoc, pts: Point[]): SchematicDoc {
+  const s = st();
+  const route = drawRoute();
+  if (route === 'orthogonal') return commitWirePath(doc, pts, s.wireColor, s.jumperWires).doc;
+  return commitFlexibleWire(doc, pts, route, s.wireColor).doc;
+}
+
+/**
+ * Next point of an angled / curve jumper leg: the cursor, turned to a 15° step when angle snap is
+ * on. Pins and wire ends are never moved off (the snapped cursor already sits on them).
+ */
+function flexibleLegEnd(last: Point, cursor: Point): Point {
+  const s = st();
+  if (!s.angleSnap) return cursor;
+  const targets = [...allAnchors(s.doc, s.getSym), ...wireEndpoints(s.doc)];
+  if (targets.some((q) => samePoint(q, cursor))) return cursor;
+  const q = snapAngle(last, cursor, 15);
+  return { x: round2(q.x), y: round2(q.y) };
+}
+
 export function wirePreview(cursor: Point): Point[] {
   const t = st().tool;
   if (t.kind !== 'wire' || !t.points.length) return [];
   const last = t.points[t.points.length - 1];
+  if (drawRoute() !== 'orthogonal') return [last, flexibleLegEnd(last, cursor)];
   const hf = t.horizontalFirst ?? Math.abs(cursor.x - last.x) >= Math.abs(cursor.y - last.y);
   return orthoRoute(last, cursor, hf);
 }
@@ -550,8 +587,10 @@ export function wireClick(p: Point, isAnchor: boolean, finish = false) {
   const pts = sameAsLast ? t.points : [...t.points, ...route.slice(1)];
   // Finish on: explicit finish (double-click), a pin anchor, an existing wire, or clicking the same spot twice.
   const onWire = !sameAsLast && wireAt(s.doc, p) !== null;
-  if (finish || sameAsLast || isAnchor || onWire) {
-    if (pts.length >= 2) s.commit(commitWirePath(s.doc, pts, s.wireColor, s.jumperWires).doc);
+  // A flexible jumper ends automatically once it has the most bend points it may hold.
+  const full = drawRoute() !== 'orthogonal' && pts.length - 2 >= MAX_BEND_POINTS;
+  if (finish || sameAsLast || isAnchor || onWire || full) {
+    if (pts.length >= 2) s.commit(commitDrawnWire(s.doc, pts));
     s.setTool({ kind: 'wire', points: [], horizontalFirst: null });
     return;
   }
@@ -709,6 +748,114 @@ export function handleAt(p: Point, tol: number): { id: string; handle: ShapeHand
   return null;
 }
 
+// ───────────────────────── Bend points (flexible jumper wires) ─────────────────────────
+
+/** The one selected flexible jumper wire, if any (its bend handles are shown). */
+export function bendWire() {
+  const s = st();
+  if (s.selection.length !== 1 || s.tool.kind === 'move') return null;
+  const w = s.doc.wires.find((x) => x.id === s.selection[0]);
+  return w && isFlexible(w) ? w : null;
+}
+
+/**
+ * Handles of the selected flexible wire: one per bend point, plus one "add" handle in the middle
+ * of every leg (on the drawn wire) that creates a bend point when dragged.
+ */
+export function bendHandles(): { p: Point; index: number; insert: boolean }[] {
+  const w = bendWire();
+  if (!w) return [];
+  const pts = wirePoints(w);
+  const line = wireCenterline(w);
+  const out: { p: Point; index: number; insert: boolean }[] = (w.via ?? []).map((p, i) => ({ p, index: i, insert: false }));
+  if ((w.via?.length ?? 0) >= MAX_BEND_POINTS) return out;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const m = { x: (pts[i].x + pts[i + 1].x) / 2, y: (pts[i].y + pts[i + 1].y) / 2 };
+    // The drawn wire point nearest the leg's middle (a curve does not pass through it).
+    let best = m;
+    let bd = Infinity;
+    for (const q of line) {
+      const d = Math.hypot(q.x - m.x, q.y - m.y);
+      if (d < bd) (bd = d), (best = q);
+    }
+    out.push({ p: { x: round2(best.x), y: round2(best.y) }, index: i, insert: true });
+  }
+  return out;
+}
+
+/** Bend handle under a world point (tolerance in world units); bend points win over add handles. */
+export function bendHandleAt(p: Point, tol: number): { id: string; index: number; insert: boolean } | null {
+  const w = bendWire();
+  if (!w) return null;
+  const hs = bendHandles();
+  const near = (h: { p: Point }) => Math.hypot(h.p.x - p.x, h.p.y - p.y) <= tol;
+  const h = hs.find((x) => !x.insert && near(x)) ?? hs.find((x) => x.insert && near(x));
+  return h ? { id: w.id, index: h.index, insert: h.insert } : null;
+}
+
+export function startBend(id: string, index: number, insert: boolean) {
+  const s = st();
+  s.setTool({ kind: 'bend', id, index, insert, orig: s.doc });
+}
+
+/** Bend point list of `w` with point `index` at p (inserted there when `insert`). */
+function viaWith(via: Point[], index: number, insert: boolean, p: Point): Point[] {
+  const v = via.map((q) => ({ ...q }));
+  if (insert) v.splice(index, 0, { ...p });
+  else v[index] = { ...p };
+  return v;
+}
+
+export function updateBend(p: Point) {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'bend') return;
+  const q = { x: round2(p.x), y: round2(p.y) };
+  s.setDocTransient({
+    ...t.orig,
+    wires: t.orig.wires.map((w) => (w.id === t.id ? { ...w, via: viaWith(w.via ?? [], t.index, t.insert, q) } : w)),
+  });
+}
+
+export function finishBend(cancel = false) {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'bend') return;
+  s.setTool({ kind: 'select' });
+  if (cancel) s.setDocTransient(t.orig);
+  else if (s.doc !== t.orig) s.commit(s.doc, t.orig);
+}
+
+/** Add a bend point to a flexible wire at p (in the leg nearest to it). */
+export function addBendPoint(id: string, p: Point) {
+  const s = st();
+  const w = s.doc.wires.find((x) => x.id === id);
+  if (!w || !isFlexible(w)) return;
+  if ((w.via?.length ?? 0) >= MAX_BEND_POINTS) {
+    s.showToast(`A jumper wire can have at most ${MAX_BEND_POINTS} bend points.`);
+    return;
+  }
+  const index = bendInsertIndex(w, p);
+  const q = { x: round2(p.x), y: round2(p.y) };
+  s.commit({ ...s.doc, wires: s.doc.wires.map((x) => (x.id === id ? { ...x, via: viaWith(x.via ?? [], index, true, q) } : x)) });
+}
+
+/** Remove bend point `index` of a flexible wire. */
+export function removeBendPoint(id: string, index: number) {
+  const s = st();
+  const w = s.doc.wires.find((x) => x.id === id);
+  if (!w || !isFlexible(w) || !w.via || index < 0 || index >= w.via.length) return;
+  const via = w.via.filter((_, i) => i !== index);
+  s.commit({
+    ...s.doc,
+    wires: s.doc.wires.map((x) => {
+      if (x.id !== id) return x;
+      const { via: _v, ...rest } = x;
+      return via.length ? { ...rest, via } : rest;
+    }),
+  });
+}
+
 export function startResize(id: string, handle: ShapeHandle) {
   const s = st();
   s.setTool({ kind: 'resize', id, handle, orig: s.doc });
@@ -793,8 +940,17 @@ export function stack(op: StackOp) {
  * Edit / Duplicate / Delete menu for a single configurable instrument, the attach menu for a
  * breadboard with parts, else the Layer Order menu for parts, wires and texts.
  */
-export function openContextMenu(screen: Point, hitId: string | null) {
+export function openContextMenu(screen: Point, hitId: string | null, world?: Point) {
   const s = st();
+  // Right-click on a bend handle of the selected flexible wire, or on the wire itself.
+  const bw = bendWire();
+  if (bw && world) {
+    const h = bendHandleAt(world, HANDLE_TOL_PX / s.view.zoom);
+    if ((h && !h.insert) || hitId === bw.id) {
+      s.setContextMenu({ x: screen.x, y: screen.y, bend: { wire: bw.id, at: world, ...(h && !h.insert ? { index: h.index } : {}) } });
+      return;
+    }
+  }
   if (hitId && !s.selection.includes(hitId)) s.setSelection([hitId]);
   else if (!hitId && !s.selection.length) return;
   if (stackTargets().length) {
@@ -901,6 +1057,8 @@ export function toolLabel(t: ToolState): string {
       return 'Resize';
     case 'region':
       return 'Export region';
+    case 'bend':
+      return 'Bend point';
   }
 }
 

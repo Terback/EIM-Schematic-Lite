@@ -53,6 +53,10 @@ function WireColorControl() {
   const setWireColor = useEditor((s) => s.setWireColor);
   const jumper = useEditor((s) => s.jumperWires);
   const setJumper = useEditor((s) => s.setJumperWires);
+  const route = useEditor((s) => s.jumperRoute);
+  const setRoute = useEditor((s) => s.setJumperRoute);
+  const angleSnap = useEditor((s) => s.angleSnap);
+  const setAngleSnap = useEditor((s) => s.setAngleSnap);
   const themeWire = THEMES[useEditor((s) => s.settings.theme)].wire;
 
   useEffect(() => {
@@ -71,7 +75,7 @@ function WireColorControl() {
   return (
     <div className="relative" ref={ref}>
       <button
-        title={`New wires: ${jumper ? 'jumper wire' : 'schematic wire'}, ${label}`}
+        title={`New wires: ${jumper ? `jumper wire (${route === 'curve' ? 'free curve' : route})` : 'schematic wire'}, ${label}`}
         aria-label="New wire colour"
         data-testid="wire-color-btn"
         onClick={() => setOpen((o) => !o)}
@@ -100,9 +104,32 @@ function WireColorControl() {
               </button>
             ))}
           </div>
+          {jumper && (
+            <div className="mb-2.5" data-testid="jumper-route">
+              <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Jumper routing</div>
+              <div className="grid grid-cols-3 gap-1">
+                {([['orthogonal', 'Orthogonal'], ['angled', 'Angled'], ['curve', 'Free curve']] as const).map(([id, name]) => (
+                  <button
+                    key={id}
+                    className={`rounded-md border px-1.5 py-1 text-[12px] ${route === id ? 'border-blue-500 bg-blue-50 text-blue-800' : 'border-slate-200 hover:bg-slate-50'}`}
+                    onClick={() => setRoute(id)}
+                    data-testid={`jumper-route-${id}`}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+              {route !== 'orthogonal' && (
+                <label className="mt-1.5 flex items-center gap-1.5 text-[12px] text-slate-600">
+                  <input type="checkbox" checked={angleSnap} onChange={(e) => setAngleSnap(e.target.checked)} data-testid="jumper-angle-snap" />
+                  Snap legs to 15° steps (30°, 45°, 60° …)
+                </label>
+              )}
+            </div>
+          )}
           <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">New wire colour</div>
           <ColorPicker value={wireColor} onChange={setWireColor} presets={WIRE_COLORS} noneLabel="Default theme" testId="draw-colors" />
-          <p className="mt-1.5 text-[11px] leading-snug text-slate-500">Used for wires you draw next (W). Jumper wires are thick, rounded breadboard wires. Press E on a wire to change it.</p>
+          <p className="mt-1.5 text-[11px] leading-snug text-slate-500">Used for wires you draw next (W). Jumper wires are thick, rounded breadboard wires; angled and free-curve jumpers are one wire through the points you click. Press E on a wire to change it.</p>
         </div>
       )}
     </div>

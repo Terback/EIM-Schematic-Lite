@@ -1,6 +1,7 @@
 import type { Rect, ReferenceImage, SchematicDoc, Theme } from '../types';
 import { componentFullRect, docBounds, inflate, pinWorldPositions, rectsIntersect, textItemLayout, unionRect } from '../editor/geometry/bounds';
 import { shapeBounds } from '../editor/geometry/shapes';
+import { wireRect } from '../editor/geometry/jumperPath';
 import { renderReferenceImage, renderScene } from '../editor/renderer/scene';
 import type { GetSym } from '../editor/tools/docOps';
 
@@ -40,7 +41,8 @@ export function docInRegion(doc: SchematicDoc, r: Rect, getSym: ExportOptions['g
   return {
     ...doc,
     components,
-    wires: doc.wires.filter((w) => hit({ x: Math.min(w.a.x, w.b.x), y: Math.min(w.a.y, w.b.y), w: Math.abs(w.a.x - w.b.x), h: Math.abs(w.a.y - w.b.y) })),
+    // Jumper connectors reach up to 24 units past a wire end.
+    wires: doc.wires.filter((w) => hit(w.style === 'jumper' ? inflate(wireRect(w), 26) : wireRect(w))),
     junctions: doc.junctions.filter((j) => hit({ x: j.x, y: j.y, w: 0, h: 0 })),
     texts: doc.texts.filter((t) => hit(textItemLayout(t).rect)),
     shapes: (doc.shapes ?? []).filter((s) => hit(shapeBounds(s))),

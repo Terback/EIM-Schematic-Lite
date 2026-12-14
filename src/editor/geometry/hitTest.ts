@@ -12,7 +12,8 @@ import {
   textItemLayout,
   type LabelKind,
 } from './bounds';
-import { dist, distToSegment } from './snap';
+import { dist } from './snap';
+import { connectableDistance, wireDistance, wireRect } from './jumperPath';
 import { hitShape, shapeBounds, shapesInLayer } from './shapes';
 import { NC_HALF, placedNoConnects } from '../tools/noConnect';
 
@@ -83,7 +84,7 @@ function circuitHit(doc: SchematicDoc, p: Point, tol: number, getSym: GetSym): H
   let bestWire: { id: string; d: number } | null = null;
   for (const w of doc.wires) {
     // Jumper wires are drawn thick: their whole width is clickable.
-    const d = distToSegment(p, w.a, w.b) - (w.style === 'jumper' ? (w.width ?? 3.5) / 2 : 0);
+    const d = wireDistance(w, p) - (w.style === 'jumper' ? (w.width ?? 3.5) / 2 : 0);
     if (d <= tol && (!bestWire || d < bestWire.d)) bestWire = { id: w.id, d };
   }
   if (bestWire) return { type: 'wire', id: bestWire.id };
@@ -112,8 +113,7 @@ export function boxSelect(doc: SchematicDoc, box: Rect, crossing: boolean, getSy
     if (test(crossing ? componentBodyRect(c, sym) : componentFullRect(c, sym))) ids.push(c.id);
   }
   for (const w of doc.wires) {
-    const r = { x: Math.min(w.a.x, w.b.x), y: Math.min(w.a.y, w.b.y), w: Math.abs(w.a.x - w.b.x), h: Math.abs(w.a.y - w.b.y) };
-    if (test(r)) ids.push(w.id);
+    if (test(wireRect(w))) ids.push(w.id);
   }
   for (const j of doc.junctions) if (test({ x: j.x, y: j.y, w: 0, h: 0 })) ids.push(j.id);
   for (const t of doc.texts) if (test(textItemLayout(t).rect)) ids.push(t.id);
@@ -138,6 +138,6 @@ export function wireEndpoints(doc: SchematicDoc): Point[] {
 
 /** Is p on any wire (including interior)? Returns the wire id. */
 export function wireAt(doc: SchematicDoc, p: Point, eps = 0.5): string | null {
-  for (const w of doc.wires) if (distToSegment(p, w.a, w.b) <= eps) return w.id;
+  for (const w of doc.wires) if (connectableDistance(w, p) <= eps) return w.id;
   return null;
 }

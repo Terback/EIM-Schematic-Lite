@@ -11,7 +11,8 @@ import {
   textItemLayout,
 } from '../geometry/bounds';
 import type { ComponentInstance, Point, Rect, SchematicDoc, Shape, SymbolDef } from '../../types';
-import { shapeDraft, wirePreview } from '../actions';
+import { bendHandles, drawRoute, shapeDraft, wirePreview } from '../actions';
+import { isFlexible, jumperShape, wireCenterline, wirePoints } from '../geometry/jumperPath';
 import { boxCorners, isLine, lineEnds, shapeHandles } from '../geometry/shapes';
 import { renderShape } from '../renderer/shapeRender';
 import { allAnchors } from '../geometry/hitTest';
@@ -114,6 +115,8 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
   const theme = THEMES[useEditor((s) => s.settings.theme)];
   const wireColor = useEditor((s) => s.wireColor);
   const jumperWires = useEditor((s) => s.jumperWires);
+  // Subscribed so the preview re-renders when the routing changes.
+  useEditor((s) => s.jumperRoute);
   const getSym = useEditor((s) => s.getSym);
   const placeSym = useEditor((s) => s.placeSym);
   const viewport = useEditor((s) => s.viewport);
@@ -143,7 +146,16 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
     const w = doc.wires.find((x) => x.id === hover.id);
     if (w) {
       out.push(
-        <line key="hw" x1={w.a.x} y1={w.a.y} x2={w.b.x} y2={w.b.y} stroke={HOVER_COLOR} strokeOpacity={0.35} strokeWidth={6 / z} strokeLinecap="round" />,
+        <polyline
+          key="hw"
+          points={wireCenterline(w).map((p) => `${p.x},${p.y}`).join(' ')}
+          fill="none"
+          stroke={HOVER_COLOR}
+          strokeOpacity={0.35}
+          strokeWidth={6 / z}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />,
       );
     }
     const t = doc.texts.find((x) => x.id === hover.id);
@@ -165,7 +177,53 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
   for (const w of doc.wires) {
     if (sel.has(w.id)) {
       out.push(
-        <line key={`s${w.id}`} x1={w.a.x} y1={w.a.y} x2={w.b.x} y2={w.b.y} stroke={SELECTION_COLOR} strokeOpacity={0.25} strokeWidth={6 / z} strokeLinecap="round" />,
+        <polyline
+          key={`s${w.id}`}
+          points={wireCenterline(w).map((p) => `${p.x},${p.y}`).join(' ')}
+          fill="none"
+          stroke={SELECTION_COLOR}
+          strokeOpacity={0.25}
+          strokeWidth={6 / z}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          data-testid="wire-selection"
+        />,
+      );
+    }
+  }
+  // Bend handles of the one selected flexible jumper (never exported): bend points (filled) and
+  // "add" handles in the middle of each leg (hollow; drag to create a bend point).
+  const handles = bendHandles();
+  if (handles.length) {
+    const bw = doc.wires.find((x) => sel.has(x.id) && isFlexible(x));
+    if (bw?.route === 'curve') {
+      // Control polygon of a curve, so the bend points' effect is visible.
+      out.push(
+        <polyline
+          key="bend-poly"
+          points={wirePoints(bw).map((p) => `${p.x},${p.y}`).join(' ')}
+          fill="none"
+          stroke={SELECTION_COLOR}
+          strokeOpacity={0.45}
+          strokeWidth={1 / z}
+          strokeDasharray={`${3 / z} ${3 / z}`}
+        />,
+      );
+    }
+    for (const h of handles) {
+      out.push(
+        <circle
+          key={`bh${h.insert ? 'i' : 'p'}${h.index}`}
+          cx={h.p.x}
+          cy={h.p.y}
+          r={(h.insert ? 3 : 4) / z}
+          fill={h.insert ? '#ffffff' : SELECTION_COLOR}
+          fillOpacity={h.insert ? 0.85 : 1}
+          stroke={SELECTION_COLOR}
+          strokeWidth={1.2 / z}
+          data-testid={h.insert ? 'bend-add' : 'bend-handle'}
+          data-index={h.index}
+        />,
       );
     }
   }
@@ -208,7 +266,23 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
       out.push(<circle key={`a${i}`} cx={p.x} cy={p.y} r={2 / z + 0.5} fill="none" stroke="#94a3b8" strokeWidth={1 / z} />);
     }
     const route = tool.points.length ? [...tool.points, ...wirePreview(cursor).slice(1)] : [];
-    if (route.length > 1) {
+    const flexRoute = drawRoute();
+    if (route.length > 1 && flexRoute !== 'orthogonal') {
+      const d = jumperShape({ points: route, route: flexRoute, radius: 6, start: 'none', end: 'none' }).d;
+      out.push(
+        <path
+          key="wp"
+          d={d}
+          fill="none"
+          stroke={wireColor ?? '#2f6fd8'}
+          strokeWidth={3.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          opacity={0.75}
+          data-testid="wire-preview"
+        />,
+      );
+    } else if (route.length > 1) {
       out.push(
         <polyline
           key="wp"
@@ -455,7 +529,7 @@ export function SchematicCanvas() {
   }, [ix.onWheel]);
 
   const cursorStyle =
-    tool.kind === 'select' ? 'default' : tool.kind === 'move' || tool.kind === 'resize' ? 'move' : 'crosshair';
+    tool.kind === 'select' ? 'default' : tool.kind === 'move' || tool.kind === 'resize' || tool.kind === 'bend' ? 'move' : 'crosshair';
 
   return (
     <svg

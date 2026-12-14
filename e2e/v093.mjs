@@ -2,7 +2,9 @@
 // self-contained, like the other scripts here.
 //   node v093.mjs <app url> <output folder>
 // Sidebar symbol menus (never clipped, in all four library groups, at the top, bottom and left
-// edge, after scrolling and at two window sizes).
+// edge, after scrolling and at two window sizes). Flexible jumper wires: angled / free curve
+// drawing, bend point editing, connector angles, conversion, moves, layer order, clipboard,
+// save / reopen, autosave and export.
 // Screenshots are written to the output folder for visual review.
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
@@ -30,6 +32,7 @@ const check = (name, ok, info = '') => {
 };
 const key = (k) => page.keyboard.press(k);
 const sleep = (ms) => page.waitForTimeout(ms);
+const g10 = (v) => Math.round(v / 10) * 10;
 
 await page.goto(BASE);
 await page.waitForFunction(() => Object.values(window.__schematic.getState().officialLibrary).some((s) => s.library === 'eim'));
@@ -183,6 +186,425 @@ for (const g of groups) {
 }
 await page.setViewportSize({ width: 1500, height: 950 });
 await sleep(300);
+
+// ════════════ Flexible jumper wires (angled / free curve, bend points, connector angles) ════════════
+const state = () =>
+  page.evaluate(() => {
+    const s = window.__schematic.getState();
+    return { doc: s.doc, view: s.view, past: s.past.length, future: s.future.length, selection: s.selection, tool: s.tool.kind, menu: s.contextMenu };
+  });
+const box = await page.locator('[data-testid=canvas]').boundingBox();
+const setView = (v) => page.evaluate((v) => window.__schematic.getState().setView(v), v);
+const look = (x, y, zoom) => setView({ zoom, offsetX: box.width / 2 - x * zoom, offsetY: box.height / 2 - y * zoom });
+const scr = async (x, y) => {
+  const v = (await state()).view;
+  return { x: box.x + v.offsetX + x * v.zoom, y: box.y + v.offsetY + y * v.zoom };
+};
+const move = async (x, y) => {
+  const p = await scr(x, y);
+  await page.mouse.move(p.x, p.y, { steps: 4 });
+};
+const clickAt = async (x, y, opts = {}) => {
+  const p = await scr(x, y);
+  await page.mouse.click(p.x, p.y, opts);
+};
+const dragFrom = async (from, to, opts = {}) => {
+  const p = await scr(from.x, from.y);
+  const q = await scr(to.x, to.y);
+  await page.mouse.move(p.x, p.y);
+  await page.mouse.down();
+  await page.mouse.move(q.x, q.y, { steps: 8 });
+  if (opts.beforeUp) await opts.beforeUp();
+  await page.mouse.up();
+};
+const place = async (symbolId, x, y) => {
+  await page.click(`[data-testid="sym-${symbolId}"]`);
+  await move(x + 3, y + 2);
+  await move(x, y);
+  await clickAt(x, y);
+  await key('Escape');
+  const d = (await state()).doc;
+  return d.components[d.components.length - 1].id;
+};
+/** World position of a component's pin (rotation 0, no mirror, scale 1). */
+const pinAt = (compId, pinId) =>
+  page.evaluate(
+    ({ compId, pinId }) => {
+      const s = window.__schematic.getState();
+      const c = s.doc.components.find((x) => x.id === compId);
+      const p = s.getSym(c.symbolId).pins.find((x) => x.id === pinId);
+      return { x: c.x + p.x, y: c.y + p.y };
+    },
+    { compId, pinId },
+  );
+const wireById = async (id) => (await state()).doc.wires.find((w) => w.id === id);
+const newWires = (before, after) => after.wires.filter((w) => !before.wires.some((b) => b.id === w.id));
+const same = (p, q) => Math.abs(p.x - q.x) < 0.01 && Math.abs(p.y - q.y) < 0.01;
+const shotFlex = (name) => page.screenshot({ path: path.join(OUT, name) });
+const setRoute = async (route, snap = true) => {
+  await page.click('[data-testid=wire-color-btn]');
+  await page.click('[data-testid=wire-style-jumper]');
+  await page.click(`[data-testid=jumper-route-${route}]`);
+  if (route !== 'orthogonal') {
+    const on = await page.isChecked('[data-testid=jumper-angle-snap]');
+    if (on !== snap) await page.click('[data-testid=jumper-angle-snap]');
+  }
+  await key('Escape');
+};
+const drawWire = async (pts) => {
+  await move(pts[0].x, pts[0].y);
+  await key('w');
+  await clickAt(pts[0].x, pts[0].y);
+  for (const p of pts.slice(1)) {
+    await move(p.x, p.y);
+    await clickAt(p.x, p.y);
+  }
+  await key('Escape');
+  await key('Escape');
+};
+const handles = () =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('[data-testid=bend-handle], [data-testid=bend-add]')].map((e) => ({
+      kind: e.getAttribute('data-testid'),
+      index: Number(e.getAttribute('data-index')),
+      x: Number(e.getAttribute('cx')),
+      y: Number(e.getAttribute('cy')),
+    })),
+  );
+const select = (ids) => page.evaluate((ids) => window.__schematic.getState().setSelection(ids), ids);
+
+await page.evaluate(() => window.__schematic.getState().commit({ components: [], wires: [], junctions: [], texts: [], shapes: [], symbols: {} }));
+await look(0, 0, 1.4);
+const bb = await place('bb-half-400', 0, 120);
+const zoo = await place('eim-zoolark', -340, -120);
+await look(-120, 0, 1.4);
+const zPin = await pinAt(zoo, 'ch1');
+const hole1 = await pinAt(bb, 'A5');
+const hole2 = await pinAt(bb, 'A20');
+
+// 1. Draw a free curve from a Zoolark terminal to a breadboard hole through one bend point.
+await setRoute('curve');
+let before = (await state()).doc;
+const bendClick = { x: g10(zPin.x + 120), y: g10(zPin.y - 60) };
+await drawWire([zPin, bendClick, hole1]);
+let after = (await state()).doc;
+let added = newWires(before, after);
+const curveW = added[0];
+check('free curve: drawing creates ONE jumper wire', added.length === 1 && curveW.style === 'jumper' && curveW.route === 'curve', JSON.stringify(added));
+check('free curve: ends exactly on the terminal and the hole', curveW && same(curveW.a, zPin) && same(curveW.b, hole1), JSON.stringify(curveW && [curveW.a, curveW.b, zPin, hole1]));
+check('free curve: the clicked corner is its bend point', curveW?.via?.length === 1, JSON.stringify(curveW?.via));
+const dAttr = await page.locator(`[data-testid=canvas] [data-id="${curveW.id}"] path`).first().getAttribute('d');
+check('free curve: drawn as cubic Bézier path', /C/.test(dAttr), dAttr);
+await shotFlex('04-flex-curve.png');
+
+// 2. Angled route with 15° snapping: an off-angle click snaps to a 15° multiple.
+await setRoute('angled', true);
+before = (await state()).doc;
+const zPin2 = await pinAt(zoo, 'ch2');
+await drawWire([zPin2, { x: zPin2.x + 60, y: zPin2.y - 40 }, hole2]);
+after = (await state()).doc;
+added = newWires(before, after);
+const angW = added[0];
+const legAngle = angW?.via?.[0] ? (Math.atan2(-(angW.via[0].y - angW.a.y), angW.via[0].x - angW.a.x) * 180) / Math.PI : NaN;
+check('angled: one wire, ends on the terminal and the hole', added.length === 1 && angW.route === 'angled' && same(angW.a, zPin2) && same(angW.b, hole2), JSON.stringify(angW));
+check('angled: first leg snapped to a 15° step', Number.isFinite(legAngle) && Math.abs(legAngle / 15 - Math.round(legAngle / 15)) < 0.01, `${legAngle.toFixed(2)}°`);
+// Snapping off: free angle.
+await setRoute('angled', false);
+before = (await state()).doc;
+const freePt = { x: zPin2.x + 77, y: zPin2.y + 23 };
+await drawWire([{ x: hole2.x + 40, y: hole2.y }, freePt, { x: hole2.x + 40, y: hole2.y + 60 }]);
+after = (await state()).doc;
+const freeW = newWires(before, after)[0];
+check('angled with snapping off: free angle (bend point where clicked, grid only)', freeW && freeW.via?.length === 1, JSON.stringify(freeW?.via));
+await page.evaluate((id) => {
+  const s = window.__schematic.getState();
+  s.commit({ ...s.doc, wires: s.doc.wires.filter((w) => w.id !== id) });
+}, freeW?.id);
+
+// 3. Handles only on the selected flexible wire; drag / add / remove bend points; undo / redo.
+await select([]);
+await sleep(80);
+check('no bend handles without a selection', (await handles()).length === 0);
+await select([curveW.id]);
+await sleep(80);
+let hs = await handles();
+check('selected curve: 1 bend point handle + 2 add handles', hs.filter((h) => h.kind === 'bend-handle').length === 1 && hs.filter((h) => h.kind === 'bend-add').length === 2, JSON.stringify(hs));
+check('status bar shows the bend point hints', (await page.textContent('footer')).includes('bend point'));
+await shotFlex('05-flex-handles.png');
+let pastBefore = (await state()).past;
+const bh = hs.find((h) => h.kind === 'bend-handle');
+const target = { x: bh.x + 40, y: bh.y - 30 };
+await dragFrom(bh, target);
+let w = await wireById(curveW.id);
+check('drag a bend point: moves it (grid-snapped), ends stay', same(w.via[0], { x: g10(target.x), y: g10(target.y) }) && same(w.a, zPin) && same(w.b, hole1), JSON.stringify(w.via));
+check('drag a bend point: one undo step', (await state()).past === pastBefore + 1);
+await key('Control+z');
+w = await wireById(curveW.id);
+check('undo restores the bend point', same(w.via[0], curveW.via[0]));
+await key('Control+y');
+w = await wireById(curveW.id);
+check('redo re-applies the bend point move', same(w.via[0], { x: g10(target.x), y: g10(target.y) }));
+await select([curveW.id]);
+await sleep(80);
+hs = await handles();
+const add = hs.find((h) => h.kind === 'bend-add' && h.index === 1);
+await dragFrom(add, { x: add.x + 20, y: add.y + 30 });
+w = await wireById(curveW.id);
+check('drag an add handle: inserts a bend point in that leg', w.via.length === 2, JSON.stringify(w.via));
+await select([curveW.id]);
+await sleep(80);
+hs = await handles();
+const second = hs.find((h) => h.kind === 'bend-handle' && h.index === 1);
+{
+  const p = await scr(second.x, second.y);
+  await page.mouse.dblclick(p.x, p.y);
+}
+w = await wireById(curveW.id);
+check('double-click a bend point: removes it', w.via.length === 1, JSON.stringify(w.via));
+// Context menu: add a bend point on the curve, remove one on a handle.
+await select([curveW.id]);
+await sleep(80);
+const line = await page.evaluate((id) => {
+  const el = document.querySelector(`[data-testid=canvas] [data-id="${id}"] path`);
+  const L = el.getTotalLength();
+  const p = el.getPointAtLength(L * 0.25);
+  return { x: p.x, y: p.y };
+}, curveW.id);
+{
+  const p = await scr(line.x, line.y);
+  await page.mouse.click(p.x, p.y, { button: 'right' });
+  await page.waitForSelector('[data-testid=menu-bend-add]');
+  await page.click('[data-testid=menu-bend-add]');
+}
+w = await wireById(curveW.id);
+check('context menu: Add Bend Point', w.via.length === 2, JSON.stringify(w.via));
+await select([curveW.id]);
+await sleep(80);
+hs = await handles();
+{
+  const h = hs.find((x) => x.kind === 'bend-handle' && x.index === 0);
+  const p = await scr(h.x, h.y);
+  await page.mouse.click(p.x, p.y, { button: 'right' });
+  await page.waitForSelector('[data-testid=menu-bend-remove]');
+  await page.click('[data-testid=menu-bend-remove]');
+}
+w = await wireById(curveW.id);
+check('context menu: Remove Bend Point', w.via.length === 1, JSON.stringify(w.via));
+await key('Escape');
+
+// 4. Hit testing follows the curve.
+await select([]);
+const mid = await page.evaluate((id) => {
+  const el = document.querySelector(`[data-testid=canvas] [data-id="${id}"] path`);
+  const p = el.getPointAtLength(el.getTotalLength() / 2);
+  return { x: p.x, y: p.y };
+}, curveW.id);
+await clickAt(mid.x, mid.y);
+check('click on the drawn curve selects the wire', JSON.stringify((await state()).selection) === JSON.stringify([curveW.id]));
+const chord = { x: (zPin.x + hole1.x) / 2, y: (zPin.y + hole1.y) / 2 };
+await key('Escape');
+await clickAt(chord.x, chord.y);
+check('click on the straight chord (off the curve) does not select it', !(await state()).selection.includes(curveW.id), JSON.stringify(chord));
+
+// 5. Wire dialog: routing conversion and manual connector angles.
+await select([curveW.id]);
+await key('e');
+await page.waitForSelector('[data-testid=wire-route]');
+check('wire dialog shows the routing as Free curve', (await page.inputValue('[data-testid=wire-route]')) === 'curve');
+await page.selectOption('[data-testid=wire-start]', 'male');
+await page.selectOption('[data-testid=wire-end]', 'female');
+await page.selectOption('[data-testid=wire-start-angle-mode]', 'manual');
+await page.click('[data-testid=wire-start-angle-p90]');
+await page.selectOption('[data-testid=wire-end-angle-mode]', 'manual');
+await page.click('[data-testid=wire-end-angle-p0]');
+await page.click('[data-testid=wire-color-apply]');
+w = await wireById(curveW.id);
+check('manual connector angles saved on the wire', w.angleA === 90 && w.angleB === 0 && w.capA === 'male' && w.capB === 'female', JSON.stringify(w));
+const capT = await page.evaluate((id) => [...document.querySelectorAll(`[data-testid=canvas] [data-id="${id}"] > g[transform]`)].map((g) => g.getAttribute('transform')), curveW.id);
+const tr = (p) => `translate(${Math.round(p.x * 100) / 100} ${Math.round(p.y * 100) / 100})`;
+check('start connector turned about its contact on the terminal', capT.some((t) => t === `${tr(zPin)} rotate(-90)`), JSON.stringify(capT));
+check('end connector turned about its contact on the hole', capT.some((t) => t === `${tr(hole1)} rotate(0)`), JSON.stringify(capT));
+await shotFlex('06-flex-angles.png');
+// Convert to angled and back (ends never move).
+await key('e');
+await page.waitForSelector('[data-testid=wire-route]');
+await page.selectOption('[data-testid=wire-route]', 'angled');
+await page.click('[data-testid=wire-color-apply]');
+w = await wireById(curveW.id);
+check('curve → angled keeps ends and bend points', w.route === 'angled' && same(w.a, zPin) && same(w.b, hole1) && w.via.length === 1);
+await key('e');
+await page.waitForSelector('[data-testid=wire-route]');
+await page.selectOption('[data-testid=wire-route]', 'curve');
+await page.click('[data-testid=wire-color-apply]');
+// An orthogonal jumper converted to a curve becomes one wire with the corners as bend points.
+await setRoute('orthogonal');
+before = (await state()).doc;
+const hole3 = await pinAt(bb, 'J30');
+const o0 = { x: hole3.x, y: hole3.y + 120 };
+await drawWire([o0, { x: o0.x + 80, y: o0.y }, { x: o0.x + 80, y: o0.y + 60 }]);
+after = (await state()).doc;
+const orth = newWires(before, after);
+check('orthogonal jumper drawing is unchanged (segments, no route)', orth.length === 2 && orth.every((x) => x.style === 'jumper' && !x.route && !x.via));
+await select(orth.map((x) => x.id));
+await key('e');
+await page.waitForSelector('[data-testid=wire-route]');
+await page.selectOption('[data-testid=wire-route]', 'curve');
+await page.click('[data-testid=wire-color-apply]');
+after = (await state()).doc;
+const conv = newWires(before, after);
+check('orthogonal → curve: one wire, same ends, corner as bend point', conv.length === 1 && conv[0].route === 'curve' && same(conv[0].a, o0) && same(conv[0].b, { x: o0.x + 80, y: o0.y + 60 }) && conv[0].via?.length === 1, JSON.stringify(conv));
+check('conversion keeps the converted wire selected', JSON.stringify((await state()).selection) === JSON.stringify([conv[0]?.id]));
+await key('e');
+await page.waitForSelector('[data-testid=wire-route]');
+await page.selectOption('[data-testid=wire-route]', 'orthogonal');
+await page.click('[data-testid=wire-color-apply]');
+after = (await state()).doc;
+const back = newWires(before, after);
+check('curve → orthogonal: segments through the same points', back.length === 2 && back.every((x) => !x.route && !x.via) && back.some((x) => same(x.a, o0) || same(x.b, o0)), JSON.stringify(back.map((x) => [x.a, x.b])));
+await page.evaluate((ids) => {
+  const s = window.__schematic.getState();
+  s.commit({ ...s.doc, wires: s.doc.wires.filter((x) => !ids.includes(x.id)) });
+  s.setSelection([]);
+}, back.map((x) => x.id));
+// Ordinary schematic wires are untouched by the routing preference.
+await page.click('[data-testid=wire-color-btn]');
+await page.click('[data-testid=wire-style-schematic]');
+await key('Escape');
+before = (await state()).doc;
+await drawWire([{ x: -400, y: 200 }, { x: -300, y: 260 }]);
+after = (await state()).doc;
+const sch = newWires(before, after);
+check('schematic wire drawing unchanged (orthogonal elbow, no style)', sch.length === 2 && sch.every((x) => !x.style && !x.route), JSON.stringify(sch));
+await page.evaluate((ids) => {
+  const s = window.__schematic.getState();
+  s.commit({ ...s.doc, wires: s.doc.wires.filter((x) => !ids.includes(x.id)) });
+}, sch.map((x) => x.id));
+
+// 6. Moving: the attached end follows, routing kept; the breadboard assembly carries both-end wires.
+const viaBefore = (await wireById(curveW.id)).via;
+await select([zoo]);
+await move(-340, -120);
+await key('g');
+await move(-340, -80);
+await clickAt(-340, -80);
+w = await wireById(curveW.id);
+const zPinMoved = await pinAt(zoo, 'ch1');
+check('moving the Zoolark: its wire end follows, bend points and the hole end stay', same(w.a, zPinMoved) && same(w.b, hole1) && JSON.stringify(w.via) === JSON.stringify(viaBefore) && w.route === 'curve', JSON.stringify(w));
+check('moving keeps the curve one wire (no orthogonal elbows added)', (await state()).doc.wires.length === after.wires.length - sch.length);
+await shotFlex('07-flex-moved.png');
+// A curve with both ends on the board travels with the board.
+await setRoute('curve');
+before = (await state()).doc;
+const hA = await pinAt(bb, 'E10');
+const hB = await pinAt(bb, 'E25');
+{
+  // Bend point above the board (a click on a hole would end the wire there).
+  const b = await page.locator(`[data-testid=canvas] [data-id="${bb}"]`).first().boundingBox();
+  const v = (await state()).view;
+  const top = (b.y - box.y - v.offsetY) / v.zoom;
+  await drawWire([hA, { x: (hA.x + hB.x) / 2, y: g10(top - 40) }, hB]);
+}
+const onBoard = newWires(before, (await state()).doc)[0];
+check('curve between two holes: one wire with its bend point', onBoard?.route === 'curve' && onBoard.via?.length === 1 && same(onBoard.a, hA) && same(onBoard.b, hB), JSON.stringify(onBoard));
+await select([bb]);
+const bbc = (await state()).doc.components.find((c) => c.id === bb);
+await move(bbc.x + 5, bbc.y + 5);
+await key('g');
+await move(bbc.x + 45, bbc.y + 25);
+await clickAt(bbc.x + 45, bbc.y + 25);
+const ob = await wireById(onBoard.id);
+const dx = (await state()).doc.components.find((c) => c.id === bb).x - bbc.x;
+const dy = (await state()).doc.components.find((c) => c.id === bb).y - bbc.y;
+check('board move: a curve with both ends on the board moves whole (bend point too)', (dx || dy) && same(ob.a, { x: hA.x + dx, y: hA.y + dy }) && same(ob.via[0], { x: onBoard.via[0].x + dx, y: onBoard.via[0].y + dy }), JSON.stringify({ dx, dy, ob }));
+w = await wireById(curveW.id);
+check('board move: the Zoolark curve keeps its terminal end and follows the hole', same(w.b, { x: hole1.x + dx, y: hole1.y + dy }) && same(w.a, zPinMoved));
+
+// 7. Layer order, copy / paste, duplicate.
+await select([curveW.id]);
+{
+  const m = await page.evaluate((id) => {
+    const el = document.querySelector(`[data-testid=canvas] [data-id="${id}"] path`);
+    const p = el.getPointAtLength(el.getTotalLength() * 0.6);
+    return { x: p.x, y: p.y };
+  }, curveW.id);
+  const p = await scr(m.x, m.y);
+  await page.mouse.click(p.x, p.y, { button: 'right' });
+  await page.waitForSelector('[data-testid=menu-layer]');
+  await page.hover('[data-testid=menu-layer]');
+  await page.click('[data-testid=stack-back]');
+}
+w = await wireById(curveW.id);
+check('layer order: Send to Back works on a flexible wire', typeof w.z === 'number', String(w.z));
+await select([curveW.id]);
+await key('Control+c');
+before = (await state()).doc;
+await move(0, -200);
+await key('Control+v');
+await move(0, -160);
+await clickAt(0, -160);
+await key('Escape');
+after = (await state()).doc;
+const pasted = newWires(before, after);
+check('copy / paste: the copy keeps route, bend point, connectors and angles', pasted.length === 1 && pasted[0].route === 'curve' && pasted[0].via?.length === 1 && pasted[0].angleA === 90 && pasted[0].capB === 'female', JSON.stringify(pasted));
+const off = pasted[0] && { x: pasted[0].a.x - w.a.x, y: pasted[0].a.y - w.a.y };
+check('copy / paste: bend point offset with the ends', pasted[0] && same(pasted[0].via[0], { x: w.via[0].x + off.x, y: w.via[0].y + off.y }));
+await select([curveW.id]);
+before = (await state()).doc;
+await key('Control+d');
+await move(100, -250);
+await clickAt(100, -250);
+await key('Escape');
+const dup = newWires(before, (await state()).doc);
+check('duplicate keeps the routing', dup.length === 1 && dup[0].route === 'curve' && dup[0].via?.length === 1);
+
+// 8. Save / reopen, autosave.
+const savedFlex = (await state()).doc;
+await sleep(1500);
+const autoFlex = await page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem('schematic-lite:autosave')).project));
+const flexOf = (doc) => JSON.stringify(doc.wires.filter((x) => x.route).map((x) => [x.id, x.route, x.via, x.angleA ?? null, x.angleB ?? null, x.capA ?? null, x.capB ?? null]));
+check('autosave holds routing, bend points and angles', flexOf(autoFlex) === flexOf(savedFlex));
+{
+  const [dl] = await Promise.all([page.waitForEvent('download'), key('Control+s')]);
+  const file = path.join(OUT, 'flex.schematic.json');
+  await dl.saveAs(file);
+  await page.evaluate(() => window.__schematic.getState().commit({ components: [], wires: [], junctions: [], texts: [], shapes: [], symbols: {} }));
+  const [fc] = await Promise.all([page.waitForEvent('filechooser'), key('Control+o')]);
+  await fc.setFiles(file);
+  await page.waitForFunction((n) => window.__schematic.getState().doc.wires.length === n, savedFlex.wires.length);
+}
+check('save / reopen keeps routing, bend points and angles', flexOf((await state()).doc) === flexOf(savedFlex));
+
+// 9. Export: SVG keeps the curves as vector paths with turned connectors; PNG matches it.
+const exportFlex = async (fmt, name, region = false) => {
+  await key('Control+e');
+  await page.waitForSelector('[data-testid=export-go]');
+  if (region) {
+    await page.click('[data-testid=export-area-region]');
+    if ((await page.locator('[data-testid=export-region-change]').count()) && !(await page.evaluate(() => window.__schematic.getState().tool.kind === 'region'))) await page.click('[data-testid=export-region-change]');
+    if (await page.evaluate(() => window.__schematic.getState().tool.kind === 'region')) {
+      const p = await scr(zPinMoved.x - 40, zPinMoved.y - 120);
+      const q = await scr(hole1.x + 80, hole1.y + 80);
+      await page.mouse.move(p.x, p.y);
+      await page.mouse.down();
+      await page.mouse.move(q.x, q.y, { steps: 8 });
+      await page.mouse.up();
+      await key('Enter');
+    }
+    await page.waitForSelector('[data-testid=export-region-info]');
+  }
+  await page.click(`button:text-is("${fmt}")`);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-testid=export-go]')]);
+  await dl.saveAs(path.join(OUT, name));
+  return path.join(OUT, name);
+};
+await look(-120, 0, 1.4);
+const fsvg = fs.readFileSync(await exportFlex('SVG', 'flex.svg'), 'utf8');
+check('SVG export: curves as vector paths, connector turned (rotate(-90)), no handles', /d="M[^"]*C/.test(fsvg) && fsvg.includes('rotate(-90)') && !fsvg.includes('bend-handle') && !fsvg.includes('data-id'));
+const fpng = await exportFlex('PNG', 'flex.png');
+check('PNG export written', fs.statSync(fpng).size > 2000);
+const rsvg = fs.readFileSync(await exportFlex('SVG', 'flex-region.svg', true), 'utf8');
+check('region SVG export: clipped and keeps the curve', rsvg.includes('id="eim-export-region"') && /d="M[^"]*C/.test(rsvg));
+await shotFlex('08-flex-final.png');
 
 check('no page errors', errors.length === 0, errors.join(' | '));
 fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify(results, null, 2));

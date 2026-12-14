@@ -10,9 +10,10 @@
 // segment joined end to end, so a jumper wire and its end connectors move as one).
 
 import type { GetSym } from '../tools/docOps';
-import type { ComponentInstance, Point, Rect, SchematicDoc, TextItem, Wire } from '../../types';
+import type { ComponentInstance, Rect, SchematicDoc, TextItem, Wire } from '../../types';
 import { componentFullRect, inflate, rectsIntersect, textItemLayout } from './bounds';
 import { pointKey } from './snap';
+import { isFlexible, wireRect } from './jumperPath';
 import type { StackOp } from './shapes';
 
 export type LayerKind = 'component' | 'wire' | 'text';
@@ -52,7 +53,8 @@ export interface LayerUnit {
 
 /**
  * Wire paths: wires joined end to end through points where exactly two wire ends meet (the same
- * rule as a jumper wire's style unit). Returns groups of wire indices.
+ * rule as a jumper wire's style unit). A flexible jumper (angled / curve) is always a path of its
+ * own, as it is drawn. Returns groups of wire indices.
  */
 export function wirePaths(wires: Wire[]): number[][] {
   const parent = wires.map((_, i) => i);
@@ -66,7 +68,9 @@ export function wirePaths(wires: Wire[]): number[][] {
       else at.set(k, [i]);
     }
   });
-  for (const l of at.values()) if (l.length === 2) parent[find(l[0])] = find(l[1]);
+  for (const l of at.values()) {
+    if (l.length === 2 && !isFlexible(wires[l[0]]) && !isFlexible(wires[l[1]])) parent[find(l[0])] = find(l[1]);
+  }
   const groups = new Map<number, number[]>();
   wires.forEach((_, i) => {
     const r = find(i);
@@ -77,7 +81,6 @@ export function wirePaths(wires: Wire[]): number[][] {
   return [...groups.values()];
 }
 
-const segRect = (a: Point, b: Point): Rect => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
 const union = (r: Rect, s: Rect): Rect => {
   const x = Math.min(r.x, s.x);
   const y = Math.min(r.y, s.y);
@@ -96,7 +99,9 @@ export function layerUnits(doc: SchematicDoc, getSym: GetSym): LayerUnit[] {
     // A path is drawn at its topmost segment's key (jumper runs are drawn whole).
     const key = g.map((i) => wireKey(doc.wires[i], i)).reduce((a, b) => (compareKeys(a, b) >= 0 ? a : b));
     // Inflated for the stroke and end connectors (a clip reaches ~12 units past the end).
-    const bounds = inflate(ws.map((w) => segRect(w.a, w.b)).reduce(union), ws.some((w) => w.style === 'jumper') ? 14 : 3);
+    // A connector turned by a manual angle can reach its full length (24) in any direction.
+    const turned = ws.some((w) => w.angleA !== undefined || w.angleB !== undefined);
+    const bounds = inflate(ws.map((w) => wireRect(w)).reduce(union), turned ? 26 : ws.some((w) => w.style === 'jumper') ? 14 : 3);
     units.push({ kind: 'wire', ids: ws.map((w) => w.id), key, bounds });
   }
   doc.texts.forEach((t, i) => units.push({ kind: 'text', ids: [t.id], key: textKey(t, i), bounds: textItemLayout(t).rect }));

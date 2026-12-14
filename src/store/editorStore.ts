@@ -13,6 +13,7 @@ import type {
 import { emptyDoc, type GetSym } from '../editor/tools/docOps';
 import type { Hit } from '../editor/geometry/hitTest';
 import type { ShapeHandle, ShapePreset } from '../editor/geometry/shapes';
+import type { JumperRoute } from '../editor/geometry/jumperPath';
 import { resolveSymbol } from '../library/registry';
 import { GRID } from '../editor/geometry/snap';
 import { pruneNoConnects } from '../editor/tools/noConnect';
@@ -41,7 +42,12 @@ export type ToolState =
   /** Dragging a resize handle of one shape (mouse only; commits on release). */
   | { kind: 'resize'; id: string; handle: ShapeHandle; orig: SchematicDoc }
   /** Choosing the rectangle for Selected Region export (never changes the document). */
-  | { kind: 'region'; rect: Rect | null };
+  | { kind: 'region'; rect: Rect | null }
+  /**
+   * Dragging bend point `index` of a flexible jumper wire (mouse only; commits on release).
+   * `insert`: the point is new (dragged out of a leg's midpoint handle).
+   */
+  | { kind: 'bend'; id: string; index: number; insert: boolean; orig: SchematicDoc };
 
 export type Dialog =
   | null
@@ -75,6 +81,8 @@ export interface ContextMenu {
   component?: string;
   /** Several parts selected with a breadboard: attach / detach, duplicate and delete only. */
   attach?: boolean;
+  /** Right-click on a selected flexible jumper wire: add a bend point at `at` / remove `index`. */
+  bend?: { wire: string; at: Point; index?: number };
 }
 
 const HISTORY_LIMIT = 200;
@@ -113,6 +121,10 @@ export interface EditorState {
   wireColor: string | undefined;
   /** Newly drawn wires are jumper wires (breadboard style) instead of schematic wires. */
   jumperWires: boolean;
+  /** Routing of newly drawn jumper wires (v0.9.3). */
+  jumperRoute: JumperRoute;
+  /** Angled / curve jumper legs snap to 15° steps while drawing (off = free angles). */
+  angleSnap: boolean;
   /** Last region chosen for Selected Region export (world units; session only, not saved). */
   exportRegion: Rect | null;
 
@@ -152,6 +164,8 @@ export interface EditorState {
   setRefImage: (r: ReferenceImage | null) => void;
   setWireColor: (c: string | undefined) => void;
   setJumperWires: (on: boolean) => void;
+  setJumperRoute: (r: JumperRoute) => void;
+  setAngleSnap: (on: boolean) => void;
   setExportRegion: (r: Rect | null) => void;
 }
 
@@ -194,6 +208,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   refImage: null,
   wireColor: undefined,
   jumperWires: false,
+  jumperRoute: 'orthogonal',
+  angleSnap: true,
   exportRegion: null,
 
   getSym: (id) => resolveSymbol(id, get().doc.symbols, get().officialLibrary, get().customLibrary),
@@ -279,6 +295,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   setRefImage: (refImage) => set({ refImage, dirty: true }),
   setWireColor: (wireColor) => set({ wireColor }),
   setJumperWires: (jumperWires) => set({ jumperWires }),
+  setJumperRoute: (jumperRoute) => set({ jumperRoute }),
+  setAngleSnap: (angleSnap) => set({ angleSnap }),
   setExportRegion: (exportRegion) => set({ exportRegion }),
 }));
 

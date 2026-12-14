@@ -217,6 +217,17 @@ Key separations:
   Splits keep `capA` on the first piece and `capB` on the last; merges need `sameWireStyle`.
   No junction dots where a jumper is involved. Style edits go through `editor/tools/wireStyle.ts`
   (whole drawn path).
+- Flexible jumpers (v0.9.3, `editor/geometry/jumperPath.ts`): `route` 'angled' | 'curve' (absent =
+  orthogonal, as before) makes a jumper ONE wire from `a` through `via` (≤ `MAX_BEND_POINTS`) to `b`;
+  a curve is Catmull-Rom through the points, drawn as cubic Béziers. They connect only at their two
+  ends: `inWireInterior` / `connectableDistance` ignore their legs, they never split, merge or
+  join runs / layer paths / style chains with other wires. Moves: `stretchWires` moves only the
+  attached end (bend points stay; both ends moving together = whole wire); never add elbows to
+  them. Every transform goes through `mapWire` (ends, bend points and manual angles). `angleA` /
+  `angleB` (degrees CCW from +x, the direction the connector points into its contact; absent =
+  Auto) turn the connector about its contact; they travel with `capA` / `capB` on splits and
+  merges. Hit testing, bounds, box select and region export use `wireCenterline` / `wireRect`.
+  Bend handles (tool `bend`) exist only in the overlay, for one selected flexible wire.
 - Keep dependencies minimal: React, Zustand, Tailwind, and MathJax (loaded lazily, equations only). No backend.
 
 ## Interaction rules (do not break)

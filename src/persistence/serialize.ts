@@ -32,6 +32,7 @@ import { resolveSymbol } from '../library/registry';
 import { DEFAULT_SETTINGS } from '../store/editorStore';
 import { parseInstrumentConfig } from '../editor/instruments';
 import { DEFAULT_EQUATION_COLOR, MAX_EQUATION_SVG, MAX_LATEX } from '../editor/math/equation';
+import { MAX_BEND_POINTS, normAngle } from '../editor/geometry/jumperPath';
 
 // File-format id: kept as 'schematic-lite' (pre-rebrand) so existing project files stay compatible.
 export const FORMAT = 'schematic-lite';
@@ -383,7 +384,30 @@ function parseJumper(w: Obj): Partial<Wire> {
     ...(typeof w.radius === 'number' && Number.isFinite(w.radius) ? { radius: clamp(w.radius, 0, 40) } : {}),
     ...(capA ? { capA } : {}),
     ...(capB ? { capB } : {}),
+    ...parseRouting(w),
   };
+}
+
+/**
+ * Flexible jumper routing (v0.9.3): route 'angled' / 'curve', bend points (finite numbers, at most
+ * MAX_BEND_POINTS) and manual connector angles (normalised to 0…360). Anything else = orthogonal
+ * / Auto, so files from older versions read exactly as before.
+ */
+function parseRouting(w: Obj): Partial<Wire> {
+  const out: Partial<Wire> = {};
+  if (w.route === 'angled' || w.route === 'curve') {
+    out.route = w.route;
+    const via = arr(w.via)
+      .filter((p): p is Obj => isObj(p) && typeof p.x === 'number' && Number.isFinite(p.x) && typeof p.y === 'number' && Number.isFinite(p.y))
+      .slice(0, MAX_BEND_POINTS)
+      .map((p) => ({ x: num(p.x), y: num(p.y) }));
+    if (via.length) out.via = via;
+  }
+  const angleA = normAngle(w.angleA);
+  const angleB = normAngle(w.angleB);
+  if (angleA !== undefined) out.angleA = angleA;
+  if (angleB !== undefined) out.angleB = angleB;
+  return out;
 }
 
 export interface ParsedProject {

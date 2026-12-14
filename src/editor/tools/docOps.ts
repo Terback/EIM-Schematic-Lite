@@ -26,6 +26,7 @@ import {
 } from '../geometry/orientation';
 import { pointKey, samePoint, snapPoint } from '../geometry/snap';
 import { inWireInterior, onAnyWire } from '../geometry/junctions';
+import { MAX_BEND_POINTS, isFlexible, mapWire, wireRect } from '../geometry/jumperPath';
 import { mirrorShape, restack, rotateShape, shapeBounds, shapeCenter, translateShape, type StackOp } from '../geometry/shapes';
 
 export type GetSym = (id: string) => SymbolDef;
@@ -183,13 +184,13 @@ export function sameWireColor(a: Wire, b: Wire): boolean {
 
 /** Same colour and the same wire style (schematic / jumper with equal thickness and radius). */
 export function sameWireStyle(a: Wire, b: Wire): boolean {
-  return sameWireColor(a, b) && (a.style ?? '') === (b.style ?? '') && a.width === b.width && a.radius === b.radius;
+  return sameWireColor(a, b) && (a.style ?? '') === (b.style ?? '') && a.width === b.width && a.radius === b.radius && (a.route ?? '') === (b.route ?? '');
 }
 
-/** `w` without its end connectors (for pieces whose ends are new points). */
+/** `w` without its end connectors and their angles (for pieces whose ends are new points). */
 function noCaps(w: Wire): Wire {
-  if (!w.capA && !w.capB) return w;
-  const { capA: _a, capB: _b, ...rest } = w;
+  if (!w.capA && !w.capB && w.angleA === undefined && w.angleB === undefined) return w;
+  const { capA: _a, capB: _b, angleA: _x, angleB: _y, ...rest } = w;
   return rest;
 }
 
@@ -229,6 +230,26 @@ export function commitWirePath(doc: SchematicDoc, pts: Point[], color?: string, 
   return { doc: connectWires(r.doc, r.ids), ids: r.ids };
 }
 
+/**
+ * Add a drawn angled / curve jumper wire: ONE wire from the first to the last point with the
+ * clicked corners as bend points. Its ends connect like any wire end (splitting a segment they
+ * land inside); nothing ever connects to its legs.
+ */
+export function commitFlexibleWire(
+  doc: SchematicDoc,
+  pts: Point[],
+  route: 'angled' | 'curve',
+  color?: string,
+): { doc: SchematicDoc; ids: string[] } {
+  const clean = pts.filter((p, i) => i === 0 || !samePoint(p, pts[i - 1]));
+  if (clean.length < 2 || samePoint(clean[0], clean[clean.length - 1])) return { doc, ids: [] };
+  const via = clean.slice(1, -1).slice(0, MAX_BEND_POINTS).map((p) => ({ ...p }));
+  const w: Wire = { id: newId('w'), a: { ...clean[0] }, b: { ...clean[clean.length - 1] }, style: 'jumper', route };
+  if (via.length) w.via = via;
+  if (color) w.color = color;
+  return { doc: connectWires({ ...doc, wires: [...doc.wires, w] }, [w.id]), ids: [w.id] };
+}
+
 export function addJunction(doc: SchematicDoc, p: Point): SchematicDoc {
   if (doc.junctions.some((j) => samePoint(j, p))) return doc;
   return { ...doc, junctions: [...doc.junctions, { id: newId('j'), x: p.x, y: p.y }] };
@@ -261,7 +282,9 @@ export function splitWiresAt(doc: SchematicDoc, points: Point[], only?: Set<stri
       // Connectors stay on the original ends: capA on the first piece, capB on the last.
       const piece: Wire = { ...noCaps(w), id: i === 0 ? w.id : newId('w'), a: { ...seq[i] }, b: { ...seq[i + 1] } };
       if (i === 0 && w.capA) piece.capA = w.capA;
+      if (i === 0 && w.angleA !== undefined) piece.angleA = w.angleA;
       if (i === seq.length - 2 && w.capB) piece.capB = w.capB;
+      if (i === seq.length - 2 && w.angleB !== undefined) piece.angleB = w.angleB;
       wires.push(piece);
     }
   }
@@ -285,7 +308,9 @@ export function cleanWires(doc: SchematicDoc): SchematicDoc {
     if (samePoint(w.a, w.b)) return false;
     const ka = pointKey(w.a);
     const kb = pointKey(w.b);
-    const k = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
+    // Flexible jumpers with different bend points are different wires.
+    const kv = isFlexible(w) ? `|${w.route}|${(w.via ?? []).map(pointKey).join(';')}` : '';
+    const k = (ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`) + kv;
     if (seen.has(k)) return false;
     seen.add(k);
     return true;
@@ -330,12 +355,15 @@ export function mergeCollinearAt(doc: SchematicDoc, points: Point[], getSym: Get
     if (d.wires.some((w) => inWireInterior(w, p))) continue;
     if (d.components.some((c) => pinWorldPositions(c, getSym(c.symbolId)).some((q) => samePoint(q, p)))) continue;
     const [w1, w2] = ends;
-    // Differently coloured (or styled) segments stay separate so neither style is lost.
-    if (!sameWireStyle(w1, w2)) continue;
+    // Differently coloured (or styled) segments stay separate so neither style is lost; flexible
+    // jumpers are whole objects and never merge.
+    if (!sameWireStyle(w1, w2) || isFlexible(w1) || isFlexible(w2)) continue;
     const f1 = samePoint(w1.a, p) ? w1.b : w1.a;
     const f2 = samePoint(w2.a, p) ? w2.b : w2.a;
     const c1 = samePoint(w1.a, p) ? w1.capB : w1.capA;
     const c2 = samePoint(w2.a, p) ? w2.capB : w2.capA;
+    const g1 = samePoint(w1.a, p) ? w1.angleB : w1.angleA;
+    const g2 = samePoint(w2.a, p) ? w2.angleB : w2.angleA;
     const horiz = Math.abs(f1.y - p.y) < 0.01 && Math.abs(f2.y - p.y) < 0.01;
     const vert = Math.abs(f1.x - p.x) < 0.01 && Math.abs(f2.x - p.x) < 0.01;
     // Opposite sides only (same side would mean overlapping wires).
@@ -345,7 +373,7 @@ export function mergeCollinearAt(doc: SchematicDoc, points: Point[], getSym: Get
       ...d,
       wires: d.wires
         .filter((w) => w.id !== w2.id)
-        .map((w) => (w.id === w1.id ? { ...noCaps(w), a: { ...f1 }, b: { ...f2 }, ...(c1 ? { capA: c1 } : {}), ...(c2 ? { capB: c2 } : {}) } : w)),
+        .map((w) => (w.id === w1.id ? { ...noCaps(w), a: { ...f1 }, b: { ...f2 }, ...(c1 ? { capA: c1 } : {}), ...(c2 ? { capB: c2 } : {}), ...(g1 !== undefined ? { angleA: g1 } : {}), ...(g2 !== undefined ? { angleB: g2 } : {}) } : w)),
     };
   }
   return d;
@@ -441,7 +469,7 @@ export function translateItems(doc: SchematicDoc, ids: Set<string>, d: Point): S
   return {
     ...doc,
     components: doc.components.map((c) => (ids.has(c.id) ? { ...c, x: c.x + d.x, y: c.y + d.y } : c)),
-    wires: doc.wires.map((w) => (ids.has(w.id) ? { ...w, a: add(w.a, d), b: add(w.b, d) } : w)),
+    wires: doc.wires.map((w) => (ids.has(w.id) ? mapWire(w, (p) => add(p, d)) : w)),
     junctions: doc.junctions.map((j) => (ids.has(j.id) ? { ...j, x: j.x + d.x, y: j.y + d.y } : j)),
     texts: doc.texts.map((t) => (ids.has(t.id) ? { ...t, x: t.x + d.x, y: t.y + d.y } : t)),
     shapes: (doc.shapes ?? []).map((s) => (ids.has(s.id) ? translateShape(s, d) : s)),
@@ -477,7 +505,7 @@ export function dragItems(orig: SchematicDoc, ids: Set<string>, d: Point, getSym
   }
 
   const { wires: stretched, pointMoves } = stretchWires(orig, ids, deltas, fixedPins);
-  const wires = stretched.map((w) => (ids.has(w.id) ? { ...w, a: add(w.a, d), b: add(w.b, d) } : w));
+  const wires = stretched.map((w) => (ids.has(w.id) ? mapWire(w, (p) => add(p, d)) : w));
 
   const junctions: Junction[] = orig.junctions.map((j) => {
     const k = pointKey(j);
@@ -528,6 +556,15 @@ export function stretchWires(
     const db = moving(w.b);
     if (!da && !db) continue;
     touched.add(w.id);
+    if (isFlexible(w)) {
+      // Flexible jumpers keep their routing: the moving ends follow; bend points move along only
+      // when both ends move together (the whole wire travels with an assembly).
+      const a2 = da ? add(w.a, da) : w.a;
+      const b2 = db ? add(w.b, db) : w.b;
+      const together = da && db && da.x === db.x && da.y === db.y;
+      result.set(w.id, together ? mapWire(w, (p) => add(p, da)) : { ...w, a: a2, b: b2 });
+      continue;
+    }
     const horizontal = isH(w) && !isV(w);
     const vertical = isV(w) && !isH(w);
     if (da && db) {
@@ -599,7 +636,7 @@ function canSlide(
   const far = ns.map((n) => (samePoint(n.a, Q) ? n.b : n.a));
   for (let i = 0; i < ns.length; i++) {
     const n = ns[i];
-    if (n.id === w.id || touched.has(n.id) || moving(far[i])) return false;
+    if (n.id === w.id || touched.has(n.id) || moving(far[i]) || isFlexible(n)) return false;
     if (horizontal ? !(isV(n) && !isH(n)) : !(isH(n) && !isV(n))) return false;
   }
   if (ns.length === 1) return true;
@@ -758,7 +795,7 @@ export function selectionRect(doc: SchematicDoc, ids: Set<string>, getSym: GetSy
   let r: Rect | null = null;
   for (const c of doc.components) if (ids.has(c.id)) r = unionRect(r, componentFullRect(c, getSym(c.symbolId)));
   for (const w of doc.wires) {
-    if (ids.has(w.id)) r = unionRect(r, { x: Math.min(w.a.x, w.b.x), y: Math.min(w.a.y, w.b.y), w: Math.abs(w.a.x - w.b.x), h: Math.abs(w.a.y - w.b.y) });
+    if (ids.has(w.id)) r = unionRect(r, wireRect(w));
   }
   for (const j of doc.junctions) if (ids.has(j.id)) r = unionRect(r, { x: j.x, y: j.y, w: 0, h: 0 });
   for (const t of doc.texts) if (ids.has(t.id)) r = unionRect(r, textItemLayout(t).rect);
@@ -795,7 +832,7 @@ function transformItems(
       const p = pf(c);
       return { ...c, ...p, ...of(c) };
     }),
-    wires: doc.wires.map((w) => (ids.has(w.id) ? { ...w, a: pf(w.a), b: pf(w.b) } : w)),
+    wires: doc.wires.map((w) => (ids.has(w.id) ? mapWire(w, pf) : w)),
     junctions: doc.junctions.map((j) => (ids.has(j.id) ? { ...j, ...pf(j) } : j)),
     texts: doc.texts.map((t) => (ids.has(t.id) ? { ...t, ...pf(t), ...tf(t) } : t)),
     shapes: (doc.shapes ?? []).map((s) => (ids.has(s.id) ? sf(s) : s)),
@@ -881,7 +918,7 @@ export function pasteClipboard(
   const noConnects = (clip.noConnects ?? [])
     .filter((m) => newIds.has(m.component))
     .map((m) => ({ id: newId('n'), component: newIds.get(m.component)!, pin: m.pin }));
-  const wires = clip.wires.map((w) => ({ ...w, id: newId('w'), a: add(w.a, offset), b: add(w.b, offset) }));
+  const wires = clip.wires.map((w) => ({ ...mapWire(w, (p) => add(p, offset)), id: newId('w') }));
   const junctions = clip.junctions.map((j) => ({ ...j, id: newId('j'), x: j.x + offset.x, y: j.y + offset.y }));
   const texts = clip.texts.map((t) => remount({ ...t, id: newId('t'), x: t.x + offset.x, y: t.y + offset.y }));
   const shapes = (clip.shapes ?? []).map((s) => remount({ ...translateShape(s, offset), id: newId('s') }));
