@@ -4,6 +4,29 @@
   "library": "Standard Library",
   "symbols": [
     {
+      "id": "eim-mego-dual",
+      "name": "MEGO Dual",
+      "category": "Circuit Modules",
+      "path": "eim/circuit-modules/mego-dual.symbol.json",
+      "description": "EIM MEGO Dual power supply with a positive and a negative output (product illustration). The two voltages shown on its display are set per instance and are illustrative only. The two GND terminals are separate connection points.",
+      "manufacturer": "EIM Technology",
+      "product": "MEGO Dual",
+      "family": "EIM Instruments",
+      "representation": "illustration",
+      "keywords": [
+        "MEGO Dual",
+        "MEGO",
+        "EIM",
+        "Dual Power Supply",
+        "Bipolar Power Supply",
+        "Positive Negative Supply",
+        "DC Power Supply",
+        "power supply",
+        "instrument"
+      ],
+      "version": "1.0"
+    },
+    {
       "id": "eim-stepfpga-block",
       "name": "STEPFPGA — Block Diagram",
       "category": "Development Boards",
@@ -86,91 +109,6 @@
         "board view",
         "pinout",
         "40-pin"
-      ],
-      "version": "1.0"
-    },
-    {
-      "id": "eim-mego-dual",
-      "name": "MEGO Dual",
-      "category": "Instruments",
-      "path": "eim/instruments/mego-dual.symbol.json",
-      "description": "EIM MEGO Dual power supply with a positive and a negative output (product illustration). The two voltages shown on its display are set per instance and are illustrative only. The two GND terminals are separate connection points.",
-      "manufacturer": "EIM Technology",
-      "product": "MEGO Dual",
-      "family": "EIM Instruments",
-      "representation": "illustration",
-      "keywords": [
-        "MEGO Dual",
-        "MEGO",
-        "EIM",
-        "Dual Power Supply",
-        "Bipolar Power Supply",
-        "Positive Negative Supply",
-        "DC Power Supply",
-        "power supply",
-        "instrument"
-      ],
-      "version": "1.0"
-    },
-    {
-      "id": "eim-mego",
-      "name": "MEGO",
-      "category": "Instruments",
-      "path": "eim/instruments/mego.symbol.json",
-      "description": "EIM MEGO DC power supply (product illustration). The output voltage shown on its display is set per instance and is illustrative only.",
-      "manufacturer": "EIM Technology",
-      "product": "MEGO",
-      "family": "EIM Instruments",
-      "representation": "illustration",
-      "keywords": [
-        "MEGO",
-        "EIM",
-        "power supply",
-        "DC power supply",
-        "voltage source",
-        "instrument"
-      ],
-      "version": "1.0"
-    },
-    {
-      "id": "eim-vego",
-      "name": "VEGO",
-      "category": "Instruments",
-      "path": "eim/instruments/vego.symbol.json",
-      "description": "EIM VEGO digital measurement instrument (product illustration). The measurement mode (A, mA, V, Ω) and an optional reading are set per instance and are illustrative only.",
-      "manufacturer": "EIM Technology",
-      "product": "VEGO",
-      "family": "EIM Instruments",
-      "representation": "illustration",
-      "keywords": [
-        "VEGO",
-        "EIM",
-        "multimeter",
-        "meter",
-        "voltage",
-        "current",
-        "resistance",
-        "instrument"
-      ],
-      "version": "1.0"
-    },
-    {
-      "id": "eim-zoolark",
-      "name": "Zoolark",
-      "category": "Instruments",
-      "path": "eim/instruments/zoolark.symbol.json",
-      "description": "EIM Zoolark instrument (product illustration) with a Function Generator or Oscilloscope screen, chosen per instance. Display values are illustrative only.",
-      "manufacturer": "EIM Technology",
-      "product": "Zoolark",
-      "family": "EIM Instruments",
-      "representation": "illustration",
-      "keywords": [
-        "Zoolark",
-        "EIM",
-        "function generator",
-        "signal generator",
-        "oscilloscope",
-        "instrument"
       ],
       "version": "1.0"
     },

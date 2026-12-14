@@ -47,7 +47,7 @@ const PICO = load('development-boards/stepico-board');
 const PICO_BLOCK = load('development-boards/stepico-block');
 const FPGA = load('development-boards/stepfpga-board');
 const FPGA_BLOCK = load('development-boards/stepfpga-block');
-const DUAL = load('instruments/mego-dual');
+const DUAL = load('circuit-modules/mego-dual');
 const BOARDS: [BoardSpec, SymbolDef, SymbolDef][] = [
   [STEPICO, PICO, PICO_BLOCK],
   [STEPFPGA, FPGA, FPGA_BLOCK],
@@ -73,14 +73,14 @@ function wireAll(doc: SchematicDoc, c: ComponentInstance, sym: SymbolDef): Schem
 
 describe('EIM development boards: files and pin mapping', () => {
   it('all five symbols validate and are in the manifest under the right categories', () => {
-    for (const p of ['development-boards/stepico-board', 'development-boards/stepico-block', 'development-boards/stepfpga-board', 'development-boards/stepfpga-block', 'instruments/mego-dual']) {
+    for (const p of ['development-boards/stepico-board', 'development-boards/stepico-block', 'development-boards/stepfpga-board', 'development-boards/stepfpga-block', 'circuit-modules/mego-dual']) {
       expect(checkSymbolFile(JSON.parse(file(p))).errors, p).toEqual([]);
     }
     const { errors, entries } = checkManifest(JSON.parse(RAW['library/manifest.json']));
     expect(errors).toEqual([]);
     const cat = (id: string) => entries.find((e) => e.id === id && libraryOfPath(e.path) === 'eim')?.category;
     for (const id of ['eim-stepico-board', 'eim-stepico-block', 'eim-stepfpga-board', 'eim-stepfpga-block']) expect(cat(id), id).toBe('Development Boards');
-    expect(cat('eim-mego-dual')).toBe('Instruments');
+    expect(cat('eim-mego-dual')).toBe('Circuit Modules');
     // Independently searchable names.
     expect([PICO, PICO_BLOCK, FPGA, FPGA_BLOCK, DUAL].map((s) => s.name)).toEqual([
       'STEPico — Board View',

@@ -2,8 +2,10 @@
 //
 //   node scripts/eim-instruments.mts      (then: npm run library:sync)
 //
-// Sources (never modified): public/library/eim/instruments/{MEGO,VEGO,Zoolark_FG,Zoolark_Osc,MEGO Dual}.svg
-// Output:                   public/library/eim/instruments/{mego,vego,zoolark,mego-dual}.symbol.json
+// Sources (never modified): public/library/eim/instruments/{MEGO,VEGO,Zoolark_FG,Zoolark_Osc}.svg,
+//                           public/library/eim/circuit-modules/MEGO Dual.svg
+// Output:                   public/library/eim/instruments/{mego,vego,zoolark}.symbol.json,
+//                           public/library/eim/circuit-modules/mego-dual.symbol.json
 //
 // The artwork is copied as authored (Inkscape metadata removed) and placed in symbol-local
 // coordinates by one wrapping transform. VEGO and Zoolark share one scale, chosen so VEGO's two
@@ -20,6 +22,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const DIR = fileURLToPath(new URL('../public/library/eim/instruments/', import.meta.url));
+const MODULES = fileURLToPath(new URL('../public/library/eim/circuit-modules/', import.meta.url));
+/** Products to build (all when no names are given): mego vego zoolark mego-dual. */
+const ONLY = new Set(process.argv.slice(2));
+const want = (name: string) => ONLY.size === 0 || ONLY.has(name);
 const PX = 0.2645833333; // Inkscape: mm per source unit (96 dpi)
 const S = 60 / (247.9 - 195.2); // local units per source unit (VEGO red terminals 60 apart)
 const K = S / PX; // local units per mm (the SVG files' user unit)
@@ -44,8 +50,8 @@ function frame(off: Pt, c: Pt, p: Pt, m = 1) {
 }
 
 /** The drawing layer of an Inkscape file, without editor metadata or line breaks. */
-function layer(file: string): string {
-  const text = readFileSync(DIR + file, 'utf8');
+function layer(file: string, dir = DIR): string {
+  const text = readFileSync(dir + file, 'utf8');
   const start = text.indexOf('<g', text.indexOf('</defs>'));
   const end = text.lastIndexOf('</svg>');
   if (start < 0 || end < 0) throw new Error(`${file}: drawing layer not found`);
@@ -92,7 +98,7 @@ const common = {
 };
 
 // ── MEGO (DC power supply) ──
-{
+if (want('mego')) {
   // Source units of group g58; its translations sum to (−1.2712, −139.0391) mm.
   // Breadboard calibration: the terminal pairs must match a breadboard's power rails (two rows
   // 10 apart, top pair to bottom pair 180; breadboard/geometry.ts RAILS), so MEGO is drawn at
@@ -135,7 +141,7 @@ const common = {
 }
 
 // ── VEGO (digital multimeter) ──
-{
+if (want('vego')) {
   // Source units of group g226; translations sum to (−47.6515, −136.4721) mm.
   const f = frame({ x: -13.31142808 - 34.34003025, y: -6.492026416 - 129.980057 }, { x: 221.55, y: 638.4 }, { x: 0, y: 50 });
   // Whole drawing = viewBox (0…21.960 × 0…40.534 mm).
@@ -184,7 +190,7 @@ const common = {
 }
 
 // ── Zoolark (function generator / oscilloscope) ──
-{
+if (want('zoolark')) {
   // Both files place the casing (group g218) at the same mm offset (−81.8356, −150.7596).
   const f = frame({ x: -81.835625, y: -150.759583 }, { x: 427.0, y: 620.5 }, { x: 60, y: 0 });
   const bounds = rect(f.mm({ x: 0, y: 0 }), f.mm({ x: 31.19437591, y: 26.82875141 }));
@@ -260,8 +266,8 @@ const common = {
   );
 }
 
-// ── MEGO Dual (positive / negative DC supply) ──
-{
+// ── MEGO Dual (positive / negative DC supply; a circuit module, kept in circuit-modules/) ──
+if (want('mego-dual')) {
   // One bitmap covering the whole drawing (0…94.095 × 0…69.177 mm; the layer's translation and
   // the image position cancel out). Measured in mm: bottom terminal holes at y 60.78, x 6.68
   // (Ve, positive), 11.48 (GND), 82.43 (GND), 87.25 (Ve, negative); the blank slate screen
@@ -276,7 +282,7 @@ const common = {
   const cy = 60.78 - 60 / KD;
   const mm = (q: Pt): Pt => ({ x: r3(KD * (q.x - cx)), y: r3(KD * (q.y - cy)) });
   const k = Math.round(KD * 1e6) / 1e6;
-  const body = `<g stroke="none"><g transform="matrix(${k} 0 0 ${k} ${r3(-KD * cx)} ${r3(-KD * cy)})">${layer('MEGO Dual.svg')}</g></g>`;
+  const body = `<g stroke="none"><g transform="matrix(${k} 0 0 ${k} ${r3(-KD * cx)} ${r3(-KD * cy)})">${layer('MEGO Dual.svg', MODULES)}</g></g>`;
   const bounds = rect(mm({ x: 0, y: 0 }), mm({ x: 94.09500121, y: 69.17725763 }));
   const display = rect(mm({ x: 25.5, y: 16.85 }), mm({ x: 61.85, y: 37.8 }));
   const pins = [
@@ -289,7 +295,7 @@ const common = {
   const colours = ['#dc2626', '#111111', '#111111', '#2563eb'];
   const terminals = pins.map((p, i) => dot(p, colours[i], '#f2f2f2')).join('');
   writeFileSync(
-    DIR + 'mego-dual.symbol.json',
+    MODULES + 'mego-dual.symbol.json',
     symbolFile({
       id: 'eim-mego-dual',
       name: 'MEGO Dual',
@@ -298,6 +304,7 @@ const common = {
         'EIM MEGO Dual power supply with a positive and a negative output (product illustration). The two voltages shown on its display are set per instance and are illustrative only. The two GND terminals are separate connection points.',
       keywords: ['MEGO Dual', 'MEGO', 'EIM', 'Dual Power Supply', 'Bipolar Power Supply', 'Positive Negative Supply', 'DC Power Supply', 'power supply', 'instrument'],
       ...common,
+      category: 'Circuit Modules',
       defaultValue: 'MEGO Dual',
       body,
       pins,
@@ -309,4 +316,4 @@ const common = {
   );
 }
 
-console.log('EIM instruments: wrote mego, vego, zoolark and mego-dual .symbol.json');
+console.log(`EIM instruments: wrote ${ONLY.size ? [...ONLY].join(', ') : 'all'}`);

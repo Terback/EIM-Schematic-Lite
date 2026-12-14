@@ -37,7 +37,7 @@ const RAW = Object.fromEntries(
 );
 const MEGO = parseSymbolFile(RAW['eim/instruments/mego.symbol.json']);
 const VEGO = parseSymbolFile(RAW['eim/instruments/vego.symbol.json']);
-const DUAL = parseSymbolFile(RAW['eim/instruments/mego-dual.symbol.json']);
+const DUAL = parseSymbolFile(RAW['eim/circuit-modules/mego-dual.symbol.json']);
 const EXTRA: Record<string, SymbolDef> = { [MEGO.id]: MEGO, [VEGO.id]: VEGO, [DUAL.id]: DUAL };
 const getSym = (id: string) => resolveSymbol(id, EXTRA);
 const TOL = PITCH * 0.6;
