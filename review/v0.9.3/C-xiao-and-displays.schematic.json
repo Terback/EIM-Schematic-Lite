@@ -1,0 +1,2467 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-14T06:08:22.198Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {
+    "xiao-esp32s3-board": {
+      "id": "xiao-esp32s3-board",
+      "name": "XIAO ESP32S3 — Board View",
+      "category": "Development Boards",
+      "refPrefix": "U",
+      "defaultValue": "XIAO ESP32S3",
+      "body": "<g fill=\"#000\" stroke=\"none\" stroke-width=\"1\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\"><g transform=\"matrix(0.393701 0 0 0.393701 -46.929 -36.89)\"><g id=\"xiao-pcb\"><rect x=\"20\" y=\"6\" width=\"198\" height=\"175\" rx=\"4\" ry=\"4\" fill=\"#0d0e10\"/><rect x=\"20\" y=\"4\" width=\"198\" height=\"173\" rx=\"4\" ry=\"4\" fill=\"#1e2024\" stroke=\"#32363d\" stroke-width=\"1\"/></g><g id=\"usb-type-c\"><rect x=\"4\" y=\"54\" width=\"62\" height=\"72\" rx=\"4\" ry=\"4\" fill=\"#888e96\"/><rect x=\"4\" y=\"54\" width=\"62\" height=\"69\" rx=\"4\" ry=\"4\" fill=\"#b4bac2\" stroke=\"#6c727a\" stroke-width=\"1\"/><rect x=\"26\" y=\"69\" width=\"14\" height=\"4\" rx=\"1\" fill=\"#636970\"/><rect x=\"26\" y=\"103\" width=\"14\" height=\"4\" rx=\"1\" fill=\"#636970\"/><line x1=\"50\" y1=\"56\" x2=\"50\" y2=\"121\" stroke=\"#9aa0a8\" stroke-width=\"1.5\"/></g><g id=\"top-pins\"><g fill=\"#d4af37\"><rect x=\"36\" y=\"3\" width=\"14\" height=\"6\" rx=\"1\"/><rect x=\"61.4\" y=\"3\" width=\"14\" height=\"6\" rx=\"1\"/><rect x=\"86.8\" y=\"3\" width=\"14\" height=\"6\" rx=\"1\"/><rect x=\"112.2\" y=\"3\" width=\"14\" height=\"6\" rx=\"1\"/><rect x=\"137.6\" y=\"3\" width=\"14\" height=\"6\" rx=\"1\"/><rect x=\"163.0\" y=\"3\" width=\"14\" height=\"6\" rx=\"1\"/><rect x=\"188.4\" y=\"3\" width=\"14\" height=\"6\" rx=\"1\"/></g><g stroke=\"#ffffff\" stroke-width=\"1.3\"><circle cx=\"43.0\" cy=\"17.5\" r=\"7.2\" fill=\"#2e9e44\"/><circle cx=\"68.4\" cy=\"17.5\" r=\"7.2\" fill=\"#2e9e44\"/><circle cx=\"93.8\" cy=\"17.5\" r=\"7.2\" fill=\"#2e9e44\"/><circle cx=\"119.2\" cy=\"17.5\" r=\"7.2\" fill=\"#2e9e44\"/><circle cx=\"144.6\" cy=\"17.5\" r=\"7.2\" fill=\"#2e9e44\"/><circle cx=\"170.0\" cy=\"17.5\" r=\"7.2\" fill=\"#2e9e44\"/><circle cx=\"195.4\" cy=\"17.5\" r=\"7.2\" fill=\"#2e9e44\"/></g></g><g id=\"bottom-pins\"><g fill=\"#d4af37\"><rect x=\"36\" y=\"172\" width=\"14\" height=\"6\" rx=\"1\"/><rect x=\"61.4\" y=\"172\" width=\"14\" height=\"6\" rx=\"1\"/><rect x=\"86.8\" y=\"172\" width=\"14\" height=\"6\" rx=\"1\"/><rect x=\"112.2\" y=\"172\" width=\"14\" height=\"6\" rx=\"1\"/><rect x=\"137.6\" y=\"172\" width=\"14\" height=\"6\" rx=\"1\"/><rect x=\"163.0\" y=\"172\" width=\"14\" height=\"6\" rx=\"1\"/><rect x=\"188.4\" y=\"172\" width=\"14\" height=\"6\" rx=\"1\"/></g><g stroke=\"#ffffff\" stroke-width=\"1.3\"><circle cx=\"43.0\" cy=\"163.5\" r=\"7.2\" fill=\"#e52521\"/><circle cx=\"68.4\" cy=\"163.5\" r=\"7.2\" fill=\"#18191c\"/><circle cx=\"93.8\" cy=\"163.5\" r=\"7.2\" fill=\"#e52521\"/><circle cx=\"119.2\" cy=\"163.5\" r=\"7.2\" fill=\"#2e9e44\"/><circle cx=\"144.6\" cy=\"163.5\" r=\"7.2\" fill=\"#2e9e44\"/><circle cx=\"170.0\" cy=\"163.5\" r=\"7.2\" fill=\"#2e9e44\"/><circle cx=\"195.4\" cy=\"163.5\" r=\"7.2\" fill=\"#2e9e44\"/></g></g><g id=\"xiao-buttons\"><rect x=\"32\" y=\"32\" width=\"22\" height=\"14\" rx=\"1.5\" fill=\"#9ea4ac\" stroke=\"#686d75\" stroke-width=\"0.8\"/><circle cx=\"43\" cy=\"39\" r=\"4\" fill=\"#2b2e33\"/><rect x=\"32\" y=\"134\" width=\"22\" height=\"14\" rx=\"1.5\" fill=\"#9ea4ac\" stroke=\"#686d75\" stroke-width=\"0.8\"/><circle cx=\"43\" cy=\"141\" r=\"4\" fill=\"#2b2e33\"/><rect x=\"74\" y=\"42\" width=\"6\" height=\"4\" fill=\"#d9a05b\"/><rect x=\"74\" y=\"134\" width=\"6\" height=\"4\" fill=\"#68b86e\"/></g><g id=\"esp32-s3-shield\"><rect x=\"86\" y=\"40\" width=\"96\" height=\"100\" rx=\"2\" ry=\"2\" fill=\"#8b9199\"/><rect x=\"86\" y=\"38\" width=\"96\" height=\"100\" rx=\"2\" ry=\"2\" fill=\"#b8bec7\" stroke=\"#787e87\" stroke-width=\"1\"/><rect x=\"92\" y=\"44\" width=\"84\" height=\"88\" fill=\"none\" stroke=\"#9fa5ad\" stroke-width=\"1\"/><path d=\"M 118 112 A 22 22 0 0 0 152 112\" fill=\"none\" stroke=\"#8c929b\" stroke-width=\"1.2\"/></g><g id=\"antenna-connector\"><rect x=\"190\" y=\"36\" width=\"18\" height=\"18\" rx=\"2\" fill=\"#c7cbd1\" stroke=\"#7d828a\" stroke-width=\"0.8\"/><circle cx=\"199\" cy=\"45\" r=\"6\" fill=\"#e6be5a\"/><circle cx=\"199\" cy=\"45\" r=\"2.2\" fill=\"#b89235\"/><rect x=\"192\" y=\"72\" width=\"14\" height=\"18\" rx=\"1\" fill=\"#2a2d32\"/><rect x=\"194\" y=\"102\" width=\"10\" height=\"6\" fill=\"#a88754\"/><rect x=\"194\" y=\"114\" width=\"10\" height=\"6\" fill=\"#a88754\"/><rect x=\"194\" y=\"126\" width=\"10\" height=\"6\" fill=\"#a88754\"/></g></g></g>",
+      "pins": [
+        {
+          "id": "d0",
+          "x": -30,
+          "y": -30,
+          "name": "D0",
+          "alt": "GPIO1, A0, TOUCH1"
+        },
+        {
+          "id": "d1",
+          "x": -20,
+          "y": -30,
+          "name": "D1",
+          "alt": "GPIO2, A1, TOUCH2"
+        },
+        {
+          "id": "d2",
+          "x": -10,
+          "y": -30,
+          "name": "D2",
+          "alt": "GPIO3, A2, TOUCH3"
+        },
+        {
+          "id": "d3",
+          "x": 0,
+          "y": -30,
+          "name": "D3",
+          "alt": "GPIO4, A3, TOUCH4"
+        },
+        {
+          "id": "d4",
+          "x": 10,
+          "y": -30,
+          "name": "D4",
+          "alt": "GPIO5, A4, I2C SDA, TOUCH5"
+        },
+        {
+          "id": "d5",
+          "x": 20,
+          "y": -30,
+          "name": "D5",
+          "alt": "GPIO6, A5, I2C SCL, TOUCH6"
+        },
+        {
+          "id": "d6",
+          "x": 30,
+          "y": -30,
+          "name": "D6",
+          "alt": "GPIO43, UART TX"
+        },
+        {
+          "id": "5v",
+          "x": -30,
+          "y": 27.48,
+          "name": "5V",
+          "alt": "VBUS, power input / output"
+        },
+        {
+          "id": "gnd",
+          "x": -20,
+          "y": 27.48,
+          "name": "GND"
+        },
+        {
+          "id": "3v3",
+          "x": -10,
+          "y": 27.48,
+          "name": "3V3",
+          "alt": "3.3 V output"
+        },
+        {
+          "id": "d10",
+          "x": 0,
+          "y": 27.48,
+          "name": "D10",
+          "alt": "GPIO9, A10, SPI MOSI, TOUCH9"
+        },
+        {
+          "id": "d9",
+          "x": 10,
+          "y": 27.48,
+          "name": "D9",
+          "alt": "GPIO8, A9, SPI MISO, TOUCH8"
+        },
+        {
+          "id": "d8",
+          "x": 20,
+          "y": 27.48,
+          "name": "D8",
+          "alt": "GPIO7, A8, SPI SCK, TOUCH7"
+        },
+        {
+          "id": "d7",
+          "x": 30,
+          "y": 27.48,
+          "name": "D7",
+          "alt": "GPIO44, UART RX"
+        }
+      ],
+      "bounds": {
+        "x": -46.929,
+        "y": -36.89,
+        "w": 90.551,
+        "h": 72.835
+      },
+      "refPos": {
+        "x": -1.654,
+        "y": -58.89
+      },
+      "valuePos": {
+        "x": -1.654,
+        "y": 61.945
+      },
+      "texts": [
+        {
+          "x": -30,
+          "y": -39.89,
+          "text": "D0",
+          "size": 7,
+          "anchor": "start",
+          "vertical": true,
+          "role": "pin-name"
+        },
+        {
+          "x": -20,
+          "y": -39.89,
+          "text": "D1",
+          "size": 7,
+          "anchor": "start",
+          "vertical": true,
+          "role": "pin-name"
+        },
+        {
+          "x": -10,
+          "y": -39.89,
+          "text": "D2",
+          "size": 7,
+          "anchor": "start",
+          "vertical": true,
+          "role": "pin-name"
+        },
+        {
+          "x": 0,
+          "y": -39.89,
+          "text": "D3",
+          "size": 7,
+          "anchor": "start",
+          "vertical": true,
+          "role": "pin-name"
+        },
+        {
+          "x": 10,
+          "y": -39.89,
+          "text": "D4",
+          "size": 7,
+          "anchor": "start",
+          "vertical": true,
+          "role": "pin-name"
+        },
+        {
+          "x": 20,
+          "y": -39.89,
+          "text": "D5",
+          "size": 7,
+          "anchor": "start",
+          "vertical": true,
+          "role": "pin-name"
+        },
+        {
+          "x": 30,
+          "y": -39.89,
+          "text": "D6",
+          "size": 7,
+          "anchor": "start",
+          "vertical": true,
+          "role": "pin-name"
+        },
+        {
+          "x": -30,
+          "y": 38.945,
+          "text": "5V",
+          "size": 7,
+          "anchor": "end",
+          "vertical": true,
+          "role": "pin-name"
+        },
+        {
+          "x": -20,
+          "y": 38.945,
+          "text": "GND",
+          "size": 7,
+          "anchor": "end",
+          "vertical": true,
+          "role": "pin-name"
+        },
+        {
+          "x": -10,
+          "y": 38.945,
+          "text": "3V3",
+          "size": 7,
+          "anchor": "end",
+          "vertical": true,
+          "role": "pin-name"
+        },
+        {
+          "x": 0,
+          "y": 38.945,
+          "text": "D10",
+          "size": 7,
+          "anchor": "end",
+          "vertical": true,
+          "role": "pin-name"
+        },
+        {
+          "x": 10,
+          "y": 38.945,
+          "text": "D9",
+          "size": 7,
+          "anchor": "end",
+          "vertical": true,
+          "role": "pin-name"
+        },
+        {
+          "x": 20,
+          "y": 38.945,
+          "text": "D8",
+          "size": 7,
+          "anchor": "end",
+          "vertical": true,
+          "role": "pin-name"
+        },
+        {
+          "x": 30,
+          "y": 38.945,
+          "text": "D7",
+          "size": 7,
+          "anchor": "end",
+          "vertical": true,
+          "role": "pin-name"
+        }
+      ],
+      "keywords": [
+        "XIAO",
+        "XIAO ESP32S3",
+        "ESP32-S3",
+        "Seeed",
+        "Seeed Studio",
+        "development board",
+        "microcontroller",
+        "Wi-Fi",
+        "pinout",
+        "board view"
+      ],
+      "kind": "svg",
+      "hideValue": true,
+      "showProduct": true,
+      "instrument": {
+        "type": "board",
+        "display": {
+          "x": -46.929,
+          "y": -36.89,
+          "w": 90.551,
+          "h": 72.835
+        },
+        "terminals": "<circle cx=\"-30\" cy=\"-30\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-20\" cy=\"-30\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-10\" cy=\"-30\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"0\" cy=\"-30\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"10\" cy=\"-30\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"20\" cy=\"-30\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"30\" cy=\"-30\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-30\" cy=\"27.48\" r=\"3\" fill=\"#dc2626\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-20\" cy=\"27.48\" r=\"3\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-10\" cy=\"27.48\" r=\"3\" fill=\"#dc2626\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"0\" cy=\"27.48\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"10\" cy=\"27.48\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"20\" cy=\"27.48\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"30\" cy=\"27.48\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/>",
+        "pinLabels": {
+          "names": false,
+          "numbers": false
+        }
+      },
+      "representation": "illustration",
+      "description": "Seeed Studio XIAO ESP32S3 (board illustration, USB-C on the left) with its 14 edge contacts as connection points: D0–D10, 5V, GND and 3V3. D0 = GPIO1 … D5 = GPIO6, D6 = GPIO43 (TX), D7 = GPIO44 (RX), D8–D10 = GPIO7–GPIO9.",
+      "manufacturer": "Seeed Studio",
+      "product": "XIAO ESP32S3",
+      "family": "Development Boards",
+      "version": "1.0"
+    },
+    "ssd1306-oled-board": {
+      "id": "ssd1306-oled-board",
+      "name": "SSD1306 OLED — Module View",
+      "category": "Display Modules",
+      "refPrefix": "DS",
+      "defaultValue": "SSD1306 OLED",
+      "body": "<g fill=\"#000\" stroke=\"none\" stroke-width=\"1\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\"><g transform=\"matrix(0.393701 0 0 0.393701 -48.15 -58.661)\"><defs><linearGradient id=\"oledReflection\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#ffffff\" stop-opacity=\"0.11\"/><stop offset=\"42%\" stop-color=\"#ffffff\" stop-opacity=\"0.03\"/><stop offset=\"43%\" stop-color=\"#ffffff\" stop-opacity=\"0.00\"/><stop offset=\"100%\" stop-color=\"#ffffff\" stop-opacity=\"0.05\"/></linearGradient><radialGradient id=\"solderGrad\" cx=\"35%\" cy=\"35%\" r=\"65%\"><stop offset=\"0%\" stop-color=\"#ffffff\"/><stop offset=\"50%\" stop-color=\"#cfd4d9\"/><stop offset=\"100%\" stop-color=\"#7d848c\"/></radialGradient><linearGradient id=\"fpcGrad\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#c47629\"/><stop offset=\"50%\" stop-color=\"#e09443\"/><stop offset=\"100%\" stop-color=\"#a85e19\"/></linearGradient></defs><g id=\"pcb-board\"><rect x=\"2\" y=\"4\" width=\"266\" height=\"272\" rx=\"7\" ry=\"7\" fill=\"#0c3a66\"/><rect x=\"2\" y=\"2\" width=\"266\" height=\"270\" rx=\"7\" ry=\"7\" fill=\"#155794\" stroke=\"#1e6bb3\" stroke-width=\"1.5\"/><g stroke=\"#1b65a8\" stroke-width=\"2.5\" fill=\"none\" opacity=\"0.65\"><path d=\"M 96.9 22 L 96.9 48 L 105 56\"/><path d=\"M 122.3 22 L 122.3 56\"/><path d=\"M 147.7 22 L 147.7 56\"/><path d=\"M 173.1 22 L 173.1 48 L 165 56\"/></g></g><g id=\"mounting-holes\"><circle cx=\"22\" cy=\"22\" r=\"11.5\" fill=\"#c8d0d8\" stroke=\"#0d3d6b\" stroke-width=\"1\"/><circle cx=\"22\" cy=\"22\" r=\"8.2\" fill=\"#ffffff\"/><circle cx=\"248\" cy=\"22\" r=\"11.5\" fill=\"#c8d0d8\" stroke=\"#0d3d6b\" stroke-width=\"1\"/><circle cx=\"248\" cy=\"22\" r=\"8.2\" fill=\"#ffffff\"/><circle cx=\"22\" cy=\"252\" r=\"11.5\" fill=\"#c8d0d8\" stroke=\"#0d3d6b\" stroke-width=\"1\"/><circle cx=\"22\" cy=\"252\" r=\"8.2\" fill=\"#ffffff\"/><circle cx=\"248\" cy=\"252\" r=\"11.5\" fill=\"#c8d0d8\" stroke=\"#0d3d6b\" stroke-width=\"1\"/><circle cx=\"248\" cy=\"252\" r=\"8.2\" fill=\"#ffffff\"/></g><g id=\"pin-headers\"><rect x=\"83.5\" y=\"9\" width=\"103\" height=\"26\" rx=\"3\" ry=\"3\" fill=\"none\" stroke=\"#f0f4f8\" stroke-width=\"1.2\" opacity=\"0.85\"/><g transform=\"translate(96.9, 22)\"><rect x=\"-8.5\" y=\"-8.5\" width=\"17\" height=\"17\" rx=\"2\" fill=\"#d4af37\" stroke=\"#8a6d1c\" stroke-width=\"0.8\"/><circle cx=\"0\" cy=\"0\" r=\"6.5\" fill=\"url(#solderGrad)\"/><rect x=\"-2.2\" y=\"-2.2\" width=\"4.4\" height=\"4.4\" fill=\"#eef2f5\" stroke=\"#666\" stroke-width=\"0.5\"/><text x=\"0\" y=\"21\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"bold\" fill=\"#ffffff\" text-anchor=\"middle\">GND</text></g><g transform=\"translate(122.3, 22)\"><circle cx=\"0\" cy=\"0\" r=\"8.5\" fill=\"#d4af37\" stroke=\"#8a6d1c\" stroke-width=\"0.8\"/><circle cx=\"0\" cy=\"0\" r=\"6.5\" fill=\"url(#solderGrad)\"/><rect x=\"-2.2\" y=\"-2.2\" width=\"4.4\" height=\"4.4\" fill=\"#eef2f5\" stroke=\"#666\" stroke-width=\"0.5\"/><text x=\"0\" y=\"21\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"bold\" fill=\"#ffffff\" text-anchor=\"middle\">VCC</text></g><g transform=\"translate(147.7, 22)\"><circle cx=\"0\" cy=\"0\" r=\"8.5\" fill=\"#d4af37\" stroke=\"#8a6d1c\" stroke-width=\"0.8\"/><circle cx=\"0\" cy=\"0\" r=\"6.5\" fill=\"url(#solderGrad)\"/><rect x=\"-2.2\" y=\"-2.2\" width=\"4.4\" height=\"4.4\" fill=\"#eef2f5\" stroke=\"#666\" stroke-width=\"0.5\"/><text x=\"0\" y=\"21\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"bold\" fill=\"#ffffff\" text-anchor=\"middle\">SCL</text></g><g transform=\"translate(173.1, 22)\"><circle cx=\"0\" cy=\"0\" r=\"8.5\" fill=\"#d4af37\" stroke=\"#8a6d1c\" stroke-width=\"0.8\"/><circle cx=\"0\" cy=\"0\" r=\"6.5\" fill=\"url(#solderGrad)\"/><rect x=\"-2.2\" y=\"-2.2\" width=\"4.4\" height=\"4.4\" fill=\"#eef2f5\" stroke=\"#666\" stroke-width=\"0.5\"/><text x=\"0\" y=\"21\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"bold\" fill=\"#ffffff\" text-anchor=\"middle\">SDA</text></g></g><g id=\"oled-module\"><rect x=\"11\" y=\"55\" width=\"248\" height=\"176\" rx=\"2\" ry=\"2\" fill=\"#092947\" opacity=\"0.65\"/><rect x=\"9\" y=\"52\" width=\"252\" height=\"176\" rx=\"2\" ry=\"2\" fill=\"#181b1f\" stroke=\"#4f5b66\" stroke-width=\"1.2\"/><rect x=\"10.5\" y=\"186\" width=\"249\" height=\"40.5\" fill=\"#121417\"/><rect x=\"65\" y=\"191\" width=\"140\" height=\"34\" rx=\"1.5\" fill=\"url(#fpcGrad)\" stroke=\"#7a420d\" stroke-width=\"0.8\"/><g stroke=\"#f5be78\" stroke-width=\"1\" opacity=\"0.55\"><line x1=\"75\" y1=\"193\" x2=\"75\" y2=\"223\"/><line x1=\"83\" y1=\"193\" x2=\"83\" y2=\"223\"/><line x1=\"91\" y1=\"193\" x2=\"91\" y2=\"223\"/><line x1=\"99\" y1=\"193\" x2=\"99\" y2=\"223\"/><line x1=\"107\" y1=\"193\" x2=\"107\" y2=\"223\"/><line x1=\"115\" y1=\"193\" x2=\"115\" y2=\"223\"/><line x1=\"123\" y1=\"193\" x2=\"123\" y2=\"223\"/><line x1=\"131\" y1=\"193\" x2=\"131\" y2=\"223\"/><line x1=\"139\" y1=\"193\" x2=\"139\" y2=\"223\"/><line x1=\"147\" y1=\"193\" x2=\"147\" y2=\"223\"/><line x1=\"155\" y1=\"193\" x2=\"155\" y2=\"223\"/><line x1=\"163\" y1=\"193\" x2=\"163\" y2=\"223\"/><line x1=\"171\" y1=\"193\" x2=\"171\" y2=\"223\"/><line x1=\"179\" y1=\"193\" x2=\"179\" y2=\"223\"/><line x1=\"187\" y1=\"193\" x2=\"187\" y2=\"223\"/><line x1=\"195\" y1=\"193\" x2=\"195\" y2=\"223\"/></g><rect x=\"63\" y=\"205\" width=\"144\" height=\"7\" fill=\"#1c1d1f\" opacity=\"0.85\"/><rect x=\"18\" y=\"61\" width=\"234\" height=\"117\" fill=\"#0d0f12\" stroke=\"#2d333b\" stroke-width=\"1\"/><polygon points=\"9,52 261,52 261,135 9,185\" fill=\"url(#oledReflection)\"/></g></g></g>",
+      "pins": [
+        {
+          "id": "gnd",
+          "x": -10,
+          "y": -50,
+          "name": "GND"
+        },
+        {
+          "id": "vcc",
+          "x": 0,
+          "y": -50,
+          "name": "VCC"
+        },
+        {
+          "id": "scl",
+          "x": 10,
+          "y": -50,
+          "name": "SCL",
+          "alt": "I2C clock"
+        },
+        {
+          "id": "sda",
+          "x": 20,
+          "y": -50,
+          "name": "SDA",
+          "alt": "I2C data"
+        }
+      ],
+      "bounds": {
+        "x": -48.15,
+        "y": -58.661,
+        "w": 106.299,
+        "h": 109.449
+      },
+      "refPos": {
+        "x": 5,
+        "y": -84.661
+      },
+      "valuePos": {
+        "x": 5,
+        "y": 60.788
+      },
+      "texts": [
+        {
+          "x": -10,
+          "y": -61.661,
+          "text": "GND",
+          "size": 7,
+          "anchor": "start",
+          "vertical": true,
+          "role": "pin-name"
+        },
+        {
+          "x": 0,
+          "y": -61.661,
+          "text": "VCC",
+          "size": 7,
+          "anchor": "start",
+          "vertical": true,
+          "role": "pin-name"
+        },
+        {
+          "x": 10,
+          "y": -61.661,
+          "text": "SCL",
+          "size": 7,
+          "anchor": "start",
+          "vertical": true,
+          "role": "pin-name"
+        },
+        {
+          "x": 20,
+          "y": -61.661,
+          "text": "SDA",
+          "size": 7,
+          "anchor": "start",
+          "vertical": true,
+          "role": "pin-name"
+        }
+      ],
+      "keywords": [
+        "SSD1306",
+        "OLED",
+        "display",
+        "I2C",
+        "screen",
+        "display module",
+        "module",
+        "module view"
+      ],
+      "kind": "svg",
+      "hideValue": true,
+      "showProduct": true,
+      "instrument": {
+        "type": "board",
+        "display": {
+          "x": -48.15,
+          "y": -58.661,
+          "w": 106.299,
+          "h": 109.449
+        },
+        "terminals": "<circle cx=\"-10\" cy=\"-50\" r=\"3\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"0\" cy=\"-50\" r=\"3\" fill=\"#dc2626\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"10\" cy=\"-50\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"20\" cy=\"-50\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/>",
+        "pinLabels": {
+          "names": false,
+          "numbers": false
+        }
+      },
+      "representation": "illustration",
+      "description": "SSD1306 OLED display module with a four-pin I2C header (module illustration): GND, VCC, SCL and SDA, as printed on the module.",
+      "manufacturer": "Generic",
+      "product": "SSD1306 OLED",
+      "family": "Display Modules",
+      "version": "1.0"
+    },
+    "st7789-lcd-board": {
+      "id": "st7789-lcd-board",
+      "name": "ST7789 LCD — Module View",
+      "category": "Display Modules",
+      "refPrefix": "DS",
+      "defaultValue": "ST7789 LCD",
+      "body": "<g fill=\"#000\" stroke=\"none\" stroke-width=\"1\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\"><g transform=\"matrix(0.393701 0 0 0.393701 -67.992 -79.449)\"><defs><linearGradient id=\"glassReflection\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#ffffff\" stop-opacity=\"0.09\"/><stop offset=\"45%\" stop-color=\"#ffffff\" stop-opacity=\"0.02\"/><stop offset=\"46%\" stop-color=\"#ffffff\" stop-opacity=\"0.00\"/><stop offset=\"100%\" stop-color=\"#ffffff\" stop-opacity=\"0.04\"/></linearGradient><radialGradient id=\"solderGrad\" cx=\"35%\" cy=\"35%\" r=\"65%\"><stop offset=\"0%\" stop-color=\"#ffffff\"/><stop offset=\"50%\" stop-color=\"#cfd4d9\"/><stop offset=\"100%\" stop-color=\"#7d848c\"/></radialGradient><linearGradient id=\"bezelGrad\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#9aa2ab\"/><stop offset=\"50%\" stop-color=\"#e3e7eb\"/><stop offset=\"100%\" stop-color=\"#8b939c\"/></linearGradient></defs><g id=\"pcb-board\"><rect x=\"2\" y=\"4\" width=\"316\" height=\"414\" rx=\"8\" ry=\"8\" fill=\"#0c3a66\"/><rect x=\"2\" y=\"2\" width=\"316\" height=\"412\" rx=\"8\" ry=\"8\" fill=\"#155794\" stroke=\"#1e6bb3\" stroke-width=\"1.5\"/><g stroke=\"#1b65a8\" stroke-width=\"2.5\" fill=\"none\" opacity=\"0.6\"><path d=\"M 71.1 24 L 71.1 55 L 82 65\"/><path d=\"M 96.5 24 L 96.5 55 L 104 65\"/><path d=\"M 121.9 24 L 121.9 65\"/><path d=\"M 147.3 24 L 147.3 65\"/><path d=\"M 172.7 24 L 172.7 65\"/><path d=\"M 198.1 24 L 198.1 65\"/><path d=\"M 223.5 24 L 223.5 55 L 216 65\"/><path d=\"M 248.9 24 L 248.9 55 L 238 65\"/></g></g><g id=\"mounting-holes\"><circle cx=\"24\" cy=\"24\" r=\"13\" fill=\"#c8d0d8\" stroke=\"#0d3d6b\" stroke-width=\"1\"/><circle cx=\"24\" cy=\"24\" r=\"9.5\" fill=\"#ffffff\"/><circle cx=\"296\" cy=\"24\" r=\"13\" fill=\"#c8d0d8\" stroke=\"#0d3d6b\" stroke-width=\"1\"/><circle cx=\"296\" cy=\"24\" r=\"9.5\" fill=\"#ffffff\"/><circle cx=\"24\" cy=\"392\" r=\"13\" fill=\"#c8d0d8\" stroke=\"#0d3d6b\" stroke-width=\"1\"/><circle cx=\"24\" cy=\"392\" r=\"9.5\" fill=\"#ffffff\"/><circle cx=\"296\" cy=\"392\" r=\"13\" fill=\"#c8d0d8\" stroke=\"#0d3d6b\" stroke-width=\"1\"/><circle cx=\"296\" cy=\"392\" r=\"9.5\" fill=\"#ffffff\"/></g><g id=\"pin-headers\"><rect x=\"58\" y=\"10\" width=\"204\" height=\"28\" rx=\"3\" ry=\"3\" fill=\"none\" stroke=\"#f0f4f8\" stroke-width=\"1.2\" opacity=\"0.85\"/><g transform=\"translate(71.1, 24)\"><rect x=\"-8.5\" y=\"-8.5\" width=\"17\" height=\"17\" rx=\"2\" fill=\"#d4af37\" stroke=\"#8a6d1c\" stroke-width=\"0.8\"/><circle cx=\"0\" cy=\"0\" r=\"6.5\" fill=\"url(#solderGrad)\"/><rect x=\"-2.2\" y=\"-2.2\" width=\"4.4\" height=\"4.4\" fill=\"#eef2f5\" stroke=\"#666\" stroke-width=\"0.5\"/><text x=\"0\" y=\"21\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"bold\" fill=\"#ffffff\" text-anchor=\"middle\">GND</text></g><g transform=\"translate(96.5, 24)\"><circle cx=\"0\" cy=\"0\" r=\"8.5\" fill=\"#d4af37\" stroke=\"#8a6d1c\" stroke-width=\"0.8\"/><circle cx=\"0\" cy=\"0\" r=\"6.5\" fill=\"url(#solderGrad)\"/><rect x=\"-2.2\" y=\"-2.2\" width=\"4.4\" height=\"4.4\" fill=\"#eef2f5\" stroke=\"#666\" stroke-width=\"0.5\"/><text x=\"0\" y=\"21\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"bold\" fill=\"#ffffff\" text-anchor=\"middle\">VCC</text></g><g transform=\"translate(121.9, 24)\"><circle cx=\"0\" cy=\"0\" r=\"8.5\" fill=\"#d4af37\" stroke=\"#8a6d1c\" stroke-width=\"0.8\"/><circle cx=\"0\" cy=\"0\" r=\"6.5\" fill=\"url(#solderGrad)\"/><rect x=\"-2.2\" y=\"-2.2\" width=\"4.4\" height=\"4.4\" fill=\"#eef2f5\" stroke=\"#666\" stroke-width=\"0.5\"/><text x=\"0\" y=\"21\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"bold\" fill=\"#ffffff\" text-anchor=\"middle\">SCL</text></g><g transform=\"translate(147.3, 24)\"><circle cx=\"0\" cy=\"0\" r=\"8.5\" fill=\"#d4af37\" stroke=\"#8a6d1c\" stroke-width=\"0.8\"/><circle cx=\"0\" cy=\"0\" r=\"6.5\" fill=\"url(#solderGrad)\"/><rect x=\"-2.2\" y=\"-2.2\" width=\"4.4\" height=\"4.4\" fill=\"#eef2f5\" stroke=\"#666\" stroke-width=\"0.5\"/><text x=\"0\" y=\"21\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"bold\" fill=\"#ffffff\" text-anchor=\"middle\">SDA</text></g><g transform=\"translate(172.7, 24)\"><circle cx=\"0\" cy=\"0\" r=\"8.5\" fill=\"#d4af37\" stroke=\"#8a6d1c\" stroke-width=\"0.8\"/><circle cx=\"0\" cy=\"0\" r=\"6.5\" fill=\"url(#solderGrad)\"/><rect x=\"-2.2\" y=\"-2.2\" width=\"4.4\" height=\"4.4\" fill=\"#eef2f5\" stroke=\"#666\" stroke-width=\"0.5\"/><text x=\"0\" y=\"21\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"bold\" fill=\"#ffffff\" text-anchor=\"middle\">RES</text></g><g transform=\"translate(198.1, 24)\"><circle cx=\"0\" cy=\"0\" r=\"8.5\" fill=\"#d4af37\" stroke=\"#8a6d1c\" stroke-width=\"0.8\"/><circle cx=\"0\" cy=\"0\" r=\"6.5\" fill=\"url(#solderGrad)\"/><rect x=\"-2.2\" y=\"-2.2\" width=\"4.4\" height=\"4.4\" fill=\"#eef2f5\" stroke=\"#666\" stroke-width=\"0.5\"/><text x=\"0\" y=\"21\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"bold\" fill=\"#ffffff\" text-anchor=\"middle\">DC</text></g><g transform=\"translate(223.5, 24)\"><circle cx=\"0\" cy=\"0\" r=\"8.5\" fill=\"#d4af37\" stroke=\"#8a6d1c\" stroke-width=\"0.8\"/><circle cx=\"0\" cy=\"0\" r=\"6.5\" fill=\"url(#solderGrad)\"/><rect x=\"-2.2\" y=\"-2.2\" width=\"4.4\" height=\"4.4\" fill=\"#eef2f5\" stroke=\"#666\" stroke-width=\"0.5\"/><text x=\"0\" y=\"21\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"bold\" fill=\"#ffffff\" text-anchor=\"middle\">CS</text></g><g transform=\"translate(248.9, 24)\"><circle cx=\"0\" cy=\"0\" r=\"8.5\" fill=\"#d4af37\" stroke=\"#8a6d1c\" stroke-width=\"0.8\"/><circle cx=\"0\" cy=\"0\" r=\"6.5\" fill=\"url(#solderGrad)\"/><rect x=\"-2.2\" y=\"-2.2\" width=\"4.4\" height=\"4.4\" fill=\"#eef2f5\" stroke=\"#666\" stroke-width=\"0.5\"/><text x=\"0\" y=\"21\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"bold\" fill=\"#ffffff\" text-anchor=\"middle\">BLK</text></g></g><g id=\"lcd-module\"><rect x=\"15\" y=\"61\" width=\"290\" height=\"310\" rx=\"3\" ry=\"3\" fill=\"#092947\" opacity=\"0.6\"/><rect x=\"13\" y=\"58\" width=\"294\" height=\"310\" rx=\"3\" ry=\"3\" fill=\"url(#bezelGrad)\" stroke=\"#5a626a\" stroke-width=\"1\"/><rect x=\"16\" y=\"60\" width=\"288\" height=\"306\" rx=\"2\" ry=\"2\" fill=\"#181a1c\"/><rect x=\"16\" y=\"336\" width=\"288\" height=\"30\" fill=\"#111214\"/><line x1=\"18\" y1=\"337\" x2=\"302\" y2=\"337\" stroke=\"#36393d\" stroke-width=\"1.5\"/><line x1=\"22\" y1=\"345\" x2=\"298\" y2=\"345\" stroke=\"#25272a\" stroke-width=\"2\"/><line x1=\"22\" y1=\"355\" x2=\"298\" y2=\"355\" stroke=\"#25272a\" stroke-width=\"2\"/><rect x=\"26\" y=\"66\" width=\"268\" height=\"268\" fill=\"#23272c\" stroke=\"#0e1012\" stroke-width=\"1.5\"/><polygon points=\"26,66 294,66 294,210 26,290\" fill=\"url(#glassReflection)\"/></g></g></g>",
+      "pins": [
+        {
+          "id": "gnd",
+          "x": -40,
+          "y": -70,
+          "name": "GND"
+        },
+        {
+          "id": "vcc",
+          "x": -30,
+          "y": -70,
+          "name": "VCC"
+        },
+        {
+          "id": "scl",
+          "x": -20,
+          "y": -70,
+          "name": "SCL",
+          "alt": "serial clock (SPI interface)"
+        },
+        {
+          "id": "sda",
+          "x": -10,
+          "y": -70,
+          "name": "SDA",
+          "alt": "serial data (SPI interface)"
+        },
+        {
+          "id": "res",
+          "x": 0,
+          "y": -70,
+          "name": "RES",
+          "alt": "reset"
+        },
+        {
+          "id": "dc",
+          "x": 10,
+          "y": -70,
+          "name": "DC",
+          "alt": "data / command"
+        },
+        {
+          "id": "cs",
+          "x": 20,
+          "y": -70,
+          "name": "CS",
+          "alt": "chip select"
+        },
+        {
+          "id": "blk",
+          "x": 30,
+          "y": -70,
+          "name": "BLK",
+          "alt": "backlight control"
+        }
+      ],
+      "bounds": {
+        "x": -67.992,
+        "y": -79.449,
+        "w": 125.984,
+        "h": 165.354
+      },
+      "refPos": {
+        "x": -5,
+        "y": -105.449
+      },
+      "valuePos": {
+        "x": -5,
+        "y": 95.905
+      },
+      "texts": [
+        {
+          "x": -40,
+          "y": -82.449,
+          "text": "GND",
+          "size": 7,
+          "anchor": "start",
+          "vertical": true,
+          "role": "pin-name"
+        },
+        {
+          "x": -30,
+          "y": -82.449,
+          "text": "VCC",
+          "size": 7,
+          "anchor": "start",
+          "vertical": true,
+          "role": "pin-name"
+        },
+        {
+          "x": -20,
+          "y": -82.449,
+          "text": "SCL",
+          "size": 7,
+          "anchor": "start",
+          "vertical": true,
+          "role": "pin-name"
+        },
+        {
+          "x": -10,
+          "y": -82.449,
+          "text": "SDA",
+          "size": 7,
+          "anchor": "start",
+          "vertical": true,
+          "role": "pin-name"
+        },
+        {
+          "x": 0,
+          "y": -82.449,
+          "text": "RES",
+          "size": 7,
+          "anchor": "start",
+          "vertical": true,
+          "role": "pin-name"
+        },
+        {
+          "x": 10,
+          "y": -82.449,
+          "text": "DC",
+          "size": 7,
+          "anchor": "start",
+          "vertical": true,
+          "role": "pin-name"
+        },
+        {
+          "x": 20,
+          "y": -82.449,
+          "text": "CS",
+          "size": 7,
+          "anchor": "start",
+          "vertical": true,
+          "role": "pin-name"
+        },
+        {
+          "x": 30,
+          "y": -82.449,
+          "text": "BLK",
+          "size": 7,
+          "anchor": "start",
+          "vertical": true,
+          "role": "pin-name"
+        }
+      ],
+      "keywords": [
+        "ST7789",
+        "LCD",
+        "TFT",
+        "display",
+        "SPI",
+        "screen",
+        "display module",
+        "module",
+        "module view"
+      ],
+      "kind": "svg",
+      "hideValue": true,
+      "showProduct": true,
+      "instrument": {
+        "type": "board",
+        "display": {
+          "x": -67.992,
+          "y": -79.449,
+          "w": 125.984,
+          "h": 165.354
+        },
+        "terminals": "<circle cx=\"-40\" cy=\"-70\" r=\"3\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-30\" cy=\"-70\" r=\"3\" fill=\"#dc2626\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-20\" cy=\"-70\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-10\" cy=\"-70\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"0\" cy=\"-70\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"10\" cy=\"-70\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"20\" cy=\"-70\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"30\" cy=\"-70\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/>",
+        "pinLabels": {
+          "names": false,
+          "numbers": false
+        }
+      },
+      "representation": "illustration",
+      "description": "ST7789 colour LCD display module with an eight-pin SPI header (module illustration): GND, VCC, SCL, SDA, RES, DC, CS and BLK, as printed on the module. Not an I2C device.",
+      "manufacturer": "Generic",
+      "product": "ST7789 LCD",
+      "family": "Display Modules",
+      "version": "1.0"
+    },
+    "xiao-esp32s3-block": {
+      "id": "xiao-esp32s3-block",
+      "name": "XIAO ESP32S3 — Block Diagram",
+      "category": "Development Boards",
+      "refPrefix": "U",
+      "defaultValue": "XIAO ESP32S3",
+      "body": "<rect x=\"-30\" y=\"-70\" width=\"60\" height=\"140\"/>",
+      "pins": [
+        {
+          "id": "5v",
+          "x": -50,
+          "y": -60,
+          "name": "5V",
+          "alt": "VBUS, power input / output"
+        },
+        {
+          "id": "3v3",
+          "x": -50,
+          "y": -40,
+          "name": "3V3",
+          "alt": "3.3 V output"
+        },
+        {
+          "id": "gnd",
+          "x": -50,
+          "y": -20,
+          "name": "GND"
+        },
+        {
+          "id": "d0",
+          "x": -50,
+          "y": 0,
+          "name": "D0",
+          "alt": "GPIO1, A0, TOUCH1"
+        },
+        {
+          "id": "d1",
+          "x": -50,
+          "y": 20,
+          "name": "D1",
+          "alt": "GPIO2, A1, TOUCH2"
+        },
+        {
+          "id": "d2",
+          "x": -50,
+          "y": 40,
+          "name": "D2",
+          "alt": "GPIO3, A2, TOUCH3"
+        },
+        {
+          "id": "d3",
+          "x": -50,
+          "y": 60,
+          "name": "D3",
+          "alt": "GPIO4, A3, TOUCH4"
+        },
+        {
+          "id": "d4",
+          "x": 50,
+          "y": -60,
+          "name": "D4",
+          "alt": "GPIO5, A4, I2C SDA, TOUCH5"
+        },
+        {
+          "id": "d5",
+          "x": 50,
+          "y": -40,
+          "name": "D5",
+          "alt": "GPIO6, A5, I2C SCL, TOUCH6"
+        },
+        {
+          "id": "d6",
+          "x": 50,
+          "y": -20,
+          "name": "D6",
+          "alt": "GPIO43, UART TX"
+        },
+        {
+          "id": "d7",
+          "x": 50,
+          "y": 0,
+          "name": "D7",
+          "alt": "GPIO44, UART RX"
+        },
+        {
+          "id": "d8",
+          "x": 50,
+          "y": 20,
+          "name": "D8",
+          "alt": "GPIO7, A8, SPI SCK, TOUCH7"
+        },
+        {
+          "id": "d9",
+          "x": 50,
+          "y": 40,
+          "name": "D9",
+          "alt": "GPIO8, A9, SPI MISO, TOUCH8"
+        },
+        {
+          "id": "d10",
+          "x": 50,
+          "y": 60,
+          "name": "D10",
+          "alt": "GPIO9, A10, SPI MOSI, TOUCH9"
+        }
+      ],
+      "bounds": {
+        "x": -50,
+        "y": -70,
+        "w": 100,
+        "h": 140
+      },
+      "refPos": {
+        "x": 0,
+        "y": -78
+      },
+      "valuePos": {
+        "x": 0,
+        "y": 78
+      },
+      "texts": [
+        {
+          "x": -26,
+          "y": -60,
+          "text": "5V",
+          "size": 7,
+          "anchor": "start",
+          "role": "pin-name"
+        },
+        {
+          "x": -26,
+          "y": -40,
+          "text": "3V3",
+          "size": 7,
+          "anchor": "start",
+          "role": "pin-name"
+        },
+        {
+          "x": -26,
+          "y": -20,
+          "text": "GND",
+          "size": 7,
+          "anchor": "start",
+          "role": "pin-name"
+        },
+        {
+          "x": -26,
+          "y": 0,
+          "text": "D0",
+          "size": 7,
+          "anchor": "start",
+          "role": "pin-name"
+        },
+        {
+          "x": -26,
+          "y": 20,
+          "text": "D1",
+          "size": 7,
+          "anchor": "start",
+          "role": "pin-name"
+        },
+        {
+          "x": -26,
+          "y": 40,
+          "text": "D2",
+          "size": 7,
+          "anchor": "start",
+          "role": "pin-name"
+        },
+        {
+          "x": -26,
+          "y": 60,
+          "text": "D3",
+          "size": 7,
+          "anchor": "start",
+          "role": "pin-name"
+        },
+        {
+          "x": 26,
+          "y": -60,
+          "text": "D4",
+          "size": 7,
+          "anchor": "end",
+          "role": "pin-name"
+        },
+        {
+          "x": 26,
+          "y": -40,
+          "text": "D5",
+          "size": 7,
+          "anchor": "end",
+          "role": "pin-name"
+        },
+        {
+          "x": 26,
+          "y": -20,
+          "text": "D6",
+          "size": 7,
+          "anchor": "end",
+          "role": "pin-name"
+        },
+        {
+          "x": 26,
+          "y": 0,
+          "text": "D7",
+          "size": 7,
+          "anchor": "end",
+          "role": "pin-name"
+        },
+        {
+          "x": 26,
+          "y": 20,
+          "text": "D8",
+          "size": 7,
+          "anchor": "end",
+          "role": "pin-name"
+        },
+        {
+          "x": 26,
+          "y": 40,
+          "text": "D9",
+          "size": 7,
+          "anchor": "end",
+          "role": "pin-name"
+        },
+        {
+          "x": 26,
+          "y": 60,
+          "text": "D10",
+          "size": 7,
+          "anchor": "end",
+          "role": "pin-name"
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "text": "ESP32-S3",
+          "size": 9,
+          "anchor": "middle",
+          "vertical": true
+        }
+      ],
+      "keywords": [
+        "XIAO",
+        "XIAO ESP32S3",
+        "ESP32-S3",
+        "Seeed",
+        "Seeed Studio",
+        "development board",
+        "microcontroller",
+        "Wi-Fi",
+        "pinout",
+        "block diagram"
+      ],
+      "kind": "ic",
+      "hideValue": true,
+      "showProduct": true,
+      "ic": {
+        "id": "xiao-esp32s3-block",
+        "name": "XIAO ESP32S3 — Block Diagram",
+        "refPrefix": "U",
+        "category": "Development Boards",
+        "defaultValue": "XIAO ESP32S3",
+        "pins": [
+          {
+            "id": "5v",
+            "number": "",
+            "name": "5V",
+            "side": "left"
+          },
+          {
+            "id": "3v3",
+            "number": "",
+            "name": "3V3",
+            "side": "left"
+          },
+          {
+            "id": "gnd",
+            "number": "",
+            "name": "GND",
+            "side": "left"
+          },
+          {
+            "id": "d0",
+            "number": "",
+            "name": "D0",
+            "side": "left"
+          },
+          {
+            "id": "d1",
+            "number": "",
+            "name": "D1",
+            "side": "left"
+          },
+          {
+            "id": "d2",
+            "number": "",
+            "name": "D2",
+            "side": "left"
+          },
+          {
+            "id": "d3",
+            "number": "",
+            "name": "D3",
+            "side": "left"
+          },
+          {
+            "id": "d4",
+            "number": "",
+            "name": "D4",
+            "side": "right"
+          },
+          {
+            "id": "d5",
+            "number": "",
+            "name": "D5",
+            "side": "right"
+          },
+          {
+            "id": "d6",
+            "number": "",
+            "name": "D6",
+            "side": "right"
+          },
+          {
+            "id": "d7",
+            "number": "",
+            "name": "D7",
+            "side": "right"
+          },
+          {
+            "id": "d8",
+            "number": "",
+            "name": "D8",
+            "side": "right"
+          },
+          {
+            "id": "d9",
+            "number": "",
+            "name": "D9",
+            "side": "right"
+          },
+          {
+            "id": "d10",
+            "number": "",
+            "name": "D10",
+            "side": "right"
+          }
+        ]
+      },
+      "instrument": {
+        "type": "board",
+        "display": {
+          "x": -30,
+          "y": -70,
+          "w": 60,
+          "h": 140
+        },
+        "terminals": "<g stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"><line x1=\"-50\" y1=\"-60\" x2=\"-30\" y2=\"-60\"/><line x1=\"-50\" y1=\"-40\" x2=\"-30\" y2=\"-40\"/><line x1=\"-50\" y1=\"-20\" x2=\"-30\" y2=\"-20\"/><line x1=\"-50\" y1=\"0\" x2=\"-30\" y2=\"0\"/><line x1=\"-50\" y1=\"20\" x2=\"-30\" y2=\"20\"/><line x1=\"-50\" y1=\"40\" x2=\"-30\" y2=\"40\"/><line x1=\"-50\" y1=\"60\" x2=\"-30\" y2=\"60\"/><line x1=\"50\" y1=\"-60\" x2=\"30\" y2=\"-60\"/><line x1=\"50\" y1=\"-40\" x2=\"30\" y2=\"-40\"/><line x1=\"50\" y1=\"-20\" x2=\"30\" y2=\"-20\"/><line x1=\"50\" y1=\"0\" x2=\"30\" y2=\"0\"/><line x1=\"50\" y1=\"20\" x2=\"30\" y2=\"20\"/><line x1=\"50\" y1=\"40\" x2=\"30\" y2=\"40\"/><line x1=\"50\" y1=\"60\" x2=\"30\" y2=\"60\"/></g>",
+        "pinLabels": {
+          "names": true,
+          "numbers": true
+        }
+      },
+      "representation": "block",
+      "description": "Seeed Studio XIAO ESP32S3 as a block diagram: the same 14 contacts, names and anchors as the Board View.",
+      "manufacturer": "Seeed Studio",
+      "product": "XIAO ESP32S3",
+      "family": "Development Boards",
+      "version": "1.0"
+    },
+    "ssd1306-oled-block": {
+      "id": "ssd1306-oled-block",
+      "name": "SSD1306 OLED — Block Diagram",
+      "category": "Display Modules",
+      "refPrefix": "DS",
+      "defaultValue": "SSD1306 OLED",
+      "body": "<rect x=\"-30\" y=\"-20\" width=\"60\" height=\"40\"/>",
+      "pins": [
+        {
+          "id": "vcc",
+          "x": -50,
+          "y": -10,
+          "name": "VCC"
+        },
+        {
+          "id": "gnd",
+          "x": -50,
+          "y": 10,
+          "name": "GND"
+        },
+        {
+          "id": "scl",
+          "x": 50,
+          "y": -10,
+          "name": "SCL",
+          "alt": "I2C clock"
+        },
+        {
+          "id": "sda",
+          "x": 50,
+          "y": 10,
+          "name": "SDA",
+          "alt": "I2C data"
+        }
+      ],
+      "bounds": {
+        "x": -50,
+        "y": -20,
+        "w": 100,
+        "h": 40
+      },
+      "refPos": {
+        "x": 0,
+        "y": -28
+      },
+      "valuePos": {
+        "x": 0,
+        "y": 28
+      },
+      "texts": [
+        {
+          "x": -26,
+          "y": -10,
+          "text": "VCC",
+          "size": 7,
+          "anchor": "start",
+          "role": "pin-name"
+        },
+        {
+          "x": -26,
+          "y": 10,
+          "text": "GND",
+          "size": 7,
+          "anchor": "start",
+          "role": "pin-name"
+        },
+        {
+          "x": 26,
+          "y": -10,
+          "text": "SCL",
+          "size": 7,
+          "anchor": "end",
+          "role": "pin-name"
+        },
+        {
+          "x": 26,
+          "y": 10,
+          "text": "SDA",
+          "size": 7,
+          "anchor": "end",
+          "role": "pin-name"
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "text": "SSD1306",
+          "size": 9,
+          "anchor": "middle",
+          "vertical": true
+        }
+      ],
+      "keywords": [
+        "SSD1306",
+        "OLED",
+        "display",
+        "I2C",
+        "screen",
+        "display module",
+        "module",
+        "block diagram"
+      ],
+      "kind": "ic",
+      "hideValue": true,
+      "showProduct": true,
+      "ic": {
+        "id": "ssd1306-oled-block",
+        "name": "SSD1306 OLED — Block Diagram",
+        "refPrefix": "DS",
+        "category": "Display Modules",
+        "defaultValue": "SSD1306 OLED",
+        "pins": [
+          {
+            "id": "vcc",
+            "number": "",
+            "name": "VCC",
+            "side": "left"
+          },
+          {
+            "id": "gnd",
+            "number": "",
+            "name": "GND",
+            "side": "left"
+          },
+          {
+            "id": "scl",
+            "number": "",
+            "name": "SCL",
+            "side": "right"
+          },
+          {
+            "id": "sda",
+            "number": "",
+            "name": "SDA",
+            "side": "right"
+          }
+        ]
+      },
+      "instrument": {
+        "type": "board",
+        "display": {
+          "x": -30,
+          "y": -20,
+          "w": 60,
+          "h": 40
+        },
+        "terminals": "<g stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"><line x1=\"-50\" y1=\"-10\" x2=\"-30\" y2=\"-10\"/><line x1=\"-50\" y1=\"10\" x2=\"-30\" y2=\"10\"/><line x1=\"50\" y1=\"-10\" x2=\"30\" y2=\"-10\"/><line x1=\"50\" y1=\"10\" x2=\"30\" y2=\"10\"/></g>",
+        "pinLabels": {
+          "names": true,
+          "numbers": true
+        }
+      },
+      "representation": "block",
+      "description": "SSD1306 OLED display module as a block diagram: GND, VCC, SCL and SDA, the same anchors as the module illustration.",
+      "manufacturer": "Generic",
+      "product": "SSD1306 OLED",
+      "family": "Display Modules",
+      "version": "1.0"
+    },
+    "st7789-lcd-block": {
+      "id": "st7789-lcd-block",
+      "name": "ST7789 LCD — Block Diagram",
+      "category": "Display Modules",
+      "refPrefix": "DS",
+      "defaultValue": "ST7789 LCD",
+      "body": "<rect x=\"-30\" y=\"-50\" width=\"60\" height=\"100\"/>",
+      "pins": [
+        {
+          "id": "vcc",
+          "x": -50,
+          "y": -20,
+          "name": "VCC"
+        },
+        {
+          "id": "gnd",
+          "x": -50,
+          "y": 0,
+          "name": "GND"
+        },
+        {
+          "id": "blk",
+          "x": -50,
+          "y": 20,
+          "name": "BLK",
+          "alt": "backlight control"
+        },
+        {
+          "id": "scl",
+          "x": 50,
+          "y": -40,
+          "name": "SCL",
+          "alt": "serial clock (SPI interface)"
+        },
+        {
+          "id": "sda",
+          "x": 50,
+          "y": -20,
+          "name": "SDA",
+          "alt": "serial data (SPI interface)"
+        },
+        {
+          "id": "res",
+          "x": 50,
+          "y": 0,
+          "name": "RES",
+          "alt": "reset"
+        },
+        {
+          "id": "dc",
+          "x": 50,
+          "y": 20,
+          "name": "DC",
+          "alt": "data / command"
+        },
+        {
+          "id": "cs",
+          "x": 50,
+          "y": 40,
+          "name": "CS",
+          "alt": "chip select"
+        }
+      ],
+      "bounds": {
+        "x": -50,
+        "y": -50,
+        "w": 100,
+        "h": 100
+      },
+      "refPos": {
+        "x": 0,
+        "y": -58
+      },
+      "valuePos": {
+        "x": 0,
+        "y": 58
+      },
+      "texts": [
+        {
+          "x": -26,
+          "y": -20,
+          "text": "VCC",
+          "size": 7,
+          "anchor": "start",
+          "role": "pin-name"
+        },
+        {
+          "x": -26,
+          "y": 0,
+          "text": "GND",
+          "size": 7,
+          "anchor": "start",
+          "role": "pin-name"
+        },
+        {
+          "x": -26,
+          "y": 20,
+          "text": "BLK",
+          "size": 7,
+          "anchor": "start",
+          "role": "pin-name"
+        },
+        {
+          "x": 26,
+          "y": -40,
+          "text": "SCL",
+          "size": 7,
+          "anchor": "end",
+          "role": "pin-name"
+        },
+        {
+          "x": 26,
+          "y": -20,
+          "text": "SDA",
+          "size": 7,
+          "anchor": "end",
+          "role": "pin-name"
+        },
+        {
+          "x": 26,
+          "y": 0,
+          "text": "RES",
+          "size": 7,
+          "anchor": "end",
+          "role": "pin-name"
+        },
+        {
+          "x": 26,
+          "y": 20,
+          "text": "DC",
+          "size": 7,
+          "anchor": "end",
+          "role": "pin-name"
+        },
+        {
+          "x": 26,
+          "y": 40,
+          "text": "CS",
+          "size": 7,
+          "anchor": "end",
+          "role": "pin-name"
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "text": "ST7789",
+          "size": 9,
+          "anchor": "middle",
+          "vertical": true
+        }
+      ],
+      "keywords": [
+        "ST7789",
+        "LCD",
+        "TFT",
+        "display",
+        "SPI",
+        "screen",
+        "display module",
+        "module",
+        "block diagram"
+      ],
+      "kind": "ic",
+      "hideValue": true,
+      "showProduct": true,
+      "ic": {
+        "id": "st7789-lcd-block",
+        "name": "ST7789 LCD — Block Diagram",
+        "refPrefix": "DS",
+        "category": "Display Modules",
+        "defaultValue": "ST7789 LCD",
+        "pins": [
+          {
+            "id": "vcc",
+            "number": "",
+            "name": "VCC",
+            "side": "left"
+          },
+          {
+            "id": "gnd",
+            "number": "",
+            "name": "GND",
+            "side": "left"
+          },
+          {
+            "id": "blk",
+            "number": "",
+            "name": "BLK",
+            "side": "left"
+          },
+          {
+            "id": "scl",
+            "number": "",
+            "name": "SCL",
+            "side": "right"
+          },
+          {
+            "id": "sda",
+            "number": "",
+            "name": "SDA",
+            "side": "right"
+          },
+          {
+            "id": "res",
+            "number": "",
+            "name": "RES",
+            "side": "right"
+          },
+          {
+            "id": "dc",
+            "number": "",
+            "name": "DC",
+            "side": "right"
+          },
+          {
+            "id": "cs",
+            "number": "",
+            "name": "CS",
+            "side": "right"
+          }
+        ]
+      },
+      "instrument": {
+        "type": "board",
+        "display": {
+          "x": -30,
+          "y": -50,
+          "w": 60,
+          "h": 100
+        },
+        "terminals": "<g stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"><line x1=\"-50\" y1=\"-20\" x2=\"-30\" y2=\"-20\"/><line x1=\"-50\" y1=\"0\" x2=\"-30\" y2=\"0\"/><line x1=\"-50\" y1=\"20\" x2=\"-30\" y2=\"20\"/><line x1=\"50\" y1=\"-40\" x2=\"30\" y2=\"-40\"/><line x1=\"50\" y1=\"-20\" x2=\"30\" y2=\"-20\"/><line x1=\"50\" y1=\"0\" x2=\"30\" y2=\"0\"/><line x1=\"50\" y1=\"20\" x2=\"30\" y2=\"20\"/><line x1=\"50\" y1=\"40\" x2=\"30\" y2=\"40\"/></g>",
+        "pinLabels": {
+          "names": true,
+          "numbers": true
+        }
+      },
+      "representation": "block",
+      "description": "ST7789 colour LCD display module as a block diagram: the same eight contacts and anchors as the module illustration.",
+      "manufacturer": "Generic",
+      "product": "ST7789 LCD",
+      "family": "Display Modules",
+      "version": "1.0"
+    }
+  },
+  "components": [
+    {
+      "id": "xiaoesp32s3board-1",
+      "symbolId": "xiao-esp32s3-board",
+      "name": "",
+      "ref": "U1",
+      "value": "",
+      "x": -280,
+      "y": -120,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": false,
+      "config": {
+        "showPinNames": true
+      }
+    },
+    {
+      "id": "ssd1306oledboard-2",
+      "symbolId": "ssd1306-oled-board",
+      "name": "",
+      "ref": "DS1",
+      "value": "",
+      "x": 30,
+      "y": -210,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": false,
+      "config": {
+        "showPinNames": true
+      }
+    },
+    {
+      "id": "st7789lcdboard-3",
+      "symbolId": "st7789-lcd-board",
+      "name": "",
+      "ref": "DS2",
+      "value": "",
+      "x": 260,
+      "y": -180,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": false,
+      "config": {
+        "showPinNames": true
+      }
+    },
+    {
+      "id": "xiaoesp32s3block-16",
+      "symbolId": "xiao-esp32s3-block",
+      "name": "",
+      "ref": "U1",
+      "value": "",
+      "x": -230,
+      "y": 160,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": false
+    },
+    {
+      "id": "ssd1306oledblock-17",
+      "symbolId": "ssd1306-oled-block",
+      "name": "",
+      "ref": "DS1",
+      "value": "",
+      "x": 60,
+      "y": 140,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": false
+    },
+    {
+      "id": "st7789lcdblock-18",
+      "symbolId": "st7789-lcd-block",
+      "name": "",
+      "ref": "DS2",
+      "value": "",
+      "x": 300,
+      "y": 190,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": false
+    }
+  ],
+  "wires": [
+    {
+      "id": "j4",
+      "a": {
+        "x": -270,
+        "y": -150
+      },
+      "b": {
+        "x": 50,
+        "y": -260
+      },
+      "style": "jumper",
+      "color": "#16a34a",
+      "route": "curve",
+      "via": [
+        {
+          "x": -110,
+          "y": -298.5
+        }
+      ],
+      "capA": "male",
+      "capB": "female",
+      "attach": {
+        "a": {
+          "component": "xiaoesp32s3board-1",
+          "pin": "d4"
+        },
+        "b": {
+          "component": "ssd1306oledboard-2",
+          "pin": "sda"
+        }
+      }
+    },
+    {
+      "id": "j5",
+      "a": {
+        "x": -260,
+        "y": -150
+      },
+      "b": {
+        "x": 40,
+        "y": -260
+      },
+      "style": "jumper",
+      "color": "#0ea5e9",
+      "route": "curve",
+      "via": [
+        {
+          "x": -110,
+          "y": -309.5
+        }
+      ],
+      "capA": "male",
+      "capB": "female",
+      "attach": {
+        "a": {
+          "component": "xiaoesp32s3board-1",
+          "pin": "d5"
+        },
+        "b": {
+          "component": "ssd1306oledboard-2",
+          "pin": "scl"
+        }
+      }
+    },
+    {
+      "id": "j6",
+      "a": {
+        "x": -290,
+        "y": -92.52
+      },
+      "b": {
+        "x": 30,
+        "y": -260
+      },
+      "style": "jumper",
+      "color": "#dc2626",
+      "route": "curve",
+      "via": [
+        {
+          "x": -130,
+          "y": -337
+        }
+      ],
+      "capA": "male",
+      "capB": "female",
+      "attach": {
+        "a": {
+          "component": "xiaoesp32s3board-1",
+          "pin": "3v3"
+        },
+        "b": {
+          "component": "ssd1306oledboard-2",
+          "pin": "vcc"
+        }
+      }
+    },
+    {
+      "id": "j7",
+      "a": {
+        "x": -300,
+        "y": -92.52
+      },
+      "b": {
+        "x": 20,
+        "y": -260
+      },
+      "style": "jumper",
+      "color": "#111111",
+      "route": "curve",
+      "via": [
+        {
+          "x": -140,
+          "y": -348
+        }
+      ],
+      "capA": "male",
+      "capB": "female",
+      "attach": {
+        "a": {
+          "component": "xiaoesp32s3board-1",
+          "pin": "gnd"
+        },
+        "b": {
+          "component": "ssd1306oledboard-2",
+          "pin": "gnd"
+        }
+      }
+    },
+    {
+      "id": "j8",
+      "a": {
+        "x": -260,
+        "y": -92.52
+      },
+      "b": {
+        "x": 240,
+        "y": -250
+      },
+      "style": "jumper",
+      "color": "#f59e0b",
+      "route": "curve",
+      "via": [
+        {
+          "x": -10,
+          "y": -283
+        }
+      ],
+      "capA": "male",
+      "capB": "female",
+      "attach": {
+        "a": {
+          "component": "xiaoesp32s3board-1",
+          "pin": "d8"
+        },
+        "b": {
+          "component": "st7789lcdboard-3",
+          "pin": "scl"
+        }
+      }
+    },
+    {
+      "id": "j9",
+      "a": {
+        "x": -280,
+        "y": -92.52
+      },
+      "b": {
+        "x": 250,
+        "y": -250
+      },
+      "style": "jumper",
+      "color": "#a855f7",
+      "route": "curve",
+      "via": [
+        {
+          "x": -15,
+          "y": -294
+        }
+      ],
+      "capA": "male",
+      "capB": "female",
+      "attach": {
+        "a": {
+          "component": "xiaoesp32s3board-1",
+          "pin": "d10"
+        },
+        "b": {
+          "component": "st7789lcdboard-3",
+          "pin": "sda"
+        }
+      }
+    },
+    {
+      "id": "j10",
+      "a": {
+        "x": -310,
+        "y": -150
+      },
+      "b": {
+        "x": 280,
+        "y": -250
+      },
+      "style": "jumper",
+      "color": "#64748b",
+      "route": "curve",
+      "via": [
+        {
+          "x": -15,
+          "y": -360
+        }
+      ],
+      "capA": "male",
+      "capB": "female",
+      "attach": {
+        "a": {
+          "component": "xiaoesp32s3board-1",
+          "pin": "d0"
+        },
+        "b": {
+          "component": "st7789lcdboard-3",
+          "pin": "cs"
+        }
+      }
+    },
+    {
+      "id": "j11",
+      "a": {
+        "x": -300,
+        "y": -150
+      },
+      "b": {
+        "x": 270,
+        "y": -250
+      },
+      "style": "jumper",
+      "color": "#14b8a6",
+      "route": "curve",
+      "via": [
+        {
+          "x": -15,
+          "y": -368.25
+        }
+      ],
+      "capA": "male",
+      "capB": "female",
+      "attach": {
+        "a": {
+          "component": "xiaoesp32s3board-1",
+          "pin": "d1"
+        },
+        "b": {
+          "component": "st7789lcdboard-3",
+          "pin": "dc"
+        }
+      }
+    },
+    {
+      "id": "j12",
+      "a": {
+        "x": -290,
+        "y": -150
+      },
+      "b": {
+        "x": 260,
+        "y": -250
+      },
+      "style": "jumper",
+      "color": "#ec4899",
+      "route": "curve",
+      "via": [
+        {
+          "x": -15,
+          "y": -376.5
+        }
+      ],
+      "capA": "male",
+      "capB": "female",
+      "attach": {
+        "a": {
+          "component": "xiaoesp32s3board-1",
+          "pin": "d2"
+        },
+        "b": {
+          "component": "st7789lcdboard-3",
+          "pin": "res"
+        }
+      }
+    },
+    {
+      "id": "j13",
+      "a": {
+        "x": -280,
+        "y": -150
+      },
+      "b": {
+        "x": 290,
+        "y": -250
+      },
+      "style": "jumper",
+      "color": "#84cc16",
+      "route": "curve",
+      "via": [
+        {
+          "x": 5,
+          "y": -384.75
+        }
+      ],
+      "capA": "male",
+      "capB": "female",
+      "attach": {
+        "a": {
+          "component": "xiaoesp32s3board-1",
+          "pin": "d3"
+        },
+        "b": {
+          "component": "st7789lcdboard-3",
+          "pin": "blk"
+        }
+      }
+    },
+    {
+      "id": "j14",
+      "a": {
+        "x": -290,
+        "y": -92.52
+      },
+      "b": {
+        "x": 230,
+        "y": -250
+      },
+      "style": "jumper",
+      "color": "#dc2626",
+      "route": "curve",
+      "via": [
+        {
+          "x": -30,
+          "y": -349
+        }
+      ],
+      "capA": "male",
+      "capB": "female",
+      "attach": {
+        "a": {
+          "component": "xiaoesp32s3board-1",
+          "pin": "3v3"
+        },
+        "b": {
+          "component": "st7789lcdboard-3",
+          "pin": "vcc"
+        }
+      }
+    },
+    {
+      "id": "j15",
+      "a": {
+        "x": -300,
+        "y": -92.52
+      },
+      "b": {
+        "x": 220,
+        "y": -250
+      },
+      "style": "jumper",
+      "color": "#111111",
+      "route": "curve",
+      "via": [
+        {
+          "x": -40,
+          "y": -354.5
+        }
+      ],
+      "capA": "male",
+      "capB": "female",
+      "attach": {
+        "a": {
+          "component": "xiaoesp32s3board-1",
+          "pin": "gnd"
+        },
+        "b": {
+          "component": "st7789lcdboard-3",
+          "pin": "gnd"
+        }
+      }
+    },
+    {
+      "id": "w19",
+      "a": {
+        "x": -180,
+        "y": 100
+      },
+      "b": {
+        "x": -150,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "xiaoesp32s3block-16",
+          "pin": "d4"
+        }
+      }
+    },
+    {
+      "id": "w21",
+      "a": {
+        "x": -180,
+        "y": 120
+      },
+      "b": {
+        "x": -150,
+        "y": 120
+      },
+      "attach": {
+        "a": {
+          "component": "xiaoesp32s3block-16",
+          "pin": "d5"
+        }
+      }
+    },
+    {
+      "id": "w23",
+      "a": {
+        "x": -180,
+        "y": 180
+      },
+      "b": {
+        "x": -150,
+        "y": 180
+      },
+      "attach": {
+        "a": {
+          "component": "xiaoesp32s3block-16",
+          "pin": "d8"
+        }
+      }
+    },
+    {
+      "id": "w25",
+      "a": {
+        "x": -180,
+        "y": 220
+      },
+      "b": {
+        "x": -150,
+        "y": 220
+      },
+      "attach": {
+        "a": {
+          "component": "xiaoesp32s3block-16",
+          "pin": "d10"
+        }
+      }
+    },
+    {
+      "id": "w27",
+      "a": {
+        "x": -280,
+        "y": 160
+      },
+      "b": {
+        "x": -310,
+        "y": 160
+      },
+      "attach": {
+        "a": {
+          "component": "xiaoesp32s3block-16",
+          "pin": "d0"
+        }
+      }
+    },
+    {
+      "id": "w29",
+      "a": {
+        "x": -280,
+        "y": 180
+      },
+      "b": {
+        "x": -310,
+        "y": 180
+      },
+      "attach": {
+        "a": {
+          "component": "xiaoesp32s3block-16",
+          "pin": "d1"
+        }
+      }
+    },
+    {
+      "id": "w31",
+      "a": {
+        "x": -280,
+        "y": 200
+      },
+      "b": {
+        "x": -310,
+        "y": 200
+      },
+      "attach": {
+        "a": {
+          "component": "xiaoesp32s3block-16",
+          "pin": "d2"
+        }
+      }
+    },
+    {
+      "id": "w33",
+      "a": {
+        "x": -280,
+        "y": 220
+      },
+      "b": {
+        "x": -310,
+        "y": 220
+      },
+      "attach": {
+        "a": {
+          "component": "xiaoesp32s3block-16",
+          "pin": "d3"
+        }
+      }
+    },
+    {
+      "id": "w35",
+      "a": {
+        "x": -280,
+        "y": 120
+      },
+      "b": {
+        "x": -310,
+        "y": 120
+      },
+      "attach": {
+        "a": {
+          "component": "xiaoesp32s3block-16",
+          "pin": "3v3"
+        }
+      }
+    },
+    {
+      "id": "w37",
+      "a": {
+        "x": -280,
+        "y": 140
+      },
+      "b": {
+        "x": -310,
+        "y": 140
+      },
+      "attach": {
+        "a": {
+          "component": "xiaoesp32s3block-16",
+          "pin": "gnd"
+        }
+      }
+    },
+    {
+      "id": "w39",
+      "a": {
+        "x": 110,
+        "y": 150
+      },
+      "b": {
+        "x": 140,
+        "y": 150
+      },
+      "attach": {
+        "a": {
+          "component": "ssd1306oledblock-17",
+          "pin": "sda"
+        }
+      }
+    },
+    {
+      "id": "w41",
+      "a": {
+        "x": 110,
+        "y": 130
+      },
+      "b": {
+        "x": 140,
+        "y": 130
+      },
+      "attach": {
+        "a": {
+          "component": "ssd1306oledblock-17",
+          "pin": "scl"
+        }
+      }
+    },
+    {
+      "id": "w43",
+      "a": {
+        "x": 10,
+        "y": 130
+      },
+      "b": {
+        "x": -20,
+        "y": 130
+      },
+      "attach": {
+        "a": {
+          "component": "ssd1306oledblock-17",
+          "pin": "vcc"
+        }
+      }
+    },
+    {
+      "id": "w45",
+      "a": {
+        "x": 10,
+        "y": 150
+      },
+      "b": {
+        "x": -20,
+        "y": 150
+      },
+      "attach": {
+        "a": {
+          "component": "ssd1306oledblock-17",
+          "pin": "gnd"
+        }
+      }
+    },
+    {
+      "id": "w47",
+      "a": {
+        "x": 350,
+        "y": 150
+      },
+      "b": {
+        "x": 380,
+        "y": 150
+      },
+      "attach": {
+        "a": {
+          "component": "st7789lcdblock-18",
+          "pin": "scl"
+        }
+      }
+    },
+    {
+      "id": "w49",
+      "a": {
+        "x": 350,
+        "y": 170
+      },
+      "b": {
+        "x": 380,
+        "y": 170
+      },
+      "attach": {
+        "a": {
+          "component": "st7789lcdblock-18",
+          "pin": "sda"
+        }
+      }
+    },
+    {
+      "id": "w51",
+      "a": {
+        "x": 350,
+        "y": 230
+      },
+      "b": {
+        "x": 380,
+        "y": 230
+      },
+      "attach": {
+        "a": {
+          "component": "st7789lcdblock-18",
+          "pin": "cs"
+        }
+      }
+    },
+    {
+      "id": "w53",
+      "a": {
+        "x": 350,
+        "y": 210
+      },
+      "b": {
+        "x": 380,
+        "y": 210
+      },
+      "attach": {
+        "a": {
+          "component": "st7789lcdblock-18",
+          "pin": "dc"
+        }
+      }
+    },
+    {
+      "id": "w55",
+      "a": {
+        "x": 350,
+        "y": 190
+      },
+      "b": {
+        "x": 380,
+        "y": 190
+      },
+      "attach": {
+        "a": {
+          "component": "st7789lcdblock-18",
+          "pin": "res"
+        }
+      }
+    },
+    {
+      "id": "w57",
+      "a": {
+        "x": 250,
+        "y": 210
+      },
+      "b": {
+        "x": 220,
+        "y": 210
+      },
+      "attach": {
+        "a": {
+          "component": "st7789lcdblock-18",
+          "pin": "blk"
+        }
+      }
+    },
+    {
+      "id": "w59",
+      "a": {
+        "x": 250,
+        "y": 170
+      },
+      "b": {
+        "x": 220,
+        "y": 170
+      },
+      "attach": {
+        "a": {
+          "component": "st7789lcdblock-18",
+          "pin": "vcc"
+        }
+      }
+    },
+    {
+      "id": "w61",
+      "a": {
+        "x": 250,
+        "y": 190
+      },
+      "b": {
+        "x": 220,
+        "y": 190
+      },
+      "attach": {
+        "a": {
+          "component": "st7789lcdblock-18",
+          "pin": "gnd"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [
+    {
+      "id": "l20",
+      "kind": "label",
+      "x": -150,
+      "y": 100,
+      "text": "SDA",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "l22",
+      "kind": "label",
+      "x": -150,
+      "y": 120,
+      "text": "SCL",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "l24",
+      "kind": "label",
+      "x": -150,
+      "y": 180,
+      "text": "SCK",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "l26",
+      "kind": "label",
+      "x": -150,
+      "y": 220,
+      "text": "MOSI",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "l28",
+      "kind": "label",
+      "x": -310,
+      "y": 160,
+      "text": "LCD_CS",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "l30",
+      "kind": "label",
+      "x": -310,
+      "y": 180,
+      "text": "LCD_DC",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "l32",
+      "kind": "label",
+      "x": -310,
+      "y": 200,
+      "text": "LCD_RES",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "l34",
+      "kind": "label",
+      "x": -310,
+      "y": 220,
+      "text": "LCD_BLK",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "l36",
+      "kind": "label",
+      "x": -310,
+      "y": 120,
+      "text": "3V3",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "l38",
+      "kind": "label",
+      "x": -310,
+      "y": 140,
+      "text": "GND",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "l40",
+      "kind": "label",
+      "x": 140,
+      "y": 150,
+      "text": "SDA",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "l42",
+      "kind": "label",
+      "x": 140,
+      "y": 130,
+      "text": "SCL",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "l44",
+      "kind": "label",
+      "x": -20,
+      "y": 130,
+      "text": "3V3",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "l46",
+      "kind": "label",
+      "x": -20,
+      "y": 150,
+      "text": "GND",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "l48",
+      "kind": "label",
+      "x": 380,
+      "y": 150,
+      "text": "SCK",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "l50",
+      "kind": "label",
+      "x": 380,
+      "y": 170,
+      "text": "MOSI",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "l52",
+      "kind": "label",
+      "x": 380,
+      "y": 230,
+      "text": "LCD_CS",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "l54",
+      "kind": "label",
+      "x": 380,
+      "y": 210,
+      "text": "LCD_DC",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "l56",
+      "kind": "label",
+      "x": 380,
+      "y": 190,
+      "text": "LCD_RES",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "l58",
+      "kind": "label",
+      "x": 220,
+      "y": 210,
+      "text": "LCD_BLK",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "l60",
+      "kind": "label",
+      "x": 220,
+      "y": 170,
+      "text": "3V3",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "l62",
+      "kind": "label",
+      "x": 220,
+      "y": 190,
+      "text": "GND",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t63",
+      "kind": "text",
+      "x": -420,
+      "y": -480,
+      "text": "Example C — XIAO ESP32S3 with SSD1306 (I2C) and ST7789 (SPI)",
+      "size": 16,
+      "rotation": 0,
+      "bold": true
+    },
+    {
+      "id": "t64",
+      "kind": "text",
+      "x": -420,
+      "y": -460,
+      "text": "XIAO ESP32S3 (Seeed pin list): D4 = GPIO5 = SDA, D5 = GPIO6 = SCL, D8 = GPIO7 = SCK, D10 = GPIO9 = MOSI.",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t65",
+      "kind": "text",
+      "x": -420,
+      "y": -446,
+      "text": "D0–D3 = GPIO1–GPIO4 drive CS / DC / RES / BLK here (any free GPIO works). Not the ESP32-C6 pin map.",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t66",
+      "kind": "text",
+      "x": -420,
+      "y": -432,
+      "text": "ST7789 is an SPI display: its SCL / SDA pins are the SPI clock and data input.",
+      "size": 10,
+      "rotation": 0
+    }
+  ],
+  "shapes": []
+}

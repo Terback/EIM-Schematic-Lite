@@ -189,6 +189,20 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
 - [x] `circuitModules.test.ts`, `librarySymbols.test.ts`, `layerOrder.test.ts`, updated unit tests,
       `e2e/v092.mjs`, `e2e/layers.mjs`, updated e2e suites
 
+### V0.9.3: flexible jumpers, images, attachment, new boards and displays
+- [x] Jumper routing: orthogonal / angled (15° snap) / free curve (`jumperPath.ts`, Catmull-Rom
+      through `via`), bend handles (tool `bend`), route conversion, connector angles
+      (`angleA` / `angleB`), `mapWire` for every transform, hit testing on the centreline
+- [x] Attachment for circuit modules and future Board Views / displays (`isAttachable`), seating
+      only on `instrument.mountPins` (DAC 11, encoder 5, speaker 4)
+- [x] Sidebar tile menus in a portal (never clipped), upward near the sidebar footer
+- [x] Insert Image: `editor/images/` (assets by content key in `doc.images`, `pruneImages`,
+      sanitised SVG, crop in image units with `withCrop`, crop tool), Image dialog, crop bar
+- [x] Standard Library Development Boards / Display Modules: `src/library/devboards/pinmaps.ts`
+      + `scripts/std-boards.mts` (Arduino Uno R3, ESP32-S3-DevKitC-1, XIAO ESP32S3, SSD1306, ST7789)
+- [x] `jumperPath.test.ts`, `moduleMounts.test.ts`, `images.test.ts`, `devBoards.test.ts`,
+      `e2e/v093.mjs`, `e2e/review-v093.mjs` (examples in `review/v0.9.3/`)
+
 ## Testing
 
 Run unit tests with `npm test` (it goes through `scripts/test.mjs`). On Windows a bare `npx vitest`
@@ -279,6 +293,13 @@ Vitest from the canonical path instead.
   full / region PNG / SVG export in the same order.
   [`e2e/examples.mjs`](e2e/examples.mjs) (`npm run examples` in `e2e/`) rebuilds the projects in
   `examples/` and checks seating and jumper ends.
+  [`e2e/v093.mjs`](e2e/v093.mjs) (`npm run v093` in `e2e/`) checks the sidebar menus, flexible
+  jumpers (drawing, bend points, angles, conversion, moves, layer order, clipboard, persistence,
+  export), module attachment and seating, Insert Image (insert, limits, drop, transforms, crop,
+  opacity, clipboard, undo, layer order, save / autosave, PNG transparency, SVG export) and the new
+  boards / displays (listing, off-grid contacts, pin names, attach).
+  [`e2e/review-v093.mjs`](e2e/review-v093.mjs) (`npm run review-v093` in `e2e/`) rebuilds the
+  review examples A–D in `review/v0.9.3/` (projects, PNG / SVG exports, editor screenshots).
 - **LTspice import (unit)**: `src/import/ltspice/*.test.ts` compare the nets of every imported
   fixture with hand-written expected nets (tokens such as `R1.2`, `@label`, `GND`), check that
   wires have no zero-length, duplicate or overlapping segments, and inject faults (a removed wire,
@@ -317,6 +338,24 @@ Vitest from the canonical path instead.
   product again and re-wire it.
 - Jumper connectors have one fixed design each; the dialog styles a whole drawn path (segments
   joined end to end), not single segments.
+- Flexible jumpers (v0.9.3) connect only at their two ends: a wire ending on the middle of a curve
+  does not split it, and they never merge with other wires. Bend points are kept when one end
+  moves, so a long move can leave an awkward curve until the points are dragged.
+- Images (v0.9.3): no image editing besides crop and opacity; SVG text uses the viewer's fonts;
+  very large pictures make project files (and autosave) large, and autosave reports when browser
+  storage is full (Save still works).
+- Development boards / displays (v0.9.3): Board View contacts are at the artwork's exact header
+  positions, so the Uno's offset header, the second header row of each board and the XIAO's lower
+  row are off the 10-unit grid (a wire ending on such a contact ends with a short stub to the
+  grid). No insertion footprint: the header rows are not a whole number of 2.54 mm pitches apart
+  in the artwork, so they attach but never seat. Which header lies on which board edge follows the
+  supplied artwork; the sources give the order along each header, not the edge.
+- Performance (measured for v0.9.3 on the production build, headless Edge): every change
+  re-renders the whole scene markup, so editing speed depends on how much artwork is on the page.
+  With 24 development boards and 300 jumpers, continuous edits run at about 19 frames per second
+  (2 boards: about 32); curved / angled jumpers and images add no measurable cost (PNG images are
+  drawn from cached object URLs in the editor). Panning and zooming only move the view and kept
+  up with the display refresh in the same test. Loading such a drawing takes about 0.1–0.2 s.
 
 - LTspice import: only the symbols listed in the README are mapped; others are placeholders with
   their pins reported as unresolved. The EIM Op-Amp has no supply pins, so V+ / V− connections of

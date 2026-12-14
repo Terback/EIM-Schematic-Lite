@@ -3,6 +3,73 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [0.9.3] - Unreleased
+
+Flexible jumper wires, inserted images, attachment for more products and new Standard Library
+boards and displays. Prepared on `develop/v0.9.3` for visual review; not deployed.
+
+### Jumper wires
+- Three routing styles for **jumper** wires (toolbar wire menu → Jumper, or the wire dialog):
+  **Orthogonal** (as before), **Angled** (straight legs at any angle, optional 15° snap) and
+  **Free Curve** (a smooth curve through its bend points). Ordinary schematic wires are unchanged.
+- An angled or curved jumper is one wire from end to end. Select it to see its bend points: drag
+  a point to move it, drag a midpoint marker (or right-click → Add Bend Point) to add one,
+  double-click a point (or right-click → Remove Bend Point) to remove it. Up to 32 bend points.
+- Converting between routing styles keeps both ends; orthogonal ↔ angled / curve keep the corners
+  as bend points.
+- **Connector angles**: each end's Dupont / clip connector points automatically along the wire, or
+  at a manual angle (0–359°, presets 0 / 30 / 45 / 60 / 90) set in the wire dialog. The contact
+  stays exactly on the anchor.
+- Moving a part keeps the routing (only the attached end moves); moving a breadboard assembly
+  moves the whole wire. Hit testing, selection, region export and layer order follow the curve.
+  Saved, autosaved, copied, undone and exported (PNG / SVG) like other wires.
+
+### Breadboard attachment
+- **Circuit modules** (10-bit R2R DAC, Rotary Encoder, Speaker Module) and future Board Views /
+  display modules can be attached to a breadboard and detached (Properties, or right-click →
+  Attach to / Move attachment to / Detach). Attached parts move with the board.
+- A product **seats** in holes only on a verified insertion footprint (`mountPins`): the DAC's
+  bottom row of eleven contacts, the encoder's five, the speaker's four. Overlap never attaches
+  anything; block diagrams and standalone instruments (VEGO, Zoolark) are never attachable.
+
+### Inserted images
+- **Insert Image** (sidebar, next to Import SVG) or drag a file onto the canvas: PNG and SVG
+  pictures become objects in the drawing (not library symbols). PNG transparency is kept; SVG is
+  sanitised (no scripts, event handlers or external references; ids made unique) and stays vector.
+- Select, move, rotate, resize (aspect ratio locked by default), opacity, copy / paste, duplicate,
+  delete, undo / redo and Layer Order like shapes.
+- **Crop** (right-click → Crop…, or the image dialog): drag the edges / corners or move the crop
+  rectangle; Apply / Cancel (Enter / Esc / double-click). Non-destructive and editable again;
+  **Reset Crop** shows the whole picture. Correct after rotation and resizing.
+- Images are stored inside the project file once per picture (copies share it). Limits: PNG 2 MB,
+  SVG 1 MB, 6 MB of images per project, 16384 px per side, with clear messages.
+- Exports (full drawing or selected region, PNG or SVG) include crop, rotation, opacity, order and
+  transparency, never the crop handles.
+
+### Standard Library: development boards and display modules
+- **Arduino Uno R3**, **ESP32-S3-DevKitC-1** (v1.1, dual USB, WROOM-1), **XIAO ESP32S3**
+  (categories Development Boards) and **SSD1306 OLED** (I2C), **ST7789 LCD** (SPI) (new category
+  Display Modules), each as a Board View (the supplied artwork) and a Block Diagram with the same
+  anchors, generated from one pin map (`src/library/devboards/pinmaps.ts`).
+- Every header contact is a named anchor with an EIM terminal colour dot exactly on the contact
+  (off the grid where the artwork is); separate anchors for every GND. Pin names hidden on Board
+  Views, shown on Block Diagrams. Board Views can be attached to a breadboard (no seating).
+- Pinout sources: Arduino A000066 datasheet; Espressif DevKitC-1 v1.1 header tables (J1 / J3);
+  Seeed Studio XIAO ESP32S3 pin list (D0 = GPIO1 … D10 = GPIO9; not the ESP32-C6 map); module
+  silkscreen for the displays.
+
+### Other
+- Sidebar symbol menus are rendered above the page, so they are never clipped by the scrolling
+  sidebar (top, bottom, left edge, after scrolling, small windows); near the bottom they open
+  upward rather than over the sidebar buttons.
+- The editor draws PNG images from cached object URLs instead of re-parsing their data on every
+  change (one 3 MB PNG: about 33 instead of 23 frames per second while editing); exports keep
+  self-contained data URLs.
+
+### Fixed
+- Equation dialog: a key typed straight after an insertion button (± , Greek letters …) could be
+  lost; focus and caret now return as soon as the text is updated.
+
 ## [0.9.2] - Unreleased
 
 EIM Library reorganisation and new product artwork. Prepared on `develop/v0.9.2` for visual

@@ -29,6 +29,9 @@ technical writers who need clean, professional electronic schematic diagrams —
   simulated.
 - **EIM circuit modules**: MEGO Dual (positive and negative output voltages), 10-bit R2R DAC,
   Rotary Encoder & Pushbuttons and Speaker Module, with a coloured, named anchor on every contact
+- **Development boards and display modules** (Standard Library): Arduino Uno R3,
+  ESP32-S3-DevKitC-1, XIAO ESP32S3, SSD1306 OLED and ST7789 LCD, each as a Board View and a Block
+  Diagram with every header contact as a named, coloured anchor
 - **EIM development boards**: STEPico and STEPFPGA, each as a Board View (product artwork, 40
   coloured pin indicators) and a Block Diagram, with switchable pin names / numbers
 - Schematic, **full-colour illustration** and block symbols, all wired the same way; optional
@@ -59,6 +62,10 @@ technical writers who need clean, professional electronic schematic diagrams —
   switch, passive buzzer, electret microphone and a Generic DIP IC with any label; parts snap into holes and move, rotate and copy with their board; **jumper wires** with
   thickness, rounded corners and Dupont / bare / alligator-clip ends. Illustration only: nothing
   is simulated or checked electrically.
+- **Flexible jumper wires**: orthogonal, angled or free-curve routing with draggable bend points
+  and Dupont connectors at any angle
+- **Insert Image**: PNG / SVG pictures in the drawing with rotation, opacity and non-destructive
+  crop, stored in the project file
 - `.schematic.json` project files, local autosave and recovery
 - Custom SVG symbol import, IC/module symbol generator, reference image tracing, three themes
 - **LTspice import** (`.asc`): rebuilds an LTspice schematic as an editable EIM drawing with
@@ -104,6 +111,23 @@ Import…** — see [Moving My Library to another site or computer](docs/moving-
   [`public/library/`](public/library/) and listed in its `manifest.json`. They are read-only: place
   them, **Duplicate to My Library** to customise a copy, or **Export symbol…**. Maintainers: see
   [How to Add a New Official Symbol to Standard Library](docs/standard-library.md).
+
+  **Development Boards / Display Modules** (v0.9.3), each as a **Board View** (product
+  illustration, names hidden by default) and a **Block Diagram** (names shown), with the same
+  anchors so wires stay when you swap one for the other:
+  - **Arduino Uno R3**: D0–D13, A0–A5, SDA, SCL, AREF, IOREF, RESET, 3V3, 5V, VIN, NC and three
+    separate GND contacts; pin numbers are the datasheet header positions (JDIGITAL 1–18,
+    JANALOG 1–14). The offset between D8 and D7 is drawn as on the board.
+  - **ESP32-S3-DevKitC-1** (v1.1, two USB-C ports): J1 1–22 along the top, J3 1–22 along the
+    bottom, as in Espressif's header tables. GPIO35–37 are used internally on octal-PSRAM modules.
+  - **XIAO ESP32S3**: D0–D10, 5V, GND, 3V3 (D0 = GPIO1 … D5 = GPIO6, D6 = GPIO43 TX, D7 = GPIO44 RX,
+    D8–D10 = GPIO7–9). Hover a contact for its GPIO and functions.
+  - **SSD1306 OLED** (I2C): GND, VCC, SCL, SDA. **ST7789 LCD** (SPI, not I2C): GND, VCC, SCL, SDA,
+    RES, DC, CS, BLK, as printed on the module.
+
+  Colours: power red, GND black, signal green, analog yellow, NC hollow. Contacts sit exactly on
+  the artwork's header holes, so some are off the 10-unit grid; wires still snap to them. Board
+  Views can be attached to a breadboard (right-click → Attach to) but are never seated in holes.
 - **EIM Library** — official EIM Technology products under
   [`public/library/eim/`](public/library/eim/) (categories Instruments, Development Boards, Circuit
   Modules). Read-only like the Standard Library. The instruments are configured per placed
@@ -232,18 +256,42 @@ Breadboards are ordinary parts on the same canvas as your schematic: there is no
 - **Annotations**: select a board together with text or shapes, right-click → **Attach to
   breadboard**; **Detach from breadboard** undoes it. Overlap alone never attaches anything.
 - **Jumper wires**: in the toolbar's wire colour menu choose **New wire style → Jumper**, then draw
-  with **W** as usual. Double-click a wire (or **E**) to switch it between schematic and jumper
+  with **W** as usual. Choose the routing next to it: **Orthogonal** (corners at right angles),
+  **Angled** (straight legs at any angle; **15° snap** optional) or **Free Curve** (each click adds a
+  bend point the curve passes through; double-click or Enter finishes). Select an angled or curved
+  jumper to edit it: drag a bend point, drag a midpoint marker to add one, double-click a point
+  (or right-click) to remove it. The wire dialog converts between routing styles (both ends stay)
+  and sets each connector's angle: **Auto** (along the wire) or **Manual** (0–359°, presets 0, 30,
+  45, 60, 90). Double-click a wire (or **E**) to switch it between schematic and jumper
   style and to set colour, thickness, corner radius and the connector at each end: none, bare
   wire, Dupont male, Dupont female or alligator clip. The contact point is always the wire end.
 - **EIM instruments**: VEGO and Zoolark connect with jumper wires. MEGO turned 90° seats on the
   power rails of the 400- and 830-hole boards, its terminals reading red, black, red, black from
   top to bottom; MEGO Dual turned 90° seats on them too, and both move with the board. STEPico /
-  STEPFPGA Board Views can be attached to a board (Properties → Attach to, or the context menu)
-  and detached again; attached, they move with it. This is an editor alignment; the real products' insertion geometry has not been
+  STEPFPGA Board Views, the circuit modules and the new development boards / display modules can be
+  attached to a board (Properties → Attach to, or right-click → Attach to) and detached again;
+  attached, they move with it. The R2R DAC (bottom row of 11), Rotary Encoder (A, B, S1, K1, K2) and
+  Speaker Module (4-pin header) also seat in holes when that row lands exactly on them. This is an editor alignment; the real products' insertion geometry has not been
   checked against physical hardware.
 
 Examples: [`examples/`](examples/) has an LED experiment, an NE555 blinker and a supply +
 divider with VEGO and Zoolark, as editable projects with their exports.
+[`review/v0.9.3/`](review/v0.9.3/) has the v0.9.3 examples: flexible breadboard wiring, images,
+XIAO with displays, and the Arduino / ESP32-S3 boards.
+
+## Inserting images
+
+**Insert Image** (sidebar, beside Import SVG) or drag a `.png` / `.svg` file onto the canvas.
+The picture is stored inside the project (copies of it share one stored copy) and is not added to
+My Library. PNG keeps its transparency; SVG stays vector and is cleaned of scripts, event handlers
+and external references. Limits: 2 MB per PNG, 1 MB per SVG, 6 MB of pictures per project.
+
+- Move, resize from the handles (aspect ratio locked; untick it in the image dialog), rotate
+  (**R**, or a rotation angle with **E**), set opacity, copy, duplicate, Layer Order.
+- **Crop**: right-click → **Crop…** (or **E** → Crop…). Drag an edge or corner of the crop frame,
+  or drag inside it to move it; **Enter** / double-click applies, **Esc** cancels. The hidden part
+  is kept, so you can crop again or choose **Reset Crop**.
+- Exports show exactly what the canvas shows (crop, rotation, opacity, order, transparency).
 
 ## Exporting a selected region
 
