@@ -10,14 +10,20 @@
 //   - 5 mm LED: 1 pitch, anode (longer lead) = pin 1;
 //   - TO-92: 3 holes in a row 1 pitch apart (leads formed out from the 1.27 mm package pitch);
 //   - 6 × 6 mm tactile button: 2 pitches along, 3 pitches across (straddles the channel);
-//   - generic DIP: 1 pitch pin spacing, rows 3 pitches (7.62 mm) apart, 4–20 pins.
-// Radial parts are drawn as Fritzing-style front views standing on their leads; axial parts,
-// DIP packages and the button are drawn from above. Bodies are never stretched to fit.
+//   - generic DIP: 1 pitch pin spacing, rows 3 pitches (7.62 mm) apart, 4–20 pins;
+//   - 3-pin slide switch (SPDT, miniature): 3 pins in a row 1 pitch apart, body 8.6 × 3.6 mm;
+//   - TO-220 MOSFET: 3 leads 1 pitch apart (the package's own 2.54 mm lead pitch), body
+//     10 × 9 mm, tab 6.3 mm with a 3.7 mm hole;
+//   - 12 mm passive buzzer: 2 pins 3 pitches (7.62 mm) apart (real buzzers: about 6.5–7.6 mm);
+//   - 9.7 mm electret microphone capsule: 2 pins 1 pitch apart.
+// Radial parts (and the TO-220 MOSFET) are drawn as Fritzing-style front views standing on their
+// leads; axial parts, DIP packages, the button, the slide switch, the buzzer and the microphone
+// are drawn from above. Bodies are never stretched to fit.
 
 import type { PinDef, PhysicalDef, Rect, SymbolDef } from '../../types';
 import { breadboardArtwork, breadboardLayout, breadboardPins, UNITS_PER_MM, type BreadboardKind } from './geometry';
 
-export const BREADBOARD_CATEGORIES = ['Breadboards', 'Passive Components', 'Semiconductors', 'Integrated Circuits', 'Switches & Controls'];
+export const BREADBOARD_CATEGORIES = ['Breadboards', 'Passive Components', 'Semiconductors', 'Integrated Circuits', 'Switches & Controls', 'Audio'];
 
 const n = (v: number) => String(Math.round(v * 100) / 100);
 const mm = (v: number) => v * UNITS_PER_MM;
@@ -193,6 +199,73 @@ const buttonBody = (() => {
   );
 })();
 
+/**
+ * Miniature SPDT slide switch from above: metal shell over the three pins (x −10 / 0 / 10), a slot
+ * along the long side; the knob is drawn per instance (physicalRender) at the left or right end.
+ */
+const SLIDE = { w: mm(8.6), h: mm(3.6), slot: mm(5), knob: mm(2) };
+const slideSwitchBody = (() => {
+  const { w, h, slot } = SLIDE;
+  return (
+    `<rect x="${n(-w / 2)}" y="${n(-h / 2)}" width="${n(w)}" height="${n(h)}" rx="1" fill="#c9ccd1" stroke="#8e9198" stroke-width="0.7"/>` +
+    `<rect x="${n(-w / 2 + 1.2)}" y="${n(-h / 2 + 1.2)}" width="${n(w - 2.4)}" height="${n(h - 2.4)}" rx="0.6" fill="none" stroke="#e3e5e8" stroke-width="0.6"/>` +
+    `<rect x="${n(-slot / 2)}" y="-2.6" width="${n(slot)}" height="5.2" rx="0.8" fill="#5b5e64" stroke="#3f4146" stroke-width="0.5"/>` +
+    [-1, 1].map((sx) => `<circle cx="${n(sx * (w / 2 - 3))}" cy="0" r="1.1" fill="#a4a7ad" stroke="#7d8086" stroke-width="0.4"/>`).join('')
+  );
+})();
+const slideKnobX = (SLIDE.slot - SLIDE.knob) / 2;
+
+/** TO-220 MOSFET, front view standing on its leads (pins at y = 0), metal tab with hole on top. */
+const TO220 = { w: mm(10), body: mm(9), tab: mm(6.3), hole: mm(3.7) / 2, leads: 8 };
+const to220Body = (() => {
+  const { w, body, tab, hole, leads } = TO220;
+  const bodyTop = -leads - body;
+  const tabTop = bodyTop - tab;
+  const hy = tabTop + tab / 2;
+  const legs = [-10, 0, 10]
+    .map((x) => lead(x, 0, x, -leads + 2, 2.2) + `<rect x="${n(x - 2.6)}" y="${n(-leads - 0.2)}" width="5.2" height="3" fill="${LEAD}" stroke="${LEAD_DARK}" stroke-width="0.4"/>` + tip(x, 0))
+    .join('');
+  return (
+    legs +
+    `<path d="M${n(-w / 2)} ${n(bodyTop + 0.5)}V${n(tabTop + 1.5)}Q${n(-w / 2)} ${n(tabTop)} ${n(-w / 2 + 1.5)} ${n(tabTop)}H${n(w / 2 - 1.5)}Q${n(w / 2)} ${n(tabTop)} ${n(w / 2)} ${n(tabTop + 1.5)}V${n(bodyTop + 0.5)}Z` +
+    `M${n(-hole)} ${n(hy)}a${n(hole)} ${n(hole)} 0 1 0 ${n(2 * hole)} 0a${n(hole)} ${n(hole)} 0 1 0 ${n(-2 * hole)} 0Z" fill="#c5c8cd" stroke="#8c8f95" stroke-width="0.6" fill-rule="evenodd"/>` +
+    `<circle cx="0" cy="${n(hy)}" r="${n(hole + 0.6)}" fill="none" stroke="#a7aab0" stroke-width="0.6"/>` +
+    `<rect x="${n(-w / 2)}" y="${n(bodyTop)}" width="${n(w)}" height="${n(body)}" rx="0.8" fill="#232325" stroke="#0e0e10" stroke-width="0.6"/>` +
+    `<line x1="${n(-w / 2 + 1.5)}" y1="${n(bodyTop + 1.3)}" x2="${n(w / 2 - 1.5)}" y2="${n(bodyTop + 1.3)}" stroke="#46464a" stroke-width="0.9" stroke-linecap="round"/>`
+  );
+})();
+
+/** 12 mm passive buzzer from above: black case, sound hole in the middle; pins under the case. */
+const BUZZ_R = mm(6);
+const buzzerBody = (() => {
+  const cx = 15;
+  return (
+    `<circle cx="${cx}" cy="0" r="${n(BUZZ_R)}" fill="#1e1e20" stroke="#000000" stroke-width="0.7"/>` +
+    `<circle cx="${cx}" cy="0" r="${n(BUZZ_R - 2.2)}" fill="none" stroke="#3a3a3e" stroke-width="1"/>` +
+    `<circle cx="${cx}" cy="0" r="${n(mm(3))}" fill="none" stroke="#2c2c30" stroke-width="0.8"/>` +
+    `<circle cx="${cx}" cy="0" r="${n(mm(1))}" fill="#050505" stroke="#46464b" stroke-width="0.6"/>` +
+    `<path d="M${n(cx - BUZZ_R + 4)} ${n(-8)}A${n(BUZZ_R - 3)} ${n(BUZZ_R - 3)} 0 0 1 ${n(cx - 6)} ${n(-BUZZ_R + 3.5)}" fill="none" stroke="#5a5a60" stroke-width="1.2" stroke-linecap="round" opacity="0.7"/>`
+  );
+})();
+
+/** 9.7 mm electret microphone capsule from above: metal rim, black felt face; pins underneath. */
+const MIC_R = mm(9.7) / 2;
+const micBody = (() => {
+  const cx = 5;
+  const dots: string[] = [];
+  for (let y = -12; y <= 12; y += 3) {
+    for (let x = -12; x <= 12; x += 3) {
+      if (x * x + y * y <= 13 * 13) dots.push(`M${n(cx + x - 0.35)} ${n(y)}h0.7`);
+    }
+  }
+  return (
+    `<circle cx="${cx}" cy="0" r="${n(MIC_R)}" fill="#b8bbc0" stroke="#7f8288" stroke-width="0.7"/>` +
+    `<circle cx="${cx}" cy="0" r="${n(MIC_R - 2.4)}" fill="#202022" stroke="#55565b" stroke-width="0.5"/>` +
+    `<path d="${dots.join('')}" stroke="#3b3b40" stroke-width="0.7" stroke-linecap="round" fill="none"/>` +
+    `<path d="M${n(cx - MIC_R + 1.2)} ${n(-4)}A${n(MIC_R - 1.2)} ${n(MIC_R - 1.2)} 0 0 1 ${n(cx - 4)} ${n(-MIC_R + 1.2)}" fill="none" stroke="#e6e8eb" stroke-width="1" stroke-linecap="round" opacity="0.8"/>`
+  );
+})();
+
 /** Generic DIP: pin 1 bottom-left at the origin, counter-clockwise numbering, notch at the left. */
 export const DIP_PIN_COUNTS = [4, 6, 8, 14, 16, 18, 20];
 export const dipSymbolId = (pins: number) => `bb-dip-${pins}`;
@@ -300,6 +373,49 @@ export const BREADBOARD_SYMBOLS: SymbolDef[] = [
     bounds: { x: -1, y: -31, w: 22, h: 32 }, refPos: { x: 10, y: -38 }, valuePos: { x: 10, y: 8 },
     keywords: ['button', 'push button', 'pushbutton', 'tactile', 'switch', 'tact', 'physical', 'breadboard'],
     description: '6 × 6 mm tactile switch, legs formed to 5.08 × 7.62 mm so it straddles the breadboard channel.',
+    hideValue: true,
+  }),
+  part({
+    id: 'bb-slide-switch', name: 'Sliding Switch (3-pin)', category: 'Switches & Controls', refPrefix: 'SW', defaultValue: 'SPDT',
+    body: slideSwitchBody,
+    pins: [{ id: '1', x: -10, y: 0, name: 'Pin 1 (left)' }, { id: '2', x: 0, y: 0, name: 'Pin 2 (middle, common)' }, { id: '3', x: 10, y: 0, name: 'Pin 3 (right)' }],
+    bounds: { x: -SLIDE.w / 2 - 0.5, y: -SLIDE.h / 2 - 0.5, w: SLIDE.w + 1, h: SLIDE.h + 1 }, refPos: { x: 0, y: -14 }, valuePos: { x: 0, y: 14 },
+    keywords: ['switch', 'slide switch', 'sliding switch', 'spdt', 'toggle', 'ss12d00', 'physical', 'breadboard'],
+    description: 'Miniature 3-pin SPDT slide switch seen from above, pins 2.54 mm apart in one row. The knob position (left / right) is set in Properties; on typical switches the middle pin connects to the pin on the knob side. Illustration only.',
+    physical: { slider: { y: 0, w: SLIDE.knob, h: 7, x: { left: -slideKnobX, right: slideKnobX } } },
+    hideValue: true,
+  }),
+  part({
+    id: 'bb-mosfet-to220', name: 'MOSFET (TO-220, 3-pin)', category: 'Semiconductors', refPrefix: 'Q', defaultValue: 'MOSFET',
+    body: to220Body,
+    pins: [{ id: '1', x: -10, y: 0, name: 'Pin 1 (left)' }, { id: '2', x: 0, y: 0, name: 'Pin 2 (middle, tab)' }, { id: '3', x: 10, y: 0, name: 'Pin 3 (right)' }],
+    bounds: { x: -TO220.w / 2 - 0.5, y: -TO220.leads - TO220.body - TO220.tab - 0.5, w: TO220.w + 1, h: TO220.leads + TO220.body + TO220.tab + 1.5 },
+    refPos: { x: 0, y: -TO220.leads - TO220.body - TO220.tab - 6 }, valuePos: { x: 0, y: 8 },
+    keywords: ['mosfet', 'transistor', 'to-220', 'to220', 'fet', 'power', 'irlz34n', 'irfz44n', 'physical', 'breadboard'],
+    description: 'Generic TO-220 MOSFET seen from the front, three leads 2.54 mm apart, with an editable top label (e.g. IRLZ34N, IRFZ44N). Optional G / D / S letters show the order common to N-channel TO-220 MOSFETs such as IRLZ34N and IRFZ44N; pinouts vary, so check the datasheet.',
+    physical: {
+      label: { x: 0, y: -TO220.leads - TO220.body * 0.62, size: 5.5, color: '#e6e6e6', maxWidth: TO220.w - 5 },
+      pinLabels: [{ x: -10, y: -TO220.leads - 4.5, text: 'G' }, { x: 0, y: -TO220.leads - 4.5, text: 'D' }, { x: 10, y: -TO220.leads - 4.5, text: 'S' }],
+      pinLabelStyle: { size: 4.2, color: '#bfc2c7' },
+    },
+    hideValue: true,
+  }),
+  part({
+    id: 'bb-buzzer', name: 'Passive Buzzer (2-pin)', category: 'Audio', refPrefix: 'BZ', defaultValue: 'Buzzer',
+    body: buzzerBody,
+    pins: [{ id: '1', x: 0, y: 0, name: 'Pin 1' }, { id: '2', x: 30, y: 0, name: 'Pin 2' }],
+    bounds: { x: 15 - BUZZ_R - 0.5, y: -BUZZ_R - 0.5, w: 2 * BUZZ_R + 1, h: 2 * BUZZ_R + 1 }, refPos: { x: 15, y: -BUZZ_R - 6 }, valuePos: { x: 15, y: BUZZ_R + 6 },
+    keywords: ['buzzer', 'passive buzzer', 'piezo', 'speaker', 'sound', 'beeper', 'physical', 'breadboard'],
+    description: '12 mm passive buzzer seen from above, pins 7.62 mm apart (3 holes; real buzzers are about 6.5–7.6 mm). Illustration only.',
+    hideValue: true,
+  }),
+  part({
+    id: 'bb-microphone', name: 'Electret Microphone (2-pin)', category: 'Audio', refPrefix: 'MK', defaultValue: 'Mic',
+    body: micBody,
+    pins: [{ id: '1', x: 0, y: 0, name: 'Pin 1 (output / +)' }, { id: '2', x: 10, y: 0, name: 'Pin 2 (GND / −, case)' }],
+    bounds: { x: 5 - MIC_R - 0.5, y: -MIC_R - 0.5, w: 2 * MIC_R + 1, h: 2 * MIC_R + 1 }, refPos: { x: 5, y: -MIC_R - 6 }, valuePos: { x: 5, y: MIC_R + 6 },
+    keywords: ['microphone', 'mic', 'electret', 'capsule', 'sound', 'audio', 'physical', 'breadboard'],
+    description: '9.7 mm electret microphone capsule seen from above, pins 2.54 mm apart. On real capsules the pin joined to the case is GND; check the part. Illustration only.',
     hideValue: true,
   }),
 ];

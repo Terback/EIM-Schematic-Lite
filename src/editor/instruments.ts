@@ -8,6 +8,7 @@ import type {
   InstrumentConfig,
   InstrumentType,
   MeasurementMode,
+  SwitchPosition,
   SymbolDef,
   ZoolarkMode,
 } from '../types';
@@ -41,6 +42,8 @@ export interface ResolvedConfig {
   showPinNumbers: boolean;
   /** Illustration opacity in percent (0–100). */
   opacity: number;
+  /** Breadboard slide switch knob. */
+  switchPosition: SwitchPosition;
 }
 
 export const DEFAULT_CONFIG: ResolvedConfig = {
@@ -59,6 +62,7 @@ export const DEFAULT_CONFIG: ResolvedConfig = {
   showPinNames: true,
   showPinNumbers: true,
   opacity: 100,
+  switchPosition: 'left',
 };
 
 export function instrumentType(sym: SymbolDef | undefined): InstrumentType | null {
@@ -68,7 +72,8 @@ export function instrumentType(sym: SymbolDef | undefined): InstrumentType | nul
 /** Settings with defaults filled in; with `sym`, its pin label defaults (boards) apply. */
 export function resolveConfig(cfg: InstrumentConfig | undefined, sym?: SymbolDef): ResolvedConfig {
   const pl = sym?.instrument?.pinLabels;
-  const base = pl ? { ...DEFAULT_CONFIG, showPinNames: pl.names, showPinNumbers: pl.numbers } : DEFAULT_CONFIG;
+  // Physical parts with optional pin letters (MOSFET G / D / S) start with them hidden.
+  const base = pl ? { ...DEFAULT_CONFIG, showPinNames: pl.names, showPinNumbers: pl.numbers } : sym?.physical?.pinLabels ? { ...DEFAULT_CONFIG, showPinNames: false } : DEFAULT_CONFIG;
   return { ...base, ...(cfg ?? {}) } as ResolvedConfig;
 }
 
@@ -220,6 +225,21 @@ export function parseInstrumentConfig(v: unknown): InstrumentConfig | undefined 
   if (typeof v.showPinNames === 'boolean') out.showPinNames = v.showPinNames;
   if (typeof v.showPinNumbers === 'boolean') out.showPinNumbers = v.showPinNumbers;
   if (validOpacity(v.opacity)) out.opacity = v.opacity;
+  if (v.switchPosition === 'left' || v.switchPosition === 'right') out.switchPosition = v.switchPosition;
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** Does this Breadboard Library part have per-instance settings (slide switch, pin letters)? */
+export const hasPhysicalConfig = (sym: SymbolDef): boolean => !!(sym.physical?.slider || sym.physical?.pinLabels);
+
+/**
+ * The settings stored on a physical part: the knob position (switch) and / or the pin letter
+ * toggle (only when shown, so a default instance stores nothing).
+ */
+export function physicalConfig(sym: SymbolDef, cfg: ResolvedConfig): InstrumentConfig | undefined {
+  const out: InstrumentConfig = {};
+  if (sym.physical?.slider) out.switchPosition = cfg.switchPosition;
+  if (sym.physical?.pinLabels && cfg.showPinNames) out.showPinNames = true;
   return Object.keys(out).length ? out : undefined;
 }
 

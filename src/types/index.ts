@@ -62,6 +62,8 @@ export type PinSide = 'left' | 'right' | 'top' | 'bottom';
 export type InstrumentType = 'mego' | 'vego' | 'zoolark' | 'mego-dual' | 'board';
 export type ZoolarkMode = 'function-generator' | 'oscilloscope';
 export type MeasurementMode = 'A' | 'mA' | 'V' | 'Ω';
+/** Breadboard slide switch: where the slider knob is drawn. */
+export type SwitchPosition = 'left' | 'right';
 export type FrequencyUnit = 'Hz' | 'kHz' | 'MHz';
 
 /** Where a value is drawn on an instrument screen (symbol-local; baseline-centred text). */
@@ -115,6 +117,8 @@ export interface InstrumentConfig {
   /** Boards: pin name / pin number labels (undefined = the symbol's default). */
   showPinNames?: boolean;
   showPinNumbers?: boolean;
+  /** Breadboard slide switch: knob position (illustration only). */
+  switchPosition?: SwitchPosition;
   /** All instruments: opacity of the product illustration, 0–100 % (terminals stay opaque). */
   opacity?: number;
 }
@@ -216,6 +220,18 @@ export interface PhysicalDef {
   bands?: Rect[];
   /** Generic DIP family: the pin count of this variant. */
   dipPins?: number;
+  /**
+   * Slide switch: the knob (drawn per instance from `config.switchPosition`, default left), its
+   * size and its centre x for each position, in symbol-local coordinates.
+   */
+  slider?: { y: number; w: number; h: number; x: Record<SwitchPosition, number> };
+  /**
+   * Optional pin letters printed on the body (e.g. G / D / S), shown when
+   * `config.showPinNames` is true; hidden by default.
+   */
+  pinLabels?: { x: number; y: number; text: string }[];
+  /** Style of the pin letters. */
+  pinLabelStyle?: { size: number; color: string };
 }
 
 export interface ComponentInstance {

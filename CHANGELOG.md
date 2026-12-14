@@ -3,7 +3,34 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
-## [0.9.0] - Unreleased (in development)
+## [0.9.1] - 2026-12-13
+
+First public release since 0.7.0: it includes 0.8.0, 0.8.1, 0.8.2 and 0.9.0 below.
+
+### Breadboard Library
+- Four more physical parts, each with one fixed footprint on the 2.54 mm pitch, seating in
+  breadboard holes like the other parts:
+  - **Sliding Switch (3-pin)**: miniature SPDT slide switch seen from above, 3 pins one pitch
+    apart; the knob position (Left / Right) is set in Properties and drawn per instance. Two
+    positions only: a centre position is not a resting state of this switch type.
+  - **MOSFET (TO-220, 3-pin)**: generic TO-220 package (front view, metal tab with hole), leads one
+    pitch apart, editable top label (IRLZ34N, IRFZ44N, Q1 …), optional G / D / S letters (hidden by
+    default; the order common to N-channel TO-220 MOSFETs, check the datasheet).
+  - **Passive Buzzer (2-pin)**: 12 mm buzzer from above, pins 3 pitches (7.62 mm) apart.
+  - **Electret Microphone (2-pin)**: 9.7 mm capsule from above, pins one pitch apart.
+- New **Audio** category for the buzzer and the microphone.
+- The switch position and the pin letter toggle are stored in the part's `config` (optional
+  fields `switchPosition`, `showPinNames`); invalid values in files are dropped. Older files open
+  unchanged.
+
+### EIM products
+- MEGO and MEGO Dual are calibrated to the breadboard power rails (see 0.9.0 below): projects
+  wired to their terminals with an earlier version need those wires re-attached.
+
+### Testing
+- `breadboardParts.test.ts` (13 tests) and `e2e/v091.mjs` for the new parts and the calibration.
+
+## [0.9.0] - Not released separately (included in 0.9.1)
 
 ### Breadboard Library
 - New library group between Standard and EIM: half breadboard (400 holes) and full breadboard
@@ -42,7 +69,7 @@ The project follows [Semantic Versioning](https://semver.org/).
 - All new fields are optional; v0.7 / v0.8 projects open unchanged and files without breadboards
   are written as before.
 
-## [0.8.2] - Unreleased (in development)
+## [0.8.2] - Not released separately (included in 0.9.1)
 
 ### No Connect markers
 - With nothing selected, press **X** on a pin (or connection anchor) to mark it as intentionally
@@ -72,7 +99,7 @@ The project follows [Semantic Versioning](https://semver.org/).
   `npm test` now starts Vitest from the canonical project path (`scripts/test.mjs`). Run tests with
   `npm test`, not a bare `npx vitest`.
 
-## [0.8.1] - Unreleased (in development)
+## [0.8.1] - Not released separately (included in 0.9.1)
 
 ### LTspice import: layout compaction
 - Imported schematics are now more compact by default. The import dialog has a **Layout** option:
@@ -89,7 +116,7 @@ The project follows [Semantic Versioning](https://semver.org/).
   or 865 × 795 (strongly); over 737 real LTspice files the drawing area drops by 14 % on average
   (24 % strongly), with no connectivity difference in any file.
 
-## [0.8.0] - Unreleased (in development)
+## [0.8.0] - Not released separately (included in 0.9.1)
 
 ### LTspice schematic import
 - **More menu (`⋯`) → Import LTspice (.asc)…** rebuilds an LTspice schematic as an ordinary,

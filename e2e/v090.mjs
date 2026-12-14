@@ -106,7 +106,7 @@ check('sidebar shows the Breadboard Library group between Standard and EIM', awa
   return i > 0 && groups.includes('lib-standard') && groups.indexOf('lib-standard') < i && groups.indexOf('lib-eim') > i;
 })());
 const tiles = await page.locator('[data-testid^="bbcat-"] [data-testid^="sym-bb-"]').evaluateAll((els) => [...new Set(els.map((e) => e.getAttribute('data-testid')))]);
-check('Breadboard Library lists 2 boards and 8 parts (one Generic DIP)', tiles.length === 10 && tiles.filter((t) => t.startsWith('sym-bb-dip-')).length === 1, tiles.join(' '));
+check('Breadboard Library lists 2 boards and 12 parts (one Generic DIP)', tiles.length === 14 && tiles.filter((t) => t.startsWith('sym-bb-dip-')).length === 1, tiles.join(' '));
 check('Standard Library has no physical parts', (await page.locator('[data-testid^="cat-"] [data-testid^="sym-bb-"]').count()) === 0);
 
 // ════════════ Boards and parts ════════════

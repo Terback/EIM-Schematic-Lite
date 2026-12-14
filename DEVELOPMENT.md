@@ -148,7 +148,7 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
       path, viewBox = region + padding, PNG from the same SVG, never edits the document
 - [x] Unit tests (`noConnect.test.ts`, `regionExport.test.ts`) and `e2e/v082.mjs`
 
-### V0.9.0: Breadboard Library (in development)
+### V0.9.0: Breadboard Library
 - [x] Phase 0 checkpoint: `stable/pre-breadboard-v0.8.2` + tag `checkpoint-pre-breadboard-v0.8.2`,
       [docs/PRE_BREADBOARD_CHECKPOINT.md](docs/PRE_BREADBOARD_CHECKPOINT.md)
 - [x] Breadboard Library group; half (400) and full (830) boards on one 2.54 mm pitch, stable hole
@@ -164,6 +164,12 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
       only, unverified), VEGO / Zoolark via jumpers
 - [x] Unit tests (`breadboard.test.ts`, `jumper.test.ts`), `e2e/v090.mjs`, `e2e/examples.mjs`,
       three example projects in `examples/`
+
+### V0.9.1: more breadboard parts (released with 0.8.0 – 0.9.0)
+- [x] Sliding Switch (3-pin) with a Left / Right knob position, MOSFET (TO-220, 3-pin) with an
+      editable top label and optional G / D / S letters, Passive Buzzer (2-pin), Electret
+      Microphone (2-pin); Audio category
+- [x] Unit tests (`breadboardParts.test.ts`) and `e2e/v091.mjs`
 
 ## Testing
 
@@ -195,7 +201,8 @@ Vitest from the canonical path instead.
   DIP across the channel, fitting, rotation, scaling, independent boards, mounts, assemblies,
   clipboard, delete, persistence, junction rules, layer order) and jumper wires (runs, rounded
   paths, connectors, splits / merges, colour, dots, hit-testing, style editing, export,
-  persistence) (438 tests).
+  persistence), and the v0.9.1 parts (footprints, seating, knob, labels, settings, persistence,
+  export) (455 tests).
 - **Standard Library**: `npm run library:validate` (also in CI).
 - **Browser acceptance** (optional, Microsoft Edge): [`e2e/acceptance.mjs`](e2e/acceptance.mjs) has
   its own `package.json` (`cd e2e && npm install`), so `playwright-core` never becomes an app
@@ -235,6 +242,10 @@ Vitest from the canonical path instead.
   drag / rotate / undo, mirror refusal, moving between boards, Detach, annotation attachment,
   jumper drawing and styling, MEGO seating, VEGO via jumpers, autosave, save / open, full and
   region PNG / SVG export, and times a scene with 6 boards, 36 parts and 60 jumpers.
+  [`e2e/v091.mjs`](e2e/v091.mjs) (`npm run v091` in `e2e/`) places the switch, MOSFET, buzzer
+  and microphone on and off a board and checks seating, the switch position and MOSFET label /
+  letters in Properties, rotation, the board assembly, copy / paste, duplicate, delete, undo / redo,
+  the MEGO / MEGO Dual rail alignment, autosave, save / open and full / region PNG / SVG export.
   [`e2e/examples.mjs`](e2e/examples.mjs) (`npm run examples` in `e2e/`) rebuilds the projects in
   `examples/` and checks seating and jumper ends.
 - **LTspice import (unit)**: `src/import/ltspice/*.test.ts` compare the nets of every imported
@@ -249,8 +260,11 @@ Vitest from the canonical path instead.
   holes does not connect to them (only its ends count). Physical parts are drawn front-on
   (capacitors, LED, TO-92 stand up), so a tall body can cover neighbouring holes; place parts so
   their bodies do not hide other leads. Footprints are fixed (resistor / diode 4 pitches, ceramic
-  2, electrolytic / LED 1, button 2 × 3); there are no alternative lead spacings. TO-92 pinout
-  depends on the device and is not assumed. Some full-size boards split their power rails in the
+  2, electrolytic / LED 1, button 2 × 3, slide switch / MOSFET 1, buzzer 3, microphone 1); there
+  are no alternative lead spacings (real buzzers are about 6.5–7.6 mm). TO-92 pinout depends on the
+  device and is not assumed; the MOSFET's optional G / D / S letters show the common N-channel
+  order only. The slide switch, buzzer and microphone are drawn from above, so their pins sit under
+  the body. Some full-size boards split their power rails in the
   middle; the drawing does not show this.
 - MEGO / MEGO Dual on breadboards: the terminal pairs are calibrated to a breadboard's power rails
   (one pitch within a pair, 18 pitches pair to pair). Placed beside a board, MEGO upright and MEGO

@@ -7,7 +7,7 @@ import { isIcSymbol } from '../../library/custom/icGenerator';
 import { Modal } from './Modal';
 import { ColorPicker, LED_COLORS } from '../ColorPicker';
 import { InstrumentFields } from './InstrumentFields';
-import { configErrors, resolveConfig, storedConfig, type ResolvedConfig } from '../../editor/instruments';
+import { configErrors, hasPhysicalConfig, physicalConfig, resolveConfig, storedConfig, type ResolvedConfig } from '../../editor/instruments';
 import type { InstrumentConfig } from '../../types';
 
 /** E / double-click: compact component property editor. */
@@ -38,8 +38,11 @@ export function PropertiesDialog({ id }: { id: string }) {
   const board = c.mount ? doc.components.find((b) => b.id === c.mount!.board) : undefined;
   const inst = sym.instrument?.type ?? null;
   const errors = inst ? configErrors(inst, cfg) : [];
-  /** The instance settings to store, or undefined while the draft is invalid / not an instrument. */
-  const configFor = (d: ResolvedConfig): InstrumentConfig | undefined => (inst && !configErrors(inst, d).length ? storedConfig(inst, d) : undefined);
+  /** Breadboard parts with settings: slide switch knob, MOSFET pin letters. */
+  const physCfg = !inst && hasPhysicalConfig(sym);
+  /** The instance settings to store, or undefined while the draft is invalid / has no settings. */
+  const configFor = (d: ResolvedConfig): InstrumentConfig | undefined =>
+    inst ? (!configErrors(inst, d).length ? storedConfig(inst, d) : undefined) : physCfg ? physicalConfig(sym, d) : undefined;
   /** Base document with the dialog's size applied (wires follow the moved pins). */
   const sized = (pct: number, pins = dipPins) => {
     // Generic DIP: another pin count is another variant of the same package (pins keep their ids).
@@ -64,7 +67,7 @@ export function PropertiesDialog({ id }: { id: string }) {
     if (sym.colorBody && col !== c.color) next = updateComponent(next, id, { color: col });
     // Instrument settings preview live; an invalid draft shows the last valid state.
     const conf = configFor(d);
-    if (conf) next = updateComponent(next, id, { config: conf });
+    if (conf || physCfg) next = updateComponent(next, id, { config: conf });
     setDocTransient(next);
   };
   const setColor = (v: string | undefined) => {
@@ -93,7 +96,8 @@ export function PropertiesDialog({ id }: { id: string }) {
   };
   const hasCustomLabels = !!(c.refPos || c.valuePos || c.productPos);
   /** Settings equal to what the instance shows already (so OK alone adds no undo step). */
-  const unchangedConfig = () => !!inst && JSON.stringify(configFor(cfg)) === JSON.stringify(storedConfig(inst, resolveConfig(c.config, sym)));
+  const unchangedConfig = () =>
+    inst ? JSON.stringify(configFor(cfg)) === JSON.stringify(storedConfig(inst, resolveConfig(c.config, sym))) : physCfg && JSON.stringify(configFor(cfg)) === JSON.stringify(physicalConfig(sym, resolveConfig(c.config, sym)));
 
   const buildPatch = () => ({
     ref: ref.trim(),
@@ -103,7 +107,7 @@ export function PropertiesDialog({ id }: { id: string }) {
     showValue,
     showProduct: showProduct || undefined,
     ...(sym.colorBody ? { color } : {}),
-    ...(inst ? { config: unchangedConfig() ? c.config : configFor(cfg) } : {}),
+    ...(inst || physCfg ? { config: unchangedConfig() ? c.config : configFor(cfg) } : {}),
     ...(resetLabels ? { refPos: undefined, valuePos: undefined, productPos: undefined } : {}),
   });
 
@@ -152,7 +156,7 @@ export function PropertiesDialog({ id }: { id: string }) {
           <input type="checkbox" checked={showRef} onChange={(e) => setShowRef(e.target.checked)} /> Show
         </label>
         <div>
-          <label className="label">{sym.physical?.dipPins ? 'Top label' : 'Value'}</label>
+          <label className="label">{sym.physical?.dipPins || sym.physical?.pinLabels ? 'Top label' : 'Value'}</label>
           <input
             className="input"
             value={value}
@@ -188,6 +192,23 @@ export function PropertiesDialog({ id }: { id: string }) {
             </select>
             <span className="text-[11.5px] text-slate-500">2.54 mm pitch, 7.62 mm rows. Pin 1 is next to the notch.</span>
           </div>
+        )}
+        {sym.physical?.slider && (
+          <div className="col-span-2 flex items-center gap-3 text-[12px] text-slate-600" data-testid="props-switch">
+            <span className="label mb-0">Switch position</span>
+            {(['left', 'right'] as const).map((pos) => (
+              <label key={pos} className="flex items-center gap-1.5">
+                <input type="radio" name="props-switch-position" checked={cfg.switchPosition === pos} onChange={() => setCfg({ switchPosition: pos })} data-testid={`props-switch-${pos}`} />
+                {pos === 'left' ? 'Left' : 'Right'}
+              </label>
+            ))}
+          </div>
+        )}
+        {sym.physical?.pinLabels && (
+          <label className="col-span-2 flex items-center gap-1.5 text-[12px] text-slate-600">
+            <input type="checkbox" checked={cfg.showPinNames} onChange={(e) => setCfg({ showPinNames: e.target.checked })} data-testid="props-pin-letters" />
+            Show pin letters ({sym.physical.pinLabels.map((p) => p.text).join(' / ')}; common order, check the datasheet)
+          </label>
         )}
         {c.mount && (
           <div className="col-span-2 flex items-center justify-between rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[12px] text-emerald-900" data-testid="props-mounted">

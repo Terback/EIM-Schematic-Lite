@@ -163,6 +163,10 @@ Key separations:
   chip-specific pin data. Built-in only (`BUILTIN_BY_ID`), never in `BUILTIN_SYMBOLS`. Artwork is
   original: Fritzing (CC BY-SA) was a geometric reference only, see THIRD_PARTY_ASSETS.md; never
   copy its SVGs. Resistor bands come from `resistorBands(value)` (null = draw none).
+  Per-instance part settings live in `ComponentInstance.config` (`physicalConfig`,
+  `hasPhysicalConfig`): `physical.slider` + `config.switchPosition` ('left' | 'right', default
+  left) draws the slide switch knob; `physical.pinLabels` + `config.showPinNames` (default hidden)
+  prints pin letters (MOSFET G / D / S). Both are drawn in `physicalOverlay`.
 - Attachment (`editor/tools/breadboard.ts`): `ComponentInstance.mount = { board, hole }` (hole of
   pin 1), `Shape.mount` / `TextItem.mount` = board id (explicit Attach only, never from overlap).
   A part seats only when EVERY pin is exactly on a hole of one board (`boardFit` / `seatedOn`),

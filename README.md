@@ -53,8 +53,8 @@ technical writers who need clean, professional electronic schematic diagrams —
   entire drawing or of a **selected region** (true clipping at the region edge)
 - **No Connect markers** (**X** on a pin) to show that a pin is left unconnected on purpose
 - **Breadboards on the same canvas**: half (400 holes) and full (830 holes) breadboards, physical
-  resistors (colour bands), capacitors, LED, diode, TO-92, push button and a Generic DIP IC with any
-  label; parts snap into holes and move, rotate and copy with their board; **jumper wires** with
+  resistors (colour bands), capacitors, LED, diode, TO-92, TO-220 MOSFET, push button, slide
+  switch, passive buzzer, electret microphone and a Generic DIP IC with any label; parts snap into holes and move, rotate and copy with their board; **jumper wires** with
   thickness, rounded corners and Dupont / bare / alligator-clip ends. Illustration only: nothing
   is simulated or checked electrically.
 - `.schematic.json` project files, local autosave and recovery
@@ -129,7 +129,8 @@ Import…** — see [Moving My Library to another site or computer](docs/moving-
   Open the settings with **E**, a double-click, or right-click → **Edit**.
 - **Breadboard Library** — a half breadboard (400 holes), a full breadboard (830 holes) and
   physical parts with real 2.54 mm footprints: axial resistor and diode, ceramic and electrolytic
-  capacitors, 5 mm LED, TO-92, tactile push button and a **Generic DIP IC (physical)**. See
+  capacitors, 5 mm LED, TO-92, TO-220 MOSFET, tactile push button, 3-pin slide switch, passive
+  buzzer, electret microphone and a **Generic DIP IC (physical)**. See
   [Breadboards and jumper wires](#breadboards-and-jumper-wires).
 - **My Library** — symbols you create (Import SVG, IC Builder, duplicates, imports). Use the `⋯`
   button on a symbol (or right-click it) for Export / Delete, and **Import… / Export…** in the
@@ -203,6 +204,9 @@ Breadboards are ordinary parts on the same canvas as your schematic: there is no
 - **Generic DIP IC**: a black DIP package with an editable top label (U5, LM358, NE555, CD4017 …).
   Choose 4–20 pins in Properties. It straddles the centre channel, pin 1 bottom left beside the
   notch. It has no chip-specific pin data: draw the schematic beside it.
+- **Sliding Switch (3-pin)**: choose the knob position (Left / Right) in Properties.
+- **MOSFET (TO-220, 3-pin)**: an editable top label (IRLZ34N, IRFZ44N, Q1 …) and optional G / D / S
+  letters (Properties → Show pin letters; the common N-channel order, check the datasheet).
 - **Resistor colour bands** follow the value (e.g. 4.7k → yellow, violet, red, gold) when four
   bands can show it exactly; otherwise the resistor is drawn without bands.
 - **Assemblies**: moving or rotating a board moves everything plugged into it, the jumpers between
