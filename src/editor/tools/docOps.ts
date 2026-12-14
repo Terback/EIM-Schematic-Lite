@@ -27,6 +27,7 @@ import {
 import { pointKey, samePoint, snapPoint } from '../geometry/snap';
 import { inWireInterior, onAnyWire } from '../geometry/junctions';
 import { MAX_BEND_POINTS, isFlexible, mapWire, wireRect } from '../geometry/jumperPath';
+import { imagesFor } from '../images/images';
 import { mirrorShape, restack, rotateShape, shapeBounds, shapeCenter, translateShape, type StackOp } from '../geometry/shapes';
 
 export type GetSym = (id: string) => SymbolDef;
@@ -875,6 +876,10 @@ export function extractClipboard(doc: SchematicDoc, ids: Set<string>): Clipboard
     // Markers travel with their component, whether or not they were selected themselves.
     noConnects: noConnectsOf(doc).filter((m) => components.some((c) => c.id === m.component)),
     symbols: Object.fromEntries(Object.entries(doc.symbols).filter(([k]) => used.has(k))),
+    ...(() => {
+      const images = imagesFor(doc, (doc.shapes ?? []).filter((s) => ids.has(s.id)));
+      return images ? { images } : {};
+    })(),
   };
 }
 
@@ -930,6 +935,8 @@ export function pasteClipboard(
       texts: [...doc.texts, ...texts],
       shapes: [...(doc.shapes ?? []), ...shapes],
       ...(doc.noConnects?.length || noConnects.length ? { noConnects: [...noConnectsOf(doc), ...noConnects] } : {}),
+      // Image data travels with the copied images (stored once: equal content, equal key).
+      ...(doc.images || clip.images ? { images: { ...(clip.images ?? {}), ...(doc.images ?? {}) } } : {}),
       symbols,
     },
     ids: [...components, ...wires, ...junctions, ...texts, ...shapes].map((i) => i.id),

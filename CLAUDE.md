@@ -91,6 +91,17 @@ Key separations:
   back shapes; unfilled shapes hit on their outline only. Box shapes rotate clockwise in degrees
   about their centre; lines store start (x, y) and end (x + w, y + h). Untrusted shape JSON goes
   through `parseShape`. `doc.shapes` may be missing in data from older code paths: use `?? []`.
+- Inserted images (v0.9.3, `editor/images/`) are box shapes (`type: 'image'`, layer 'front' by
+  default) with `image = { asset, crop?, opacity? }`; the data lives once per document in
+  `doc.images` under a content key (`imageKey`), so copies share it. `store.commit` runs
+  `pruneImages` (after `pruneMounts`); the clipboard carries the assets it needs. Never put images in
+  My Library. PNG is kept byte for byte (size from its header, never from the file); SVG is
+  sanitised on load and again in `parseImages`, ids scoped `img-<shapeId>-` at render time. Crop
+  is in image units and non-destructive: the shape draws a nested `<svg viewBox=crop>`;
+  `withCrop` changes it while keeping every visible point fixed in the world (rotation and size
+  included). The crop tool (`tool.kind 'crop'`) shows the whole image transiently and commits one
+  step with the document from before (`orig`); autosave skips it. Limits: `MAX_PNG_BYTES`,
+  `MAX_SVG_CHARS`, `MAX_DOC_IMAGE_BYTES`, `MAX_IMAGE_SIDE`; failures are user-readable messages.
 - Math equations are box shapes (`type: 'equation'`, `editor/math/`). They store the LaTeX
   source, colour and the rendered geometry (`equation.svg` + `vb`, 1 em = 1000 units); the box
   scales it (font size = w / vb.w × 1000, `lockAspect`). Rendering and export use only the stored

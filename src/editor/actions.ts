@@ -33,6 +33,7 @@ import { distToSegment, nearestPoint, orthoRoute, pointKey, samePoint, snapPoint
 import { projectOnSegment, wireIntersections } from './geometry/junctions';
 import { layerTargetIds, reorderLayers } from './geometry/layerOrder';
 import { MAX_BEND_POINTS, bendInsertIndex, isFlexible, snapAngle, wireCenterline, wirePoints, type JumperRoute } from './geometry/jumperPath';
+import { cancelCrop } from './images/imageActions';
 import { createShape, isLine, resizeShape, shapeHandles, type ShapeHandle, type ShapePreset, type StackOp } from './geometry/shapes';
 import { newId } from '../utils/id';
 import { toggleNoConnect } from './tools/noConnect';
@@ -84,6 +85,10 @@ export function escape() {
   }
   if (t.kind === 'bend') {
     finishBend(true);
+    return;
+  }
+  if (t.kind === 'crop') {
+    cancelCrop();
     return;
   }
   if (t.kind === 'region') {
@@ -884,9 +889,11 @@ export function finishResize(cancel = false) {
 export function editShapes(ids: string[]) {
   const s = st();
   if (s.tool.kind === 'move' || !ids.length) return;
-  // One equation: its own editor (LaTeX, size, colour). Mixed selections use the style editor.
+  // One equation: its own editor (LaTeX, size, colour). One image: the image editor. Mixed
+  // selections use the style editor.
   const one = ids.length === 1 ? (s.doc.shapes ?? []).find((x) => x.id === ids[0]) : undefined;
   if (one?.type === 'equation') s.setDialog({ type: 'equation', id: one.id });
+  else if (one?.type === 'image') s.setDialog({ type: 'image', id: one.id });
   else s.setDialog({ type: 'shape', ids });
 }
 
@@ -1081,6 +1088,8 @@ export function toolLabel(t: ToolState): string {
       return 'Export region';
     case 'bend':
       return 'Bend point';
+    case 'crop':
+      return 'Crop image';
   }
 }
 

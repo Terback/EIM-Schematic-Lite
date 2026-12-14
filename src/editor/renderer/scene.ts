@@ -195,7 +195,7 @@ export function renderScene(doc: SchematicDoc, o: SceneOptions): string {
     '</defs>';
 
   // Annotation shapes sent behind the circuit.
-  for (const sh of shapesInLayer(doc, 'back')) s += renderShape(sh, t.font, !!o.editor);
+  for (const sh of shapesInLayer(doc, 'back')) s += renderShape(sh, t.font, !!o.editor, doc.images);
 
   // Breadboards are the base of a physical assembly: always drawn first, below the layer band.
   const isBoard = (c: ComponentInstance) => used.get(c.symbolId)!.physical?.kind === 'breadboard';
@@ -252,7 +252,7 @@ export function renderScene(doc: SchematicDoc, o: SceneOptions): string {
   s += renderNoConnects(doc, o.getSym, !!o.editor, hl, o.highlightColor);
 
   // Annotation shapes above the circuit.
-  for (const sh of shapesInLayer(doc, 'front')) s += renderShape(sh, t.font, !!o.editor);
+  for (const sh of shapesInLayer(doc, 'front')) s += renderShape(sh, t.font, !!o.editor, doc.images);
   return s;
 }
 

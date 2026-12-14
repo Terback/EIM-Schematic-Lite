@@ -21,6 +21,7 @@ import { danglingEnds, onAnyWire } from '../geometry/junctions';
 import { boardPinTitle } from '../../library/eim/boards';
 import { NC_HALF, placedNoConnects } from '../tools/noConnect';
 import { regionHandles } from '../tools/region';
+import { cropCorners, cropHandles, imageShape } from '../images/imageActions';
 import { holeUnder, mountPinPositions, seatedOn } from '../tools/breadboard';
 import { isMountable } from '../../library/breadboard';
 
@@ -239,7 +240,7 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
   const selShapes = (doc.shapes ?? []).filter((x) => sel.has(x.id));
   for (const sh of selShapes) out.push(shapeOutline(sh, z, SELECTION_COLOR, false, `s${sh.id}`));
   // Resize handles: one selected shape only (keeps multi-selection simple and predictable).
-  if (selShapes.length === 1 && selection.length === 1 && tool.kind !== 'move') {
+  if (selShapes.length === 1 && selection.length === 1 && tool.kind !== 'move' && tool.kind !== 'crop') {
     const hs = 4 / z;
     for (const [i, { p }] of shapeHandles(selShapes[0]).entries()) {
       out.push(
@@ -310,6 +311,36 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
     const s = 2 / z + 1;
     for (const [i, p] of dangling.entries()) {
       out.push(<rect key={`de${i}`} x={p.x - s} y={p.y - s} width={s * 2} height={s * 2} fill="none" stroke="#f59e0b" strokeWidth={1 / z} />);
+    }
+  }
+
+  // Image crop: the whole picture is shown, the part outside the crop rectangle dimmed
+  // (editor-only; the document keeps the crop in image units, so this follows rotation).
+  if (tool.kind === 'crop') {
+    const im = imageShape(doc, tool.id);
+    if (im) {
+      const poly = (ps: Point[]) => `M${ps.map((p) => `${p.x} ${p.y}`).join('L')}Z`;
+      const full = cropCorners(im, { x: 0, y: 0, w: im.a.w, h: im.a.h });
+      const inner = cropCorners(im, tool.crop);
+      out.push(<path key="cr-mask" d={poly(full) + poly(inner)} fillRule="evenodd" fill="rgba(15,23,42,0.5)" data-testid="crop-mask" />);
+      out.push(<path key="cr-full" d={poly(full)} fill="none" stroke={SELECTION_COLOR} strokeWidth={1 / z} strokeDasharray={`${4 / z} ${3 / z}`} />);
+      out.push(<path key="cr-box" d={poly(inner)} fill="none" stroke={SELECTION_COLOR} strokeWidth={1.5 / z} data-testid="crop-box" />);
+      const hs = 4.5 / z;
+      for (const h of cropHandles()) {
+        out.push(
+          <rect
+            key={`cr-${h.grip.hx}${h.grip.hy}`}
+            x={h.p.x - hs}
+            y={h.p.y - hs}
+            width={hs * 2}
+            height={hs * 2}
+            fill="#ffffff"
+            stroke={SELECTION_COLOR}
+            strokeWidth={1.2 / z}
+            data-testid="crop-handle"
+          />,
+        );
+      }
     }
   }
 
@@ -529,7 +560,7 @@ export function SchematicCanvas() {
   }, [ix.onWheel]);
 
   const cursorStyle =
-    tool.kind === 'select' ? 'default' : tool.kind === 'move' || tool.kind === 'resize' || tool.kind === 'bend' ? 'move' : 'crosshair';
+    tool.kind === 'select' ? 'default' : tool.kind === 'move' || tool.kind === 'resize' || tool.kind === 'bend' || tool.kind === 'crop' ? 'move' : 'crosshair';
 
   return (
     <svg

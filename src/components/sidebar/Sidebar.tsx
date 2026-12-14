@@ -12,6 +12,8 @@ import { Icon } from '../Icons';
 import * as A from '../../editor/actions';
 import { deleteCustomSymbol } from '../../library/custom/storage';
 import type { SymbolDef } from '../../types';
+import { IMAGE_ACCEPT } from '../../editor/images/loadImage';
+import { insertImageFile } from '../../editor/images/imageActions';
 
 export const DRAG_MIME = 'application/x-schematic-symbol';
 
@@ -207,6 +209,38 @@ function LibraryGroup({ title, actions, children, testId }: { title: string; act
   );
 }
 
+/**
+ * Insert Image: a PNG or SVG picture as an object on the drawing (not a library symbol). The
+ * file is read, checked and stored in the project; errors are shown as a message.
+ */
+function InsertImageButton() {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <button
+        className="btn col-span-2 gap-1 whitespace-nowrap px-1.5 text-[12px]"
+        onClick={() => input.current?.click()}
+        title="Insert a PNG or SVG picture into the drawing (it is stored in the project file)"
+        data-testid="insert-image"
+      >
+        <Icon.Upload /> Insert Image
+      </button>
+      <input
+        ref={input}
+        type="file"
+        accept={IMAGE_ACCEPT}
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (f) void insertImageFile(f);
+        }}
+        data-testid="insert-image-input"
+      />
+    </>
+  );
+}
+
 export function Sidebar() {
   const open = useEditor((s) => s.sidebarOpen);
   const toggle = useEditor((s) => s.toggleSidebar);
@@ -385,6 +419,7 @@ export function Sidebar() {
         <button className="btn gap-1 whitespace-nowrap px-1.5 text-[12px]" onClick={() => setDialog({ type: 'ic' })}>
           <Icon.Chip /> IC Builder
         </button>
+        <InsertImageButton />
       </div>
     </aside>
   );

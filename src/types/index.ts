@@ -366,7 +366,32 @@ export interface TextItem {
 // Purely graphical objects (PowerPoint-style). They never take part in wire connectivity,
 // junctions or pin snapping.
 
-export type ShapeType = 'rect' | 'ellipse' | 'line' | 'textbox' | 'equation';
+export type ShapeType = 'rect' | 'ellipse' | 'line' | 'textbox' | 'equation' | 'image';
+
+/**
+ * An inserted picture (v0.9.3), stored once per document in `SchematicDoc.images` under a
+ * content hash. PNG: base64 of the file (transparency kept). SVG: sanitised markup of the file's
+ * root children plus its viewBox (kept as vector). Natural size `w` × `h`: PNG pixels or the
+ * SVG viewBox size; crops are expressed in these units.
+ */
+export interface ImageAsset {
+  type: 'png' | 'svg';
+  data: string;
+  w: number;
+  h: number;
+  /** SVG only: the source viewBox (origin of the markup's coordinates). */
+  vb?: Rect;
+}
+
+/** Image shapes: which asset, the visible part of it and its opacity. */
+export interface ShapeImage {
+  /** Key into `SchematicDoc.images`. */
+  asset: string;
+  /** Visible rectangle in image units (0…w, 0…h); absent = the whole image. Non-destructive. */
+  crop?: Rect;
+  /** 0–1; absent = 1. */
+  opacity?: number;
+}
 export type LineDash = 'solid' | 'dashed' | 'dotted';
 /** 'back' = drawn behind the circuit, 'front' = above it. Array order stacks within a layer. */
 export type ShapeLayer = 'back' | 'front';
@@ -427,6 +452,8 @@ export interface Shape {
   label?: ShapeText;
   /** Math equations only. */
   equation?: ShapeEquation;
+  /** Images only. The box shows `image.crop` scaled to w × h. */
+  image?: ShapeImage;
   layer: ShapeLayer;
   /** Attached to a breadboard (board component id): moves with its assembly (v0.9+). */
   mount?: string;
@@ -441,6 +468,8 @@ export interface SchematicDoc {
   shapes: Shape[];
   /** No Connect markers (v0.8.2+; absent in older documents: use `?? []`). */
   noConnects?: NoConnect[];
+  /** Inserted image data by content key (v0.9.3; absent when there are none: use `?? {}`). */
+  images?: Record<string, ImageAsset>;
   /** Custom symbol definitions used by this document (built-ins are not embedded). */
   symbols: Record<string, SymbolDef>;
 }
@@ -504,4 +533,6 @@ export interface Clipboard {
   /** Markers on copied components' pins (component ids are the copied ones). */
   noConnects?: NoConnect[];
   symbols: Record<string, SymbolDef>;
+  /** Image data used by the copied image shapes. */
+  images?: Record<string, ImageAsset>;
 }

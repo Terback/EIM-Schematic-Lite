@@ -48,9 +48,11 @@ export function restoreSession(): boolean {
 /** Debounced autosave of the document and preferences to localStorage. */
 export function startAutosave(): () => void {
   let timer: ReturnType<typeof setTimeout> | null = null;
+  let warned = false;
   const save = () => {
     const s = useEditor.getState();
-    if (s.tool.kind === 'move') return; // never persist a half-finished drag
+    // Never persist a half-finished drag or crop (the crop tool shows the whole picture transiently).
+    if (s.tool.kind === 'move' || s.tool.kind === 'crop') return;
     const write = (includeImage: boolean) =>
       localStorage.setItem(
         AUTOSAVE_KEY,
@@ -63,7 +65,11 @@ export function startAutosave(): () => void {
       try {
         write(false);
       } catch {
-        /* give up silently */
+        // Too large for browser storage (e.g. many inserted images): say so once; Save still works.
+        if (!warned) {
+          warned = true;
+          s.showToast('Autosave failed: the drawing is too large for browser storage. Use Save to keep it as a file.');
+        }
       }
     }
     try {

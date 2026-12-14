@@ -7,6 +7,7 @@ import { boxSelect, hitTest, type Hit } from '../geometry/hitTest';
 import { componentLabels, rectFromPoints, type LabelKind } from '../geometry/bounds';
 import { labelLocalFromWorld, updateComponent } from '../tools/docOps';
 import * as A from '../actions';
+import * as IA from '../images/imageActions';
 
 /** Pick tolerance in screen pixels. */
 const PICK_PX = 5;
@@ -119,6 +120,10 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
         case 'resize':
         case 'bend':
           return;
+        case 'crop':
+          // Crop mode: only the crop rectangle is edited (handles / drag inside).
+          IA.cropDown(raw, (HANDLE_PX + 2) / s.view.zoom);
+          return;
         case 'region':
           // Region mode only edits the export rectangle: nothing in the drawing is picked.
           A.regionDown(raw, HANDLE_PX / s.view.zoom);
@@ -188,6 +193,10 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
       if (s.tool.kind === 'bend') {
         // Grid-snapped unless Alt is held (free placement).
         A.updateBend(e.altKey ? raw : p);
+        return;
+      }
+      if (s.tool.kind === 'crop') {
+        IA.cropMove(raw);
         return;
       }
       if (s.tool.kind === 'region') {
@@ -267,6 +276,7 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
       else if (s.tool.kind === 'shape') A.shapeUp();
       else if (s.tool.kind === 'resize') A.finishResize();
       else if (s.tool.kind === 'bend') A.finishBend();
+      else if (s.tool.kind === 'crop') IA.cropUp();
       else if (s.tool.kind === 'region') A.regionUp();
     },
     [screenPoint],
@@ -275,6 +285,10 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
   const onDoubleClick = useCallback(
     (e: React.MouseEvent) => {
       const s = st();
+      if (s.tool.kind === 'crop') {
+        IA.applyCrop();
+        return;
+      }
       if (s.tool.kind !== 'select') return;
       const raw = screenToWorld(s.view, screenPoint(e));
       // Double-click a bend point: remove it.

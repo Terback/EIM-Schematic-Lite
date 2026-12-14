@@ -25,6 +25,8 @@ function hintsFor(tool: ToolState, hover: Hit | null, hasSelection: boolean, ben
       return [['Release', 'finish resize'], ['Esc', 'cancel']];
     case 'bend':
       return [['Release', 'place bend point'], ['Alt', 'off grid'], ['Esc', 'cancel']];
+    case 'crop':
+      return [['Drag', 'crop edges / move'], ['Enter', 'apply crop'], ['Dbl-click', 'apply'], ['Esc', 'cancel']];
     case 'region':
       return [['Drag', 'draw / move / resize region'], ['Enter', 'use region'], ['Esc', 'cancel']];
   }

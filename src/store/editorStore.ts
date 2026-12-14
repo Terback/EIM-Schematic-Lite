@@ -18,6 +18,7 @@ import { resolveSymbol } from '../library/registry';
 import { GRID } from '../editor/geometry/snap';
 import { pruneNoConnects } from '../editor/tools/noConnect';
 import { pruneMounts } from '../editor/tools/breadboard';
+import { pruneImages } from '../editor/images/images';
 
 export type ToolState =
   | { kind: 'select' }
@@ -47,7 +48,9 @@ export type ToolState =
    * Dragging bend point `index` of a flexible jumper wire (mouse only; commits on release).
    * `insert`: the point is new (dragged out of a leg's midpoint handle).
    */
-  | { kind: 'bend'; id: string; index: number; insert: boolean; orig: SchematicDoc };
+  | { kind: 'bend'; id: string; index: number; insert: boolean; orig: SchematicDoc }
+  /** Cropping image `id`: `crop` in image units; the doc shows the whole image meanwhile. */
+  | { kind: 'crop'; id: string; crop: Rect; orig: SchematicDoc };
 
 export type Dialog =
   | null
@@ -69,6 +72,8 @@ export type Dialog =
   | { type: 'shape'; ids: string[]; base?: SchematicDoc }
   /** Math equation editor: a new equation (no id) or an existing one. */
   | { type: 'equation'; id?: string }
+  /** Image properties (opacity, aspect lock, rotation, crop). */
+  | { type: 'image'; id: string }
   /** LTspice import summary: the chosen file's bytes, or why it could not be read. */
   | { type: 'import-ltspice'; fileName: string; bytes?: Uint8Array; error?: string }
   | { type: 'help' };
@@ -223,7 +228,8 @@ export const useEditor = create<EditorState>((set, get) => ({
       // Breadboard attachments likewise: a part stays mounted only while all its pins sit in holes
       // of its board; annotation attachments end with their board.
       const sym = (id: string) => resolveSymbol(id, next.symbols, s.officialLibrary, s.customLibrary);
-      const doc = pruneMounts(pruneNoConnects(next, sym), sym);
+      // Image data no image uses any more is dropped (undo restores it with the older snapshot).
+      const doc = pruneImages(pruneMounts(pruneNoConnects(next, sym), sym));
       if (prev === doc) return {};
       return { doc, past: [...s.past, prev].slice(-HISTORY_LIMIT), future: [], dirty: true };
     }),

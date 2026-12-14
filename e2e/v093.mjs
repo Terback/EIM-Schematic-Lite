@@ -6,6 +6,9 @@
 // drawing, bend point editing, connector angles, conversion, moves, layer order, clipboard,
 // save / reopen, autosave and export. Breadboard attachment: the R2R DAC seating on its bottom
 // row, manual attach / change board / detach for modules, never for block diagrams or VEGO.
+// Insert Image: PNG / SVG through the button and by drag and drop, sanitising, deduplication,
+// size limits, move / rotate / resize, crop (apply, cancel, re-edit, reset), opacity, clipboard,
+// undo, layer order, save / reopen, autosave and export (PNG transparency, vector SVG).
 // Screenshots are written to the output folder for visual review.
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
@@ -723,6 +726,290 @@ await key('Escape');
 }
 await page.mouse.move(box.x + 5, box.y + 5);
 await shotFlex('10-module-attached.png');
+
+// ════════════ Insert Image ════════════
+const imgFiles = await page.evaluate(() => {
+  // 200 × 100 PNG: left half fully transparent, right half opaque red, a blue square at 150, 50.
+  const c = document.createElement('canvas');
+  c.width = 200;
+  c.height = 100;
+  const g = c.getContext('2d');
+  g.fillStyle = '#ff0000';
+  g.fillRect(100, 0, 100, 100);
+  g.fillStyle = '#0000ff';
+  g.fillRect(140, 40, 20, 20);
+  const other = document.createElement('canvas');
+  other.width = 30;
+  other.height = 60;
+  other.getContext('2d').fillRect(0, 0, 30, 60);
+  return { a: c.toDataURL('image/png').split(',')[1], b: other.toDataURL('image/png').split(',')[1] };
+});
+const pngA = path.join(OUT, 'img-a.png');
+const pngB = path.join(OUT, 'img-b.png');
+const svgF = path.join(OUT, 'img-c.svg');
+const bigF = path.join(OUT, 'img-big.png');
+const badF = path.join(OUT, 'img-bad.png');
+fs.writeFileSync(pngA, Buffer.from(imgFiles.a, 'base64'));
+fs.writeFileSync(pngB, Buffer.from(imgFiles.b, 'base64'));
+fs.writeFileSync(
+  svgF,
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50" onload="window.__pwned=1"><script>window.__pwned=2</script>' +
+    '<defs><linearGradient id="grad"><stop offset="0" stop-color="#16a34a"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs>' +
+    '<rect id="body" width="100" height="50" fill="url(#grad)" onclick="window.__pwned=3"/><image href="https://example.com/x.png" width="10" height="10"/></svg>',
+);
+fs.writeFileSync(bigF, Buffer.concat([Buffer.from(imgFiles.a, 'base64'), Buffer.alloc(2.2 * 1024 * 1024)]));
+fs.writeFileSync(badF, Buffer.from('this is not a png'));
+await page.evaluate(() => window.__schematic.getState().commit({ components: [], wires: [], junctions: [], texts: [], shapes: [], symbols: {} }));
+await look(0, 0, 1);
+await sleep(100);
+const imgShapes = async () => (await state()).doc.shapes.filter((s) => s.type === 'image');
+const imgAssets = () => page.evaluate(() => window.__schematic.getState().doc.images ?? {});
+const insertFile = async (file) => {
+  const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('[data-testid=insert-image]')]);
+  await fc.setFiles(file);
+  await sleep(250);
+};
+const toastText = () => page.evaluate(() => window.__schematic.getState().toast?.text ?? '');
+
+check('Insert Image button next to Import SVG', await page.locator('[data-testid=insert-image]').isVisible());
+await insertFile(pngA);
+let ims = await imgShapes();
+const imA = ims[0];
+check('PNG inserted as one image object, aspect kept (240 × 120), centred, selected', ims.length === 1 && imA.w === 240 && imA.h === 120 && imA.x === -120 && imA.y === -60 && imA.lockAspect && (await state()).selection[0] === imA.id, JSON.stringify(imA && [imA.x, imA.y, imA.w, imA.h]));
+let assets = await imgAssets();
+check('PNG stored once, byte for byte, with its real size', Object.keys(assets).length === 1 && assets[imA.image.asset].data === imgFiles.a && assets[imA.image.asset].w === 200 && assets[imA.image.asset].h === 100);
+await insertFile(pngA);
+check('the same PNG twice: two objects, one stored asset', (await imgShapes()).length === 2 && Object.keys(await imgAssets()).length === 1);
+await key('Control+z');
+await insertFile(svgF);
+ims = await imgShapes();
+const imC = ims.find((s) => s.id !== imA.id);
+assets = await imgAssets();
+const svgData = assets[imC.image.asset]?.data ?? '';
+check('SVG inserted, sanitised (no script, handlers or external refs)', assets[imC.image.asset]?.type === 'svg' && !/script|onload|onclick|example\.com/i.test(svgData) && svgData.includes('url(#grad)'), svgData.slice(0, 80));
+const dom = await page.evaluate((id) => {
+  const g = document.querySelector(`[data-testid=canvas] [data-id="${id}"]`);
+  return { has: !!g, ids: [...(g?.querySelectorAll('[id]') ?? [])].map((e) => e.id), pwned: window.__pwned ?? 0 };
+}, imC.id);
+check('SVG drawn as vector with ids scoped per object, no script ran', dom.has && dom.ids.every((i) => i.startsWith(`img-${imC.id}-`)) && dom.ids.length >= 2 && dom.pwned === 0, JSON.stringify(dom));
+// Keep the SVG away from the PNG (both were inserted in the middle of the view).
+await page.evaluate((id) => {
+  const s = window.__schematic.getState();
+  s.commit({ ...s.doc, shapes: s.doc.shapes.map((x) => (x.id === id ? { ...x, x: x.x - 300, y: x.y + 220 } : x)) });
+}, imC.id);
+imC.x -= 300;
+imC.y += 220;
+await insertFile(bigF);
+check('a PNG over 2 MB is refused with a clear message', (await imgShapes()).length === 2 && /at most 2\.0 MB/.test(await toastText()), await toastText());
+await insertFile(badF);
+check('a damaged PNG is refused with a clear message', (await imgShapes()).length === 2 && /not a valid PNG/.test(await toastText()), await toastText());
+// Drag and drop a file onto the canvas.
+{
+  const dt = await page.evaluateHandle((b64) => {
+    const bin = atob(b64);
+    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    const d = new DataTransfer();
+    d.items.add(new File([bytes], 'dropped.png', { type: 'image/png' }));
+    return d;
+  }, imgFiles.b);
+  const p = await scr(300, 200);
+  await page.dispatchEvent('[data-testid=canvas]', 'dragover', { dataTransfer: dt, clientX: p.x, clientY: p.y });
+  await page.dispatchEvent('[data-testid=canvas]', 'drop', { dataTransfer: dt, clientX: p.x, clientY: p.y });
+  await sleep(300);
+  ims = await imgShapes();
+  const dropped = ims[2];
+  const c = dropped && { x: dropped.x + dropped.w / 2, y: dropped.y + dropped.h / 2 };
+  check('PNG dropped onto the canvas lands at the drop point', ims.length === 3 && Math.abs(c.x - 300) < 1 && Math.abs(c.y - 200) < 1 && dropped.h === 240, JSON.stringify(c));
+  await key('Delete');
+  check('Delete removes the image and drops its unused asset', (await imgShapes()).length === 2 && Object.keys(await imgAssets()).length === 2);
+}
+// Move, rotate, resize.
+await select([]);
+await dragFrom({ x: 60, y: 0 }, { x: 110, y: 30 });
+let a1 = (await imgShapes()).find((s) => s.id === imA.id);
+check('drag moves the image', a1.x === -70 && a1.y === -30, JSON.stringify([a1.x, a1.y]));
+await select([imA.id]);
+await key('r');
+a1 = (await imgShapes()).find((s) => s.id === imA.id);
+check('R rotates the image', a1.rotation === 90 || a1.rotation === 270, String(a1.rotation));
+await key('Control+z');
+await sleep(50);
+await select([imA.id]);
+const hds = await page.$$eval('[data-testid=shape-handle]', (els) => els.map((e) => ({ x: +e.getAttribute('x') + +e.getAttribute('width') / 2, y: +e.getAttribute('y') + +e.getAttribute('height') / 2 })));
+const br = hds.reduce((m, h) => (h.x + h.y > m.x + m.y ? h : m), hds[0]);
+await dragFrom(br, { x: br.x + 60, y: br.y + 10 });
+a1 = (await imgShapes()).find((s) => s.id === imA.id);
+check('corner resize keeps the aspect ratio', Math.abs(a1.w / a1.h - 2) < 0.02 && a1.w > 250, JSON.stringify([a1.w, a1.h]));
+// Rotation from the dialog.
+await key('e');
+await page.waitForSelector('[data-testid=image-info]');
+await page.fill('[data-testid=image-rotation]', '30');
+await page.fill('[data-testid=image-opacity]', '50');
+await page.click('[data-testid=image-apply]');
+a1 = (await imgShapes()).find((s) => s.id === imA.id);
+check('Image dialog: rotation 30° and opacity 50 %', a1.rotation === 30 && a1.image.opacity === 0.5, JSON.stringify([a1.rotation, a1.image]));
+const op = await page.evaluate((id) => document.querySelector(`[data-testid=canvas] [data-id="${id}"] svg`)?.getAttribute('opacity'), imA.id);
+check('opacity drawn on the image', op === '0.5', String(op));
+// Crop: right click → Crop…, drag the top-left handle, apply.
+const imgPt = (s, p) => {
+  // image point (image units 200 × 100) → world, crop taken into account
+  const c = s.image.crop ?? { x: 0, y: 0, w: 200, h: 100 };
+  const lx = (p.x - c.x) * (s.w / c.w) - s.w / 2;
+  const ly = (p.y - c.y) * (s.h / c.h) - s.h / 2;
+  const t = (s.rotation * Math.PI) / 180;
+  return { x: s.x + s.w / 2 + lx * Math.cos(t) - ly * Math.sin(t), y: s.y + s.h / 2 + lx * Math.sin(t) + ly * Math.cos(t) };
+};
+const blueBefore = imgPt(a1, { x: 150, y: 50 });
+const beforeCrop = (await state()).doc;
+const pastCrop = (await state()).past;
+{
+  const p = await scr(a1.x + a1.w / 2, a1.y + a1.h / 2);
+  await page.mouse.click(p.x, p.y, { button: 'right' });
+  await page.click('[data-testid=menu-crop]');
+}
+check('Crop…: crop bar, 8 handles and the dimmed outside shown', (await state()).tool === 'crop' && (await page.locator('[data-testid=crop-bar]').isVisible()) && (await page.locator('[data-testid=crop-handle]').count()) === 8 && (await page.locator('[data-testid=crop-mask]').count()) === 1);
+const cropHandle = async (i) => page.$$eval('[data-testid=crop-handle]', (els, i) => ({ x: +els[i].getAttribute('x') + +els[i].getAttribute('width') / 2, y: +els[i].getAttribute('y') + +els[i].getAttribute('height') / 2 }), i);
+// Handle order: rows top / middle / bottom, so 0 = top-left.
+const tl = await cropHandle(0);
+const tlTarget = imgPt(a1, { x: 100, y: 25 });
+await dragFrom(tl, tlTarget);
+check('crop size shown while dragging the handle', /100 × 75/.test(await page.textContent('[data-testid=crop-size]')), await page.textContent('[data-testid=crop-size]'));
+await page.screenshot({ path: path.join(OUT, '11-image-crop.png') });
+await page.click('[data-testid=crop-apply]');
+a1 = (await imgShapes()).find((s) => s.id === imA.id);
+const blueAfter = imgPt(a1, { x: 150, y: 50 });
+check('crop applied in image units (rotated, resized image)', JSON.stringify(a1.image.crop) === JSON.stringify({ x: 100, y: 25, w: 100, h: 75 }), JSON.stringify(a1.image.crop));
+check('cropping keeps the visible picture in place', Math.hypot(blueAfter.x - blueBefore.x, blueAfter.y - blueBefore.y) < 0.6, JSON.stringify([blueBefore, blueAfter]));
+check('crop is one undo step', (await state()).past === pastCrop + 1 && (await state()).tool === 'select');
+// Cancel leaves the document as it was.
+const cropped = (await state()).doc;
+await select([imA.id]);
+await key('e');
+await page.click('[data-testid=image-crop]');
+check('re-edit: the crop tool starts from the current crop', /100 × 75/.test(await page.textContent('[data-testid=crop-size]')));
+await dragFrom(await cropHandle(7), imgPt(await page.evaluate((id) => window.__schematic.getState().doc.shapes.find((s) => s.id === id), imA.id), { x: 180, y: 80 }));
+await page.click('[data-testid=crop-cancel]');
+check('Cancel restores the image exactly', JSON.stringify((await state()).doc.shapes) === JSON.stringify(cropped.shapes) && (await state()).tool === 'select', JSON.stringify([(await state()).doc.shapes.find((s) => s.id === imA.id), cropped.shapes.find((s) => s.id === imA.id), (await state()).tool]));
+// Esc also cancels.
+await select([imA.id]);
+await key('e');
+await page.click('[data-testid=image-crop]');
+await key('Escape');
+check('Esc cancels cropping', JSON.stringify((await state()).doc.shapes) === JSON.stringify(cropped.shapes) && (await state()).tool === 'select');
+await page.screenshot({ path: path.join(OUT, '12-image-cropped.png') });
+// Undo / redo.
+await key('Control+z');
+check('undo removes the crop', !(await imgShapes()).find((s) => s.id === imA.id).image.crop && JSON.stringify((await state()).doc.shapes) === JSON.stringify(beforeCrop.shapes));
+await key('Control+y');
+check('redo applies it again', JSON.stringify((await imgShapes()).find((s) => s.id === imA.id).image.crop) === JSON.stringify({ x: 100, y: 25, w: 100, h: 75 }));
+// Copy / paste and duplicate share the asset.
+await select([imA.id]);
+await key('Control+c');
+await move(200, -150);
+await key('Control+v');
+await move(200, -140);
+await clickAt(200, -140);
+await key('Escape');
+await select([imA.id]);
+await move(100, 100);
+await key('Control+d');
+await move(-100, -50);
+await move(-200, -150);
+await clickAt(-200, -150);
+ims = await imgShapes();
+const copies = ims.filter((s) => s.image.asset === imA.image.asset);
+check('copy / paste and duplicate: three objects with crop and opacity, one asset', copies.length === 3 && copies.every((s) => JSON.stringify(s.image.crop) === JSON.stringify({ x: 100, y: 25, w: 100, h: 75 }) && s.image.opacity === 0.5) && Object.keys(await imgAssets()).length === 2, String(copies.length));
+// Layer order: Send to Back from the context menu.
+{
+  await select([]);
+  const s = (await imgShapes()).find((s) => s.id === imC.id);
+  const p = await scr(s.x + s.w / 2, s.y + s.h / 2);
+  await page.mouse.click(p.x, p.y, { button: 'right' });
+  await page.waitForSelector('[data-testid=menu-layer]');
+  check('image context menu: Crop… present, Reset Crop only when cropped', (await page.locator('[data-testid=menu-crop]').count()) === 1 && (await page.locator('[data-testid=menu-reset-crop]').count()) === 0);
+  await page.hover('[data-testid=menu-layer]');
+  await page.click('[data-testid=stack-back]');
+  check('layer order: Send to Back moves the SVG image behind the circuit', (await imgShapes()).find((x) => x.id === imC.id).layer === 'back');
+}
+// Save / reopen and autosave.
+/** JSON with sorted keys (compares values; key order is not part of the data). */
+const canon = (v) => JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, x[k]])) : x));
+const imgOf = (d) => canon({ shapes: (d.shapes ?? []).filter((s) => s.type === 'image').map(({ id, x, y, w, h, rotation, layer, image }) => ({ id, x, y, w, h, rotation, layer, image })), images: d.images });
+const savedImg = (await state()).doc;
+await sleep(1200);
+const autoImg = await page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem('schematic-lite:autosave')).project));
+check('autosave keeps the images, their data and crop', imgOf({ shapes: autoImg.shapes, images: autoImg.images }) === imgOf(savedImg));
+{
+  const [dl] = await Promise.all([page.waitForEvent('download'), key('Control+s')]);
+  const file = path.join(OUT, 'images.schematic.json');
+  await dl.saveAs(file);
+  await page.evaluate(() => window.__schematic.getState().commit({ components: [], wires: [], junctions: [], texts: [], shapes: [], symbols: {} }));
+  const [fc] = await Promise.all([page.waitForEvent('filechooser'), key('Control+o')]);
+  await fc.setFiles(file);
+  await page.waitForFunction(() => (window.__schematic.getState().doc.shapes ?? []).length > 0);
+  check('save / reopen keeps the images (self-contained file)', imgOf((await state()).doc) === imgOf(savedImg));
+}
+// Reset Crop from the context menu (the selected image: copies may lie on top of it).
+{
+  await select([imA.id]);
+  const s = (await imgShapes()).find((s) => s.id === imA.id);
+  const p = await scr(s.x + s.w / 2, s.y + s.h / 2);
+  await page.mouse.click(p.x, p.y, { button: 'right' });
+  await page.click('[data-testid=menu-reset-crop]');
+  const r = (await imgShapes()).find((s) => s.id === imA.id);
+  const blue = imgPt(r, { x: 150, y: 50 });
+  check('Reset Crop shows the whole image again, in place', !r.image.crop && Math.abs(r.w / r.h - 2) < 0.02 && Math.hypot(blue.x - blueAfter.x, blue.y - blueAfter.y) < 0.6, JSON.stringify([r, blue, blueAfter]));
+  await key('Control+z');
+}
+// Export.
+{
+  await page.evaluate(() => {
+    const s = window.__schematic.getState();
+    s.commit({ ...s.doc, shapes: s.doc.shapes.filter((x) => x.image?.asset && x.image.asset.startsWith('img-png')).slice(0, 1).map((x) => ({ ...x, rotation: 0, image: { asset: x.image.asset } })) });
+  });
+  const one = (await imgShapes())[0];
+  await page.evaluate(({ id, w }) => {
+    const s = window.__schematic.getState();
+    s.commit({ ...s.doc, shapes: s.doc.shapes.map((x) => (x.id === id ? { ...x, x: 0, y: 0, w, h: w / 2 } : x)) });
+  }, { id: one.id, w: 200 });
+  await key('Control+e');
+  await page.waitForSelector('[data-testid=export-go]');
+  await page.click('button:text-is("Transparent")');
+  await page.click('button:text-is("PNG")');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-testid=export-go]')]);
+  const pngOut = path.join(OUT, 'images-transparent.png');
+  await dl.saveAs(pngOut);
+  const px = await page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = 'data:image/png;base64,' + b64;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = img.width;
+    c.height = img.height;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    // The 200 × 100 image fills the drawing; the padding is the same on all sides.
+    const k = (img.width - img.height) / 100;
+    const pad = (img.width - 200 * k) / 2;
+    const at = (x, y) => [...g.getImageData(Math.round(pad + x * k), Math.round(pad + y * k), 1, 1).data];
+    return { w: img.width, h: img.height, left: at(50, 50), right: at(185, 20), blue: at(150, 50) };
+  }, fs.readFileSync(pngOut).toString('base64'));
+  check('PNG export keeps transparency (clear left half, red right half, blue mark)', px.left[3] === 0 && px.right[0] > 240 && px.right[3] === 255 && px.blue[2] > 240 && px.blue[0] < 20, JSON.stringify(px));
+  await key('Control+e');
+  await page.waitForSelector('[data-testid=export-go]');
+  await page.click('button:text-is("SVG")');
+  const [dl2] = await Promise.all([page.waitForEvent('download'), page.click('[data-testid=export-go]')]);
+  const svgOut = path.join(OUT, 'images.svg');
+  await dl2.saveAs(svgOut);
+  const sv = fs.readFileSync(svgOut, 'utf8');
+  check('SVG export embeds the image data, no editor handles', sv.includes('data:image/png;base64,') && !sv.includes('crop-handle') && !sv.includes('data-id'));
+}
+// Restore the cropped drawing for the final screenshot.
+await page.evaluate((d) => window.__schematic.getState().commit(d), savedImg);
+await look(0, 0, 1);
+await select([]);
+await page.mouse.move(box.x + 5, box.y + 5);
+await page.screenshot({ path: path.join(OUT, '13-images.png') });
 
 check('no page errors', errors.length === 0, errors.join(' | '));
 fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify(results, null, 2));

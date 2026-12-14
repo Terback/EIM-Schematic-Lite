@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useEditor } from '../store/editorStore';
 import * as A from '../editor/actions';
+import { cropOf, isFullCrop } from '../editor/images/images';
+import { imageShape, resetCrop, startCrop } from '../editor/images/imageActions';
 import type { StackOp } from '../editor/geometry/shapes';
 
 const STACK: { op: StackOp; label: string }[] = [
@@ -47,6 +49,8 @@ export function ShapeContextMenu() {
   // One product illustration: attach to a breadboard / change board / detach.
   const comp = menu.component ? useEditor.getState().doc.components.find((c) => c.id === menu.component) : undefined;
   const choices = comp ? A.attachChoices(comp.id) : [];
+  // One image: crop it / undo its crop.
+  const image = shapes.length === 1 ? imageShape(useEditor.getState().doc, shapes[0]) : null;
   return (
     <div
       ref={ref}
@@ -117,6 +121,18 @@ export function ShapeContextMenu() {
         >
           Edit…<span className="float-right text-slate-400">E</span>
         </button>
+      )}
+      {!menu.attach && image && (
+        <>
+          <button role="menuitem" className={item} onClick={run(() => startCrop(image.s.id))} data-testid="menu-crop">
+            Crop…
+          </button>
+          {!isFullCrop(cropOf(image.s, image.a), image.a) && (
+            <button role="menuitem" className={item} onClick={run(() => resetCrop(image.s.id))} data-testid="menu-reset-crop">
+              Reset Crop
+            </button>
+          )}
+        </>
       )}
       {comp && choices.length > 0 && (
         <>
