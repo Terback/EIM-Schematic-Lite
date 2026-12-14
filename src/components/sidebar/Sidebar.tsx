@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useEditor } from '../../store/editorStore';
 import { searchSymbols } from '../../library/search';
 import { eimCategory, groupByCategory, standardCategory, useLibraryLists } from '../../library/useLibrary';
@@ -21,15 +22,57 @@ function tooltip(sym: SymbolDef): string {
   return `${sym.name} (${sym.refPrefix})${extra ? `\n${extra}` : ''}${sym.description ? `\n${sym.description}` : ''}`;
 }
 
-/** Per-symbol actions: place, duplicate (read-only symbols), export, delete (My Library). */
-function TileMenu({ sym, onClose }: { sym: SymbolDef; onClose: () => void }) {
+/** Where a tile menu opens: below-right of this rectangle (the ⋯ button or the click point). */
+type MenuAnchor = { left: number; top: number; right: number; bottom: number };
+const EDGE = 8;
+
+/**
+ * Per-symbol actions: place, duplicate (read-only symbols), export, delete (My Library).
+ * Rendered in a portal on <body> with fixed positioning, so the scrolling sidebar never clips it;
+ * it opens upward when there is no room below and stays inside the viewport. Closes on a click
+ * outside, Escape, sidebar scroll or window resize.
+ */
+function TileMenu({ sym, anchor, owner, onClose }: { sym: SymbolDef; anchor: MenuAnchor; owner: HTMLElement | null; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const readOnly = isReadOnlySymbol(sym);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const w = el.offsetWidth;
+    const h = el.offsetHeight;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    let top = anchor.bottom + 2;
+    if (top + h > vh - EDGE) top = anchor.top - h - 2; // no room below: open upward
+    top = Math.max(EDGE, Math.min(top, vh - h - EDGE));
+    const left = Math.max(EDGE, Math.min(anchor.right - w, vw - w - EDGE));
+    setPos({ left, top });
+  }, [anchor]);
   useEffect(() => {
-    const close = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && onClose();
+    const close = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (!ref.current?.contains(t) && !owner?.contains(t)) onClose();
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    const scroll = (e: Event) => !ref.current?.contains(e.target as Node) && onClose();
     window.addEventListener('pointerdown', close);
-    return () => window.removeEventListener('pointerdown', close);
-  }, [onClose]);
+    window.addEventListener('keydown', key, true);
+    window.addEventListener('scroll', scroll, true);
+    window.addEventListener('resize', onClose);
+    ref.current?.querySelector('button')?.focus();
+    return () => {
+      window.removeEventListener('pointerdown', close);
+      window.removeEventListener('keydown', key, true);
+      window.removeEventListener('scroll', scroll, true);
+      window.removeEventListener('resize', onClose);
+    };
+  }, [onClose, owner]);
   const item = (label: string, fn: () => void, danger = false, testId?: string) => (
     <button
       className={`block w-full rounded px-2 py-1 text-left text-[12px] hover:bg-slate-100 ${danger ? 'text-red-600' : 'text-slate-700'}`}
@@ -42,8 +85,14 @@ function TileMenu({ sym, onClose }: { sym: SymbolDef; onClose: () => void }) {
       {label}
     </button>
   );
-  return (
-    <div ref={ref} className="absolute right-0 top-5 z-30 w-44 rounded-md border border-slate-200 bg-white p-1 shadow-lg" data-testid="tile-menu">
+  return createPortal(
+    <div
+      ref={ref}
+      role="menu"
+      className="fixed z-50 w-44 rounded-md border border-slate-200 bg-white p-1 shadow-lg"
+      style={pos ? { left: pos.left, top: pos.top } : { left: -9999, top: -9999 }}
+      data-testid="tile-menu"
+    >
       {item('Place', () => A.startPlace(sym.id))}
       {readOnly && !sym.physical && item('Duplicate to My Library', () => void duplicateToMyLibrary(sym).catch((e: Error) => useEditor.getState().showToast(e.message)), false, 'tile-duplicate')}
       {item('Export symbol…', () => exportSymbol(sym), false, 'tile-export')}
@@ -59,15 +108,24 @@ function TileMenu({ sym, onClose }: { sym: SymbolDef; onClose: () => void }) {
           {sym.library === 'eim' ? 'EIM Library' : sym.physical ? 'Breadboard Library' : 'Standard Library'} symbol (read-only)
         </p>
       )}
-    </div>
+    </div>,
+    document.body,
   );
 }
 
 function SymbolTile({ sym, showCategory = false }: { sym: SymbolDef; showCategory?: boolean }) {
   const activeId = useEditor((s) => (s.tool.kind === 'place' ? s.tool.symbolId : null));
-  const [menu, setMenu] = useState(false);
+  const [menu, setMenu] = useState<MenuAnchor | null>(null);
+  const moreRef = useRef<HTMLButtonElement>(null);
+  const closeMenu = useCallback(() => setMenu(null), []);
   return (
-    <div className="group relative" onContextMenu={(e) => (e.preventDefault(), setMenu(true))}>
+    <div
+      className="group relative"
+      onContextMenu={(e) => {
+        e.preventDefault();
+        setMenu({ left: e.clientX, top: e.clientY, right: e.clientX, bottom: e.clientY });
+      }}
+    >
       <button
         draggable
         onDragStart={(e) => {
@@ -93,12 +151,16 @@ function SymbolTile({ sym, showCategory = false }: { sym: SymbolDef; showCategor
         className={`absolute right-0.5 top-0.5 rounded bg-white/90 px-0.5 text-slate-400 shadow-sm hover:text-slate-800 ${menu ? 'block' : 'hidden group-hover:block'}`}
         title="Symbol actions"
         aria-label={`Actions for ${sym.name}`}
+        ref={moreRef}
         data-testid={`sym-menu-${sym.id}`}
-        onClick={() => setMenu((m) => !m)}
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          setMenu((m) => (m ? null : { left: r.left, top: r.top, right: r.right, bottom: r.bottom }));
+        }}
       >
         <Icon.More />
       </button>
-      {menu && <TileMenu sym={sym} onClose={() => setMenu(false)} />}
+      {menu && <TileMenu sym={sym} anchor={menu} owner={moreRef.current} onClose={closeMenu} />}
     </div>
   );
 }

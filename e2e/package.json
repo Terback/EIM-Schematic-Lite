@@ -16,6 +16,7 @@
     "v091": "node v091.mjs http://localhost:4317/ output/v091",
     "v092": "node v092.mjs http://localhost:4317/ output/v092",
     "layers": "node layers.mjs http://localhost:4317/ output/layers",
+    "v093": "node v093.mjs http://localhost:4317/ output/v093",
     "examples": "node examples.mjs http://localhost:4317/ output/examples"
   },
   "devDependencies": {
