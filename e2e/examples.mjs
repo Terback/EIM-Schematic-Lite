@@ -1,7 +1,7 @@
 // Builds the three v0.9.0 example projects in the running app (Microsoft Edge via playwright-core),
 // checks them, then saves each as .schematic.json and exports PNG + SVG through the normal UI.
 //   node examples.mjs <app url> <output folder>
-// Checks per example: every physical part is mounted with all pins in holes, every jumper end
+// Checks per example: every physical part (and MEGO) is mounted with all pins in holes, every jumper end
 // lands on a hole or an instrument terminal (or a corner of the same jumper), and no jumper end
 // lands on another wire's interior. The circuits are described in examples/README.md.
 import { chromium } from 'playwright-core';
@@ -68,15 +68,14 @@ const EXAMPLES = {
     const e = build('half');
     const { h, C, J, T } = e;
     const board = C('bb-half-400', 0, 0, { ref: 'BB1' });
-    C('eim-mego', -250, 0, { ref: 'PS1', config: { outputVoltage: 5 } }); // upright beside the board; terminals: red (−200, −90), black (−200, −80)
-    J(RED, [{ x: -200, y: -90 }, { x: -170, y: -90 }, { x: -170, y: -50 }, h('J1')], 'clip', 'male'); // + into column 1
-    J(BLACK, [{ x: -200, y: -80 }, { x: -180, y: -80 }, { x: -180, y: 90 }, h('BN2')], 'clip', 'male');
-    C('bb-resistor', -120, h('F1').y, { ref: 'R1', value: '330' }); // F1 – F5
-    C('bb-led', h('G5').x, h('G5').y, { ref: 'D1', value: 'Red', color: '#e5322d' }); // anode G5, cathode G6
-    J(GREEN, [h('F6'), h('E6')]);
-    J(BLACK, [h('A6'), h('BN6')]);
+    C('eim-mego', -230, 0, { ref: 'PS1', rotation: 90, config: { outputVoltage: 5 } }); // seated on the rails: + TP2 / BP2, GND TN2 / BN2
+    J(RED, [h('TP3'), h('J3')]); // + rail into column 3 (columns 1–2 sit under the MEGO)
+    C('bb-resistor', -100, h('F3').y, { ref: 'R1', value: '330' }); // F3 – F7 (placed by its centre)
+    C('bb-led', h('G7').x, h('G7').y, { ref: 'D1', value: 'Red', color: '#e5322d' }); // anode G7, cathode G8
+    J(GREEN, [h('F8'), h('E8')]);
+    J(BLACK, [h('A8'), h('BN8')]);
     T(-370, -260, 'Example A — LED on a breadboard', { size: 16, bold: true });
-    T(-370, -238, 'MEGO 5 V (+) → column 1 → R1 330 Ω → LED anode (long lead, column 5); cathode (column 6) → jumpers → − rail.', { mount: board.id });
+    T(-370, -238, 'MEGO (seated on the rails) 5 V + rail → column 3 → R1 330 Ω → LED anode (long lead, column 7); cathode (column 8) → jumpers → − rail.', { mount: board.id });
     T(-370, -224, 'LED current ≈ (5 V − 2 V) / 330 Ω ≈ 9 mA (red LED, illustrative).', { mount: board.id });
     return e;
   },
@@ -84,9 +83,7 @@ const EXAMPLES = {
     const e = build('full');
     const { h, C, J, T } = e;
     const board = C('bb-full-830', 0, 0, { ref: 'BB1' });
-    C('eim-mego', -410, 0, { ref: 'PS1', config: { outputVoltage: 5 } }); // upright beside the board; terminals: red (−360, −90), black (−360, −80)
-    J(RED, [{ x: -360, y: -90 }, { x: -340, y: -90 }, { x: -340, y: -80 }, h('TP3')], 'clip', 'male');
-    J(BLACK, [{ x: -360, y: -80 }, { x: -350, y: -80 }, { x: -350, y: 90 }, h('BN3')], 'clip', 'male');
+    C('eim-mego', -390, 0, { ref: 'PS1', rotation: 90, config: { outputVoltage: 5 } }); // seated on the rails: + TP3 / BP3, GND TN3 / BN3
     // NE555: pin 1 in E21 (1 GND, 2 TRIG, 3 OUT, 4 RESET along row E; 8 VCC … 5 CTRL along row F).
     C('bb-dip-8', h('E21').x, h('E21').y, { ref: 'U1', value: 'NE555' });
     J(RED, [h('J21'), h('TP21')]); // pin 8 VCC
@@ -112,9 +109,7 @@ const EXAMPLES = {
     const e = build('half');
     const { h, C, J, T } = e;
     const board = C('bb-half-400', 0, 0, { ref: 'BB1' });
-    C('eim-mego', -250, 0, { ref: 'PS1', config: { outputVoltage: 5 } }); // upright beside the board; terminals: red (−200, −90), black (−200, −80)
-    J(RED, [{ x: -200, y: -90 }, { x: -170, y: -90 }, { x: -170, y: -80 }, h('TP2')], 'clip', 'male');
-    J(BLACK, [{ x: -200, y: -80 }, { x: -190, y: -80 }, { x: -190, y: 90 }, h('BN2')], 'clip', 'male');
+    C('eim-mego', -230, 0, { ref: 'PS1', rotation: 90, config: { outputVoltage: 5 } }); // seated on the rails: + TP2 / BP2, GND TN2 / BN2
     C('bb-resistor', h('I22').x, -60, { ref: 'R1', value: '10k', rotation: 90 }); // TP22 – I22
     C('bb-resistor', 90, h('H22').y, { ref: 'R2', value: '10k' }); // H22 – H26
     J(GREEN, [h('F26'), h('E26')]);
@@ -122,11 +117,11 @@ const EXAMPLES = {
     C('eim-vego', 250, -150, { ref: 'M1', config: { measurementMode: 'V', showReading: true, displayReading: '2.50' } });
     J(RED, [{ x: 220, y: -100 }, { x: 220, y: -20 }, h('G22')], 'clip', 'male');
     J(BLACK, [{ x: 250, y: -90 }, { x: 250, y: 90 }, h('BN30')], 'clip', 'male');
-    C('eim-zoolark', -300, 230, { ref: 'M2', config: { instrumentMode: 'oscilloscope' } });
-    J(YELLOW, [{ x: -240, y: 220 }, { x: 70, y: 220 }, h('F22')], 'clip', 'male');
-    J(BLACK, [{ x: -240, y: 260 }, { x: -120, y: 260 }, h('BN3')], 'clip', 'male');
+    C('eim-zoolark', -300, 230, { ref: 'M2', config: { instrumentMode: 'oscilloscope' } }); // header: CH1 (−230, 250), its GND (−220, 250)
+    J(YELLOW, [{ x: -230, y: 250 }, { x: -240, y: 250 }, { x: -240, y: 270 }, { x: 70, y: 270 }, h('F22')], 'female', 'male');
+    J(BLACK, [{ x: -220, y: 250 }, { x: -120, y: 250 }, h('BN3')], 'female', 'male');
     T(-370, -260, 'Example C — supply, divider and two instruments', { size: 16, bold: true });
-    T(-370, -238, 'MEGO 5 V feeds R1 10 kΩ + R2 10 kΩ in series; the midpoint (column 22) is 2.5 V.', { mount: board.id });
+    T(-370, -238, 'MEGO (seated on the rails) 5 V feeds R1 10 kΩ + R2 10 kΩ in series; the midpoint (column 22) is 2.5 V.', { mount: board.id });
     T(-370, -224, 'VEGO (red lead + GND) and Zoolark CH1 + GND both connect to the midpoint with jumper wires.', { mount: board.id });
     T(-370, -210, 'Check the VEGO manual for which red terminal is the voltage input. Instrument readings are illustrative.', { mount: board.id });
     return e;
@@ -141,7 +136,8 @@ for (const [name, make] of Object.entries(EXAMPLES)) {
     // Mark mountable parts with a placeholder mount: the commit keeps it only when every pin sits
     // on a hole of the board, and fixes the hole id from pin 1.
     const board = components.find((c) => c.symbolId.startsWith('bb-') && s.getSym(c.symbolId).physical?.kind === 'breadboard');
-    const comps = components.map((c) => (s.getSym(c.symbolId).physical?.kind === 'part' ? { ...c, mount: { board: board.id, hole: 'A1' } } : c));
+    const mountable = (c) => s.getSym(c.symbolId).physical?.kind === 'part' || c.symbolId === 'eim-mego';
+    const comps = components.map((c) => (mountable(c) ? { ...c, mount: { board: board.id, hole: 'A1' } } : c));
     s.loadDocument({ components: [], wires: [], junctions: [], texts: [], shapes: [], symbols: {} });
     s.commit({ components: comps, wires, junctions: [], texts, shapes: [], symbols: {} });
     const doc = window.__schematic.getState().doc;
@@ -156,7 +152,7 @@ for (const [name, make] of Object.entries(EXAMPLES)) {
     };
     const holes = new Set(pinPos(doc.components.find((c) => c.id === board.id)).map(key));
     const pins = new Set(doc.components.filter((c) => c.id !== board.id).flatMap(pinPos).map(key));
-    const unmounted = doc.components.filter((c) => s.getSym(c.symbolId).physical?.kind === 'part' && !c.mount).map((c) => c.ref);
+    const unmounted = doc.components.filter((c) => mountable(c) && !c.mount).map((c) => c.ref);
     const ends = new Map();
     for (const w of doc.wires) for (const p of [w.a, w.b]) ends.set(key(p), (ends.get(key(p)) ?? 0) + 1);
     const bad = [];
@@ -175,7 +171,7 @@ for (const [name, make] of Object.entries(EXAMPLES)) {
       }
     }
     // Two part pins in one hole would be physically impossible.
-    const partPins = doc.components.filter((c) => c.id !== board.id && s.getSym(c.symbolId).physical).flatMap(pinPos).map(key);
+    const partPins = doc.components.filter((c) => c.id !== board.id && mountable(c)).flatMap(pinPos).map(key);
     const dup = partPins.filter((k, i) => partPins.indexOf(k) !== i);
     return { unmounted, bad, dup, parts: doc.components.length, wires: doc.wires.length };
   }, data);

@@ -71,7 +71,7 @@ export function shapeBounds(s: Shape): Rect {
 
 /** Does a click inside the shape (not just on its outline) select it? */
 export function solidInside(s: Shape): boolean {
-  return s.type === 'textbox' || s.type === 'equation' || (!!s.fill && s.fillOpacity > 0.02);
+  return s.type === 'textbox' || s.type === 'equation' || s.type === 'image' || (!!s.fill && s.fillOpacity > 0.02);
 }
 
 /** Hit test in world units. Unfilled shapes are picked on their outline only. */
@@ -353,7 +353,7 @@ export interface ShapeStyle {
  */
 export function applyShapeStyle(s: Shape, p: ShapeStyle): Shape {
   // Equations have no outline or fill; they are edited in their own dialog. Rotation still applies.
-  if (s.type === 'equation') return p.rotation !== undefined ? { ...s, rotation: normDeg(p.rotation) } : s;
+  if (s.type === 'equation' || s.type === 'image') return p.rotation !== undefined ? { ...s, rotation: normDeg(p.rotation) } : s;
   const line = isLine(s);
   const out: Shape = { ...s };
   if (p.stroke !== undefined && !(line && p.stroke === null)) out.stroke = p.stroke;

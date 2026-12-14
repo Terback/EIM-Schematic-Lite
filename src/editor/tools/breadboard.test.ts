@@ -4,11 +4,12 @@ import type { ComponentInstance, SchematicDoc, SymbolDef } from '../../types';
 import { resolveSymbol } from '../../library/registry';
 import { parseSymbolFile } from '../../library/symbolFiles';
 import { BUILTIN_SYMBOLS } from '../../library/builtin/symbols';
-import { BREADBOARD_ALL, BREADBOARD_SYMBOLS, DIP_PIN_COUNTS, dipSymbolId, isBreadboard, isMountable } from '../../library/breadboard';
+import { BREADBOARD_ALL, BREADBOARD_SYMBOLS, DIP_PIN_COUNTS, dipSymbolId, isAttachable, isBreadboard, isMountable } from '../../library/breadboard';
 import { BREADBOARD_PITCH_MM, breadboardArtwork, breadboardLayout, holeAtLocal, PITCH, UNITS_PER_MM } from '../../library/breadboard/geometry';
 import { BAND_COLORS, parseResistance, resistorBands } from '../../library/breadboard/resistorCode';
 import { pinWorldPositions } from '../geometry/bounds';
 import { pointKey } from '../geometry/snap';
+import { reorderLayers } from '../geometry/layerOrder';
 import { danglingEnds, junctionDots } from '../geometry/junctions';
 import { renderScene } from '../renderer/scene';
 import { THEMES } from '../renderer/themes';
@@ -28,7 +29,7 @@ import {
   swapSymbol,
   translateItems,
 } from './docOps';
-import { attachAnnotations, boardFit, detachParts, holeUnder, pruneMounts, seatedOn, settleMounts, withAssemblies } from './breadboard';
+import { attachAnnotations, attachParts, boardFit, detachParts, holeUnder, pruneMounts, seatedOn, settleMounts, withAssemblies } from './breadboard';
 
 const RAW = Object.fromEntries(
   Object.entries(import.meta.glob('/public/library/**/*.json', { query: '?raw', import: 'default', eager: true }) as Record<string, string>).map(
@@ -37,8 +38,11 @@ const RAW = Object.fromEntries(
 );
 const MEGO = parseSymbolFile(RAW['eim/instruments/mego.symbol.json']);
 const VEGO = parseSymbolFile(RAW['eim/instruments/vego.symbol.json']);
-const DUAL = parseSymbolFile(RAW['eim/instruments/mego-dual.symbol.json']);
-const EXTRA: Record<string, SymbolDef> = { [MEGO.id]: MEGO, [VEGO.id]: VEGO, [DUAL.id]: DUAL };
+const DUAL = parseSymbolFile(RAW['eim/circuit-modules/mego-dual.symbol.json']);
+const PICO = parseSymbolFile(RAW['eim/development-boards/stepico-board.symbol.json']);
+const FPGA = parseSymbolFile(RAW['eim/development-boards/stepfpga-board.symbol.json']);
+const PICO_BLOCK = parseSymbolFile(RAW['eim/development-boards/stepico-block.symbol.json']);
+const EXTRA: Record<string, SymbolDef> = { [MEGO.id]: MEGO, [VEGO.id]: VEGO, [DUAL.id]: DUAL, [PICO.id]: PICO, [FPGA.id]: FPGA, [PICO_BLOCK.id]: PICO_BLOCK };
 const getSym = (id: string) => resolveSymbol(id, EXTRA);
 const TOL = PITCH * 0.6;
 
@@ -424,17 +428,41 @@ describe('assemblies', () => {
     let doc = place(emptyDoc(), 'bb-half-400').doc;
     expect(isMountable(MEGO)).toBe(true);
     expect(isMountable(VEGO)).toBe(false);
-    // Upright beside the board: the right-edge terminals (local x 50) on the first rail column.
-    const m = createComponent(doc, MEGO, { x: 0, y: 0 });
-    const fit = boardFit(doc, { ...m, x: -177, y: 3 }, MEGO, getSym, TOL);
+    // Installed turned 90° counter-clockwise: the bottom-edge terminals (local y 100) face the
+    // board, on the first rail column (x −130).
+    const m = { ...createComponent(doc, MEGO, { x: 0, y: 0 }), rotation: 90 as const };
+    const fit = boardFit(doc, { ...m, x: -227, y: 3 }, MEGO, getSym, TOL);
     expect(fit?.d).toEqual({ x: -3, y: -3 });
-    doc = addComponent(doc, { ...m, x: -180, y: 0 }, MEGO);
+    doc = addComponent(doc, { ...m, x: -230, y: 0 }, MEGO);
     doc = settleMounts(doc, [m.id], getSym);
     expect(comp(doc, m.id).mount).toEqual({ board: doc.components[0].id, hole: 'TN2' });
+    // Upright (rotation 0) the terminals are in one horizontal row: never seated on the rails.
+    const up = createComponent(doc, MEGO, { x: 0, y: 0 });
+    expect(boardFit(doc, { ...up, x: -230, y: 0 }, MEGO, getSym, TOL)).toBeNull();
   });
 
-  // Calibration: placed beside a board, the top terminal pair lands on the first top rail pair
-  // (TN/TP) and the bottom pair on the first bottom rail pair (BN/BP).
+  it('MEGO terminal order and dot colours hold in all four rotations', () => {
+    // Each dot is drawn on its own anchor in the symbol's local frame, so it moves with the anchor;
+    // read along the terminal edge (from terminal-1 towards terminal-4) the colours are always
+    // red, black, red, black.
+    const dots = [...MEGO.instrument!.terminals!.matchAll(/<circle cx="(-?[\d.]+)" cy="(-?[\d.]+)"[^>]*fill="(#[0-9a-f]{6})"/g)].map((m) => ({ x: +m[1], y: +m[2], fill: m[3] }));
+    expect(dots.map((d) => [d.x, d.y])).toEqual(MEGO.pins.map((p) => [p.x, p.y]));
+    const expected: Record<number, (p: { x: number; y: number }[]) => boolean> = {
+      0: (p) => p.every((q, i) => i === 0 || q.x < p[i - 1].x), // bottom edge, right to left
+      90: (p) => p.every((q, i) => i === 0 || q.y > p[i - 1].y), // right edge, top to bottom
+      180: (p) => p.every((q, i) => i === 0 || q.x > p[i - 1].x), // top edge, left to right
+      270: (p) => p.every((q, i) => i === 0 || q.y < p[i - 1].y), // left edge, bottom to top
+    };
+    for (const rotation of [0, 90, 180, 270] as const) {
+      const c = { ...createComponent(emptyDoc(), MEGO, { x: 0, y: 0 }), rotation };
+      const world = pinWorldPositions(c, MEGO);
+      expect(expected[rotation](world), String(rotation)).toBe(true);
+      expect(dots.map((d) => d.fill)).toEqual(['#dc2626', '#111111', '#dc2626', '#111111']);
+    }
+  });
+
+  // Calibration: installed beside a board (turned 90°), the top terminal pair lands on the first
+  // top rail pair (TN/TP) and the bottom pair on the first bottom rail pair (BN/BP), at once.
   const railHoles = (doc: SchematicDoc, board: string, id: string) => {
     const b = comp(doc, board);
     const kind = b.symbolId === 'bb-half-400' ? 'half' : 'full';
@@ -444,9 +472,16 @@ describe('assemblies', () => {
     it(`MEGO terminals align with the first rail pairs of the ${symbolId} board`, () => {
       const { doc: d0, c: board } = place(emptyDoc(), symbolId);
       const x = (symbolId === 'bb-half-400' ? col - 15 : col - 32) * PITCH; // first rail column
-      const { doc, c } = place(d0, MEGO.id, { x: x - 50, y: 0 });
-      // terminal-1 red, terminal-2 black (top pair); terminal-3 red, terminal-4 black (bottom pair).
+      // Turned 90° counter-clockwise the bottom-edge row (local y 100) becomes the right edge.
+      const { doc, c } = place(d0, MEGO.id, { x: x - 100, y: 0 }, { rotation: 90 });
+      // Top to bottom: terminal-1 red, terminal-2 black, terminal-3 red, terminal-4 black (the
+      // product's order), on TN, TP, BN, BP.
+      expect(MEGO.pins.map((p) => p.id)).toEqual(['terminal-1', 'terminal-2', 'terminal-3', 'terminal-4']);
       expect(railHoles(doc, board.id, c.id)).toEqual([`TN${col}`, `TP${col}`, `BN${col}`, `BP${col}`]);
+      const ys = pins(doc, c.id).map((p) => p.y);
+      expect([...ys].sort((a, b) => a - b)).toEqual(ys);
+      const colours = [...MEGO.instrument!.terminals!.matchAll(/fill="(#[0-9a-f]{6})"/g)].map((m) => m[1]);
+      expect(colours).toEqual(['#dc2626', '#111111', '#dc2626', '#111111']);
       expect(seatedOn(doc, comp(doc, c.id), getSym)).toEqual({ board: board.id, hole: `TN${col}` });
     });
 
@@ -457,6 +492,14 @@ describe('assemblies', () => {
       const { doc, c } = place(d0, DUAL.id, { x: x - 60, y: 0 }, { rotation: 90 });
       // vcc-positive (red), gnd-left, gnd-right, vcc-negative (blue): blue/black on top, black/red below.
       expect(railHoles(doc, board.id, c.id)).toEqual([`BP${col}`, `BN${col}`, `TP${col}`, `TN${col}`]);
+      // MEGO Dual seats like MEGO (v0.9.2) and then moves with the board.
+      expect(isMountable(DUAL)).toBe(true);
+      const seated = settleMounts(doc, [c.id], getSym);
+      expect(comp(seated, c.id).mount).toEqual({ board: board.id, hole: `BP${col}` });
+      const group = withAssemblies(seated, new Set([board.id]), getSym);
+      expect(group.has(c.id)).toBe(true);
+      const moved = pruneMounts(translateItems(seated, group, { x: 50, y: 20 }), getSym);
+      expect(comp(moved, c.id)).toMatchObject({ x: x - 60 + 50, y: 20, mount: { board: board.id, hole: `BP${col}` } });
     });
   }
 });
@@ -469,7 +512,7 @@ describe('breadboards in the junction rules and the scene', () => {
     expect(danglingEnds(doc, getSym).map(pointKey)).toEqual([pointKey({ x: 100, y: 200 })]);
   });
 
-  it('draws boards first, then wires, then parts', () => {
+  it('draws boards first, then parts, then wires (v0.9.2 default layer order)', () => {
     const { doc } = onBoard('bb-led', { x: 0, y: 30 });
     const d = { ...doc, wires: [{ id: 'j', a: { x: -50, y: 20 }, b: { x: -50, y: -50 }, style: 'jumper' as const }] };
     const svg = renderScene(d, { getSym, theme: THEMES.modern, editor: true });
@@ -477,8 +520,13 @@ describe('breadboards in the junction rules and the scene', () => {
     const iWire = svg.indexOf('data-id="j"');
     const iPart = svg.indexOf('data-id="' + d.components[1].id + '"');
     expect(iBoard).toBeGreaterThan(-1);
-    expect(iBoard).toBeLessThan(iWire);
-    expect(iWire).toBeLessThan(iPart);
+    expect(iBoard).toBeLessThan(iPart);
+    expect(iPart).toBeLessThan(iWire);
+    // Sending the wire to the back keeps it above the board (boards are never in the band).
+    const back = reorderLayers(d, ['j'], 'back', getSym);
+    const s2 = renderScene(back, { getSym, theme: THEMES.modern, editor: true });
+    expect(s2.indexOf('data-id="' + d.components[0].id + '"')).toBeLessThan(s2.indexOf('data-id="j"'));
+    expect(s2.indexOf('data-id="j"')).toBeLessThan(s2.indexOf('data-id="' + d.components[1].id + '"'));
   });
 
   it('keeps No Connect markers off board holes', () => {
@@ -516,3 +564,62 @@ describe('persistence', () => {
   });
 });
 
+
+describe('development boards attached to a breadboard (v0.9.2)', () => {
+  const setup = (symbolId = PICO.id) => {
+    const { doc: d0, c: board } = place(emptyDoc(), 'bb-full-830');
+    const { doc, c } = place(d0, symbolId, { x: 0, y: 300 });
+    return { doc, board, dev: c };
+  };
+
+  it('only the Board Views are attachable; they never seat', () => {
+    expect(isAttachable(PICO)).toBe(true);
+    expect(isAttachable(FPGA)).toBe(true);
+    expect(isAttachable(PICO_BLOCK)).toBe(false);
+    expect(isAttachable(MEGO)).toBe(false);
+    expect(isMountable(PICO)).toBe(false);
+    const { doc, dev } = setup();
+    expect(settleMounts(doc, [dev.id], getSym)).toBe(doc);
+  });
+
+  it('attach, move with the board, detach; independent placement stays possible', () => {
+    const { doc: d0, board, dev } = setup();
+    // Placed independently: not attached, a board move leaves it.
+    expect(comp(d0, dev.id).mount).toBeUndefined();
+    expect(withAssemblies(d0, new Set([board.id]), getSym).has(dev.id)).toBe(false);
+    // Attached explicitly: an explicit mount without a hole, kept by commits and settling.
+    let doc = attachParts(d0, new Set([dev.id, board.id]), board.id, getSym);
+    expect(comp(doc, dev.id).mount).toEqual({ board: board.id });
+    expect(pruneMounts(doc, getSym)).toBe(doc);
+    expect(settleMounts(doc, [dev.id], getSym)).toBe(doc);
+    // Moving the board moves the attached development board (and a wire between them).
+    doc = { ...doc, wires: [{ id: 'w', a: pins(doc, dev.id)[0], b: pins(doc, board.id)[0] }] };
+    const group = withAssemblies(doc, new Set([board.id]), getSym);
+    expect(group.has(dev.id)).toBe(true);
+    expect(group.has('w')).toBe(true);
+    const moved = pruneMounts(translateItems(doc, group, { x: 100, y: -40 }), getSym);
+    expect(comp(moved, dev.id)).toMatchObject({ x: 100, y: 260, mount: { board: board.id } });
+    // Moving the development board alone keeps it attached.
+    const alone = settleMounts(translateItems(moved, new Set([dev.id]), { x: 300, y: 0 }), [dev.id], getSym);
+    expect(comp(alone, dev.id).mount).toEqual({ board: board.id });
+    // Detach: nothing moves, the board no longer takes it along.
+    const free = detachParts(alone, new Set([dev.id]));
+    expect(comp(free, dev.id).mount).toBeUndefined();
+    expect(comp(free, dev.id).x).toBe(400);
+    expect(withAssemblies(free, new Set([board.id]), getSym).has(dev.id)).toBe(false);
+  });
+
+  it('the attachment survives save / open and is dropped with the board or on parts that cannot attach', () => {
+    const { doc: d0, board, dev } = setup(FPGA.id);
+    const doc = attachParts(d0, new Set([dev.id]), board.id, getSym);
+    const back = parseProject(serializeProject(doc, DEFAULT_SETTINGS, null)).doc;
+    expect(comp(back, dev.id).mount).toEqual({ board: board.id });
+    const gone = pruneMounts(deleteItems(doc, new Set([board.id]), getSym), getSym);
+    expect(comp(gone, dev.id).mount).toBeUndefined();
+    // A hole-less mount on anything else (e.g. from a hand-edited file) is not kept.
+    const { doc: d1, c: block } = place(doc, PICO_BLOCK.id, { x: 0, y: -300 });
+    const forced = { ...d1, components: d1.components.map((k) => (k.id === block.id ? { ...k, mount: { board: board.id } } : k)) };
+    expect(comp(pruneMounts(forced, getSym), block.id).mount).toBeUndefined();
+    expect(comp(attachParts(d1, new Set([block.id]), board.id, getSym), block.id).mount).toBeUndefined();
+  });
+});

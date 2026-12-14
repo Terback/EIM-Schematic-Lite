@@ -9,6 +9,9 @@
 
 import type { Point, Wire, WireEnd } from '../../types';
 import { pointKey } from '../geometry/snap';
+import { isFlexible, jumperShape, roundedPath, routeOf, wirePoints, type JumperRoute } from '../geometry/jumperPath';
+
+export { roundedPath };
 
 export const JUMPER_WIDTH = 3.5;
 export const JUMPER_RADIUS = 6;
@@ -43,6 +46,11 @@ export interface JumperRun {
   /** Connector at each free end (undefined = the run continues into another jumper there). */
   start?: WireEnd;
   end?: WireEnd;
+  /** Routing style (flexible wires are always a run of their own). */
+  route?: JumperRoute;
+  /** Manual connector angles at the free ends (degrees); undefined = Auto. */
+  startAngle?: number;
+  endAngle?: number;
 }
 
 /**
@@ -63,16 +71,36 @@ export function jumperRuns(wires: Wire[]): JumperRun[] {
   }
   const corner = (k: string, w: Wire) => {
     const l = at.get(k)!;
-    return l.length === 2 && sameStyle(l[0].w, l[1].w) && l.some((e) => e.w !== w) ? l.find((e) => e.w !== w)! : null;
+    if (isFlexible(w)) return null;
+    return l.length === 2 && !isFlexible(l[0].w) && !isFlexible(l[1].w) && sameStyle(l[0].w, l[1].w) && l.some((e) => e.w !== w) ? l.find((e) => e.w !== w)! : null;
   };
   const used = new Set<string>();
   const runs: JumperRun[] = [];
+  // Flexible wires: one run each, always from a to b, in array order.
+  const flex = new Map<string, JumperRun>();
+  for (const w of js) {
+    if (!isFlexible(w)) continue;
+    used.add(w.id);
+    const free = (end: 'a' | 'b') => at.get(pointKey(w[end]))!.length === 1;
+    flex.set(w.id, {
+      wires: [w],
+      points: wirePoints(w),
+      route: routeOf(w),
+      start: free('a') ? (w.capA ?? 'none') : undefined,
+      end: free('b') ? (w.capB ?? 'none') : undefined,
+      startAngle: free('a') ? w.angleA : undefined,
+      endAngle: free('b') ? w.angleB : undefined,
+    });
+  }
   const walk = (first: Wire, fromEnd: 'a' | 'b'): JumperRun => {
     const run: JumperRun = { wires: [], points: [first[fromEnd]] };
     let w = first;
     let end = fromEnd;
     const startList = at.get(pointKey(first[fromEnd]))!;
-    if (startList.length === 1) run.start = (fromEnd === 'a' ? first.capA : first.capB) ?? 'none';
+    if (startList.length === 1) {
+      run.start = (fromEnd === 'a' ? first.capA : first.capB) ?? 'none';
+      run.startAngle = fromEnd === 'a' ? first.angleA : first.angleB;
+    }
     for (;;) {
       used.add(w.id);
       run.wires.push(w);
@@ -82,7 +110,10 @@ export function jumperRuns(wires: Wire[]): JumperRun[] {
       const k = pointKey(p);
       const next = corner(k, w);
       if (!next || used.has(next.w.id)) {
-        if (at.get(k)!.length === 1) run.end = (other === 'a' ? w.capA : w.capB) ?? 'none';
+        if (at.get(k)!.length === 1) {
+          run.end = (other === 'a' ? w.capA : w.capB) ?? 'none';
+          run.endAngle = other === 'a' ? w.angleA : w.angleB;
+        }
         return run;
       }
       w = next.w;
@@ -95,44 +126,13 @@ export function jumperRuns(wires: Wire[]): JumperRun[] {
     for (const w of js) if (!used.has(w.id) && isRunEnd(w, pass)) runs.push(walk(w, pass));
   }
   for (const w of js) if (!used.has(w.id)) runs.push(walk(w, 'a'));
-  return runs;
+  if (!flex.size) return runs;
+  // Keep runs in the order of their first wire so output stays stable.
+  const order = new Map(js.map((w, i) => [w.id, i]));
+  return [...runs, ...flex.values()].sort((x, y) => order.get(x.wires[0].id)! - order.get(y.wires[0].id)!);
 }
 
 const n = (v: number) => String(Math.round(v * 100) / 100);
-const unit = (a: Point, b: Point) => {
-  const l = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-  return { x: (b.x - a.x) / l, y: (b.y - a.y) / l, l };
-};
-
-/** How far the insulated wire stops short of the contact point for each connector. */
-const TRIM: Record<WireEnd, number> = { none: 0, bare: 5, male: 5, female: 0, clip: 10 };
-
-/** SVG path of a polyline with rounded corners, trimmed at both ends. */
-export function roundedPath(points: Point[], radius: number, trimStart = 0, trimEnd = 0): string {
-  const pts = points.map((p) => ({ ...p }));
-  if (pts.length < 2) return '';
-  const cut = (i: number, j: number, t: number) => {
-    const u = unit(pts[i], pts[j]);
-    const d = Math.min(t, u.l * 0.45);
-    pts[i] = { x: pts[i].x + u.x * d, y: pts[i].y + u.y * d };
-  };
-  if (trimStart) cut(0, 1, trimStart);
-  if (trimEnd) cut(pts.length - 1, pts.length - 2, trimEnd);
-  let d = `M${n(pts[0].x)} ${n(pts[0].y)}`;
-  for (let i = 1; i < pts.length - 1; i++) {
-    const a = unit(pts[i - 1], pts[i]);
-    const b = unit(pts[i], pts[i + 1]);
-    const straight = Math.abs(a.x * b.y - a.y * b.x) < 1e-6;
-    const r = straight ? 0 : Math.min(radius, a.l / 2, b.l / 2);
-    if (r <= 0.01) {
-      d += `L${n(pts[i].x)} ${n(pts[i].y)}`;
-      continue;
-    }
-    d += `L${n(pts[i].x - a.x * r)} ${n(pts[i].y - a.y * r)}Q${n(pts[i].x)} ${n(pts[i].y)} ${n(pts[i].x + b.x * r)} ${n(pts[i].y + b.y * r)}`;
-  }
-  const last = pts[pts.length - 1];
-  return d + `L${n(last.x)} ${n(last.y)}`;
-}
 
 /** Darker shade of a #rrggbb colour (insulation edge). */
 export function shade(hex: string, f: number): string {
@@ -190,30 +190,33 @@ export interface JumperRenderOptions {
 
 /** All jumper runs as SVG markup. */
 export function renderJumpers(wires: Wire[], o: JumperRenderOptions): string {
+  return jumperRuns(wires).map((run) => renderJumperRun(run, o)).join('');
+}
+
+/** One jumper run (insulated path plus its end connectors) as one SVG group. */
+export function renderJumperRun(run: JumperRun, o: JumperRenderOptions): string {
   let s = '';
-  for (const run of jumperRuns(wires)) {
-    const w0 = run.wires[0];
-    const hl = run.wires.some((w) => o.highlight.has(w.id));
-    const color = hl && o.highlightColor ? o.highlightColor : (w0.color ?? JUMPER_COLOR);
-    const width = jumperWidth(w0);
-    const radius = jumperRadius(w0);
-    const start = run.start ?? 'none';
-    const end = run.end ?? 'none';
-    const d = roundedPath(run.points, radius, TRIM[start], TRIM[end]);
-    const data = o.editor ? ` data-id="${w0.id}"` : '';
-    s +=
-      `<g${data}>` +
-      `<path d="${d}" fill="none" stroke="${shade(color, 0.62)}" stroke-width="${n(width + 1)}" stroke-linecap="round" stroke-linejoin="round"/>` +
-      `<path d="${d}" fill="none" stroke="${color}" stroke-width="${n(width)}" stroke-linecap="round" stroke-linejoin="round"/>` +
-      `<path d="${d}" fill="none" stroke="#ffffff" stroke-opacity="0.32" stroke-width="${n(Math.max(0.6, width * 0.28))}" stroke-linecap="round" stroke-linejoin="round"/>`;
-    const cap = (kind: WireEnd, p: Point, from: Point) => {
-      if (kind === 'none') return '';
-      const u = unit(from, p);
-      const ang = Math.round((Math.atan2(u.y, u.x) * 180) / Math.PI * 100) / 100;
-      return `<g transform="translate(${n(p.x)} ${n(p.y)}) rotate(${ang})">${connectorMarkup(kind, width, color)}</g>`;
-    };
-    const P = run.points;
-    s += cap(start, P[0], P[1]) + cap(end, P[P.length - 1], P[P.length - 2]) + '</g>';
-  }
+  const w0 = run.wires[0];
+  const hl = run.wires.some((w) => o.highlight.has(w.id));
+  const color = hl && o.highlightColor ? o.highlightColor : (w0.color ?? JUMPER_COLOR);
+  const width = jumperWidth(w0);
+  const radius = jumperRadius(w0);
+  const start = run.start ?? 'none';
+  const end = run.end ?? 'none';
+  const shape = jumperShape({ points: run.points, route: run.route ?? 'orthogonal', radius, start, end, startAngle: run.startAngle, endAngle: run.endAngle });
+  const d = shape.d;
+  const data = o.editor ? ` data-id="${w0.id}"` : '';
+  s +=
+    `<g${data}>` +
+    `<path d="${d}" fill="none" stroke="${shade(color, 0.62)}" stroke-width="${n(width + 1)}" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<path d="${d}" fill="none" stroke="${color}" stroke-width="${n(width)}" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<path d="${d}" fill="none" stroke="#ffffff" stroke-opacity="0.32" stroke-width="${n(Math.max(0.6, width * 0.28))}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const cap = (kind: WireEnd, p: Point, u: Point) => {
+    if (kind === 'none') return '';
+    const ang = Math.round((Math.atan2(u.y, u.x) * 180) / Math.PI * 100) / 100;
+    return `<g transform="translate(${n(p.x)} ${n(p.y)}) rotate(${ang})">${connectorMarkup(kind, width, color)}</g>`;
+  };
+  const P = run.points;
+  s += cap(start, P[0], shape.startDir) + cap(end, P[P.length - 1], shape.endDir) + '</g>';
   return s;
 }

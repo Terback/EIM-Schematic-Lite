@@ -1,0 +1,803 @@
+{
+  "format": "schematic-lite-symbol",
+  "schemaVersion": 1,
+  "app": "EIM Schematic Lite",
+  "symbol": {
+    "id": "esp32-s3-devkitc-1-board",
+    "name": "ESP32-S3-DevKitC-1 — Board View",
+    "description": "Espressif ESP32-S3-DevKitC-1 v1.1 with an ESP32-S3-WROOM-1 module and two USB-C ports (board illustration, antenna on the left): all 44 header contacts as connection points, J1 1–22 along the top and J3 1–22 along the bottom, as in the Espressif header tables.",
+    "keywords": [
+      "ESP32",
+      "ESP32-S3",
+      "DevKitC",
+      "DevKitC-1",
+      "WROOM",
+      "Espressif",
+      "dual USB",
+      "development board",
+      "microcontroller",
+      "Wi-Fi",
+      "pinout",
+      "board view"
+    ],
+    "category": "Development Boards",
+    "manufacturer": "Espressif",
+    "product": "ESP32-S3-DevKitC-1",
+    "family": "Development Boards",
+    "version": "1.0",
+    "refPrefix": "U",
+    "hideValue": true,
+    "showProduct": true,
+    "defaultValue": "ESP32-S3-DevKitC-1",
+    "representation": "illustration",
+    "kind": "svg",
+    "body": "<g fill=\"#000\" stroke=\"none\" stroke-width=\"1\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\"><g transform=\"matrix(0.393701 0 0 0.393701 -124.961 -57.087)\"><g id=\"devkit-pcb\"><rect x=\"14\" y=\"6\" width=\"615\" height=\"256\" rx=\"5\" ry=\"5\" fill=\"#0d0f12\" /><rect x=\"14\" y=\"4\" width=\"615\" height=\"254\" rx=\"5\" ry=\"5\" fill=\"#22252a\" stroke=\"#363b42\" stroke-width=\"1.2\" /><rect x=\"15\" y=\"34\" width=\"68\" height=\"194\" fill=\"#1b1d21\" /></g><g id=\"dual-usb-ports\"><rect x=\"576\" y=\"44\" width=\"56\" height=\"64\" rx=\"3\" fill=\"#848a91\" /><rect x=\"576\" y=\"44\" width=\"56\" height=\"61\" rx=\"3\" fill=\"#b4bac2\" stroke=\"#6c727a\" stroke-width=\"1\" /><rect x=\"598\" y=\"57\" width=\"12\" height=\"3.5\" rx=\"1\" fill=\"#636970\" /><rect x=\"598\" y=\"88\" width=\"12\" height=\"3.5\" rx=\"1\" fill=\"#636970\" /><rect x=\"576\" y=\"156\" width=\"56\" height=\"64\" rx=\"3\" fill=\"#848a91\" /><rect x=\"576\" y=\"156\" width=\"56\" height=\"61\" rx=\"3\" fill=\"#b4bac2\" stroke=\"#6c727a\" stroke-width=\"1\" /><rect x=\"598\" y=\"169\" width=\"12\" height=\"3.5\" rx=\"1\" fill=\"#636970\" /><rect x=\"598\" y=\"200\" width=\"12\" height=\"3.5\" rx=\"1\" fill=\"#636970\" /></g><g id=\"wroom-module\"><rect x=\"18\" y=\"38\" width=\"248\" height=\"186\" rx=\"2\" fill=\"#16181b\" stroke=\"#3c4047\" stroke-width=\"1\" /><g stroke=\"#c9a55c\" stroke-width=\"3.2\" fill=\"none\" stroke-linecap=\"square\"><path d=\"M 78 52 L 32 52 L 32 76 L 68 76 L 68 100 L 32 100 L 32 124 L 68 124 L 68 148 L 32 148 L 32 172 L 68 172 L 68 196 L 32 196 L 32 210\" /></g><rect x=\"82\" y=\"42\" width=\"180\" height=\"178\" rx=\"2\" fill=\"#8c929a\" /><rect x=\"82\" y=\"40\" width=\"180\" height=\"178\" rx=\"2\" fill=\"#b8bec7\" stroke=\"#757b84\" stroke-width=\"1\" /><rect x=\"90\" y=\"48\" width=\"164\" height=\"162\" fill=\"none\" stroke=\"#9ea4ad\" stroke-width=\"1\" /><path d=\"M 145 182 A 34 34 0 0 0 198 182\" fill=\"none\" stroke=\"#8a9099\" stroke-width=\"1.4\" /></g><g id=\"onboard-components\"><g transform=\"translate(292, 56)\"><rect x=\"0\" y=\"0\" width=\"26\" height=\"34\" rx=\"1\" fill=\"#2b2e33\" /><rect x=\"5\" y=\"-5\" width=\"16\" height=\"5\" fill=\"#b4bac2\" /><rect x=\"2\" y=\"34\" width=\"4\" height=\"5\" fill=\"#b4bac2\" /><rect x=\"11\" y=\"34\" width=\"4\" height=\"5\" fill=\"#b4bac2\" /><rect x=\"20\" y=\"34\" width=\"4\" height=\"5\" fill=\"#b4bac2\" /></g><g transform=\"translate(495, 114)\"><rect x=\"0\" y=\"0\" width=\"32\" height=\"32\" rx=\"1\" fill=\"#23262b\" stroke=\"#454a52\" stroke-width=\"0.8\" /><line x1=\"6\" y1=\"-2\" x2=\"26\" y2=\"-2\" stroke=\"#b4bac2\" stroke-width=\"2\" stroke-dasharray=\"2,2\" /><line x1=\"6\" y1=\"34\" x2=\"26\" y2=\"34\" stroke=\"#b4bac2\" stroke-width=\"2\" stroke-dasharray=\"2,2\" /><line x1=\"-2\" y1=\"6\" x2=\"-2\" y2=\"26\" stroke=\"#b4bac2\" stroke-width=\"2\" stroke-dasharray=\"2,2\" /><line x1=\"34\" y1=\"6\" x2=\"34\" y2=\"26\" stroke=\"#b4bac2\" stroke-width=\"2\" stroke-dasharray=\"2,2\" /></g><g transform=\"translate(362, 118)\"><rect x=\"0\" y=\"0\" width=\"22\" height=\"22\" rx=\"2\" fill=\"#e6e9ed\" stroke=\"#9aa0a8\" stroke-width=\"1\" /><circle cx=\"11\" cy=\"11\" r=\"7\" fill=\"#f7d379\" stroke=\"#bfa154\" stroke-width=\"0.8\" /></g><g transform=\"translate(432, 56)\"><rect x=\"0\" y=\"0\" width=\"30\" height=\"24\" rx=\"2\" fill=\"#9ea4ac\" stroke=\"#686d75\" stroke-width=\"1\" /><circle cx=\"15\" cy=\"12\" r=\"6.5\" fill=\"#23262b\" /></g><g transform=\"translate(432, 182)\"><rect x=\"0\" y=\"0\" width=\"30\" height=\"24\" rx=\"2\" fill=\"#9ea4ac\" stroke=\"#686d75\" stroke-width=\"1\" /><circle cx=\"15\" cy=\"12\" r=\"6.5\" fill=\"#23262b\" /></g><g fill=\"#a88754\"><rect x=\"282\" y=\"112\" width=\"12\" height=\"7\" /><rect x=\"282\" y=\"126\" width=\"12\" height=\"7\" /><rect x=\"336\" y=\"64\" width=\"10\" height=\"6\" /><rect x=\"336\" y=\"76\" width=\"10\" height=\"6\" /><rect x=\"404\" y=\"114\" width=\"10\" height=\"6\" /><rect x=\"404\" y=\"126\" width=\"10\" height=\"6\" /><rect x=\"472\" y=\"66\" width=\"10\" height=\"6\" /><rect x=\"472\" y=\"188\" width=\"10\" height=\"6\" /><rect x=\"542\" y=\"96\" width=\"12\" height=\"7\" /><rect x=\"542\" y=\"158\" width=\"12\" height=\"7\" /></g><g fill=\"#16181a\" stroke=\"#555\" stroke-width=\"0.5\"><rect x=\"312\" y=\"148\" width=\"14\" height=\"8\" /><rect x=\"312\" y=\"164\" width=\"14\" height=\"8\" /><rect x=\"542\" y=\"126\" width=\"12\" height=\"8\" /></g></g><g id=\"top-header-pins\" stroke=\"#ffffff\" stroke-width=\"1.3\"><circle cx=\"38.0\" cy=\"18\" r=\"7.2\" fill=\"#e52521\" /><circle cx=\"63.4\" cy=\"18\" r=\"7.2\" fill=\"#e52521\" /><circle cx=\"88.8\" cy=\"18\" r=\"7.2\" fill=\"#e86a92\" /><circle cx=\"114.2\" cy=\"18\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"139.6\" cy=\"18\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"165.0\" cy=\"18\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"190.4\" cy=\"18\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"215.8\" cy=\"18\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"241.2\" cy=\"18\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"266.6\" cy=\"18\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"292.0\" cy=\"18\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"317.4\" cy=\"18\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"342.8\" cy=\"18\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"368.2\" cy=\"18\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"393.6\" cy=\"18\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"419.0\" cy=\"18\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"444.4\" cy=\"18\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"469.8\" cy=\"18\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"495.2\" cy=\"18\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"520.6\" cy=\"18\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"546.0\" cy=\"18\" r=\"7.2\" fill=\"#e52521\" /><circle cx=\"571.4\" cy=\"18\" r=\"7.2\" fill=\"#18191c\" /></g><g id=\"bottom-header-pins\" stroke=\"#ffffff\" stroke-width=\"1.3\"><circle cx=\"38.0\" cy=\"243\" r=\"7.2\" fill=\"#18191c\" /><circle cx=\"63.4\" cy=\"243\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"88.8\" cy=\"243\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"114.2\" cy=\"243\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"139.6\" cy=\"243\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"165.0\" cy=\"243\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"190.4\" cy=\"243\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"215.8\" cy=\"243\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"241.2\" cy=\"243\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"266.6\" cy=\"243\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"292.0\" cy=\"243\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"317.4\" cy=\"243\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"342.8\" cy=\"243\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"368.2\" cy=\"243\" r=\"7.2\" fill=\"#e86a92\" /><circle cx=\"393.6\" cy=\"243\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"419.0\" cy=\"243\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"444.4\" cy=\"243\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"469.8\" cy=\"243\" r=\"7.2\" fill=\"#2e9e44\" /><circle cx=\"495.2\" cy=\"243\" r=\"7.2\" fill=\"#2574d4\" /><circle cx=\"520.6\" cy=\"243\" r=\"7.2\" fill=\"#2574d4\" /><circle cx=\"546.0\" cy=\"243\" r=\"7.2\" fill=\"#18191c\" /><circle cx=\"571.4\" cy=\"243\" r=\"7.2\" fill=\"#18191c\" /></g></g></g>",
+    "pins": [
+      {
+        "id": "j1-1",
+        "x": -110,
+        "y": -50,
+        "name": "3V3",
+        "number": "J1-1"
+      },
+      {
+        "id": "j1-2",
+        "x": -100,
+        "y": -50,
+        "name": "3V3",
+        "number": "J1-2"
+      },
+      {
+        "id": "j1-3",
+        "x": -90,
+        "y": -50,
+        "name": "RST",
+        "number": "J1-3",
+        "alt": "EN"
+      },
+      {
+        "id": "j1-4",
+        "x": -80,
+        "y": -50,
+        "name": "GPIO4",
+        "number": "J1-4",
+        "alt": "TOUCH4, ADC1_CH3"
+      },
+      {
+        "id": "j1-5",
+        "x": -70,
+        "y": -50,
+        "name": "GPIO5",
+        "number": "J1-5",
+        "alt": "TOUCH5, ADC1_CH4"
+      },
+      {
+        "id": "j1-6",
+        "x": -60,
+        "y": -50,
+        "name": "GPIO6",
+        "number": "J1-6",
+        "alt": "TOUCH6, ADC1_CH5"
+      },
+      {
+        "id": "j1-7",
+        "x": -50,
+        "y": -50,
+        "name": "GPIO7",
+        "number": "J1-7",
+        "alt": "TOUCH7, ADC1_CH6"
+      },
+      {
+        "id": "j1-8",
+        "x": -40,
+        "y": -50,
+        "name": "GPIO15",
+        "number": "J1-8",
+        "alt": "U0RTS, ADC2_CH4, XTAL_32K_P"
+      },
+      {
+        "id": "j1-9",
+        "x": -30,
+        "y": -50,
+        "name": "GPIO16",
+        "number": "J1-9",
+        "alt": "U0CTS, ADC2_CH5, XTAL_32K_N"
+      },
+      {
+        "id": "j1-10",
+        "x": -20,
+        "y": -50,
+        "name": "GPIO17",
+        "number": "J1-10",
+        "alt": "U1TXD, ADC2_CH6"
+      },
+      {
+        "id": "j1-11",
+        "x": -10,
+        "y": -50,
+        "name": "GPIO18",
+        "number": "J1-11",
+        "alt": "U1RXD, ADC2_CH7, CLK_OUT3"
+      },
+      {
+        "id": "j1-12",
+        "x": 0,
+        "y": -50,
+        "name": "GPIO8",
+        "number": "J1-12",
+        "alt": "TOUCH8, ADC1_CH7, SUBSPICS1"
+      },
+      {
+        "id": "j1-13",
+        "x": 10,
+        "y": -50,
+        "name": "GPIO3",
+        "number": "J1-13",
+        "alt": "TOUCH3, ADC1_CH2"
+      },
+      {
+        "id": "j1-14",
+        "x": 20,
+        "y": -50,
+        "name": "GPIO46",
+        "number": "J1-14"
+      },
+      {
+        "id": "j1-15",
+        "x": 30,
+        "y": -50,
+        "name": "GPIO9",
+        "number": "J1-15",
+        "alt": "TOUCH9, ADC1_CH8, FSPIHD"
+      },
+      {
+        "id": "j1-16",
+        "x": 40,
+        "y": -50,
+        "name": "GPIO10",
+        "number": "J1-16",
+        "alt": "TOUCH10, ADC1_CH9, FSPICS0"
+      },
+      {
+        "id": "j1-17",
+        "x": 50,
+        "y": -50,
+        "name": "GPIO11",
+        "number": "J1-17",
+        "alt": "TOUCH11, ADC2_CH0, FSPID"
+      },
+      {
+        "id": "j1-18",
+        "x": 60,
+        "y": -50,
+        "name": "GPIO12",
+        "number": "J1-18",
+        "alt": "TOUCH12, ADC2_CH1, FSPICLK"
+      },
+      {
+        "id": "j1-19",
+        "x": 70,
+        "y": -50,
+        "name": "GPIO13",
+        "number": "J1-19",
+        "alt": "TOUCH13, ADC2_CH2, FSPIQ"
+      },
+      {
+        "id": "j1-20",
+        "x": 80,
+        "y": -50,
+        "name": "GPIO14",
+        "number": "J1-20",
+        "alt": "TOUCH14, ADC2_CH3, FSPIWP"
+      },
+      {
+        "id": "j1-21",
+        "x": 90,
+        "y": -50,
+        "name": "5V",
+        "number": "J1-21"
+      },
+      {
+        "id": "j1-22",
+        "x": 100,
+        "y": -50,
+        "name": "GND",
+        "number": "J1-22"
+      },
+      {
+        "id": "j3-1",
+        "x": -110,
+        "y": 38.583,
+        "name": "GND",
+        "number": "J3-1"
+      },
+      {
+        "id": "j3-2",
+        "x": -100,
+        "y": 38.583,
+        "name": "TX",
+        "number": "J3-2",
+        "alt": "GPIO43, U0TXD"
+      },
+      {
+        "id": "j3-3",
+        "x": -90,
+        "y": 38.583,
+        "name": "RX",
+        "number": "J3-3",
+        "alt": "GPIO44, U0RXD"
+      },
+      {
+        "id": "j3-4",
+        "x": -80,
+        "y": 38.583,
+        "name": "GPIO1",
+        "number": "J3-4",
+        "alt": "TOUCH1, ADC1_CH0"
+      },
+      {
+        "id": "j3-5",
+        "x": -70,
+        "y": 38.583,
+        "name": "GPIO2",
+        "number": "J3-5",
+        "alt": "TOUCH2, ADC1_CH1"
+      },
+      {
+        "id": "j3-6",
+        "x": -60,
+        "y": 38.583,
+        "name": "GPIO42",
+        "number": "J3-6",
+        "alt": "MTMS"
+      },
+      {
+        "id": "j3-7",
+        "x": -50,
+        "y": 38.583,
+        "name": "GPIO41",
+        "number": "J3-7",
+        "alt": "MTDI"
+      },
+      {
+        "id": "j3-8",
+        "x": -40,
+        "y": 38.583,
+        "name": "GPIO40",
+        "number": "J3-8",
+        "alt": "MTDO"
+      },
+      {
+        "id": "j3-9",
+        "x": -30,
+        "y": 38.583,
+        "name": "GPIO39",
+        "number": "J3-9",
+        "alt": "MTCK"
+      },
+      {
+        "id": "j3-10",
+        "x": -20,
+        "y": 38.583,
+        "name": "GPIO38",
+        "number": "J3-10",
+        "alt": "RGB LED (board v1.1)"
+      },
+      {
+        "id": "j3-11",
+        "x": -10,
+        "y": 38.583,
+        "name": "GPIO37",
+        "number": "J3-11",
+        "alt": "used by modules with octal SPI flash / PSRAM (e.g. N16R8): not for external use there"
+      },
+      {
+        "id": "j3-12",
+        "x": 0,
+        "y": 38.583,
+        "name": "GPIO36",
+        "number": "J3-12",
+        "alt": "used by modules with octal SPI flash / PSRAM (e.g. N16R8): not for external use there"
+      },
+      {
+        "id": "j3-13",
+        "x": 10,
+        "y": 38.583,
+        "name": "GPIO35",
+        "number": "J3-13",
+        "alt": "used by modules with octal SPI flash / PSRAM (e.g. N16R8): not for external use there"
+      },
+      {
+        "id": "j3-14",
+        "x": 20,
+        "y": 38.583,
+        "name": "GPIO0",
+        "number": "J3-14"
+      },
+      {
+        "id": "j3-15",
+        "x": 30,
+        "y": 38.583,
+        "name": "GPIO45",
+        "number": "J3-15"
+      },
+      {
+        "id": "j3-16",
+        "x": 40,
+        "y": 38.583,
+        "name": "GPIO48",
+        "number": "J3-16"
+      },
+      {
+        "id": "j3-17",
+        "x": 50,
+        "y": 38.583,
+        "name": "GPIO47",
+        "number": "J3-17"
+      },
+      {
+        "id": "j3-18",
+        "x": 60,
+        "y": 38.583,
+        "name": "GPIO21",
+        "number": "J3-18"
+      },
+      {
+        "id": "j3-19",
+        "x": 70,
+        "y": 38.583,
+        "name": "GPIO20",
+        "number": "J3-19",
+        "alt": "USB D+"
+      },
+      {
+        "id": "j3-20",
+        "x": 80,
+        "y": 38.583,
+        "name": "GPIO19",
+        "number": "J3-20",
+        "alt": "USB D−"
+      },
+      {
+        "id": "j3-21",
+        "x": 90,
+        "y": 38.583,
+        "name": "GND",
+        "number": "J3-21"
+      },
+      {
+        "id": "j3-22",
+        "x": 100,
+        "y": 38.583,
+        "name": "GND",
+        "number": "J3-22"
+      }
+    ],
+    "texts": [
+      {
+        "x": -110,
+        "y": -60.087,
+        "text": "3V3",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": -100,
+        "y": -60.087,
+        "text": "3V3",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": -90,
+        "y": -60.087,
+        "text": "RST",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": -80,
+        "y": -60.087,
+        "text": "GPIO4",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": -70,
+        "y": -60.087,
+        "text": "GPIO5",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": -60,
+        "y": -60.087,
+        "text": "GPIO6",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": -60.087,
+        "text": "GPIO7",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": -40,
+        "y": -60.087,
+        "text": "GPIO15",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": -30,
+        "y": -60.087,
+        "text": "GPIO16",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": -20,
+        "y": -60.087,
+        "text": "GPIO17",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": -10,
+        "y": -60.087,
+        "text": "GPIO18",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 0,
+        "y": -60.087,
+        "text": "GPIO8",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 10,
+        "y": -60.087,
+        "text": "GPIO3",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 20,
+        "y": -60.087,
+        "text": "GPIO46",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 30,
+        "y": -60.087,
+        "text": "GPIO9",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 40,
+        "y": -60.087,
+        "text": "GPIO10",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": -60.087,
+        "text": "GPIO11",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 60,
+        "y": -60.087,
+        "text": "GPIO12",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 70,
+        "y": -60.087,
+        "text": "GPIO13",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 80,
+        "y": -60.087,
+        "text": "GPIO14",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 90,
+        "y": -60.087,
+        "text": "5V",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 100,
+        "y": -60.087,
+        "text": "GND",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": -110,
+        "y": 50.637,
+        "text": "GND",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": -100,
+        "y": 50.637,
+        "text": "TX",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": -90,
+        "y": 50.637,
+        "text": "RX",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": -80,
+        "y": 50.637,
+        "text": "GPIO1",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": -70,
+        "y": 50.637,
+        "text": "GPIO2",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": -60,
+        "y": 50.637,
+        "text": "GPIO42",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": 50.637,
+        "text": "GPIO41",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": -40,
+        "y": 50.637,
+        "text": "GPIO40",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": -30,
+        "y": 50.637,
+        "text": "GPIO39",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": -20,
+        "y": 50.637,
+        "text": "GPIO38",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": -10,
+        "y": 50.637,
+        "text": "GPIO37",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 0,
+        "y": 50.637,
+        "text": "GPIO36",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 10,
+        "y": 50.637,
+        "text": "GPIO35",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 20,
+        "y": 50.637,
+        "text": "GPIO0",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 30,
+        "y": 50.637,
+        "text": "GPIO45",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 40,
+        "y": 50.637,
+        "text": "GPIO48",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": 50.637,
+        "text": "GPIO47",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 60,
+        "y": 50.637,
+        "text": "GPIO21",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 70,
+        "y": 50.637,
+        "text": "GPIO20",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 80,
+        "y": 50.637,
+        "text": "GPIO19",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 90,
+        "y": 50.637,
+        "text": "GND",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 100,
+        "y": 50.637,
+        "text": "GND",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      }
+    ],
+    "bounds": {
+      "x": -124.961,
+      "y": -57.087,
+      "w": 250,
+      "h": 104.724
+    },
+    "refPos": {
+      "x": 0.039,
+      "y": -96.087
+    },
+    "valuePos": {
+      "x": 0.039,
+      "y": 86.637
+    },
+    "instrument": {
+      "type": "board",
+      "display": {
+        "x": -124.961,
+        "y": -57.087,
+        "w": 250,
+        "h": 104.724
+      },
+      "terminals": "<circle cx=\"-110\" cy=\"-50\" r=\"3\" fill=\"#dc2626\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-100\" cy=\"-50\" r=\"3\" fill=\"#dc2626\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-90\" cy=\"-50\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-80\" cy=\"-50\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-70\" cy=\"-50\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-60\" cy=\"-50\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-50\" cy=\"-50\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-40\" cy=\"-50\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-30\" cy=\"-50\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-20\" cy=\"-50\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-10\" cy=\"-50\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"0\" cy=\"-50\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"10\" cy=\"-50\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"20\" cy=\"-50\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"30\" cy=\"-50\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"40\" cy=\"-50\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"50\" cy=\"-50\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"60\" cy=\"-50\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"70\" cy=\"-50\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"80\" cy=\"-50\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"90\" cy=\"-50\" r=\"3\" fill=\"#dc2626\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"100\" cy=\"-50\" r=\"3\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-110\" cy=\"38.583\" r=\"3\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-100\" cy=\"38.583\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-90\" cy=\"38.583\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-80\" cy=\"38.583\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-70\" cy=\"38.583\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-60\" cy=\"38.583\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-50\" cy=\"38.583\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-40\" cy=\"38.583\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-30\" cy=\"38.583\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-20\" cy=\"38.583\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-10\" cy=\"38.583\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"0\" cy=\"38.583\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"10\" cy=\"38.583\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"20\" cy=\"38.583\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"30\" cy=\"38.583\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"40\" cy=\"38.583\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"50\" cy=\"38.583\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"60\" cy=\"38.583\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"70\" cy=\"38.583\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"80\" cy=\"38.583\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"90\" cy=\"38.583\" r=\"3\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"100\" cy=\"38.583\" r=\"3\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/>",
+      "pinLabels": {
+        "names": false,
+        "numbers": false
+      }
+    }
+  }
+}

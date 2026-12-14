@@ -7,6 +7,7 @@ import { boxSelect, hitTest, type Hit } from '../geometry/hitTest';
 import { componentLabels, rectFromPoints, type LabelKind } from '../geometry/bounds';
 import { labelLocalFromWorld, updateComponent } from '../tools/docOps';
 import * as A from '../actions';
+import * as IA from '../images/imageActions';
 
 /** Pick tolerance in screen pixels. */
 const PICK_PX = 5;
@@ -93,7 +94,7 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
         if (s.tool.kind === 'move') A.finishMove();
         else if (s.tool.kind === 'select') {
           const hit = hitTest(s.doc, raw, PICK_PX / s.view.zoom, s.getSym, null);
-          A.openContextMenu(sp, hit && hit.type !== 'refimage' ? hit.id : null);
+          A.openContextMenu(sp, hit && hit.type !== 'refimage' ? hit.id : null, raw);
         } else A.escape();
         return;
       }
@@ -117,11 +118,23 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
           A.shapeDown(p);
           return;
         case 'resize':
+        case 'bend':
+          return;
+        case 'crop':
+          // Crop mode: only the crop rectangle is edited (handles / drag inside).
+          IA.cropDown(raw, (HANDLE_PX + 2) / s.view.zoom);
           return;
         case 'region':
           // Region mode only edits the export rectangle: nothing in the drawing is picked.
           A.regionDown(raw, HANDLE_PX / s.view.zoom);
           return;
+      }
+
+      // Bend handles of the selected angled / curve jumper wire: drag to move (or create) a point.
+      const bend = A.bendHandleAt(raw, HANDLE_PX / s.view.zoom);
+      if (bend && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+        A.startBend(bend.id, bend.index, bend.insert);
+        return;
       }
 
       const handle = A.handleAt(raw, HANDLE_PX / s.view.zoom);
@@ -175,6 +188,15 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
       }
       if (s.tool.kind === 'resize') {
         A.updateResize(p);
+        return;
+      }
+      if (s.tool.kind === 'bend') {
+        // Grid-snapped unless Alt is held (free placement).
+        A.updateBend(e.altKey ? raw : p);
+        return;
+      }
+      if (s.tool.kind === 'crop') {
+        IA.cropMove(raw);
         return;
       }
       if (s.tool.kind === 'region') {
@@ -253,6 +275,8 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
       if (s.tool.kind === 'move' && s.tool.viaMouse) A.finishMove();
       else if (s.tool.kind === 'shape') A.shapeUp();
       else if (s.tool.kind === 'resize') A.finishResize();
+      else if (s.tool.kind === 'bend') A.finishBend();
+      else if (s.tool.kind === 'crop') IA.cropUp();
       else if (s.tool.kind === 'region') A.regionUp();
     },
     [screenPoint],
@@ -261,8 +285,18 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
   const onDoubleClick = useCallback(
     (e: React.MouseEvent) => {
       const s = st();
+      if (s.tool.kind === 'crop') {
+        IA.applyCrop();
+        return;
+      }
       if (s.tool.kind !== 'select') return;
       const raw = screenToWorld(s.view, screenPoint(e));
+      // Double-click a bend point: remove it.
+      const bend = A.bendHandleAt(raw, HANDLE_PX / s.view.zoom);
+      if (bend && !bend.insert) {
+        A.removeBendPoint(bend.id, bend.index);
+        return;
+      }
       const hit = hitTest(s.doc, raw, PICK_PX / s.view.zoom, s.getSym, null);
       if (!hit || hit.type === 'refimage') return;
       if (hit.type === 'component' || hit.type === 'label') s.setDialog({ type: 'props', id: hit.id });

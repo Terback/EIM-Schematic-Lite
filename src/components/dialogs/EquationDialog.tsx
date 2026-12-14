@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useEditor } from '../../store/editorStore';
 import * as A from '../../editor/actions';
 import {
@@ -41,6 +41,16 @@ export function EquationDialog({ id }: { id?: string }) {
   const [render, setRender] = useState<Render | null>(null);
   const [loadError, setLoadError] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
+  /** Caret to restore after an insertion, set as soon as React has committed the new text. */
+  const caret = useRef<number | null>(null);
+
+  useLayoutEffect(() => {
+    const el = input.current;
+    if (caret.current === null || !el) return;
+    el.focus();
+    el.setSelectionRange(caret.current, caret.current);
+    caret.current = null;
+  }, [latex]);
 
   useEffect(() => {
     let live = true;
@@ -63,11 +73,10 @@ export function EquationDialog({ id }: { id?: string }) {
     const start = el?.selectionStart ?? latex.length;
     const end = el?.selectionEnd ?? latex.length;
     const r = insertSnippet(latex, start, end, snippet);
+    // Focus and caret come back in the layout effect, before the next key press is handled
+    // (a later animation frame could lose keys typed straight after the click).
+    caret.current = r.caret;
     setLatex(r.text);
-    requestAnimationFrame(() => {
-      el?.focus();
-      el?.setSelectionRange(r.caret, r.caret);
-    });
   };
 
   const apply = () => {

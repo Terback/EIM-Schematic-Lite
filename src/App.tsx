@@ -21,6 +21,10 @@ import { EquationDialog } from './components/dialogs/EquationDialog';
 import { LtspiceImportDialog } from './components/dialogs/LtspiceImportDialog';
 import { ShapeContextMenu } from './components/ShapeContextMenu';
 import { RegionBar } from './components/RegionBar';
+import { CropBar } from './components/CropBar';
+import { ImageDialog } from './components/dialogs/ImageDialog';
+import { insertImageFile } from './editor/images/imageActions';
+import { isImageFile } from './editor/images/loadImage';
 import { screenToWorld } from './editor/geometry/view';
 import { snapPoint } from './editor/geometry/snap';
 import { addComponent, createComponent } from './editor/tools/docOps';
@@ -53,6 +57,8 @@ function DialogHost() {
       return <ShapeDialog key={d.ids.join(',')} ids={d.ids} base={d.base} />;
     case 'equation':
       return <EquationDialog key={d.id ?? 'new'} id={d.id} />;
+    case 'image':
+      return <ImageDialog key={d.id} id={d.id} />;
     case 'import-ltspice':
       return <LtspiceImportDialog key={d.fileName} fileName={d.fileName} bytes={d.bytes} error={d.error} />;
     case 'help':
@@ -77,15 +83,32 @@ function Toast() {
   );
 }
 
-/** Drop a symbol dragged from the sidebar onto the canvas. */
+/** Drop a symbol dragged from the sidebar, or PNG / SVG image files, onto the canvas. */
 function onDrop(e: React.DragEvent<HTMLDivElement>) {
+  const files = Array.from(e.dataTransfer.files ?? []);
+  if (files.length && !e.dataTransfer.getData(DRAG_MIME)) {
+    e.preventDefault();
+    const s = useEditor.getState();
+    if (s.tool.kind !== 'select' || s.dialog) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const at = screenToWorld(s.view, { x: e.clientX - r.left, y: e.clientY - r.top });
+    const images = files.filter(isImageFile);
+    if (!images.length) {
+      s.showToast('Only PNG and SVG images can be dropped onto the drawing.');
+      return;
+    }
+    void (async () => {
+      for (const [i, f] of images.entries()) await insertImageFile(f, { x: at.x + i * 20, y: at.y + i * 20 });
+    })();
+    return;
+  }
   const id = e.dataTransfer.getData(DRAG_MIME);
   if (!id) return;
   e.preventDefault();
   const s = useEditor.getState();
   const r = e.currentTarget.getBoundingClientRect();
   const p = snapPoint(screenToWorld(s.view, { x: e.clientX - r.left, y: e.clientY - r.top }), s.settings.gridSize, s.settings.snap);
-  const sym = s.getSym(id);
+  const sym = s.placeSym(id);
   const c = createComponent(s.doc, sym, p);
   s.commit(addComponent(s.doc, c, sym));
   s.setSelection([c.id]);
@@ -102,7 +125,7 @@ export default function App() {
         <main
           className="relative min-w-0 flex-1"
           onDragOver={(e) => {
-            if (e.dataTransfer.types.includes(DRAG_MIME)) {
+            if (e.dataTransfer.types.includes(DRAG_MIME) || e.dataTransfer.types.includes('Files')) {
               e.preventDefault();
               e.dataTransfer.dropEffect = 'copy';
             }
@@ -112,6 +135,7 @@ export default function App() {
           <SchematicCanvas />
           <ShapeContextMenu />
           <RegionBar />
+          <CropBar />
         </main>
       </div>
       <StatusBar />

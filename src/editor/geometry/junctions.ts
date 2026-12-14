@@ -2,6 +2,7 @@ import type { Point, SchematicDoc, Wire } from '../../types';
 import type { GetSym } from '../tools/docOps';
 import { pinWorldPositions } from './bounds';
 import { distToSegment, pointKey, samePoint } from './snap';
+import { connectableDistance, isFlexible } from './jumperPath';
 
 // Geometric junction rules (no netlist). At a point P:
 //   E = wire endpoints at P, I = wires passing straight through P, N = component pins at P.
@@ -13,7 +14,9 @@ import { distToSegment, pointKey, samePoint } from './snap';
 const EPS = 0.01;
 
 /** Is p strictly inside segment w (on it, but not at either end)? */
-export function inWireInterior(w: { a: Point; b: Point }, p: Point, eps = EPS): boolean {
+export function inWireInterior(w: { a: Point; b: Point; style?: Wire['style']; route?: Wire['route'] }, p: Point, eps = EPS): boolean {
+  // Flexible jumpers (angled / curve) connect only at their ends.
+  if (isFlexible(w)) return false;
   if (samePoint(p, w.a, eps) || samePoint(p, w.b, eps)) return false;
   return distToSegment(p, w.a, w.b) <= eps;
 }
@@ -162,9 +165,9 @@ export function danglingEnds(doc: SchematicDoc, getSym: GetSym): Point[] {
   return out;
 }
 
-/** Is p on any wire (end or interior)? */
+/** Is p on any wire (end or interior; flexible jumpers: ends only)? */
 export function onAnyWire(doc: SchematicDoc, p: Point, eps = EPS): boolean {
-  return doc.wires.some((w) => distToSegment(p, w.a, w.b) <= eps);
+  return doc.wires.some((w) => connectableDistance(w, p) <= eps);
 }
 
 /** Points where two wires cross or touch (orthogonal segments only). */

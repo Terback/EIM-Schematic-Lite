@@ -11,7 +11,8 @@ import {
   textItemLayout,
 } from '../geometry/bounds';
 import type { ComponentInstance, Point, Rect, SchematicDoc, Shape, SymbolDef } from '../../types';
-import { shapeDraft, wirePreview } from '../actions';
+import { bendHandles, drawRoute, shapeDraft, wirePreview } from '../actions';
+import { isFlexible, jumperShape, wireCenterline, wirePoints } from '../geometry/jumperPath';
 import { boxCorners, isLine, lineEnds, shapeHandles } from '../geometry/shapes';
 import { renderShape } from '../renderer/shapeRender';
 import { allAnchors } from '../geometry/hitTest';
@@ -20,7 +21,9 @@ import { danglingEnds, onAnyWire } from '../geometry/junctions';
 import { boardPinTitle } from '../../library/eim/boards';
 import { NC_HALF, placedNoConnects } from '../tools/noConnect';
 import { regionHandles } from '../tools/region';
-import { holeUnder, seatedOn } from '../tools/breadboard';
+import { cropCorners, cropHandles, imageShape } from '../images/imageActions';
+import { pngObjectUrl, releaseImageUrls } from '../images/imageUrls';
+import { holeUnder, mountPinPositions, seatedOn } from '../tools/breadboard';
 import { isMountable } from '../../library/breadboard';
 
 function Grid() {
@@ -114,7 +117,10 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
   const theme = THEMES[useEditor((s) => s.settings.theme)];
   const wireColor = useEditor((s) => s.wireColor);
   const jumperWires = useEditor((s) => s.jumperWires);
+  // Subscribed so the preview re-renders when the routing changes.
+  useEditor((s) => s.jumperRoute);
   const getSym = useEditor((s) => s.getSym);
+  const placeSym = useEditor((s) => s.placeSym);
   const viewport = useEditor((s) => s.viewport);
   const z = view.zoom;
   const dangling = useMemo(() => danglingEnds(doc, getSym), [doc, getSym]);
@@ -142,7 +148,16 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
     const w = doc.wires.find((x) => x.id === hover.id);
     if (w) {
       out.push(
-        <line key="hw" x1={w.a.x} y1={w.a.y} x2={w.b.x} y2={w.b.y} stroke={HOVER_COLOR} strokeOpacity={0.35} strokeWidth={6 / z} strokeLinecap="round" />,
+        <polyline
+          key="hw"
+          points={wireCenterline(w).map((p) => `${p.x},${p.y}`).join(' ')}
+          fill="none"
+          stroke={HOVER_COLOR}
+          strokeOpacity={0.35}
+          strokeWidth={6 / z}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />,
       );
     }
     const t = doc.texts.find((x) => x.id === hover.id);
@@ -164,7 +179,53 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
   for (const w of doc.wires) {
     if (sel.has(w.id)) {
       out.push(
-        <line key={`s${w.id}`} x1={w.a.x} y1={w.a.y} x2={w.b.x} y2={w.b.y} stroke={SELECTION_COLOR} strokeOpacity={0.25} strokeWidth={6 / z} strokeLinecap="round" />,
+        <polyline
+          key={`s${w.id}`}
+          points={wireCenterline(w).map((p) => `${p.x},${p.y}`).join(' ')}
+          fill="none"
+          stroke={SELECTION_COLOR}
+          strokeOpacity={0.25}
+          strokeWidth={6 / z}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          data-testid="wire-selection"
+        />,
+      );
+    }
+  }
+  // Bend handles of the one selected flexible jumper (never exported): bend points (filled) and
+  // "add" handles in the middle of each leg (hollow; drag to create a bend point).
+  const handles = bendHandles();
+  if (handles.length) {
+    const bw = doc.wires.find((x) => sel.has(x.id) && isFlexible(x));
+    if (bw?.route === 'curve') {
+      // Control polygon of a curve, so the bend points' effect is visible.
+      out.push(
+        <polyline
+          key="bend-poly"
+          points={wirePoints(bw).map((p) => `${p.x},${p.y}`).join(' ')}
+          fill="none"
+          stroke={SELECTION_COLOR}
+          strokeOpacity={0.45}
+          strokeWidth={1 / z}
+          strokeDasharray={`${3 / z} ${3 / z}`}
+        />,
+      );
+    }
+    for (const h of handles) {
+      out.push(
+        <circle
+          key={`bh${h.insert ? 'i' : 'p'}${h.index}`}
+          cx={h.p.x}
+          cy={h.p.y}
+          r={(h.insert ? 3 : 4) / z}
+          fill={h.insert ? '#ffffff' : SELECTION_COLOR}
+          fillOpacity={h.insert ? 0.85 : 1}
+          stroke={SELECTION_COLOR}
+          strokeWidth={1.2 / z}
+          data-testid={h.insert ? 'bend-add' : 'bend-handle'}
+          data-index={h.index}
+        />,
       );
     }
   }
@@ -180,7 +241,7 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
   const selShapes = (doc.shapes ?? []).filter((x) => sel.has(x.id));
   for (const sh of selShapes) out.push(shapeOutline(sh, z, SELECTION_COLOR, false, `s${sh.id}`));
   // Resize handles: one selected shape only (keeps multi-selection simple and predictable).
-  if (selShapes.length === 1 && selection.length === 1 && tool.kind !== 'move') {
+  if (selShapes.length === 1 && selection.length === 1 && tool.kind !== 'move' && tool.kind !== 'crop') {
     const hs = 4 / z;
     for (const [i, { p }] of shapeHandles(selShapes[0]).entries()) {
       out.push(
@@ -207,7 +268,23 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
       out.push(<circle key={`a${i}`} cx={p.x} cy={p.y} r={2 / z + 0.5} fill="none" stroke="#94a3b8" strokeWidth={1 / z} />);
     }
     const route = tool.points.length ? [...tool.points, ...wirePreview(cursor).slice(1)] : [];
-    if (route.length > 1) {
+    const flexRoute = drawRoute();
+    if (route.length > 1 && flexRoute !== 'orthogonal') {
+      const d = jumperShape({ points: route, route: flexRoute, radius: 6, start: 'none', end: 'none' }).d;
+      out.push(
+        <path
+          key="wp"
+          d={d}
+          fill="none"
+          stroke={wireColor ?? '#2f6fd8'}
+          strokeWidth={3.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          opacity={0.75}
+          data-testid="wire-preview"
+        />,
+      );
+    } else if (route.length > 1) {
       out.push(
         <polyline
           key="wp"
@@ -235,6 +312,36 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
     const s = 2 / z + 1;
     for (const [i, p] of dangling.entries()) {
       out.push(<rect key={`de${i}`} x={p.x - s} y={p.y - s} width={s * 2} height={s * 2} fill="none" stroke="#f59e0b" strokeWidth={1 / z} />);
+    }
+  }
+
+  // Image crop: the whole picture is shown, the part outside the crop rectangle dimmed
+  // (editor-only; the document keeps the crop in image units, so this follows rotation).
+  if (tool.kind === 'crop') {
+    const im = imageShape(doc, tool.id);
+    if (im) {
+      const poly = (ps: Point[]) => `M${ps.map((p) => `${p.x} ${p.y}`).join('L')}Z`;
+      const full = cropCorners(im, { x: 0, y: 0, w: im.a.w, h: im.a.h });
+      const inner = cropCorners(im, tool.crop);
+      out.push(<path key="cr-mask" d={poly(full) + poly(inner)} fillRule="evenodd" fill="rgba(15,23,42,0.5)" data-testid="crop-mask" />);
+      out.push(<path key="cr-full" d={poly(full)} fill="none" stroke={SELECTION_COLOR} strokeWidth={1 / z} strokeDasharray={`${4 / z} ${3 / z}`} />);
+      out.push(<path key="cr-box" d={poly(inner)} fill="none" stroke={SELECTION_COLOR} strokeWidth={1.5 / z} data-testid="crop-box" />);
+      const hs = 4.5 / z;
+      for (const h of cropHandles()) {
+        out.push(
+          <rect
+            key={`cr-${h.grip.hx}${h.grip.hy}`}
+            x={h.p.x - hs}
+            y={h.p.y - hs}
+            width={hs * 2}
+            height={hs * 2}
+            fill="#ffffff"
+            stroke={SELECTION_COLOR}
+            strokeWidth={1.2 / z}
+            data-testid="crop-handle"
+          />,
+        );
+      }
     }
   }
 
@@ -329,13 +436,15 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
       const ids = new Set(tool.ids);
       const boardMoving = doc.components.some((c) => ids.has(c.id) && getSym(c.symbolId).physical?.kind === 'breadboard');
       if (!boardMoving) for (const c of doc.components) if (ids.has(c.id) && isMountable(getSym(c.symbolId))) parts.push(c);
-    } else if (isMountable(getSym(tool.symbolId))) {
+    } else if (isMountable(placeSym(tool.symbolId))) {
       parts.push({ id: '__ghost__', symbolId: tool.symbolId, name: '', ref: '', value: '', x: cursor.x, y: cursor.y, rotation: tool.rotation, mirror: tool.mirror, showRef: false, showValue: false });
     }
+    // The placement ghost is the library version of the symbol (what will be placed).
+    const symOf: typeof getSym = tool.kind === 'place' ? (id) => (id === tool.symbolId ? placeSym(id) : getSym(id)) : getSym;
     for (const c of parts.slice(0, 20)) {
       const others = tool.kind === 'move' ? { ...doc, components: doc.components.filter((k) => !tool.ids.includes(k.id) || k.id === c.id) } : doc;
-      if (!seatedOn(others, c, getSym)) continue;
-      for (const [i, p] of pinWorldPositions(c, getSym(c.symbolId)).entries()) {
+      if (!seatedOn(others, c, c.id === '__ghost__' ? symOf : getSym)) continue;
+      for (const [i, p] of mountPinPositions(c, symOf(c.symbolId)).entries()) {
         out.push(<rect key={`seat-${c.id}-${i}`} x={p.x - 3.4} y={p.y - 3.4} width={6.8} height={6.8} rx={1.2} fill="rgba(22,163,74,0.18)" stroke="#16a34a" strokeWidth={1 / z} data-testid="seat-preview" />);
       }
     }
@@ -377,11 +486,11 @@ function PlacementGhost() {
   const cursor = useEditor((s) => s.cursor);
   const doc = useEditor((s) => s.doc);
   const themeId = useEditor((s) => s.settings.theme);
-  const getSym = useEditor((s) => s.getSym);
+  const placeSym = useEditor((s) => s.placeSym);
   const html = useMemo(() => {
     if (tool.kind !== 'place') return '';
     // Own def id so the ghost never shares element ids with the placed symbols' defs.
-    const sym = { ...getSym(tool.symbolId), id: `ghost__${tool.symbolId}` };
+    const sym = { ...placeSym(tool.symbolId), id: `ghost__${tool.symbolId}` };
     const ref = `${sym.refPrefix}?`;
     const c: ComponentInstance = {
       id: 'ghost',
@@ -397,7 +506,7 @@ function PlacementGhost() {
       showValue: !sym.hideValue,
     };
     return `<defs>${symbolDef(sym)}</defs>` + renderComponent(c, sym, { theme: THEMES[themeId], getSym: () => sym }, false);
-  }, [tool, cursor, themeId, getSym, doc.symbols]);
+  }, [tool, cursor, themeId, placeSym, doc.symbols]);
   if (!html) return null;
   return <g opacity={0.55} pointerEvents="none" dangerouslySetInnerHTML={{ __html: html }} />;
 }
@@ -424,10 +533,14 @@ export function SchematicCanvas() {
         highlight: new Set(selection),
         highlightColor: SELECTION_COLOR,
         editor: true,
+        imageHref: pngObjectUrl,
       }),
     // customLibrary is included so symbols re-resolve after the library loads.
     [doc, theme, selection, getSym, customLibrary],
   );
+
+  // Object URLs of images that left the document (after the scene above stopped using them).
+  useEffect(() => releaseImageUrls(doc.images), [doc.images]);
 
   const refHtml = useMemo(() => (refImage?.visible ? renderReferenceImage(refImage) : ''), [refImage]);
 
@@ -452,7 +565,7 @@ export function SchematicCanvas() {
   }, [ix.onWheel]);
 
   const cursorStyle =
-    tool.kind === 'select' ? 'default' : tool.kind === 'move' || tool.kind === 'resize' ? 'move' : 'crosshair';
+    tool.kind === 'select' ? 'default' : tool.kind === 'move' || tool.kind === 'resize' || tool.kind === 'bend' || tool.kind === 'crop' ? 'move' : 'crosshair';
 
   return (
     <svg

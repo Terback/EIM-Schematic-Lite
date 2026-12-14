@@ -13,10 +13,12 @@ import type {
 import { emptyDoc, type GetSym } from '../editor/tools/docOps';
 import type { Hit } from '../editor/geometry/hitTest';
 import type { ShapeHandle, ShapePreset } from '../editor/geometry/shapes';
+import type { JumperRoute } from '../editor/geometry/jumperPath';
 import { resolveSymbol } from '../library/registry';
 import { GRID } from '../editor/geometry/snap';
 import { pruneNoConnects } from '../editor/tools/noConnect';
 import { pruneMounts } from '../editor/tools/breadboard';
+import { pruneImages } from '../editor/images/images';
 
 export type ToolState =
   | { kind: 'select' }
@@ -41,7 +43,14 @@ export type ToolState =
   /** Dragging a resize handle of one shape (mouse only; commits on release). */
   | { kind: 'resize'; id: string; handle: ShapeHandle; orig: SchematicDoc }
   /** Choosing the rectangle for Selected Region export (never changes the document). */
-  | { kind: 'region'; rect: Rect | null };
+  | { kind: 'region'; rect: Rect | null }
+  /**
+   * Dragging bend point `index` of a flexible jumper wire (mouse only; commits on release).
+   * `insert`: the point is new (dragged out of a leg's midpoint handle).
+   */
+  | { kind: 'bend'; id: string; index: number; insert: boolean; orig: SchematicDoc }
+  /** Cropping image `id`: `crop` in image units; the doc shows the whole image meanwhile. */
+  | { kind: 'crop'; id: string; crop: Rect; orig: SchematicDoc };
 
 export type Dialog =
   | null
@@ -63,6 +72,8 @@ export type Dialog =
   | { type: 'shape'; ids: string[]; base?: SchematicDoc }
   /** Math equation editor: a new equation (no id) or an existing one. */
   | { type: 'equation'; id?: string }
+  /** Image properties (opacity, aspect lock, rotation, crop). */
+  | { type: 'image'; id: string }
   /** LTspice import summary: the chosen file's bytes, or why it could not be read. */
   | { type: 'import-ltspice'; fileName: string; bytes?: Uint8Array; error?: string }
   | { type: 'help' };
@@ -73,6 +84,10 @@ export interface ContextMenu {
   y: number;
   /** Set for a configurable instrument (no stacking commands, Edit opens its properties). */
   component?: string;
+  /** Several parts selected with a breadboard: attach / detach, duplicate and delete only. */
+  attach?: boolean;
+  /** Right-click on a selected flexible jumper wire: add a bend point at `at` / remove `index`. */
+  bend?: { wire: string; at: Point; index?: number };
 }
 
 const HISTORY_LIMIT = 200;
@@ -111,11 +126,20 @@ export interface EditorState {
   wireColor: string | undefined;
   /** Newly drawn wires are jumper wires (breadboard style) instead of schematic wires. */
   jumperWires: boolean;
+  /** Routing of newly drawn jumper wires (v0.9.3). */
+  jumperRoute: JumperRoute;
+  /** Angled / curve jumper legs snap to 15° steps while drawing (off = free angles). */
+  angleSnap: boolean;
   /** Last region chosen for Selected Region export (world units; session only, not saved). */
   exportRegion: Rect | null;
 
   // ── actions ──
   getSym: GetSym;
+  /**
+   * Definition used when placing a new part: the current library version of an official symbol,
+   * even when the document still embeds an older copy of it (see adoptLibrarySymbol).
+   */
+  placeSym: GetSym;
   /** Replace the document and record history. */
   commit: (doc: SchematicDoc, base?: SchematicDoc) => void;
   /** Replace the document without history (live drag previews). */
@@ -145,6 +169,8 @@ export interface EditorState {
   setRefImage: (r: ReferenceImage | null) => void;
   setWireColor: (c: string | undefined) => void;
   setJumperWires: (on: boolean) => void;
+  setJumperRoute: (r: JumperRoute) => void;
+  setAngleSnap: (on: boolean) => void;
   setExportRegion: (r: Rect | null) => void;
 }
 
@@ -187,9 +213,12 @@ export const useEditor = create<EditorState>((set, get) => ({
   refImage: null,
   wireColor: undefined,
   jumperWires: false,
+  jumperRoute: 'orthogonal',
+  angleSnap: true,
   exportRegion: null,
 
   getSym: (id) => resolveSymbol(id, get().doc.symbols, get().officialLibrary, get().customLibrary),
+  placeSym: (id) => resolveSymbol(id, get().officialLibrary, get().doc.symbols, get().customLibrary),
 
   commit: (next, base) =>
     set((s) => {
@@ -199,7 +228,8 @@ export const useEditor = create<EditorState>((set, get) => ({
       // Breadboard attachments likewise: a part stays mounted only while all its pins sit in holes
       // of its board; annotation attachments end with their board.
       const sym = (id: string) => resolveSymbol(id, next.symbols, s.officialLibrary, s.customLibrary);
-      const doc = pruneMounts(pruneNoConnects(next, sym), sym);
+      // Image data no image uses any more is dropped (undo restores it with the older snapshot).
+      const doc = pruneImages(pruneMounts(pruneNoConnects(next, sym), sym));
       if (prev === doc) return {};
       return { doc, past: [...s.past, prev].slice(-HISTORY_LIMIT), future: [], dirty: true };
     }),
@@ -271,6 +301,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   setRefImage: (refImage) => set({ refImage, dirty: true }),
   setWireColor: (wireColor) => set({ wireColor }),
   setJumperWires: (jumperWires) => set({ jumperWires }),
+  setJumperRoute: (jumperRoute) => set({ jumperRoute }),
+  setAngleSnap: (angleSnap) => set({ angleSnap }),
   setExportRegion: (exportRegion) => set({ exportRegion }),
 }));
 

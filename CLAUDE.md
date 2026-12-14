@@ -87,16 +87,34 @@ Key separations:
 - Annotation shapes (`doc.shapes`, `editor/geometry/shapes.ts`, `renderer/shapeRender.ts`) are
   graphics only: never add them to anchors, junction detection, wire snapping or connectivity.
   Stacking: `layer` 'back' draws before the circuit, 'front' after; array order within a layer.
-  `restack` treats the circuit as one token. Hit order: front shapes (topmost first) → circuit →
+  `restack` treats the circuit as one token (shapes never interleave with circuit objects). Hit order: front shapes (topmost first) → circuit →
   back shapes; unfilled shapes hit on their outline only. Box shapes rotate clockwise in degrees
   about their centre; lines store start (x, y) and end (x + w, y + h). Untrusted shape JSON goes
   through `parseShape`. `doc.shapes` may be missing in data from older code paths: use `?? []`.
+- Inserted images (v0.9.3, `editor/images/`) are box shapes (`type: 'image'`, layer 'front' by
+  default) with `image = { asset, crop?, opacity? }`; the data lives once per document in
+  `doc.images` under a content key (`imageKey`), so copies share it. `store.commit` runs
+  `pruneImages` (after `pruneMounts`); the clipboard carries the assets it needs. Never put images in
+  My Library. PNG is kept byte for byte (size from its header, never from the file); SVG is
+  sanitised on load and again in `parseImages`, ids scoped `img-<shapeId>-` at render time. The
+  editor draws PNGs from cached object URLs (`SceneOptions.imageHref`, `images/imageUrls.ts`);
+  exports never pass it and keep self-contained data URLs. Crop
+  is in image units and non-destructive: the shape draws a nested `<svg viewBox=crop>`;
+  `withCrop` changes it while keeping every visible point fixed in the world (rotation and size
+  included). The crop tool (`tool.kind 'crop'`) shows the whole image transiently and commits one
+  step with the document from before (`orig`); autosave skips it. Limits: `MAX_PNG_BYTES`,
+  `MAX_SVG_CHARS`, `MAX_DOC_IMAGE_BYTES`, `MAX_IMAGE_SIDE`; failures are user-readable messages.
 - Math equations are box shapes (`type: 'equation'`, `editor/math/`). They store the LaTeX
   source, colour and the rendered geometry (`equation.svg` + `vb`, 1 em = 1000 units); the box
   scales it (font size = w / vb.w × 1000, `lockAspect`). Rendering and export use only the stored
   geometry: MathJax (`mathjaxRender.ts`, TeX `base` + `ams` only, `fontCache: 'none'`) is imported
   dynamically by `EquationDialog` and must never be imported statically. Geometry is sanitised
   when rendered and again in `parseShape`; ids are scoped per shape at render time.
+- Placing (`placeAt`, drop, ghost) resolves symbols with `placeSym` (library first), never
+  `getSym` (document first). `addComponent` adopts the library definition of an official symbol
+  (`adoptLibrarySymbol`): an older embedded copy still in use is renamed `<id>--earlier` (then
+  `-2` …) with its components re-pointed. Paste never overwrites a different definition
+  (`freeSymbolId`); `sameSymbolDef` ignores id / official / library.
 - Libraries: Standard Library = built-ins + official (`official: true`, runtime only, stripped by
   `portableSymbol`, never parsed from files). EIM Library = official symbols whose manifest path
   starts with `eim/` (`library: 'eim'`, runtime only like `official`); one manifest serves both.
@@ -111,9 +129,26 @@ Key separations:
   simulation. Only screens in use go into `<defs>`. Terminal artwork lives in `instrument.terminals`
   and is drawn after the illustration; `config.opacity` (0–100, stored only when not 100) wraps the
   body, layer and display in one `<g opacity>` and never the terminals, labels or wires. The symbol files are generated from the original
-  SVGs by `scripts/eim-instruments.mts`; never edit those SVGs. Terminals are drawn with the
-  instance's symbol colour as currentColor. MEGO Dual (`mego-dual`): signed
+  SVGs by `scripts/eim-instruments.mts` (MEGO, VEGO, Zoolark in `eim/instruments/`, MEGO Dual in
+  `eim/circuit-modules/`); never edit those SVGs. Plain-SVG artwork is wrapped in a group that
+  restores SVG defaults (fill #000, stroke none), because `symbolDef` sets fill none /
+  stroke currentColor. MEGO Dual (`mego-dual`, category Circuit Modules): signed
   `positiveVoltage` ≥ 0 / `negativeVoltage` ≤ 0; a wrong sign is invalid, never flipped.
+- EIM products (v0.9.2): one terminal colour standard (power #dc2626, GND #111111 with a light
+  outline, signal #16a34a, analog / CH1 #f2c94c, CH2 #27c7d9, WAV #8b5a2b, negative blue); every
+  contact has its own stable anchor and its dot is drawn on the anchor. Anchors on the grid within
+  0.5 units of the contact, except a second connector with a different pitch (exact position, as
+  the board header columns). MEGO: four terminals on the bottom edge, ids `terminal-1`…`4`
+  (R / B / R / B); its installation orientation is rotation 90 at x = first rail column − 100,
+  reading red, black, red, black top to bottom: red on TN / BN, black on TP / BP (as requested;
+  the board's rail markings are not taken into account). VEGO: modes A / mA / V / Ω / °C; `VEGO_LAYERS`
+  maps the mode to a selector layer, `fields.unit` / `fields.reading` place the LCD text (old
+  definitions without them use the old layout). Zoolark: 12 header pins; legacy ids `wav`,
+  `ch1`, `ch2`, `gnd` (= GND in the WAV row) kept. Circuit modules (R2R DAC, Rotary
+  Encoder, Speaker) are instrument type `module` (no settings, no display) generated by
+  `scripts/eim-modules.mts`. Projects embed official definitions (`doc.symbols`), so old
+  projects keep old artwork and anchors: keep the renderer's fallbacks for old definitions
+  (portrait MEGO display, VEGO without fields / layers) and never migrate anchors.
 - EIM development boards are instruments of type `board` (no display): STEPico / STEPFPGA, each a
   Board View (artwork turned clockwise, pitch 10, indicators in `terminals`) and a Block Diagram
   (IC generator output, pin lines moved into `terminals`). Both come from ONE pin map,
@@ -154,6 +189,15 @@ Key separations:
   around the whole scene, objects fully outside dropped by `docInRegion`. PNG rasterises the same
   SVG. The region tool (`tool.kind 'region'`, `editor/tools/region.ts`) only edits the session
   `exportRegion`: it never changes the document or history, and only Enter / Esc / zoom keys work.
+- Standard Library development boards / display modules (v0.9.3: Arduino Uno R3,
+  ESP32-S3-DevKitC-1, XIAO ESP32S3, SSD1306, ST7789): ONE pin map, `src/library/devboards/pinmaps.ts`
+  (contact centres read from the supplied artwork in `public/library/symbols/other/`, never edited),
+  generated by `scripts/std-boards.mts` into `symbols/development-boards/` and
+  `symbols/display-modules/`: a Board View (artwork as authored, pitch 25.4 → 10 units, instrument
+  type `board`, names hidden) and a Block Diagram (IC generator, names shown) with the same anchor
+  ids. Anchors are the exact contact centres (off-grid where the artwork is), dots drawn on them.
+  No `mountPins` (header rows are not a whole number of pitches apart): attach is manual only.
+  Never substitute pin maps (e.g. XIAO ESP32-C6 for S3); ST7789 is SPI.
 - Breadboard Library (v0.9.0, `src/library/breadboard`): ONE pitch, `BREADBOARD_PITCH_MM` = 2.54 =
   `PITCH` 10 units = GRID. Boards (`physical.kind 'breadboard'`, `bb-half-400` / `bb-full-830`)
   expose every hole as a pin anchor (ids `A1`…`J63`, `TN`/`TP`/`BN`/`BP` + column), generated
@@ -168,15 +212,33 @@ Key separations:
   left) draws the slide switch knob; `physical.pinLabels` + `config.showPinNames` (default hidden)
   prints pin letters (MOSFET G / D / S). Both are drawn in `physicalOverlay`.
 - Attachment (`editor/tools/breadboard.ts`): `ComponentInstance.mount = { board, hole }` (hole of
-  pin 1), `Shape.mount` / `TextItem.mount` = board id (explicit Attach only, never from overlap).
-  A part seats only when EVERY pin is exactly on a hole of one board (`boardFit` / `seatedOn`),
-  at scale 1 on an unscaled board. `store.commit` runs `pruneMounts` after `pruneNoConnects`;
-  placing / moving calls `settleMounts`. Mountable = physical parts and MEGO. `withAssemblies`
+  the first footprint pin); `hole` absent = an explicit attachment (`attachParts`, only
+  `isAttachable`: product illustrations of type board / module / mego-dual, i.e. development Board
+  Views, circuit and display modules, MEGO Dual; never block diagrams or MEGO / VEGO / Zoolark),
+  never seated, never created automatically, left alone by `settleMounts`; attaching to another
+  board changes it. `Shape.mount` / `TextItem.mount` = board id (explicit Attach only, never from overlap).
+  A part seats only when every pin of its insertion footprint is exactly on a hole of one board
+  (`boardFit` / `seatedOn` via `mountPinPositions`), at scale 1 on an unscaled board. The
+  footprint is `instrument.mountPins` (v0.9.3; validated to lie on the 10-unit lattice, written by
+  the generator only for rows drawn at the 2.54 mm pitch, e.g. the R2R DAC's bottom eleven) or, without
+  it, every pin. Never add `mountPins` for an unverified connector. `store.commit` runs `pruneMounts` after `pruneNoConnects`;
+  placing / moving calls `settleMounts`. Mountable = physical parts, MEGO, MEGO Dual and illustrations
+  with `mountPins`. `withAssemblies`
   expands a board to its mounted parts, attached annotations and wires with both ends on the
   assembly; rotating an assembly uses `rubberBand` so outside wires follow. Boards refuse mirror.
   Breadboard holes count as `holes` (not `pins`) in junction detection: they make a wire end
-  attached but never add a branch, so no dots on boards. Layer order: boards, schematic wires,
-  jumpers, other parts. Geometry only: no strips, nets or electrical rules.
+  attached but never add a branch, so no dots on boards. Boards are always drawn first, below
+  the layer band. Geometry only: no strips, nets or electrical rules.
+- Layer order (v0.9.2, `editor/geometry/layerOrder.ts`): drawing order is back shapes →
+  breadboards → the layer band → junction dots / No Connect markers → front shapes. The band holds
+  every other component, every wire (schematic lines and jumper runs) and every text, sorted by
+  `compareKeys`: optional `z` (default component 0, wire 1, text 2), then that rank, then array
+  index, so by default wires sit above part artwork. `reorderLayers` (right-click → Layer Order,
+  `A.stack`) acts on whole units: a component, a text, or a wire path (`wirePaths`: segments
+  joined where exactly two ends meet; a jumper run is drawn at its topmost segment's key). It
+  writes z = position − count on every band object, so later objects (no z) appear on top.
+  Breadboards never get layer commands. `z` is graphics only: never use it for hit testing,
+  snapping, junctions, connectivity, mounts or assemblies. Splits / copies keep it (spread).
 - Jumper wires are ordinary wires with `style: 'jumper'` and optional `width` (1.5–8), `radius`
   (0–40), `capA` / `capB` (`WireEnd`: bare, male, female, clip; none = absent).
   `renderer/jumperRender.ts` joins segments into runs where exactly two jumper ends of the same
@@ -184,6 +246,17 @@ Key separations:
   Splits keep `capA` on the first piece and `capB` on the last; merges need `sameWireStyle`.
   No junction dots where a jumper is involved. Style edits go through `editor/tools/wireStyle.ts`
   (whole drawn path).
+- Flexible jumpers (v0.9.3, `editor/geometry/jumperPath.ts`): `route` 'angled' | 'curve' (absent =
+  orthogonal, as before) makes a jumper ONE wire from `a` through `via` (≤ `MAX_BEND_POINTS`) to `b`;
+  a curve is Catmull-Rom through the points, drawn as cubic Béziers. They connect only at their two
+  ends: `inWireInterior` / `connectableDistance` ignore their legs, they never split, merge or
+  join runs / layer paths / style chains with other wires. Moves: `stretchWires` moves only the
+  attached end (bend points stay; both ends moving together = whole wire); never add elbows to
+  them. Every transform goes through `mapWire` (ends, bend points and manual angles). `angleA` /
+  `angleB` (degrees CCW from +x, the direction the connector points into its contact; absent =
+  Auto) turn the connector about its contact; they travel with `capA` / `capB` on splits and
+  merges. Hit testing, bounds, box select and region export use `wireCenterline` / `wireRect`.
+  Bend handles (tool `bend`) exist only in the overlay, for one selected flexible wire.
 - Keep dependencies minimal: React, Zustand, Tailwind, and MathJax (loaded lazily, equations only). No backend.
 
 ## Interaction rules (do not break)

@@ -15,6 +15,8 @@ import type {
   Settings,
   Shape,
   ShapeEquation,
+  ShapeImage,
+  ImageAsset,
   ShapeText,
   SymbolDef,
   TextAlign,
@@ -32,6 +34,11 @@ import { resolveSymbol } from '../library/registry';
 import { DEFAULT_SETTINGS } from '../store/editorStore';
 import { parseInstrumentConfig } from '../editor/instruments';
 import { DEFAULT_EQUATION_COLOR, MAX_EQUATION_SVG, MAX_LATEX } from '../editor/math/equation';
+import { MAX_BEND_POINTS, normAngle } from '../editor/geometry/jumperPath';
+import { MAX_SVG_CHARS, assetProblems, isBase64, pngSize, pruneImages } from '../editor/images/images';
+
+/** Base for pruneImages on a partly parsed file. */
+const emptyDocShape: SchematicDoc = { components: [], wires: [], junctions: [], texts: [], shapes: [], symbols: {} };
 
 // File-format id: kept as 'schematic-lite' (pre-rebrand) so existing project files stay compatible.
 export const FORMAT = 'schematic-lite';
@@ -58,6 +65,8 @@ export interface ProjectFileV1 {
   shapes?: Shape[];
   /** No Connect markers (v0.8.2+; written only when there are any). */
   noConnects?: NoConnect[];
+  /** Inserted image data by content key (v0.9.3; written only when an image uses it). */
+  images?: Record<string, ImageAsset>;
   referenceImage?: ReferenceImage | null;
 }
 
@@ -112,6 +121,10 @@ export function serializeProject(
     texts: doc.texts,
     shapes: doc.shapes ?? [],
     ...(doc.noConnects?.length ? { noConnects: doc.noConnects.map(({ id, component, pin }) => ({ id, component, pin })) } : {}),
+    ...(() => {
+      const images = pruneImages(doc).images;
+      return images && Object.keys(images).length ? { images } : {};
+    })(),
     ...(includeRefImage && refImage ? { referenceImage: refImage } : {}),
   };
   return JSON.stringify(file, null, 2);
@@ -201,7 +214,7 @@ function parseSymbol(v: unknown): SymbolDef | null {
   };
 }
 
-const INSTRUMENT_TYPES = new Set(['mego', 'vego', 'zoolark', 'mego-dual', 'board']);
+const INSTRUMENT_TYPES = new Set(['mego', 'vego', 'zoolark', 'mego-dual', 'board', 'module']);
 const MODE_KEY = /^[a-z][a-z0-9-]{0,39}$/;
 
 const rect = (v: unknown): Rect | null =>
@@ -231,7 +244,14 @@ function parseInstrumentDef(v: unknown): InstrumentDef | undefined {
     ...(Object.keys(fields).length ? { fields } : {}),
     ...(typeof v.terminals === 'string' && v.terminals.trim() ? { terminals: sanitizeFragment(v.terminals) } : {}),
     ...(isObj(v.pinLabels) ? { pinLabels: { names: v.pinLabels.names !== false, numbers: v.pinLabels.numbers !== false } } : {}),
+    ...mountPinsOf(v.mountPins),
   };
+}
+
+/** Insertion footprint pin ids (plain ids, at most 128); checked against the pins when used. */
+function mountPinsOf(v: unknown): { mountPins?: string[] } {
+  const ids = arr(v).filter((x): x is string => typeof x === 'string' && /^[A-Za-z0-9_.+-]{1,64}$/.test(x)).slice(0, 128);
+  return ids.length ? { mountPins: [...new Set(ids)] } : {};
 }
 
 const SIDES = new Set(['left', 'right', 'top', 'bottom']);
@@ -261,7 +281,41 @@ const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const hex = (v: unknown): string | undefined => (typeof v === 'string' && HEX_COLOR.test(v) ? v.toLowerCase() : undefined);
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const align = (v: unknown): TextAlign => (v === 'center' || v === 'right' ? v : 'left');
-const SHAPE_TYPES = new Set(['rect', 'ellipse', 'line', 'textbox', 'equation']);
+const SHAPE_TYPES = new Set(['rect', 'ellipse', 'line', 'textbox', 'equation', 'image']);
+const IMAGE_KEY = /^img-(png|svg)-[0-9a-f]{16}-[0-9a-z]{1,12}$/;
+
+/** Image shape data: an asset key, an optional crop (finite, positive size) and opacity. */
+function parseShapeImage(v: unknown): ShapeImage | null {
+  if (!isObj(v) || typeof v.asset !== 'string' || !IMAGE_KEY.test(v.asset)) return null;
+  const crop = rect(v.crop);
+  const op = typeof v.opacity === 'number' && Number.isFinite(v.opacity) ? clamp(v.opacity, 0, 1) : 1;
+  return { asset: v.asset, ...(crop && crop.x >= 0 && crop.y >= 0 ? { crop } : {}), ...(op < 1 ? { opacity: op } : {}) };
+}
+
+/**
+ * Inserted image data from untrusted JSON. PNG: whole base64 with a PNG header (its size read
+ * from the header, never trusted from the file). SVG: sanitised again, with a valid viewBox.
+ * Assets over the per-image limits are dropped (their shapes show a placeholder).
+ */
+function parseImages(v: unknown): Record<string, ImageAsset> {
+  const out: Record<string, ImageAsset> = {};
+  if (!isObj(v)) return out;
+  for (const [k, a] of Object.entries(v)) {
+    if (!IMAGE_KEY.test(k) || !isObj(a) || typeof a.data !== 'string') continue;
+    if (a.type === 'png') {
+      const size = isBase64(a.data) ? pngSize(a.data) : null;
+      if (!size) continue;
+      const asset: ImageAsset = { type: 'png', data: a.data, w: size.w, h: size.h };
+      if (!assetProblems(asset).length) out[k] = asset;
+    } else if (a.type === 'svg' && a.data.length <= MAX_SVG_CHARS) {
+      const vb = rect(a.vb);
+      if (!vb) continue;
+      const asset: ImageAsset = { type: 'svg', data: sanitizeFragment(a.data), vb, w: vb.w, h: vb.h };
+      if (!assetProblems(asset).length) out[k] = asset;
+    }
+  }
+  return out;
+}
 const MAX_TEXT = 5000;
 
 /**
@@ -297,6 +351,8 @@ export function parseShape(v: unknown): Shape | null {
   const line = type === 'line';
   const equation = type === 'equation' ? parseEquation(v.equation) : null;
   if (type === 'equation' && !equation) return null;
+  const image = type === 'image' ? parseShapeImage(v.image) : null;
+  if (type === 'image' && !image) return null;
   const w = clamp(num(v.w, 80), line ? -1e5 : 1, 1e5);
   const h = clamp(num(v.h, line ? 0 : 50), line ? -1e5 : 1, 1e5);
   const stroke = v.stroke === null ? null : hex(v.stroke) ?? (type === 'textbox' ? null : '#1e88e5');
@@ -315,6 +371,7 @@ export function parseShape(v: unknown): Shape | null {
     fillOpacity: clamp(num(v.fillOpacity, 0.25), 0, 1),
     ...(typeof v.radius === 'number' && v.radius > 0 ? { radius: clamp(v.radius, 0, 1000) } : {}),
     ...(v.lockAspect === true || equation ? { lockAspect: true } : {}),
+    ...(image ? { image, stroke: null, fill: null } : {}),
     ...(line && v.arrowStart === true ? { arrowStart: true } : {}),
     ...(line && v.arrowEnd === true ? { arrowEnd: true } : {}),
     ...(type === 'textbox' ? { label: parseShapeText(v.label) } : {}),
@@ -356,10 +413,19 @@ function parseRefImage(v: unknown): ReferenceImage | null {
 
 const WIRE_ENDS = new Set(['none', 'bare', 'male', 'female', 'clip']);
 
-/** Breadboard attachment of a part: board component id + hole id (both plain ids). */
+/**
+ * Breadboard attachment of a part: board component id + hole id (both plain ids). Without a hole:
+ * an explicit attachment (v0.9.2), kept by pruneMounts only for attachable parts.
+ */
 function parseMount(v: unknown): Mount | undefined {
-  if (!isObj(v) || typeof v.board !== 'string' || typeof v.hole !== 'string') return undefined;
-  return SAFE_ID.test(v.board) && /^[A-Z]{1,2}\d{1,3}$/.test(v.hole) ? { board: v.board, hole: v.hole } : undefined;
+  if (!isObj(v) || typeof v.board !== 'string' || !SAFE_ID.test(v.board)) return undefined;
+  if (v.hole === undefined) return { board: v.board };
+  return typeof v.hole === 'string' && /^[A-Z]{1,2}\d{1,3}$/.test(v.hole) ? { board: v.board, hole: v.hole } : undefined;
+}
+
+/** Optional layer order (v0.9.2): a finite number within a sane range, else absent. */
+function layerZ(v: unknown): { z?: number } {
+  return typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 1e6 ? { z: v } : {};
 }
 
 /** Jumper wire style fields (v0.9+); schematic wires have none. */
@@ -374,7 +440,30 @@ function parseJumper(w: Obj): Partial<Wire> {
     ...(typeof w.radius === 'number' && Number.isFinite(w.radius) ? { radius: clamp(w.radius, 0, 40) } : {}),
     ...(capA ? { capA } : {}),
     ...(capB ? { capB } : {}),
+    ...parseRouting(w),
   };
+}
+
+/**
+ * Flexible jumper routing (v0.9.3): route 'angled' / 'curve', bend points (finite numbers, at most
+ * MAX_BEND_POINTS) and manual connector angles (normalised to 0…360). Anything else = orthogonal
+ * / Auto, so files from older versions read exactly as before.
+ */
+function parseRouting(w: Obj): Partial<Wire> {
+  const out: Partial<Wire> = {};
+  if (w.route === 'angled' || w.route === 'curve') {
+    out.route = w.route;
+    const via = arr(w.via)
+      .filter((p): p is Obj => isObj(p) && typeof p.x === 'number' && Number.isFinite(p.x) && typeof p.y === 'number' && Number.isFinite(p.y))
+      .slice(0, MAX_BEND_POINTS)
+      .map((p) => ({ x: num(p.x), y: num(p.y) }));
+    if (via.length) out.via = via;
+  }
+  const angleA = normAngle(w.angleA);
+  const angleB = normAngle(w.angleB);
+  if (angleA !== undefined) out.angleA = angleA;
+  if (angleB !== undefined) out.angleB = angleB;
+  return out;
 }
 
 export interface ParsedProject {
@@ -428,6 +517,7 @@ export function parseProject(text: string): ParsedProject {
       ...(optPt(c.productPos) ? { productPos: optPt(c.productPos) } : {}),
       ...(parseInstrumentConfig(c.config) ? { config: parseInstrumentConfig(c.config) } : {}),
       ...(parseMount(c.mount) ? { mount: parseMount(c.mount) } : {}),
+      ...layerZ(c.z),
     }));
 
   const wires: Wire[] = arr(raw.wires)
@@ -438,6 +528,7 @@ export function parseProject(text: string): ParsedProject {
       b: pt(w.b),
       ...(typeof w.color === 'string' && HEX_COLOR.test(w.color) ? { color: w.color.toLowerCase() } : {}),
       ...parseJumper(w),
+      ...layerZ(w.z),
     }));
   const junctions: Junction[] = arr(raw.junctions)
     .filter(isObj)
@@ -457,6 +548,7 @@ export function parseProject(text: string): ParsedProject {
       ...(t.italic === true ? { italic: true } : {}),
       ...(t.align === 'center' || t.align === 'right' ? { align: t.align } : {}),
       ...(t.kind !== 'label' && typeof t.mount === 'string' && SAFE_ID.test(t.mount) ? { mount: t.mount } : {}),
+      ...layerZ(t.z),
     }));
   const shapes: Shape[] = arr(raw.shapes)
     .map(parseShape)
@@ -475,8 +567,11 @@ export function parseProject(text: string): ParsedProject {
       return true;
     });
 
+  // Image data: only assets an image shape of this file uses.
+  const images = pruneImages({ ...emptyDocShape, shapes, images: parseImages(raw.images) }).images;
+
   return {
-    doc: { components, wires, junctions, texts, shapes, ...(noConnects.length ? { noConnects } : {}), symbols },
+    doc: { components, wires, junctions, texts, shapes, ...(noConnects.length ? { noConnects } : {}), ...(images ? { images } : {}), symbols },
     settings: parseSettings(raw.settings),
     refImage: parseRefImage(raw.referenceImage),
   };

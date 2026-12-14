@@ -4,13 +4,22 @@ import { setWireColor } from '../../editor/tools/docOps';
 import { ColorPicker, WIRE_COLORS } from '../ColorPicker';
 import { Modal } from './Modal';
 import type { SchematicDoc, WireEnd } from '../../types';
-import { applyWireStyle, currentWireStyle, styleTargets, type WireStyleEdit } from '../../editor/tools/wireStyle';
-import { MAX_JUMPER_RADIUS, MAX_JUMPER_WIDTH, MIN_JUMPER_WIDTH, WIRE_ENDS } from '../../editor/renderer/jumperRender';
+import { applyWireStyleIds, currentWireStyle, styleTargets, type WireStyleEdit } from '../../editor/tools/wireStyle';
+import { MAX_JUMPER_RADIUS, MAX_JUMPER_WIDTH, MIN_JUMPER_WIDTH, WIRE_ENDS, jumperRadius, jumperRuns } from '../../editor/renderer/jumperRender';
+import { jumperShape, normAngle, vectorAngle, type JumperRoute } from '../../editor/geometry/jumperPath';
+
+const ROUTES: { id: JumperRoute; label: string }[] = [
+  { id: 'orthogonal', label: 'Orthogonal' },
+  { id: 'angled', label: 'Angled' },
+  { id: 'curve', label: 'Free curve' },
+];
+const ANGLE_PRESETS = [0, 30, 45, 60, 90];
 
 /**
  * E / double-click on a wire (or E with several wires selected): wire properties.
  * Colour for any wire; style Schematic / Jumper, and for jumper wires thickness, corner radius
- * and the start / end connectors (applied to the whole jumper run).
+ * the start / end connectors, routing (orthogonal / angled / free curve) and the start / end
+ * connector angles (Auto or Manual), applied to the whole jumper run.
  * Changes preview live on the document as it was when the dialog opened; Cancel restores it,
  * Apply / Reset commit a single undo step.
  */
@@ -30,11 +39,20 @@ export function WireColorDialog({ ids, others = 0 }: { ids: string[]; others?: n
   const wireIds = wires.map((w) => w.id);
   const styleChanged = JSON.stringify(style) !== JSON.stringify(style0);
 
-  const build = (c: string | undefined, st: WireStyleEdit, colorOn: boolean): SchematicDoc => {
+  const buildIds = (c: string | undefined, st: WireStyleEdit, colorOn: boolean): { doc: SchematicDoc; ids: string[] | null } => {
     const targets = styleTargets(base, wireIds, st.jumper);
-    let d = colorOn ? setWireColor(base, st.jumper || style0.jumper ? targets : wireIds, c) : base;
-    if (JSON.stringify(st) !== JSON.stringify(style0)) d = applyWireStyle(d, targets, st);
-    return d;
+    const d = colorOn ? setWireColor(base, st.jumper || style0.jumper ? targets : wireIds, c) : base;
+    if (JSON.stringify(st) === JSON.stringify(style0)) return { doc: d, ids: null };
+    return applyWireStyleIds(d, targets, st);
+  };
+  const build = (c: string | undefined, st: WireStyleEdit, colorOn: boolean) => buildIds(c, st, colorOn).doc;
+  // Direction the connector points at each end now (Auto): the starting value for Manual.
+  const autoAngle = (key: 'start' | 'end'): number => {
+    const set = new Set(wireIds);
+    const run = jumperRuns(useEditor.getState().doc.wires).find((r) => r.wires.some((w) => set.has(w.id)));
+    if (!run) return 0;
+    const sh = jumperShape({ points: run.points, route: run.route ?? 'orthogonal', radius: jumperRadius(run.wires[0]), start: 'none', end: 'none' });
+    return Math.round(vectorAngle(key === 'start' ? sh.startDir : sh.endDir));
   };
   const restore = () => {
     if (useEditor.getState().doc !== base) setDocTransient(base);
@@ -54,9 +72,17 @@ export function WireColorDialog({ ids, others = 0 }: { ids: string[]; others?: n
     setDocTransient(build(color, next, touched));
   };
   const finish = (c: string | undefined, colorOn = true) => {
-    const next = build(c, style, colorOn);
-    if (next !== base) commit(next, base);
-    else restore();
+    const { doc: next, ids: edited } = buildIds(c, style, colorOn);
+    if (next !== base) {
+      commit(next, base);
+      // Routing conversions replace segments: keep the edited wire selected.
+      if (edited) {
+        const s = useEditor.getState();
+        const live = new Set(next.wires.map((w) => w.id));
+        const kept = s.selection.filter((id) => !base.wires.some((w) => w.id === id) || live.has(id));
+        s.setSelection([...new Set([...kept, ...edited])]);
+      }
+    } else restore();
     setDialog(null);
   };
   const n = wires.length;
@@ -92,6 +118,55 @@ export function WireColorDialog({ ids, others = 0 }: { ids: string[]; others?: n
       </select>
     </label>
   );
+
+  const angleField = (label: string, key: 'start' | 'end') => {
+    const k = key === 'start' ? 'startAngle' : 'endAngle';
+    const v = style[k];
+    return (
+      <div className="flex flex-wrap items-center gap-2 text-[12px] text-slate-600" data-testid={`wire-${key}-angle-row`}>
+        <span className="w-24">{label}</span>
+        <select
+          className="input w-24"
+          value={v === undefined ? 'auto' : 'manual'}
+          onChange={(e) => previewStyle({ [k]: e.target.value === 'auto' ? undefined : autoAngle(key) })}
+          data-testid={`wire-${key}-angle-mode`}
+        >
+          <option value="auto">Auto</option>
+          <option value="manual">Manual</option>
+        </select>
+        {v !== undefined && (
+          <>
+            <input
+              type="number"
+              className="input w-16"
+              min={0}
+              max={359}
+              step={1}
+              value={v}
+              onChange={(e) => {
+                const a = normAngle(Number(e.target.value));
+                if (a !== undefined) previewStyle({ [k]: a });
+              }}
+              data-testid={`wire-${key}-angle`}
+            />
+            <span>°</span>
+            <span className="flex gap-0.5">
+              {ANGLE_PRESETS.map((p) => (
+                <button
+                  key={p}
+                  className={`rounded border px-1 text-[11px] ${v === p ? 'border-blue-500 bg-blue-50 text-blue-800' : 'border-slate-200 hover:bg-slate-50'}`}
+                  onClick={() => previewStyle({ [k]: p })}
+                  data-testid={`wire-${key}-angle-p${p}`}
+                >
+                  {p}
+                </button>
+              ))}
+            </span>
+          </>
+        )}
+      </div>
+    );
+  };
 
   return (
     <Modal
@@ -144,12 +219,31 @@ export function WireColorDialog({ ids, others = 0 }: { ids: string[]; others?: n
           </div>
           {style.jumper && (
             <div className="space-y-1.5" data-testid="jumper-fields">
+              <label className="flex items-center gap-2 text-[12px] text-slate-600">
+                <span className="w-24">Routing</span>
+                <select
+                  className="input w-40"
+                  value={style.route ?? 'orthogonal'}
+                  onChange={(e) => previewStyle({ route: e.target.value as JumperRoute })}
+                  data-testid="wire-route"
+                >
+                  {ROUTES.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
               {num('Thickness', 'width', MIN_JUMPER_WIDTH, MAX_JUMPER_WIDTH, 0.5, 'wire-width')}
               {num('Corner radius', 'radius', 0, MAX_JUMPER_RADIUS, 1, 'wire-radius')}
               {endSelect('Start connector', 'start')}
               {endSelect('End connector', 'end')}
+              {angleField('Start angle', 'start')}
+              {angleField('End angle', 'end')}
               <p className="text-[11px] leading-snug text-slate-400">
                 Start is where the wire was drawn from. Connectors are drawn so their tip (pin, socket, clip jaws) is exactly on the wire end.
+                Angle = the direction the connector points into its contact (0° right, 90° up); Auto follows the wire. Angled and curved
+                wires keep both ends in place; select one to drag its bend points.
               </p>
             </div>
           )}

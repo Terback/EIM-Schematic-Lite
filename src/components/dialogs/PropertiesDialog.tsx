@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useEditor } from '../../store/editorStore';
 import { MAX_SCALE, MIN_SCALE, normScale, scaleComponents, swapSymbol, updateComponent } from '../../editor/tools/docOps';
-import { DIP_PIN_COUNTS, dipSymbolId, isBreadboard } from '../../library/breadboard';
+import { DIP_PIN_COUNTS, dipSymbolId, isAttachable, isBreadboard, mountPinIndices } from '../../library/breadboard';
 import { resistorBands } from '../../library/breadboard/resistorCode';
 import { isIcSymbol } from '../../library/custom/icGenerator';
 import { Modal } from './Modal';
@@ -31,11 +31,23 @@ export function PropertiesDialog({ id }: { id: string }) {
   const [cfg, setCfgState] = useState<ResolvedConfig>(() => resolveConfig(c?.config, c ? getSym(c.symbolId) : undefined));
   const [voltageText, setVoltageText] = useState(() => String(resolveConfig(c?.config).outputVoltage));
   const [dipPins, setDipPinsState] = useState<number | undefined>(() => (c ? getSym(c.symbolId).physical?.dipPins : undefined));
+  const [attachTo, setAttachTo] = useState('');
   if (!c) return null;
   const sym = getSym(c.symbolId);
   // Breadboards and parts inserted into one keep their physical size (holes and pins must align).
-  const sizeLocked = isBreadboard(sym) || !!c.mount;
+  const sizeLocked = isBreadboard(sym) || !!c.mount?.hole;
   const board = c.mount ? doc.components.find((b) => b.id === c.mount!.board) : undefined;
+  // Product illustrations (development boards, modules, MEGO Dual) can be attached to a
+  // breadboard explicitly, and an explicit attachment can move to another board.
+  const allBoards = isAttachable(sym) ? doc.components.filter((b) => b.id !== c.id && isBreadboard(getSym(b.symbolId))) : [];
+  const breadboards = c.mount ? [] : allBoards;
+  const attachTarget = breadboards.some((b) => b.id === attachTo) ? attachTo : breadboards[0]?.id;
+  const otherBoards = c.mount && !c.mount.hole ? allBoards.filter((b) => b.id !== c.mount!.board) : [];
+  const changeTarget = otherBoards.some((b) => b.id === attachTo) ? attachTo : otherBoards[0]?.id;
+  const boardName = (b: { ref: string; symbolId: string }) => b.ref || getSym(b.symbolId).name;
+  // The footprint pin whose hole is recorded (pin 1, or the first pin of the insertion footprint).
+  const firstMountPin = sym.pins[mountPinIndices(sym)[0]];
+  const firstMountName = sym.instrument?.mountPins?.length ? firstMountPin?.name || firstMountPin?.id || 'pin 1' : 'pin 1';
   const inst = sym.instrument?.type ?? null;
   const errors = inst ? configErrors(inst, cfg) : [];
   /** Breadboard parts with settings: slide switch knob, MOSFET pin letters. */
@@ -213,7 +225,9 @@ export function PropertiesDialog({ id }: { id: string }) {
         {c.mount && (
           <div className="col-span-2 flex items-center justify-between rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[12px] text-emerald-900" data-testid="props-mounted">
             <span>
-              Inserted in {board?.ref || 'a breadboard'} (pin 1 in {c.mount.hole}). It moves with the board.
+              {c.mount.hole
+                ? `Inserted in ${board?.ref || 'a breadboard'} (${firstMountName} in ${c.mount.hole}). It moves with the board.`
+                : `Attached to ${board?.ref || 'a breadboard'}. It moves with the board until detached.`}
             </span>
             <button
               type="button"
@@ -225,6 +239,52 @@ export function PropertiesDialog({ id }: { id: string }) {
               data-testid="props-detach"
             >
               Detach
+            </button>
+          </div>
+        )}
+        {changeTarget && (
+          <div className="col-span-2 flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[12px] text-slate-700" data-testid="props-attach-change">
+            <span className="flex-1">Attach to another breadboard instead (it stays where it is).</span>
+            <select className="input w-28" value={changeTarget} onChange={(e) => setAttachTo(e.target.value)} data-testid="props-attach-change-board">
+              {otherBoards.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {boardName(b)}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                commitPatch({ ...buildPatch(), mount: { board: changeTarget } });
+                setDialog(null);
+              }}
+              data-testid="props-attach-change-go"
+            >
+              Change
+            </button>
+          </div>
+        )}
+        {attachTarget && (
+          <div className="col-span-2 flex items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[12px] text-slate-700" data-testid="props-attach">
+            <span className="flex-1">Attach to a breadboard so it moves with the board (optional).</span>
+            <select className="input w-28" value={attachTarget} onChange={(e) => setAttachTo(e.target.value)} data-testid="props-attach-board">
+              {breadboards.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.ref || getSym(b.symbolId).name}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                commitPatch({ ...buildPatch(), mount: { board: attachTarget } });
+                setDialog(null);
+              }}
+              data-testid="props-attach-go"
+            >
+              Attach
             </button>
           </div>
         )}
@@ -251,7 +311,7 @@ export function PropertiesDialog({ id }: { id: string }) {
           <span className="pb-2 text-[11.5px] text-slate-500" data-testid="props-size-note">
             {isBreadboard(sym)
               ? 'Breadboards keep the 2.54 mm hole pitch.'
-              : c.mount
+              : c.mount?.hole
                 ? 'Fixed while inserted in a breadboard (detach to resize).'
                 : 'Aspect ratio kept; wires follow the pins.'}
           </span>
@@ -308,7 +368,7 @@ export function PropertiesDialog({ id }: { id: string }) {
             </label>
           </div>
         )}
-        {inst && inst !== 'board' && (
+        {inst && inst !== 'board' && inst !== 'module' && (
           <InstrumentFields type={inst} cfg={cfg} voltageText={voltageText} onVoltageText={onVoltageText} onChange={setCfg} />
         )}
         {errors.length > 0 && (

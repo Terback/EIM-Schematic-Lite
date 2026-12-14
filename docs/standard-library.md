@@ -7,6 +7,12 @@ read-only for users, and are loaded at startup from `public/library/manifest.jso
 This guide is for maintainers. No programming is needed; you need Node.js and a clone of the
 repository.
 
+Generated families are not edited by hand: the EIM products come from `scripts/eim-*.mts`, and
+the Standard Library development boards and display modules (`symbols/development-boards/`,
+`symbols/display-modules/`) from `scripts/std-boards.mts` with the pin map in
+`src/library/devboards/pinmaps.ts` and the artwork in `symbols/other/`. Change the pin map or the
+artwork, run `node scripts/std-boards.mts`, then `npm run library:sync` (step 4).
+
 ## 1. Create the symbol in the app
 
 1. Run the app (`npm run dev`) or use the live site.

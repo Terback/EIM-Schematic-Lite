@@ -1,6 +1,7 @@
 import type { ComponentInstance, Point, Rect, SchematicDoc, SymbolDef, SymbolText, TextAnchor, TextItem } from '../../types';
 import { labelAnchorFor, localToWorld, orientPoint, orientRect, readableText } from './orientation';
 import { shapeBounds } from './shapes';
+import { wireRect } from './jumperPath';
 import { pinLabelsShown } from '../instruments';
 
 export const LABEL_SIZE = 10;
@@ -219,7 +220,10 @@ export function docBounds(doc: SchematicDoc, getSym: (id: string) => SymbolDef):
   let r: Rect | null = null;
   for (const c of doc.components) r = unionRect(r, componentFullRect(c, getSym(c.symbolId)));
   for (const w of doc.wires) {
-    r = unionRect(r, inflate({ x: Math.min(w.a.x, w.b.x), y: Math.min(w.a.y, w.b.y), w: Math.abs(w.a.x - w.b.x), h: Math.abs(w.a.y - w.b.y) }, 1));
+    r = unionRect(r, inflate(wireRect(w), 1));
+    // A connector turned by a manual angle may point away from the wire (at most 24 long).
+    if (w.angleA !== undefined) r = unionRect(r, inflate({ x: w.a.x, y: w.a.y, w: 0, h: 0 }, 24));
+    if (w.angleB !== undefined) r = unionRect(r, inflate({ x: w.b.x, y: w.b.y, w: 0, h: 0 }, 24));
   }
   for (const j of doc.junctions) r = unionRect(r, { x: j.x - JUNCTION_R, y: j.y - JUNCTION_R, w: JUNCTION_R * 2, h: JUNCTION_R * 2 });
   for (const t of doc.texts) r = unionRect(r, textItemLayout(t).rect);

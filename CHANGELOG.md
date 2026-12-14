@@ -3,6 +3,150 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [0.9.3] - 2026-12-13
+
+Flexible jumper wires, inserted images, attachment for more products and new Standard Library
+boards and displays. This release also includes 0.9.2 (EIM Library reorganisation and new
+product artwork), which was not released separately.
+
+### Jumper wires
+- Three routing styles for **jumper** wires (toolbar wire menu → Jumper, or the wire dialog):
+  **Orthogonal** (as before), **Angled** (straight legs at any angle, optional 15° snap) and
+  **Free Curve** (a smooth curve through its bend points). Ordinary schematic wires are unchanged.
+- An angled or curved jumper is one wire from end to end. Select it to see its bend points: drag
+  a point to move it, drag a midpoint marker (or right-click → Add Bend Point) to add one,
+  double-click a point (or right-click → Remove Bend Point) to remove it. Up to 32 bend points.
+- Converting between routing styles keeps both ends; orthogonal ↔ angled / curve keep the corners
+  as bend points.
+- **Connector angles**: each end's Dupont / clip connector points automatically along the wire, or
+  at a manual angle (0–359°, presets 0 / 30 / 45 / 60 / 90) set in the wire dialog. The contact
+  stays exactly on the anchor.
+- Moving a part keeps the routing (only the attached end moves); moving a breadboard assembly
+  moves the whole wire. Hit testing, selection, region export and layer order follow the curve.
+  Saved, autosaved, copied, undone and exported (PNG / SVG) like other wires.
+
+### Breadboard attachment
+- **Circuit modules** (10-bit R2R DAC, Rotary Encoder, Speaker Module) and future Board Views /
+  display modules can be attached to a breadboard and detached (Properties, or right-click →
+  Attach to / Move attachment to / Detach). Attached parts move with the board.
+- A product **seats** in holes only on a verified insertion footprint (`mountPins`): the DAC's
+  bottom row of eleven contacts, the encoder's five, the speaker's four. Overlap never attaches
+  anything; block diagrams and standalone instruments (VEGO, Zoolark) are never attachable.
+
+### Inserted images
+- **Insert Image** (sidebar, next to Import SVG) or drag a file onto the canvas: PNG and SVG
+  pictures become objects in the drawing (not library symbols). PNG transparency is kept; SVG is
+  sanitised (no scripts, event handlers or external references; ids made unique) and stays vector.
+- Select, move, rotate, resize (aspect ratio locked by default), opacity, copy / paste, duplicate,
+  delete, undo / redo and Layer Order like shapes.
+- **Crop** (right-click → Crop…, or the image dialog): drag the edges / corners or move the crop
+  rectangle; Apply / Cancel (Enter / Esc / double-click). Non-destructive and editable again;
+  **Reset Crop** shows the whole picture. Correct after rotation and resizing.
+- Images are stored inside the project file once per picture (copies share it). Limits: PNG 2 MB,
+  SVG 1 MB, 6 MB of images per project, 16384 px per side, with clear messages.
+- Exports (full drawing or selected region, PNG or SVG) include crop, rotation, opacity, order and
+  transparency, never the crop handles.
+
+### Standard Library: development boards and display modules
+- **Arduino Uno R3**, **ESP32-S3-DevKitC-1** (v1.1, dual USB, WROOM-1), **XIAO ESP32S3**
+  (categories Development Boards) and **SSD1306 OLED** (I2C), **ST7789 LCD** (SPI) (new category
+  Display Modules), each as a Board View (the supplied artwork) and a Block Diagram with the same
+  anchors, generated from one pin map (`src/library/devboards/pinmaps.ts`).
+- Every header contact is a named anchor with an EIM terminal colour dot exactly on the contact
+  (off the grid where the artwork is); separate anchors for every GND. Pin names hidden on Board
+  Views, shown on Block Diagrams. Board Views can be attached to a breadboard (no seating).
+- Pinout sources: Arduino A000066 datasheet; Espressif DevKitC-1 v1.1 header tables (J1 / J3);
+  Seeed Studio XIAO ESP32S3 pin list (D0 = GPIO1 … D10 = GPIO9; not the ESP32-C6 map); module
+  silkscreen for the displays.
+
+### Other
+- Sidebar symbol menus are rendered above the page, so they are never clipped by the scrolling
+  sidebar (top, bottom, left edge, after scrolling, small windows); near the bottom they open
+  upward rather than over the sidebar buttons.
+- The editor draws PNG images from cached object URLs instead of re-parsing their data on every
+  change (one 3 MB PNG: about 33 instead of 23 frames per second while editing); exports keep
+  self-contained data URLs.
+
+### Fixed
+- Equation dialog: a key typed straight after an insertion button (± , Greek letters …) could be
+  lost; focus and caret now return as soon as the text is updated.
+
+## [0.9.2] - Not released separately (included in 0.9.3)
+
+EIM Library reorganisation and new product artwork.
+
+### EIM Library
+- Three categories: **Instruments** (MEGO, VEGO, Zoolark), **Development Boards** (STEPico /
+  STEPFPGA, unchanged) and **Circuit Modules** (MEGO Dual, moved from Instruments with the same id
+  and calibration, plus three new modules).
+- New circuit modules, drawn from the supplied artwork with a coloured dot and a named anchor on
+  every contact: **10-bit R2R DAC** (14: D9…D0, GND, and a GND / GND / AOUT header),
+  **Rotary Encoder & Pushbuttons** (7: 3V3, GND, A, B, S1, K1, K2) and **Speaker Module** (4: GND,
+  GND, VCC, AIN; the test pads are not anchors). Size, rotation, opacity, reference and product
+  label like the other products; no instrument settings. The DAC's D9…D0 / GND row uses one
+  continuous 2.54 mm pitch (no skipped hole), so it seats in 11 neighbouring holes.
+- One terminal colour standard: power red, GND black (thin light outline), signal green, analog /
+  CH1 yellow, CH2 cyan, WAV brown, MEGO Dual negative blue.
+
+### Instruments
+- **MEGO**: new artwork with the seven-segment display in the new screen; four terminals on the
+  bottom edge in two red / black pairs (ids `terminal-1`…`terminal-4` kept). Turned 90°, its
+  installation orientation, the terminals read red, black, red, black from top to bottom; beside
+  a 400- or 830-hole board it seats on the first rail column with the red terminals in the TN / BN
+  rows and the black ones in TP / BP.
+- **VEGO**: new artwork and a fifth mode, **°C**. The selector knob points at the printed marking
+  of the mode (V, mA, A, Ω, °C) and the LCD shows the unit; size and terminals are the same in
+  every mode. A light index line on the knob marks the pointing end. A reading is drawn in
+  seven-segment digits over faint unlit segments; with the reading hidden the LCD shows four
+  light dashes and keeps the unit and knob position. Terminal ids
+  `left-terminal`, `center-terminal`, `right-terminal` kept.
+- **Zoolark**: new enclosure with the Function Generator / Oscilloscope screen images clipped into
+  its screen; the mode switches the screen only. Twelve header terminals (2 × 6): +5V, −5V, PWM,
+  3.3V, WAV, DC, CH1, CH2 and a separate GND beside WAV, DC, CH1 and CH2. The old ids `wav`,
+  `ch1`, `ch2` and `gnd` are kept (`gnd` is the GND in the WAV row).
+
+### Breadboard attachment
+- **MEGO Dual** seats on the power rails like MEGO (turned 90°, first rail column) and moves
+  with the board as part of its assembly.
+- **STEPico / STEPFPGA Board Views** can be attached to a breadboard and detached again
+  (Properties → Attach to, or select the board and the development board and choose Attach /
+  Detach from the context menu). An attached board moves with the breadboard; it is never seated
+  in holes and never attached automatically. Stored as a mount without a hole
+  (`mount: { board }`); older files are unaffected.
+
+### Layer order
+- Wires (schematic and jumper, with their end connectors) are now drawn **above** parts,
+  instruments, modules and development boards by default, so product artwork no longer hides
+  them. Order from bottom to top: back shapes, breadboards, parts, wires, texts, front shapes and
+  equations.
+- Right-click → **Layer Order** (Bring to Front, Bring Forward, Send Backward, Send to Back) on
+  parts, instruments, modules, development boards, wires, jumper wires and texts, as before on
+  shapes and equations. A drawn wire path moves as one object with its connectors; forward /
+  backward step past the next overlapping object. One undo step each.
+- Breadboards stay at the bottom: parts and wires sent to the back still draw above their board,
+  and a breadboard has no Layer Order. Placement, anchors, snapping, junctions, connectivity and
+  assemblies are unaffected; hit testing is unchanged (a wire behind a part can still be picked).
+- The order is saved (optional `z` on components, wires and texts), autosaved, undone / redone,
+  copied, duplicated and exported (PNG / SVG, full and region) exactly as on the canvas. Older
+  projects have no `z` and use the default order.
+
+### Compatibility
+- Projects embed the definitions of the official symbols they use, so projects saved with an
+  earlier version keep their MEGO / VEGO / Zoolark artwork and anchors, and their wires stay
+  attached; newly placed products use the new artwork. Settings (voltages, modes, readings,
+  opacity) load unchanged.
+- Placing an EIM product always uses the current library definition, also in a project that
+  already embeds an older one (previously the embedded copy was reused, so new parts showed the
+  old artwork). Parts already in the project keep their definition, which is kept under
+  `<id>--earlier`; pasting never replaces a different definition.
+- File format additions (both optional, older files unaffected): the hole-less mount and `z`.
+
+### Testing
+- `circuitModules.test.ts`, `librarySymbols.test.ts`, `layerOrder.test.ts`, updated
+  `instruments.test.ts` / `breadboard.test.ts` / `boards.test.ts` (485 unit tests), new
+  `e2e/v092.mjs` and `e2e/layers.mjs`, updated e2e suites and regenerated examples (MEGO
+  seated on the rails).
+
 ## [0.9.1] - 2026-12-13
 
 First public release since 0.7.0: it includes 0.8.0, 0.8.1, 0.8.2 and 0.9.0 below.

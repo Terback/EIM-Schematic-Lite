@@ -58,10 +58,13 @@ export type PinSide = 'left' | 'right' | 'top' | 'bottom';
 
 // ── Configurable instruments (EIM Library) ──
 
-/** 'board': development boards (Board View and Block Diagram): no display, pin label toggles. */
-export type InstrumentType = 'mego' | 'vego' | 'zoolark' | 'mego-dual' | 'board';
+/**
+ * 'board': development boards (Board View and Block Diagram): no display, pin label toggles.
+ * 'module': circuit modules (R2R DAC, Rotary Encoder, Speaker Module): no display, opacity only.
+ */
+export type InstrumentType = 'mego' | 'vego' | 'zoolark' | 'mego-dual' | 'board' | 'module';
 export type ZoolarkMode = 'function-generator' | 'oscilloscope';
-export type MeasurementMode = 'A' | 'mA' | 'V' | 'Ω';
+export type MeasurementMode = 'A' | 'mA' | 'V' | 'Ω' | '°C';
 /** Breadboard slide switch: where the slider knob is drawn. */
 export type SwitchPosition = 'left' | 'right';
 export type FrequencyUnit = 'Hz' | 'kHz' | 'MHz';
@@ -93,6 +96,12 @@ export interface InstrumentDef {
   terminals?: string;
   /** Boards: default visibility of the pin names / pin numbers (instances can override). */
   pinLabels?: { names: boolean; numbers: boolean };
+  /**
+   * Insertion footprint (v0.9.3): ids of the pins that go into breadboard holes. Only these pins
+   * must land on holes for the part to seat; other contacts (a second connector with a different
+   * pitch) stay free. Every listed pin lies on the 10-unit (2.54 mm) lattice relative to the first.
+   */
+  mountPins?: string[];
 }
 
 /** Per-instance instrument settings. Missing values use the defaults (see editor/instruments). */
@@ -264,13 +273,19 @@ export interface ComponentInstance {
    * first pin sits in. Kept only while every pin of the part sits on a hole of that board.
    */
   mount?: Mount;
+  /** Layer order in the circuit band (editor/geometry/layerOrder.ts); undefined = default. Graphics only. */
+  z?: number;
 }
 
 export interface Mount {
   /** Breadboard component id. */
   board: string;
-  /** Hole id (e.g. "E15") of the part's first pin. */
-  hole: string;
+  /**
+   * Hole id (e.g. "E15") of the part's first pin, for a part seated in the board. Absent for a part
+   * attached explicitly without being seated (EIM development Board Views): it moves with the
+   * board until it is detached, wherever its pins are.
+   */
+  hole?: string;
 }
 
 /** Jumper wire end connector (graphics only; the contact point is always the wire end). */
@@ -290,6 +305,18 @@ export interface Wire {
   /** Jumper wires: connector drawn at end a / end b when that end is a free end of the run. */
   capA?: WireEnd;
   capB?: WireEnd;
+  /**
+   * Jumper wires (v0.9.3, editor/geometry/jumperPath.ts): 'angled' or 'curve' = one flexible wire
+   * from a through `via` to b, connected only at its ends; undefined = orthogonal segments.
+   */
+  route?: 'angled' | 'curve';
+  /** Bend points of a flexible jumper wire, in order from a to b. */
+  via?: Point[];
+  /** Manual connector angle at end a / b (degrees, counter-clockwise from +x); undefined = Auto. */
+  angleA?: number;
+  angleB?: number;
+  /** Layer order in the circuit band (editor/geometry/layerOrder.ts); undefined = default. Graphics only. */
+  z?: number;
 }
 
 export interface Junction {
@@ -331,13 +358,40 @@ export interface TextItem {
   align?: TextAlign;
   /** Free text attached to a breadboard (board component id): moves with its assembly. */
   mount?: string;
+  /** Layer order in the circuit band (editor/geometry/layerOrder.ts); undefined = default. Graphics only. */
+  z?: number;
 }
 
 // ───────────────────────── Annotation shapes ─────────────────────────
 // Purely graphical objects (PowerPoint-style). They never take part in wire connectivity,
 // junctions or pin snapping.
 
-export type ShapeType = 'rect' | 'ellipse' | 'line' | 'textbox' | 'equation';
+export type ShapeType = 'rect' | 'ellipse' | 'line' | 'textbox' | 'equation' | 'image';
+
+/**
+ * An inserted picture (v0.9.3), stored once per document in `SchematicDoc.images` under a
+ * content hash. PNG: base64 of the file (transparency kept). SVG: sanitised markup of the file's
+ * root children plus its viewBox (kept as vector). Natural size `w` × `h`: PNG pixels or the
+ * SVG viewBox size; crops are expressed in these units.
+ */
+export interface ImageAsset {
+  type: 'png' | 'svg';
+  data: string;
+  w: number;
+  h: number;
+  /** SVG only: the source viewBox (origin of the markup's coordinates). */
+  vb?: Rect;
+}
+
+/** Image shapes: which asset, the visible part of it and its opacity. */
+export interface ShapeImage {
+  /** Key into `SchematicDoc.images`. */
+  asset: string;
+  /** Visible rectangle in image units (0…w, 0…h); absent = the whole image. Non-destructive. */
+  crop?: Rect;
+  /** 0–1; absent = 1. */
+  opacity?: number;
+}
 export type LineDash = 'solid' | 'dashed' | 'dotted';
 /** 'back' = drawn behind the circuit, 'front' = above it. Array order stacks within a layer. */
 export type ShapeLayer = 'back' | 'front';
@@ -398,6 +452,8 @@ export interface Shape {
   label?: ShapeText;
   /** Math equations only. */
   equation?: ShapeEquation;
+  /** Images only. The box shows `image.crop` scaled to w × h. */
+  image?: ShapeImage;
   layer: ShapeLayer;
   /** Attached to a breadboard (board component id): moves with its assembly (v0.9+). */
   mount?: string;
@@ -412,6 +468,8 @@ export interface SchematicDoc {
   shapes: Shape[];
   /** No Connect markers (v0.8.2+; absent in older documents: use `?? []`). */
   noConnects?: NoConnect[];
+  /** Inserted image data by content key (v0.9.3; absent when there are none: use `?? {}`). */
+  images?: Record<string, ImageAsset>;
   /** Custom symbol definitions used by this document (built-ins are not embedded). */
   symbols: Record<string, SymbolDef>;
 }
@@ -475,4 +533,6 @@ export interface Clipboard {
   /** Markers on copied components' pins (component ids are the copied ones). */
   noConnects?: NoConnect[];
   symbols: Record<string, SymbolDef>;
+  /** Image data used by the copied image shapes. */
+  images?: Record<string, ImageAsset>;
 }

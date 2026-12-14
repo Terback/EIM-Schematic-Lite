@@ -1,7 +1,7 @@
 {
   "name": "eim-schematic-lite",
   "private": true,
-  "version": "0.9.1",
+  "version": "0.9.3",
   "description": "EIM Schematic Lite: a lightweight, browser-based schematic drawing tool with KiCad-style controls and PNG/SVG export.",
   "repository": {
     "type": "git",

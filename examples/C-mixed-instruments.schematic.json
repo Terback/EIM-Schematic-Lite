@@ -2,7 +2,7 @@
   "format": "schematic-lite",
   "version": 1,
   "app": "EIM Schematic Lite",
-  "savedAt": "2026-12-13T21:07:33.394Z",
+  "savedAt": "2026-12-14T00:56:09.040Z",
   "settings": {
     "theme": "monochrome",
     "gridSize": 10,
@@ -32,18 +32,22 @@
       "name": "",
       "ref": "PS1",
       "value": "",
-      "x": -250,
+      "x": -230,
       "y": 0,
-      "rotation": 0,
+      "rotation": 90,
       "mirror": false,
       "showRef": false,
       "showValue": false,
       "config": {
         "outputVoltage": 5
+      },
+      "mount": {
+        "board": "bbhalf400-1",
+        "hole": "TP2"
       }
     },
     {
-      "id": "bbresistor-9",
+      "id": "bbresistor-3",
       "symbolId": "bb-resistor",
       "name": "",
       "ref": "R1",
@@ -60,7 +64,7 @@
       }
     },
     {
-      "id": "bbresistor-10",
+      "id": "bbresistor-4",
       "symbolId": "bb-resistor",
       "name": "",
       "ref": "R2",
@@ -77,7 +81,7 @@
       }
     },
     {
-      "id": "eimvego-13",
+      "id": "eimvego-7",
       "symbolId": "eim-vego",
       "name": "",
       "ref": "M1",
@@ -95,7 +99,7 @@
       }
     },
     {
-      "id": "eimzoolark-18",
+      "id": "eimzoolark-12",
       "symbolId": "eim-zoolark",
       "name": "",
       "ref": "M2",
@@ -113,101 +117,7 @@
   ],
   "wires": [
     {
-      "id": "j3",
-      "a": {
-        "x": -200,
-        "y": -90
-      },
-      "b": {
-        "x": -170,
-        "y": -90
-      },
-      "style": "jumper",
-      "color": "#d83a32",
-      "capA": "clip"
-    },
-    {
-      "id": "j4",
-      "a": {
-        "x": -170,
-        "y": -90
-      },
-      "b": {
-        "x": -170,
-        "y": -80
-      },
-      "style": "jumper",
-      "color": "#d83a32"
-    },
-    {
       "id": "j5",
-      "a": {
-        "x": -170,
-        "y": -80
-      },
-      "b": {
-        "x": -130,
-        "y": -80
-      },
-      "style": "jumper",
-      "color": "#d83a32",
-      "capB": "male",
-      "attach": {
-        "b": {
-          "component": "bbhalf400-1",
-          "pin": "TP2"
-        }
-      }
-    },
-    {
-      "id": "j6",
-      "a": {
-        "x": -200,
-        "y": -80
-      },
-      "b": {
-        "x": -190,
-        "y": -80
-      },
-      "style": "jumper",
-      "color": "#222222",
-      "capA": "clip"
-    },
-    {
-      "id": "j7",
-      "a": {
-        "x": -190,
-        "y": -80
-      },
-      "b": {
-        "x": -190,
-        "y": 90
-      },
-      "style": "jumper",
-      "color": "#222222"
-    },
-    {
-      "id": "j8",
-      "a": {
-        "x": -190,
-        "y": 90
-      },
-      "b": {
-        "x": -130,
-        "y": 90
-      },
-      "style": "jumper",
-      "color": "#222222",
-      "capB": "male",
-      "attach": {
-        "b": {
-          "component": "bbhalf400-1",
-          "pin": "BN2"
-        }
-      }
-    },
-    {
-      "id": "j11",
       "a": {
         "x": 110,
         "y": -10
@@ -232,7 +142,7 @@
       }
     },
     {
-      "id": "j12",
+      "id": "j6",
       "a": {
         "x": 110,
         "y": 60
@@ -257,7 +167,7 @@
       }
     },
     {
-      "id": "j14",
+      "id": "j8",
       "a": {
         "x": 220,
         "y": -100
@@ -271,7 +181,7 @@
       "capA": "clip"
     },
     {
-      "id": "j15",
+      "id": "j9",
       "a": {
         "x": 220,
         "y": -20
@@ -291,7 +201,7 @@
       }
     },
     {
-      "id": "j16",
+      "id": "j10",
       "a": {
         "x": 250,
         "y": -90
@@ -305,7 +215,7 @@
       "capA": "clip"
     },
     {
-      "id": "j17",
+      "id": "j11",
       "a": {
         "x": 250,
         "y": 90
@@ -325,24 +235,50 @@
       }
     },
     {
-      "id": "j19",
+      "id": "j13",
       "a": {
-        "x": -240,
-        "y": 220
+        "x": -230,
+        "y": 250
       },
       "b": {
-        "x": 70,
-        "y": 220
+        "x": -240,
+        "y": 250
       },
       "style": "jumper",
       "color": "#e8b10c",
-      "capA": "clip"
+      "capA": "female"
     },
     {
-      "id": "j20",
+      "id": "j14",
+      "a": {
+        "x": -240,
+        "y": 250
+      },
+      "b": {
+        "x": -240,
+        "y": 270
+      },
+      "style": "jumper",
+      "color": "#e8b10c"
+    },
+    {
+      "id": "j15",
+      "a": {
+        "x": -240,
+        "y": 270
+      },
+      "b": {
+        "x": 70,
+        "y": 270
+      },
+      "style": "jumper",
+      "color": "#e8b10c"
+    },
+    {
+      "id": "j16",
       "a": {
         "x": 70,
-        "y": 220
+        "y": 270
       },
       "b": {
         "x": 70,
@@ -359,24 +295,24 @@
       }
     },
     {
-      "id": "j21",
+      "id": "j17",
       "a": {
-        "x": -240,
-        "y": 260
+        "x": -220,
+        "y": 250
       },
       "b": {
         "x": -120,
-        "y": 260
+        "y": 250
       },
       "style": "jumper",
       "color": "#222222",
-      "capA": "clip"
+      "capA": "female"
     },
     {
-      "id": "j22",
+      "id": "j18",
       "a": {
         "x": -120,
-        "y": 260
+        "y": 250
       },
       "b": {
         "x": -120,
@@ -396,7 +332,7 @@
   "junctions": [],
   "texts": [
     {
-      "id": "t23",
+      "id": "t19",
       "kind": "text",
       "x": -370,
       "y": -260,
@@ -406,17 +342,17 @@
       "bold": true
     },
     {
-      "id": "t24",
+      "id": "t20",
       "kind": "text",
       "x": -370,
       "y": -238,
-      "text": "MEGO 5 V feeds R1 10 kΩ + R2 10 kΩ in series; the midpoint (column 22) is 2.5 V.",
+      "text": "MEGO (seated on the rails) 5 V feeds R1 10 kΩ + R2 10 kΩ in series; the midpoint (column 22) is 2.5 V.",
       "size": 10,
       "rotation": 0,
       "mount": "bbhalf400-1"
     },
     {
-      "id": "t25",
+      "id": "t21",
       "kind": "text",
       "x": -370,
       "y": -224,
@@ -426,7 +362,7 @@
       "mount": "bbhalf400-1"
     },
     {
-      "id": "t26",
+      "id": "t22",
       "kind": "text",
       "x": -370,
       "y": -210,

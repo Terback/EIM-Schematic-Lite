@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useEditor } from '../../store/editorStore';
 import * as A from '../actions';
+import * as IA from '../images/imageActions';
 import { POWER_CATEGORY } from '../../library/builtin/symbols';
 import { newProject, openProject, saveProject } from '../../persistence/projectFiles';
 
@@ -37,6 +38,18 @@ export function useShortcuts() {
         } else if (key === '+' || key === '=' || key === '-') {
           e.preventDefault();
           A.zoomBy(key === '-' ? 0.8 : 1.25);
+        }
+        return;
+      }
+      // Cropping an image: Enter applies, Escape cancels; nothing else edits the drawing.
+      if (s.tool.kind === 'crop') {
+        if (ctrl || e.altKey) return;
+        if (key === 'enter') {
+          e.preventDefault();
+          IA.applyCrop();
+        } else if (key === 'escape') {
+          e.preventDefault();
+          IA.cancelCrop();
         }
         return;
       }

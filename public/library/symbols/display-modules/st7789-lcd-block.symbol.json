@@ -1,0 +1,248 @@
+{
+  "format": "schematic-lite-symbol",
+  "schemaVersion": 1,
+  "app": "EIM Schematic Lite",
+  "symbol": {
+    "id": "st7789-lcd-block",
+    "name": "ST7789 LCD — Block Diagram",
+    "category": "Display Modules",
+    "refPrefix": "DS",
+    "defaultValue": "ST7789 LCD",
+    "body": "<rect x=\"-30\" y=\"-50\" width=\"60\" height=\"100\"/>",
+    "pins": [
+      {
+        "id": "vcc",
+        "x": -50,
+        "y": -20,
+        "name": "VCC"
+      },
+      {
+        "id": "gnd",
+        "x": -50,
+        "y": 0,
+        "name": "GND"
+      },
+      {
+        "id": "blk",
+        "x": -50,
+        "y": 20,
+        "name": "BLK",
+        "alt": "backlight control"
+      },
+      {
+        "id": "scl",
+        "x": 50,
+        "y": -40,
+        "name": "SCL",
+        "alt": "serial clock (SPI interface)"
+      },
+      {
+        "id": "sda",
+        "x": 50,
+        "y": -20,
+        "name": "SDA",
+        "alt": "serial data (SPI interface)"
+      },
+      {
+        "id": "res",
+        "x": 50,
+        "y": 0,
+        "name": "RES",
+        "alt": "reset"
+      },
+      {
+        "id": "dc",
+        "x": 50,
+        "y": 20,
+        "name": "DC",
+        "alt": "data / command"
+      },
+      {
+        "id": "cs",
+        "x": 50,
+        "y": 40,
+        "name": "CS",
+        "alt": "chip select"
+      }
+    ],
+    "texts": [
+      {
+        "x": -26,
+        "y": -20,
+        "text": "VCC",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -26,
+        "y": 0,
+        "text": "GND",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -26,
+        "y": 20,
+        "text": "BLK",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": 26,
+        "y": -40,
+        "text": "SCL",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 26,
+        "y": -20,
+        "text": "SDA",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 26,
+        "y": 0,
+        "text": "RES",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 26,
+        "y": 20,
+        "text": "DC",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 26,
+        "y": 40,
+        "text": "CS",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "text": "ST7789",
+        "size": 9,
+        "anchor": "middle",
+        "vertical": true
+      }
+    ],
+    "bounds": {
+      "x": -50,
+      "y": -50,
+      "w": 100,
+      "h": 100
+    },
+    "refPos": {
+      "x": 0,
+      "y": -58
+    },
+    "valuePos": {
+      "x": 0,
+      "y": 58
+    },
+    "kind": "ic",
+    "keywords": [
+      "ST7789",
+      "LCD",
+      "TFT",
+      "display",
+      "SPI",
+      "screen",
+      "display module",
+      "module",
+      "block diagram"
+    ],
+    "ic": {
+      "id": "st7789-lcd-block",
+      "name": "ST7789 LCD — Block Diagram",
+      "refPrefix": "DS",
+      "category": "Display Modules",
+      "defaultValue": "ST7789 LCD",
+      "pins": [
+        {
+          "id": "vcc",
+          "number": "",
+          "name": "VCC",
+          "side": "left"
+        },
+        {
+          "id": "gnd",
+          "number": "",
+          "name": "GND",
+          "side": "left"
+        },
+        {
+          "id": "blk",
+          "number": "",
+          "name": "BLK",
+          "side": "left"
+        },
+        {
+          "id": "scl",
+          "number": "",
+          "name": "SCL",
+          "side": "right"
+        },
+        {
+          "id": "sda",
+          "number": "",
+          "name": "SDA",
+          "side": "right"
+        },
+        {
+          "id": "res",
+          "number": "",
+          "name": "RES",
+          "side": "right"
+        },
+        {
+          "id": "dc",
+          "number": "",
+          "name": "DC",
+          "side": "right"
+        },
+        {
+          "id": "cs",
+          "number": "",
+          "name": "CS",
+          "side": "right"
+        }
+      ]
+    },
+    "description": "ST7789 colour LCD display module as a block diagram: the same eight contacts and anchors as the module illustration.",
+    "manufacturer": "Generic",
+    "product": "ST7789 LCD",
+    "family": "Display Modules",
+    "version": "1.0",
+    "hideValue": true,
+    "showProduct": true,
+    "representation": "block",
+    "instrument": {
+      "type": "board",
+      "display": {
+        "x": -30,
+        "y": -50,
+        "w": 60,
+        "h": 100
+      },
+      "terminals": "<g stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"><line x1=\"-50\" y1=\"-20\" x2=\"-30\" y2=\"-20\"/><line x1=\"-50\" y1=\"0\" x2=\"-30\" y2=\"0\"/><line x1=\"-50\" y1=\"20\" x2=\"-30\" y2=\"20\"/><line x1=\"50\" y1=\"-40\" x2=\"30\" y2=\"-40\"/><line x1=\"50\" y1=\"-20\" x2=\"30\" y2=\"-20\"/><line x1=\"50\" y1=\"0\" x2=\"30\" y2=\"0\"/><line x1=\"50\" y1=\"20\" x2=\"30\" y2=\"20\"/><line x1=\"50\" y1=\"40\" x2=\"30\" y2=\"40\"/></g>",
+      "pinLabels": {
+        "names": true,
+        "numbers": true
+      }
+    }
+  }
+}

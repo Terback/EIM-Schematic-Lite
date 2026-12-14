@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 270 278" width="270" height="278">
+  <defs>
+    
+    <linearGradient id="oledReflection" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.11" />
+      <stop offset="42%" stop-color="#ffffff" stop-opacity="0.03" />
+      <stop offset="43%" stop-color="#ffffff" stop-opacity="0.00" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.05" />
+    </linearGradient>
+
+    
+    <radialGradient id="solderGrad" cx="35%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="50%" stop-color="#cfd4d9" />
+      <stop offset="100%" stop-color="#7d848c" />
+    </radialGradient>
+
+    
+    <linearGradient id="fpcGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#c47629" />
+      <stop offset="50%" stop-color="#e09443" />
+      <stop offset="100%" stop-color="#a85e19" />
+    </linearGradient>
+  </defs>
+
+  
+  <g id="pcb-board">
+    
+    <rect x="2" y="4" width="266" height="272" rx="7" ry="7" fill="#0c3a66" />
+    
+    <rect x="2" y="2" width="266" height="270" rx="7" ry="7" fill="#155794" stroke="#1e6bb3" stroke-width="1.5" />
+    
+    
+    <g stroke="#1b65a8" stroke-width="2.5" fill="none" opacity="0.65">
+      <path d="M 96.9 22 L 96.9 48 L 105 56" />
+      <path d="M 122.3 22 L 122.3 56" />
+      <path d="M 147.7 22 L 147.7 56" />
+      <path d="M 173.1 22 L 173.1 48 L 165 56" />
+    </g>
+  </g>
+
+  
+  <g id="mounting-holes">
+    
+    <circle cx="22" cy="22" r="11.5" fill="#c8d0d8" stroke="#0d3d6b" stroke-width="1" />
+    <circle cx="22" cy="22" r="8.2" fill="#ffffff" />
+    
+    <circle cx="248" cy="22" r="11.5" fill="#c8d0d8" stroke="#0d3d6b" stroke-width="1" />
+    <circle cx="248" cy="22" r="8.2" fill="#ffffff" />
+    
+    <circle cx="22" cy="252" r="11.5" fill="#c8d0d8" stroke="#0d3d6b" stroke-width="1" />
+    <circle cx="22" cy="252" r="8.2" fill="#ffffff" />
+    
+    <circle cx="248" cy="252" r="11.5" fill="#c8d0d8" stroke="#0d3d6b" stroke-width="1" />
+    <circle cx="248" cy="252" r="8.2" fill="#ffffff" />
+  </g>
+
+  
+  <g id="pin-headers">
+    
+    <rect x="83.5" y="9" width="103" height="26" rx="3" ry="3" fill="none" stroke="#f0f4f8" stroke-width="1.2" opacity="0.85" />
+    
+    
+    <g transform="translate(96.9, 22)">
+      <rect x="-8.5" y="-8.5" width="17" height="17" rx="2" fill="#d4af37" stroke="#8a6d1c" stroke-width="0.8" />
+      <circle cx="0" cy="0" r="6.5" fill="url(#solderGrad)" />
+      <rect x="-2.2" y="-2.2" width="4.4" height="4.4" fill="#eef2f5" stroke="#666" stroke-width="0.5" />
+      <text x="0" y="21" font-family="Arial, Helvetica, sans-serif" font-size="9.5" font-weight="bold" fill="#ffffff" text-anchor="middle">GND</text>
+    </g>
+
+    
+    <g transform="translate(122.3, 22)">
+      <circle cx="0" cy="0" r="8.5" fill="#d4af37" stroke="#8a6d1c" stroke-width="0.8" />
+      <circle cx="0" cy="0" r="6.5" fill="url(#solderGrad)" />
+      <rect x="-2.2" y="-2.2" width="4.4" height="4.4" fill="#eef2f5" stroke="#666" stroke-width="0.5" />
+      <text x="0" y="21" font-family="Arial, Helvetica, sans-serif" font-size="9.5" font-weight="bold" fill="#ffffff" text-anchor="middle">VCC</text>
+    </g>
+
+    
+    <g transform="translate(147.7, 22)">
+      <circle cx="0" cy="0" r="8.5" fill="#d4af37" stroke="#8a6d1c" stroke-width="0.8" />
+      <circle cx="0" cy="0" r="6.5" fill="url(#solderGrad)" />
+      <rect x="-2.2" y="-2.2" width="4.4" height="4.4" fill="#eef2f5" stroke="#666" stroke-width="0.5" />
+      <text x="0" y="21" font-family="Arial, Helvetica, sans-serif" font-size="9.5" font-weight="bold" fill="#ffffff" text-anchor="middle">SCL</text>
+    </g>
+
+    
+    <g transform="translate(173.1, 22)">
+      <circle cx="0" cy="0" r="8.5" fill="#d4af37" stroke="#8a6d1c" stroke-width="0.8" />
+      <circle cx="0" cy="0" r="6.5" fill="url(#solderGrad)" />
+      <rect x="-2.2" y="-2.2" width="4.4" height="4.4" fill="#eef2f5" stroke="#666" stroke-width="0.5" />
+      <text x="0" y="21" font-family="Arial, Helvetica, sans-serif" font-size="9.5" font-weight="bold" fill="#ffffff" text-anchor="middle">SDA</text>
+    </g>
+  </g>
+
+  
+  <g id="oled-module">
+    
+    <rect x="11" y="55" width="248" height="176" rx="2" ry="2" fill="#092947" opacity="0.65" />
+
+    
+    <rect x="9" y="52" width="252" height="176" rx="2" ry="2" fill="#181b1f" stroke="#4f5b66" stroke-width="1.2" />
+
+    
+    <rect x="10.5" y="186" width="249" height="40.5" fill="#121417" />
+    
+    <rect x="65" y="191" width="140" height="34" rx="1.5" fill="url(#fpcGrad)" stroke="#7a420d" stroke-width="0.8" />
+    
+    <g stroke="#f5be78" stroke-width="1" opacity="0.55">
+      <line x1="75" y1="193" x2="75" y2="223" />
+      <line x1="83" y1="193" x2="83" y2="223" />
+      <line x1="91" y1="193" x2="91" y2="223" />
+      <line x1="99" y1="193" x2="99" y2="223" />
+      <line x1="107" y1="193" x2="107" y2="223" />
+      <line x1="115" y1="193" x2="115" y2="223" />
+      <line x1="123" y1="193" x2="123" y2="223" />
+      <line x1="131" y1="193" x2="131" y2="223" />
+      <line x1="139" y1="193" x2="139" y2="223" />
+      <line x1="147" y1="193" x2="147" y2="223" />
+      <line x1="155" y1="193" x2="155" y2="223" />
+      <line x1="163" y1="193" x2="163" y2="223" />
+      <line x1="171" y1="193" x2="171" y2="223" />
+      <line x1="179" y1="193" x2="179" y2="223" />
+      <line x1="187" y1="193" x2="187" y2="223" />
+      <line x1="195" y1="193" x2="195" y2="223" />
+    </g>
+    
+    <rect x="63" y="205" width="144" height="7" fill="#1c1d1f" opacity="0.85" />
+
+    
+    <rect x="18" y="61" width="234" height="117" fill="#0d0f12" stroke="#2d333b" stroke-width="1" />
+
+    
+    <polygon points="9,52 261,52 261,135 9,185" fill="url(#oledReflection)" />
+  </g>
+</svg>

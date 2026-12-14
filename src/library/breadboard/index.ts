@@ -13,10 +13,36 @@ export const isBreadboard = (sym: SymbolDef): boolean => sym.physical?.kind === 
 export const isPhysicalPart = (sym: SymbolDef): boolean => sym.physical?.kind === 'part';
 
 /**
- * Can this symbol be inserted into a breadboard? Physical parts and the MEGO (its four terminals
- * are 2.54 mm apart in pairs, on the common pitch).
+ * Can this symbol be inserted into a breadboard? Physical parts, MEGO and MEGO Dual (their four
+ * terminals are 2.54 mm apart in pairs, on the common pitch, matching the power rails), and product
+ * illustrations with a verified insertion footprint (`instrument.mountPins`, e.g. the R2R DAC's
+ * bottom row of eleven contacts).
  */
-export const isMountable = (sym: SymbolDef): boolean => isPhysicalPart(sym) || sym.instrument?.type === 'mego';
+export const isMountable = (sym: SymbolDef): boolean =>
+  isPhysicalPart(sym) ||
+  sym.instrument?.type === 'mego' ||
+  sym.instrument?.type === 'mego-dual' ||
+  (sym.representation === 'illustration' && mountPinIndices(sym).length > 0 && !!sym.instrument?.mountPins?.length);
+
+/**
+ * Indices (into `sym.pins`) of the pins that must sit in holes: the insertion footprint when the
+ * symbol declares one (unknown ids are ignored), else every pin.
+ */
+export function mountPinIndices(sym: SymbolDef): number[] {
+  const ids = sym.instrument?.mountPins;
+  if (!ids?.length) return sym.pins.map((_, i) => i);
+  const set = new Set(ids);
+  return sym.pins.flatMap((p, i) => (set.has(p.id) ? [i] : []));
+}
+
+/**
+ * Can this symbol be attached to a breadboard explicitly (without its pins in holes)? Product
+ * illustrations of development boards, circuit / display modules and MEGO Dual (EIM and other
+ * manufacturers): an attached part moves with the breadboard until it is detached. Block diagrams,
+ * schematic symbols and the standalone instruments (MEGO, VEGO, Zoolark) are never attachable.
+ */
+export const isAttachable = (sym: SymbolDef): boolean =>
+  sym.representation === 'illustration' && (sym.instrument?.type === 'board' || sym.instrument?.type === 'module' || sym.instrument?.type === 'mego-dual');
 
 export function breadboardKind(sym: SymbolDef): BreadboardKind | null {
   if (!isBreadboard(sym)) return null;

@@ -6,12 +6,13 @@
     "id": "eim-mego",
     "name": "MEGO",
     "product": "MEGO",
-    "description": "EIM MEGO DC power supply (product illustration). The output voltage shown on its display is set per instance and is illustrative only.",
+    "description": "EIM MEGO portable DC power supply (product illustration) with two red (+) / black (GND) terminal pairs on its bottom edge. Turned 90° counter-clockwise, the terminals read red, black, red, black from top to bottom and the pairs match a breadboard’s two power-rail pairs. The output voltage shown on its display is set per instance and is illustrative only.",
     "keywords": [
       "MEGO",
       "EIM",
       "power supply",
       "DC power supply",
+      "portable power supply",
       "voltage source",
       "instrument"
     ],
@@ -24,56 +25,56 @@
     "kind": "svg",
     "hideValue": true,
     "defaultValue": "MEGO",
-    "body": "<g stroke=\"none\"><g transform=\"matrix(6.81319 0 0 6.81319 -124.858 -124.247)\"><g id=\"layer1\" transform=\"translate(-32.68323398,-6.515677973)\"><g id=\"g58\" transform=\"matrix(0.2645833333,0,0,0.2645833333,31.41202858,-132.5234281)\"><path d=\"m 87.90455545,668.7021329 h -70 c -7.2,0 -13.1,-5.8 -13.1,-13.1 v -117 c 0,-7.2 5.8,-13.1 13.1,-13.1 h 70 c 7.2,0 13.09999995,5.8 13.09999995,13.1 v 117 c -0.1,7.2 -5.89999995,13.1 -13.09999995,13.1 z\" id=\"path51\" style=\"fill:#cccccc\" /><g id=\"g57\" transform=\"translate(-35.89544455,4.202132876)\"><g id=\"g52\"><path d=\"m 137.7,533 v 120 c 0,7.1 -5.8,12.9 -12.9,12.9 H 52.7 c -7.1,0 -12.9,-5.8 -12.9,-12.9 V 533 c 0,-7.1 5.8,-12.9 12.9,-12.9 h 72.1 c 7.1,0 12.9,5.7 12.9,12.9 z M 42,652.9 c 0,5.9 4.8,10.8 10.8,10.8 h 72.1 c 5.9,0 10.8,-4.8 10.8,-10.8 V 533 c 0,-5.9 -4.8,-10.8 -10.8,-10.8 H 52.7 C 46.8,522.2 42,527 42,533 Z\" id=\"path52\" style=\"fill:#333333\" /></g><g id=\"g53\"><path d=\"m 82,607.1 v 39.6 H 57 v -39.6 z\" id=\"path53\" style=\"fill:#333333\" /></g><g id=\"g54\"><circle cx=\"117.7\" cy=\"640.3\" r=\"5.3\" id=\"circle53\" style=\"fill:#333333\" /><path d=\"m 124.6,640.3 c 0,3.8 -3.1,6.9 -6.9,6.9 -3.8,0 -6.9,-3.1 -6.9,-6.9 0,-3.8 3.1,-6.9 6.9,-6.9 3.8,0 6.9,3.1 6.9,6.9 z m -10.6,0 c 0,2 1.7,3.7 3.7,3.7 2,0 3.7,-1.7 3.7,-3.7 0,-2 -1.7,-3.7 -3.7,-3.7 -2,0 -3.7,1.6 -3.7,3.7 z\" id=\"path54\" style=\"fill:#333333\" /></g><g id=\"g56\"><g id=\"g55\"><path d=\"m 61.8,597.7 v -3.6 l 13.1,-4.7 -13.1,-4.9 v -3.3 l 17.4,7 v 2.7 z\" id=\"path55\" style=\"fill:#333333\" /></g></g></g><rect x=\"25.60455545\" y=\"615.9021329\" width=\"15.9\" height=\"30.3\" id=\"rect57\" style=\"fill:none\" /></g></g></g></g>",
+    "body": "<g fill=\"#000\" stroke=\"none\" stroke-width=\"1\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\"><g transform=\"matrix(0.4 0 0 0.4 -164.8 -162.64)\"><path fill=\"white\" stroke=\"black\" stroke-width=\"5\" d=\"M104 143.3L686 143.8Q729.5 144 729.3 182L726.8 616Q727 656 686 656.2L111 657Q94 657 81 643Q70 630 70.5 610L72.8 178Q72 143 104 143.3Z\"/><path fill=\"#4c4c4c\" stroke=\"black\" stroke-width=\"3\" d=\"M186.5 205.5H386.5V331.5H186.5Z\"/><path d=\"M464 214H544V222H464ZM464 228H488V236H464ZM494 228H514V236H494ZM520 228H544V236H520ZM465 243H479L503 302L527 243H541L509.5 319H496.5Z\"/><g stroke=\"black\" stroke-width=\"2\"><circle cx=\"163\" cy=\"510\" r=\"31\" fill=\"#888\"/><circle cx=\"163\" cy=\"510.5\" r=\"26.8\" fill=\"white\"/><rect x=\"348\" y=\"496\" width=\"321\" height=\"79\" rx=\"10\" fill=\"none\" transform=\"rotate(.3 508 535)\"/></g><g fill=\"#232323\" fill-rule=\"evenodd\"><path id=\"O\" d=\"M106 563.8H119Q122.7 563.8 122.7 567.5V580.3Q122.7 584 119 584H106Q102.5 584 102.5 580.3V567.5Q102.5 563.8 106 563.8ZM106.3 567.6V580.2H118.9V567.6Z\"/><use href=\"#O\" x=\"61\"/><use href=\"#O\" x=\"430.5\" y=\"-22\"/><path aria-label=\"N / FF\" d=\"M125.5 584V563.8H129.5L142 578V563.8H145.8V584H142L129.3 569.7V584ZM147.8 584V579.5L161.7 563.8V568.4ZM186.5 584V563.8H205.2V567.6H190.3V572H202.7V575.8H190.3V584ZM206.8 584V563.8H225.5V567.6H210.6V572H223V575.8H210.6V584Z\"/><path aria-label=\"MEG\" d=\"M462.5 562V541.8H466.5L473.8 550.5L481.2 541.8H485V562H481.2V547.8L473.8 556.4L466.3 547.8V562ZM488 562V541.8H506.8V545.6H491.8V550H504.5V553.8H491.8V558.2H506.8V562ZM526.2 548V545.6H513.5V558.2H526.2V554.6H521.8V550.8H530V558.3Q530 562 526.3 562H513.4Q509.7 562 509.7 558.3V545.5Q509.7 541.8 513.4 541.8H526.3Q530 541.8 530 545.5V548Z\"/></g><g aria-label=\"Portable Power Supply\" stroke=\"#232323\" fill=\"none\" stroke-width=\"2.3\" stroke-linejoin=\"round\"><path id=\"P\" d=\"M367.4 527V512.4H379Q381 512.4 381 514.3V518Q381 520 379 520H367.4\"/><rect id=\"o\" x=\"384.5\" y=\"515.3\" width=\"10.7\" height=\"10.5\" rx=\"1.6\"/><path id=\"r\" d=\"M399.6 527V517Q399.6 515.3 401.4 515.3H408\"/><path d=\"M411 510V524Q411 525.8 413 525.8H417.4M411 515.3H417.4M419.3 515.3H429Q430.8 515.3 430.8 517V525.8H421.8Q420 525.8 420 524V522Q420 520.4 421.8 520.4H431M435.4 510V525.8H444.4Q446.2 525.8 446.2 524V517Q446.2 515.3 444.4 515.3H435.4M450.3 510V524Q450.3 525.8 452 525.8H454\"/><path id=\"e\" d=\"M468 525.8H458.5Q456.7 525.8 456.7 524V517Q456.7 515.3 458.5 515.3H465.4Q467.2 515.3 467.2 517V520.6H456.7\"/><g><use href=\"#P\" x=\"111\"/><use href=\"#o\" x=\"111\"/><use href=\"#e\" x=\"77.5\"/><use href=\"#r\" x=\"150.4\"/></g><path d=\"M510 514.3L515 526L520.3 515L525.5 526L530.5 514.3M580.5 515V514.2Q580.5 512.4 578.6 512.4H569Q567 512.4 567 514.4V517Q567 519 569 519H578.6Q580.5 519 580.5 521V524Q580.5 525.8 578.6 525.8H569Q567 525.8 567 524V523M585 514.2V524Q585 525.8 587 525.8H595.7V514.2M630 510V524Q630 525.8 632 525.8H634M636.2 514.2V524Q636.2 525.8 638 525.8H647M647 514.2V529Q647 530.8 645 530.8H637.3\"/><path id=\"p\" d=\"M600.4 532V515.3H609.2Q611 515.3 611 517V524Q611 525.8 609.2 525.8H600.4\"/><use href=\"#p\" x=\"14.7\"/></g></g></g>",
     "pins": [
       {
         "id": "terminal-1",
-        "x": 50,
-        "y": -90,
-        "name": "Terminal 1 (red)"
+        "x": 90,
+        "y": 100,
+        "name": "Terminal 1 (+, red)"
       },
       {
         "id": "terminal-2",
-        "x": 50,
-        "y": -80,
-        "name": "Terminal 2 (black)"
+        "x": 80,
+        "y": 100,
+        "name": "Terminal 2 (GND, black)"
       },
       {
         "id": "terminal-3",
-        "x": 50,
-        "y": 90,
-        "name": "Terminal 3 (red)"
+        "x": -90,
+        "y": 100,
+        "name": "Terminal 3 (+, red)"
       },
       {
         "id": "terminal-4",
-        "x": 50,
+        "x": -100,
         "y": 100,
-        "name": "Terminal 4 (black)"
+        "name": "Terminal 4 (GND, black)"
       }
     ],
     "bounds": {
-      "x": -126.48,
-      "y": -126.414,
-      "w": 179.98,
-      "h": 262.828
+      "x": -137.8,
+      "y": -106.44,
+      "w": 265.8,
+      "h": 210.74
     },
     "refPos": {
-      "x": -38.24,
-      "y": -136.414
+      "x": -4.9,
+      "y": -116.44
     },
     "valuePos": {
-      "x": -38.24,
-      "y": 146.414
+      "x": -4.9,
+      "y": 114.3
     },
     "instrument": {
       "type": "mego",
       "display": {
-        "x": -95.474,
-        "y": 30.421,
-        "w": 45.066,
-        "h": 71.385
+        "x": -89.6,
+        "y": -79.84,
+        "w": 78.8,
+        "h": 49.2
       },
-      "terminals": "<circle cx=\"50\" cy=\"-90\" r=\"3.5\" fill=\"#de2c2c\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"50\" cy=\"-80\" r=\"3.5\" fill=\"#1a1a1a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"50\" cy=\"90\" r=\"3.5\" fill=\"#de2c2c\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"50\" cy=\"100\" r=\"3.5\" fill=\"#1a1a1a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/>"
+      "terminals": "<circle cx=\"90\" cy=\"100\" r=\"3.5\" fill=\"#dc2626\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"80\" cy=\"100\" r=\"3.5\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-90\" cy=\"100\" r=\"3.5\" fill=\"#dc2626\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-100\" cy=\"100\" r=\"3.5\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/>"
     }
   }
 }

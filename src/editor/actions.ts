@@ -1,6 +1,7 @@
 import type { Point, Rect, SchematicDoc, Shape, TextAlign } from '../types';
 import { useEditor, type ToolState } from '../store/editorStore';
 import {
+  commitFlexibleWire,
   addComponent,
   addShape,
   addText,
@@ -30,12 +31,15 @@ import { fitRect, zoomAt } from './geometry/view';
 import { mirrorX, mirrorY, rotateCCW } from './geometry/orientation';
 import { distToSegment, nearestPoint, orthoRoute, pointKey, samePoint, snapPoint } from './geometry/snap';
 import { projectOnSegment, wireIntersections } from './geometry/junctions';
+import { layerTargetIds, reorderLayers } from './geometry/layerOrder';
+import { MAX_BEND_POINTS, bendInsertIndex, isFlexible, snapAngle, wireCenterline, wirePoints, type JumperRoute } from './geometry/jumperPath';
+import { cancelCrop } from './images/imageActions';
 import { createShape, isLine, resizeShape, shapeHandles, type ShapeHandle, type ShapePreset, type StackOp } from './geometry/shapes';
 import { newId } from '../utils/id';
 import { toggleNoConnect } from './tools/noConnect';
 import { dragRegion, regionFromPoints, regionGripAt, validRegion, type RegionGrip } from './tools/region';
-import { attachAnnotations, boardFit, detachParts, hasBoard, settleMounts, withAssemblies } from './tools/breadboard';
-import { isBreadboard, isMountable } from '../library/breadboard';
+import { attachAnnotations, attachParts, boardFit, detachParts, hasBoard, settleMounts, withAssemblies } from './tools/breadboard';
+import { isAttachable, isBreadboard, isMountable } from '../library/breadboard';
 import { PITCH } from '../library/breadboard/geometry';
 
 /** How far (world units) a moved / placed part may jump to seat its whole footprint in holes. */
@@ -79,6 +83,14 @@ export function escape() {
     finishResize(true);
     return;
   }
+  if (t.kind === 'bend') {
+    finishBend(true);
+    return;
+  }
+  if (t.kind === 'crop') {
+    cancelCrop();
+    return;
+  }
   if (t.kind === 'region') {
     cancelRegion();
     return;
@@ -86,8 +98,7 @@ export function escape() {
   if (t.kind === 'wire') {
     if (t.points.length >= 2) {
       // Keep the clicked part, discard the live preview.
-      const { doc } = commitWirePath(s.doc, t.points, s.wireColor, s.jumperWires);
-      s.commit(doc);
+      s.commit(commitDrawnWire(s.doc, t.points));
     }
     if (t.points.length) s.setTool({ kind: 'wire', points: [], horizontalFirst: null });
     else s.setTool({ kind: 'select' });
@@ -121,7 +132,7 @@ export function placeAt(p: Point) {
   const s = st();
   const t = s.tool;
   if (t.kind !== 'place') return;
-  const sym = s.getSym(t.symbolId);
+  const sym = s.placeSym(t.symbolId);
   const c = createComponent(s.doc, sym, p, t.rotation, t.mirror);
   s.commit(settleMounts(addComponent(s.doc, c, sym), [c.id], s.getSym));
   s.setSelection([]);
@@ -342,7 +353,7 @@ export function placeSnap(raw: Point): Point {
   const t = s.tool;
   if (t.kind !== 'place') return snapPoint(raw, s.settings.gridSize, s.settings.snap);
   const p = placeSnapBase(raw);
-  const sym = s.getSym(t.symbolId);
+  const sym = s.placeSym(t.symbolId);
   if (!isMountable(sym)) return p;
   const ghost = { id: '', symbolId: sym.id, name: '', ref: '', value: '', x: p.x, y: p.y, rotation: t.rotation, mirror: t.mirror, showRef: false, showValue: false };
   const fit = boardFit(s.doc, ghost, sym, s.getSym, SEAT_TOL);
@@ -353,7 +364,7 @@ function placeSnapBase(raw: Point): Point {
   const s = st();
   const t = s.tool;
   if (t.kind !== 'place' || s.settings.snap) return snapPoint(raw, s.settings.gridSize, s.settings.snap);
-  const sym = s.getSym(t.symbolId);
+  const sym = s.placeSym(t.symbolId);
   const pins = pinWorldPositions(
     { id: '', symbolId: sym.id, name: '', ref: '', value: '', x: 0, y: 0, rotation: t.rotation, mirror: t.mirror, showRef: false, showValue: false },
     sym,
@@ -441,6 +452,8 @@ function beginFloating(res: { doc: SchematicDoc; ids: string[] }, label: string)
 
 /** Snap radius for anchors, in screen pixels. */
 const ANCHOR_SNAP_PX = 10;
+/** Grab tolerance of bend handles, in screen pixels (as the canvas uses for shape handles). */
+export const HANDLE_TOL_PX = 6;
 
 /**
  * Cursor position for wire drawing: pin anchors win, then wire ends, then a point on a nearby
@@ -471,6 +484,8 @@ function nearestWire(p: Point, r: number) {
   let best: { a: Point; b: Point } | null = null;
   let bestD = r;
   for (const w of st().doc.wires) {
+    // Flexible jumpers only connect at their ends (wire ends are snapped separately).
+    if (isFlexible(w)) continue;
     const d = distToSegment(p, w.a, w.b);
     if (d <= bestD) {
       bestD = d;
@@ -500,10 +515,38 @@ export function startWireTool() {
   s.setTool({ kind: 'wire', points: [start], horizontalFirst: null });
 }
 
+/** Route of newly drawn wires: angled / curve only for jumper wires. */
+export function drawRoute(): JumperRoute {
+  const s = st();
+  return s.jumperWires ? s.jumperRoute : 'orthogonal';
+}
+
+/** Commit a drawn polyline as the current wire style (orthogonal segments or one flexible jumper). */
+function commitDrawnWire(doc: SchematicDoc, pts: Point[]): SchematicDoc {
+  const s = st();
+  const route = drawRoute();
+  if (route === 'orthogonal') return commitWirePath(doc, pts, s.wireColor, s.jumperWires).doc;
+  return commitFlexibleWire(doc, pts, route, s.wireColor).doc;
+}
+
+/**
+ * Next point of an angled / curve jumper leg: the cursor, turned to a 15° step when angle snap is
+ * on. Pins and wire ends are never moved off (the snapped cursor already sits on them).
+ */
+function flexibleLegEnd(last: Point, cursor: Point): Point {
+  const s = st();
+  if (!s.angleSnap) return cursor;
+  const targets = [...allAnchors(s.doc, s.getSym), ...wireEndpoints(s.doc)];
+  if (targets.some((q) => samePoint(q, cursor))) return cursor;
+  const q = snapAngle(last, cursor, 15);
+  return { x: round2(q.x), y: round2(q.y) };
+}
+
 export function wirePreview(cursor: Point): Point[] {
   const t = st().tool;
   if (t.kind !== 'wire' || !t.points.length) return [];
   const last = t.points[t.points.length - 1];
+  if (drawRoute() !== 'orthogonal') return [last, flexibleLegEnd(last, cursor)];
   const hf = t.horizontalFirst ?? Math.abs(cursor.x - last.x) >= Math.abs(cursor.y - last.y);
   return orthoRoute(last, cursor, hf);
 }
@@ -549,8 +592,10 @@ export function wireClick(p: Point, isAnchor: boolean, finish = false) {
   const pts = sameAsLast ? t.points : [...t.points, ...route.slice(1)];
   // Finish on: explicit finish (double-click), a pin anchor, an existing wire, or clicking the same spot twice.
   const onWire = !sameAsLast && wireAt(s.doc, p) !== null;
-  if (finish || sameAsLast || isAnchor || onWire) {
-    if (pts.length >= 2) s.commit(commitWirePath(s.doc, pts, s.wireColor, s.jumperWires).doc);
+  // A flexible jumper ends automatically once it has the most bend points it may hold.
+  const full = drawRoute() !== 'orthogonal' && pts.length - 2 >= MAX_BEND_POINTS;
+  if (finish || sameAsLast || isAnchor || onWire || full) {
+    if (pts.length >= 2) s.commit(commitDrawnWire(s.doc, pts));
     s.setTool({ kind: 'wire', points: [], horizontalFirst: null });
     return;
   }
@@ -708,6 +753,114 @@ export function handleAt(p: Point, tol: number): { id: string; handle: ShapeHand
   return null;
 }
 
+// ───────────────────────── Bend points (flexible jumper wires) ─────────────────────────
+
+/** The one selected flexible jumper wire, if any (its bend handles are shown). */
+export function bendWire() {
+  const s = st();
+  if (s.selection.length !== 1 || s.tool.kind === 'move') return null;
+  const w = s.doc.wires.find((x) => x.id === s.selection[0]);
+  return w && isFlexible(w) ? w : null;
+}
+
+/**
+ * Handles of the selected flexible wire: one per bend point, plus one "add" handle in the middle
+ * of every leg (on the drawn wire) that creates a bend point when dragged.
+ */
+export function bendHandles(): { p: Point; index: number; insert: boolean }[] {
+  const w = bendWire();
+  if (!w) return [];
+  const pts = wirePoints(w);
+  const line = wireCenterline(w);
+  const out: { p: Point; index: number; insert: boolean }[] = (w.via ?? []).map((p, i) => ({ p, index: i, insert: false }));
+  if ((w.via?.length ?? 0) >= MAX_BEND_POINTS) return out;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const m = { x: (pts[i].x + pts[i + 1].x) / 2, y: (pts[i].y + pts[i + 1].y) / 2 };
+    // The drawn wire point nearest the leg's middle (a curve does not pass through it).
+    let best = m;
+    let bd = Infinity;
+    for (const q of line) {
+      const d = Math.hypot(q.x - m.x, q.y - m.y);
+      if (d < bd) (bd = d), (best = q);
+    }
+    out.push({ p: { x: round2(best.x), y: round2(best.y) }, index: i, insert: true });
+  }
+  return out;
+}
+
+/** Bend handle under a world point (tolerance in world units); bend points win over add handles. */
+export function bendHandleAt(p: Point, tol: number): { id: string; index: number; insert: boolean } | null {
+  const w = bendWire();
+  if (!w) return null;
+  const hs = bendHandles();
+  const near = (h: { p: Point }) => Math.hypot(h.p.x - p.x, h.p.y - p.y) <= tol;
+  const h = hs.find((x) => !x.insert && near(x)) ?? hs.find((x) => x.insert && near(x));
+  return h ? { id: w.id, index: h.index, insert: h.insert } : null;
+}
+
+export function startBend(id: string, index: number, insert: boolean) {
+  const s = st();
+  s.setTool({ kind: 'bend', id, index, insert, orig: s.doc });
+}
+
+/** Bend point list of `w` with point `index` at p (inserted there when `insert`). */
+function viaWith(via: Point[], index: number, insert: boolean, p: Point): Point[] {
+  const v = via.map((q) => ({ ...q }));
+  if (insert) v.splice(index, 0, { ...p });
+  else v[index] = { ...p };
+  return v;
+}
+
+export function updateBend(p: Point) {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'bend') return;
+  const q = { x: round2(p.x), y: round2(p.y) };
+  s.setDocTransient({
+    ...t.orig,
+    wires: t.orig.wires.map((w) => (w.id === t.id ? { ...w, via: viaWith(w.via ?? [], t.index, t.insert, q) } : w)),
+  });
+}
+
+export function finishBend(cancel = false) {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'bend') return;
+  s.setTool({ kind: 'select' });
+  if (cancel) s.setDocTransient(t.orig);
+  else if (s.doc !== t.orig) s.commit(s.doc, t.orig);
+}
+
+/** Add a bend point to a flexible wire at p (in the leg nearest to it). */
+export function addBendPoint(id: string, p: Point) {
+  const s = st();
+  const w = s.doc.wires.find((x) => x.id === id);
+  if (!w || !isFlexible(w)) return;
+  if ((w.via?.length ?? 0) >= MAX_BEND_POINTS) {
+    s.showToast(`A jumper wire can have at most ${MAX_BEND_POINTS} bend points.`);
+    return;
+  }
+  const index = bendInsertIndex(w, p);
+  const q = { x: round2(p.x), y: round2(p.y) };
+  s.commit({ ...s.doc, wires: s.doc.wires.map((x) => (x.id === id ? { ...x, via: viaWith(x.via ?? [], index, true, q) } : x)) });
+}
+
+/** Remove bend point `index` of a flexible wire. */
+export function removeBendPoint(id: string, index: number) {
+  const s = st();
+  const w = s.doc.wires.find((x) => x.id === id);
+  if (!w || !isFlexible(w) || !w.via || index < 0 || index >= w.via.length) return;
+  const via = w.via.filter((_, i) => i !== index);
+  s.commit({
+    ...s.doc,
+    wires: s.doc.wires.map((x) => {
+      if (x.id !== id) return x;
+      const { via: _v, ...rest } = x;
+      return via.length ? { ...rest, via } : rest;
+    }),
+  });
+}
+
 export function startResize(id: string, handle: ShapeHandle) {
   const s = st();
   s.setTool({ kind: 'resize', id, handle, orig: s.doc });
@@ -736,9 +889,11 @@ export function finishResize(cancel = false) {
 export function editShapes(ids: string[]) {
   const s = st();
   if (s.tool.kind === 'move' || !ids.length) return;
-  // One equation: its own editor (LaTeX, size, colour). Mixed selections use the style editor.
+  // One equation: its own editor (LaTeX, size, colour). One image: the image editor. Mixed
+  // selections use the style editor.
   const one = ids.length === 1 ? (s.doc.shapes ?? []).find((x) => x.id === ids[0]) : undefined;
   if (one?.type === 'equation') s.setDialog({ type: 'equation', id: one.id });
+  else if (one?.type === 'image') s.setDialog({ type: 'image', id: one.id });
   else s.setDialog({ type: 'shape', ids });
 }
 
@@ -766,20 +921,43 @@ export function stackTargets(): string[] {
   return selectedShapeIds(targetIds());
 }
 
+/** Components (not breadboards), wires and texts the layer commands act on. */
+export function layerTargets(): string[] {
+  const s = st();
+  return layerTargetIds(s.doc, targetIds(), s.getSym);
+}
+
+/**
+ * Layer Order: annotation shapes move in their stack (the circuit is one block there); parts,
+ * wire paths and texts move within the circuit band. One undo step.
+ */
 export function stack(op: StackOp) {
   const s = st();
-  const ids = stackTargets();
-  if (!ids.length) return;
-  const doc = stackShapes(s.doc, ids, op);
+  const shapes = stackTargets();
+  const parts = layerTargets();
+  if (!shapes.length && !parts.length) return;
+  let doc = s.doc;
+  if (shapes.length) doc = stackShapes(doc, shapes, op);
+  if (parts.length) doc = reorderLayers(doc, parts, op, s.getSym);
   if (doc !== s.doc) s.commit(doc);
 }
 
 /**
- * Right click on the canvas (select tool): the shape menu if a shape is involved, or the
- * Edit / Duplicate / Delete menu for a single configurable instrument.
+ * Right click on the canvas (select tool): the shape menu if a shape is involved, the
+ * Edit / Duplicate / Delete menu for a single configurable instrument, the attach menu for a
+ * breadboard with parts, else the Layer Order menu for parts, wires and texts.
  */
-export function openContextMenu(screen: Point, hitId: string | null) {
+export function openContextMenu(screen: Point, hitId: string | null, world?: Point) {
   const s = st();
+  // Right-click on a bend handle of the selected flexible wire, or on the wire itself.
+  const bw = bendWire();
+  if (bw && world) {
+    const h = bendHandleAt(world, HANDLE_TOL_PX / s.view.zoom);
+    if ((h && !h.insert) || hitId === bw.id) {
+      s.setContextMenu({ x: screen.x, y: screen.y, bend: { wire: bw.id, at: world, ...(h && !h.insert ? { index: h.index } : {}) } });
+      return;
+    }
+  }
   if (hitId && !s.selection.includes(hitId)) s.setSelection([hitId]);
   else if (!hitId && !s.selection.length) return;
   if (stackTargets().length) {
@@ -789,39 +967,78 @@ export function openContextMenu(screen: Point, hitId: string | null) {
   const ids = targetIds();
   const c = ids.length === 1 ? s.doc.components.find((k) => k.id === ids[0]) : undefined;
   const sym = c && s.getSym(c.symbolId);
-  if (c && sym && (sym.instrument || sym.physical)) s.setContextMenu({ x: screen.x, y: screen.y, component: c.id });
-  else s.setContextMenu(null);
+  if (c && sym && (sym.instrument || sym.physical)) {
+    s.setContextMenu({ x: screen.x, y: screen.y, component: c.id });
+    return;
+  }
+  if (ids.length > 1) {
+    // A breadboard selected with parts that can be attached to it (or attached parts).
+    const att = attachState();
+    if ((att.board && att.parts.length) || att.attached.length) {
+      s.setContextMenu({ x: screen.x, y: screen.y, attach: true });
+      return;
+    }
+  }
+  s.setContextMenu(layerTargets().length ? { x: screen.x, y: screen.y } : null);
 }
 
 // ───────────────────────── Breadboard attachment ─────────────────────────
 
 /** What the attach / detach commands would do for the current targets. */
-export function attachState(): { board: string | null; annotations: string[]; attached: string[] } {
+export function attachState(): { board: string | null; annotations: string[]; parts: string[]; attached: string[] } {
   const s = st();
   const ids = new Set(targetIds());
   const boards = s.doc.components.filter((c) => ids.has(c.id) && isBreadboard(s.getSym(c.symbolId)));
   const annotations = [...(s.doc.shapes ?? []).filter((x) => ids.has(x.id)).map((x) => x.id), ...s.doc.texts.filter((x) => ids.has(x.id) && x.kind === 'text').map((x) => x.id)];
+  // Parts attached explicitly (development Board Views), not yet on the selected board.
+  const parts = s.doc.components.filter((c) => ids.has(c.id) && isAttachable(s.getSym(c.symbolId)) && !(boards.length === 1 && c.mount?.board === boards[0].id)).map((c) => c.id);
   const attached = [
     ...(s.doc.shapes ?? []).filter((x) => ids.has(x.id) && x.mount).map((x) => x.id),
     ...s.doc.texts.filter((x) => ids.has(x.id) && x.mount).map((x) => x.id),
     ...s.doc.components.filter((x) => ids.has(x.id) && x.mount).map((x) => x.id),
   ];
-  return { board: boards.length === 1 ? boards[0].id : null, annotations, attached };
+  return { board: boards.length === 1 ? boards[0].id : null, annotations, parts, attached };
 }
 
-/** Attach the selected annotations (shapes, free text) to the one selected breadboard. */
+/**
+ * Attach the selected annotations (shapes, free text) and development Board Views to the one
+ * selected breadboard.
+ */
 export function attachToBoard() {
   const s = st();
-  const { board, annotations } = attachState();
-  if (!board || !annotations.length) {
-    s.showToast('Select one breadboard and the annotations to attach to it');
+  const { board, annotations, parts } = attachState();
+  if (!board || !(annotations.length + parts.length)) {
+    s.showToast('Select one breadboard and the annotations or development boards to attach to it');
     return;
   }
-  s.commit(attachAnnotations(s.doc, new Set(annotations), board));
-  s.showToast(`Attached ${annotations.length} annotation${annotations.length > 1 ? 's' : ''} to the breadboard`);
+  s.commit(attachParts(attachAnnotations(s.doc, new Set(annotations), board), new Set(parts), board, s.getSym));
+  const n = annotations.length + parts.length;
+  s.showToast(`Attached ${n} object${n > 1 ? 's' : ''} to the breadboard`);
 }
 
 /** Detach the selected annotations and parts from their breadboard (nothing moves). */
+/**
+ * Right-click Attach for one part: the breadboards an attachable product illustration (not yet on
+ * a board, or attached explicitly to another one) can be attached to.
+ */
+export function attachChoices(compId: string): { id: string; name: string }[] {
+  const s = st();
+  const c = s.doc.components.find((x) => x.id === compId);
+  if (!c || !isAttachable(s.getSym(c.symbolId)) || c.mount?.hole) return [];
+  return s.doc.components
+    .filter((b) => b.id !== c.id && b.id !== c.mount?.board && isBreadboard(s.getSym(b.symbolId)))
+    .map((b) => ({ id: b.id, name: b.ref || s.getSym(b.symbolId).name }));
+}
+
+/** Attach one part to `board` (explicitly, without moving it). */
+export function attachComponent(compId: string, board: string) {
+  const s = st();
+  const next = attachParts(s.doc, new Set([compId]), board, s.getSym);
+  if (next === s.doc) return;
+  s.commit(next);
+  s.showToast('Attached to the breadboard: it moves with the board until detached');
+}
+
 export function detachFromBoard() {
   const s = st();
   const { attached } = attachState();
@@ -869,6 +1086,10 @@ export function toolLabel(t: ToolState): string {
       return 'Resize';
     case 'region':
       return 'Export region';
+    case 'bend':
+      return 'Bend point';
+    case 'crop':
+      return 'Crop image';
   }
 }
 

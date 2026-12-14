@@ -39,7 +39,7 @@ const canon = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && 
 await page.goto(BASE);
 await page.waitForFunction(() => Object.values(window.__schematic.getState().officialLibrary).some((s) => s.library === 'eim'));
 await page.waitForTimeout(400);
-await page.evaluate(() => window.__schematic.getState().setView({ zoom: 1.2, offsetX: 520, offsetY: 330 }));
+await page.evaluate(() => window.__schematic.getState().setView({ zoom: 1.2, offsetX: 560, offsetY: 330 }));
 const box = await page.locator('[data-testid=canvas]').boundingBox();
 const scr = async (x, y) => {
   const v = await page.evaluate(() => window.__schematic.getState().view);
@@ -99,13 +99,16 @@ async function wiredPins(ref) {
   return ps.map((p) => `${p.id}:${on(p)}`);
 }
 const allOne = (list) => list.every((s) => s.endsWith(':1'));
+// VEGO with the reading hidden: four idle dashes in the light ink, no digits in the reading ink.
+const idleOnly = (html) => html.includes('<g fill="#b5b2b0">') && !html.includes('<g fill="#544f4d"><polygon');
 /** Markup of one component on the canvas. */
 const compHtml = (id) => page.$eval(`[data-testid=canvas] g[data-id="${id}"]`, (e) => e.outerHTML);
 const litSegments = (html) => (/<g fill="#ff3131">(.*?)<\/g><\/g>/.exec(html)?.[1].match(/<(polygon|circle)/g) ?? []).length;
 
 // ── Library organisation ──
 check('three top-level libraries in the sidebar', (await page.locator('[data-testid=lib-standard]').count()) === 1 && (await page.locator('[data-testid=lib-eim]').count()) === 1 && (await page.locator('[data-testid=lib-mine]').count()) === 1);
-check('EIM Library → Instruments holds MEGO, VEGO, Zoolark, MEGO Dual', (await page.locator('[data-testid="eimcat-Instruments"] [data-testid^="sym-eim-"]').count()) === 4);
+check('EIM Library → Instruments holds MEGO, VEGO, Zoolark', (await page.locator('[data-testid="eimcat-Instruments"] [data-testid^="sym-eim-"]').count()) === 3);
+check('EIM Library → Circuit Modules holds MEGO Dual and the three modules', (await page.locator('[data-testid="eimcat-Circuit Modules"] [data-testid^="sym-eim-"]').count()) === 4);
 check('no EIM categories inside the Standard Library', (await page.locator('[data-testid^="cat-EIM"]').count()) === 0);
 await page.click('[data-testid=lib-standard-toggle]');
 check('library groups collapse', (await page.locator('[data-testid="cat-Passive Components"]').count()) === 0);
@@ -125,7 +128,7 @@ await key('Escape');
 // ── MEGO ──
 await page.evaluate(() => window.__schematic.getState().setWireColor('#e53935'));
 await placeFromSidebar('eim-mego', 0, 0);
-await placeFromSidebar('eim-mego', -260, 0);
+await placeFromSidebar('eim-mego', -300, 0);
 let st = await state();
 const [m1, m2] = st.doc.components;
 check('two MEGO placed from the EIM Library', st.doc.components.length === 2 && m1.symbolId === 'eim-mego' && m2.symbolId === 'eim-mego');
@@ -148,7 +151,7 @@ await page.fill('[data-testid=inst-voltage]', '3.3');
 check('dialog shows 3.30', (await page.textContent('[data-testid=inst-voltage-display]')) === '3.30');
 await page.click('[data-testid=props-ok]');
 // Double-click the second MEGO and use the 12.0 V preset.
-const pm2 = await scr(-265, -40);
+const pm2 = await scr(-305, -40);
 await page.mouse.dblclick(pm2.x, pm2.y);
 await page.waitForSelector('[data-testid=inst-voltage]');
 await page.click('[data-testid="inst-preset-12"]');
@@ -160,16 +163,16 @@ check('displays: 3.30 (5+5+6 segments + point) and 12.0 (2+5+6 + point)', litSeg
 check('official MEGO definition unchanged', (await page.evaluate(() => JSON.stringify(window.__schematic.getState().officialLibrary['eim-mego'].instrument))) === JSON.stringify(st.doc.symbols['eim-mego'].instrument));
 
 // Wires on all four terminals of the second MEGO, then rotate and resize it with its wires.
-{ let i = 0; for (const p of await pins(m2.ref)) await wire([p.x, p.y], [p.x + 40 + 20 * i++, p.y]); } // staggered stubs
+{ let i = 0; for (const p of await pins(m2.ref)) await wire([p.x, p.y], [p.x, p.y + 40 + 20 * i++]); } // staggered stubs down from the bottom edge
 check('second MEGO: a wire on each of the four terminals', allOne(await wiredPins(m2.ref)), (await wiredPins(m2.ref)).join(' '));
-await move(-260 + 10, -10);
+await move(-300 + 10, -10);
 const tipM = await (async () => {
-  await move(-210, -90);
+  await move(-300 + 90, 100); // terminal-1
   await page.waitForTimeout(100);
   return page.locator('[data-testid=pin-tip]').textContent().catch(() => null);
 })();
-check('terminal name shown when hovering a terminal', tipM === 'Terminal 1 (red)', String(tipM));
-await drag([-420, -170], [-90, 170]); // box-select the MEGO (with its label) and its wires
+check('terminal name shown when hovering a terminal', tipM === 'Terminal 1 (+, red)', String(tipM));
+await drag([-450, -140], [-155, 225]); // box-select the MEGO (with its label) and its wires
 const selCount = (await state()).selection.length;
 await key('r');
 check('rotate MEGO with its wires: wires stay on the terminals', selCount === 5 && allOne(await wiredPins(m2.ref)) && (await comp(m2.ref)).rotation === 90, `sel=${selCount} ${(await wiredPins(m2.ref)).join(' ')}`);
@@ -195,20 +198,20 @@ await placeFromSidebar('eim-zoolark', 260, 300);
 const z1 = await comp('U3');
 const z2 = await comp('U4');
 check('two Zoolark placed', z1?.symbolId === 'eim-zoolark' && z2?.symbolId === 'eim-zoolark');
-for (const z of [z1, z2]) for (const p of await pins(z.ref)) await wire([p.x, p.y], [p.x + 40, p.y]);
-check('wires on all four Zoolark dots (both)', allOne(await wiredPins('U3')) && allOne(await wiredPins('U4')));
-await move(60, 270);
+for (const z of [z1, z2]) for (const p of await pins(z.ref)) await wire([p.x, p.y], [p.x + (p.x - z.x > 75 ? 40 : -40), p.y]);
+check('wires on all twelve Zoolark terminals (both)', allOne(await wiredPins('U3')) && allOne(await wiredPins('U4')) && (await wiredPins('U3')).length === 12, (await wiredPins('U3')).join(' '));
+await move(70, 300);
 await page.waitForTimeout(100);
-check('Zoolark dot name on hover (WAV)', (await page.locator('[data-testid=pin-tip]').textContent().catch(() => '')) === 'WAV');
-await move(60, 330);
+check('Zoolark terminal name on hover (WAV)', (await page.locator('[data-testid=pin-tip]').textContent().catch(() => '')) === 'WAV');
+await move(80, 300);
 await page.waitForTimeout(100);
-check('Zoolark dot name on hover (GND)', (await page.locator('[data-testid=pin-tip]').textContent().catch(() => '')) === 'GND');
+check('Zoolark terminal name on hover (GND beside WAV)', (await page.locator('[data-testid=pin-tip]').textContent().catch(() => '')) === 'GND (WAV row)');
 
 // Right-click → Edit on the first Zoolark: Function Generator values.
 await key('Escape');
 await clickAt(-20, 300, { button: 'right' });
 await page.waitForSelector('[data-testid=shape-menu]');
-check('right-click menu on an instrument: Edit / Duplicate / Delete, no stacking', (await page.locator('[data-testid=menu-edit]').count()) === 1 && (await page.locator('[data-testid^=stack-]').count()) === 0);
+check('right-click menu on an instrument: Layer Order, Edit, Duplicate, Delete', (await page.locator('[data-testid=menu-edit]').count()) === 1 && (await page.locator('[data-testid=menu-layer]').count()) === 1 && (await page.locator('[data-testid=menu-duplicate]').count()) === 1 && (await page.locator('[data-testid=menu-delete]').count()) === 1);
 await page.click('[data-testid=menu-edit]');
 await page.waitForSelector('[data-testid=inst-amplitude]');
 await page.fill('[data-testid=inst-amplitude]', '2.5');
@@ -242,7 +245,7 @@ check('FG controls hidden in Oscilloscope mode', (await page.locator('[data-test
 await page.click('[data-testid=props-ok]');
 h = await compHtml(z2.id);
 check('Oscilloscope screen shown, no FG values', h.includes('__oscilloscope') && !h.includes('>kHz<'));
-check('mode switch keeps the anchors and all four wires', JSON.stringify(await pins('U4')) === JSON.stringify(z2pins) && allOne(await wiredPins('U4')));
+check('mode switch keeps the anchors and all twelve wires', JSON.stringify(await pins('U4')) === JSON.stringify(z2pins) && allOne(await wiredPins('U4')));
 // First Zoolark: switch to Oscilloscope and back; FG values return.
 for (const mode of ['oscilloscope', 'function-generator']) {
   await move(-20, 300);
@@ -257,25 +260,25 @@ check('independent Zoolark modes', (await comp('U3')).config.instrumentMode === 
 
 // ── VEGO + standard parts: a series circuit measured by VEGO ──
 await page.evaluate(() => window.__schematic.getState().setWireColor('#e53935'));
-await placeFromSidebar('resistor_us', 120, -60);
-await placeFromSidebar('led', 240, -60);
-await placeFromSidebar('eim-vego', 330, 60);
+await placeFromSidebar('resistor_us', 200, -60);
+await placeFromSidebar('led', 320, -60);
+await placeFromSidebar('eim-vego', 410, 60);
 const v1 = await comp('U5');
 check('VEGO placed from the EIM Library', v1?.symbolId === 'eim-vego');
 let vh = await compHtml(v1.id);
-check('VEGO default: mode V shown, no reading', vh.includes('>V<') && !vh.includes('<polygon'));
-await wire([50, -90], [80, -90], [80, -60], [90, -60]); // MEGO terminal 1 → R1
-await wire([150, -60], [210, -60]); // R1 → D1
-await wire([270, -60], [300, -60], [300, 110]); // D1 → VEGO left terminal
+check('VEGO default: mode V shown, no reading', vh.includes('>V<') && idleOnly(vh));
+await wire([90, 100], [90, 150], [150, 150], [150, -60], [170, -60]); // MEGO terminal 1 (+, red) → R1
+await wire([230, -60], [290, -60]); // R1 → D1
+await wire([350, -60], [380, -60], [380, 110]); // D1 → VEGO left terminal
 await page.evaluate(() => window.__schematic.getState().setWireColor('#212121'));
-await wire([330, 120], [330, 160], [70, 160], [70, -80], [50, -80]); // VEGO centre → MEGO terminal 2
+await wire([410, 120], [410, 190], [-100, 190], [-100, 100]); // VEGO centre → MEGO terminal 4 (GND, black)
 await page.evaluate(() => window.__schematic.getState().setWireColor('#43a047'));
-await wire([360, 110], [400, 110]); // right terminal
+await wire([440, 110], [480, 110]); // right terminal
 check('wires on all three VEGO terminals', allOne(await wiredPins('U5')), (await wiredPins('U5')).join(' '));
-check('MEGO terminals 1 and 2 connected to the circuit', (await wiredPins(m1.ref)).slice(0, 2).every((s) => s.endsWith(':1')));
+check('MEGO terminal 1 (+) and terminal 4 (GND) connected to the circuit', (await wiredPins(m1.ref)).filter((s, i) => (i === 0 || i === 3) && s.endsWith(':1')).length === 2, (await wiredPins(m1.ref)).join(' '));
 check('no junction dots between separate terminals', (await page.$$eval('[data-testid=canvas] circle[r="3"]', (e) => e.length)) === 0);
 for (const mode of ['A', 'mA', 'Ω', 'V']) {
-  await move(330, 20);
+  await move(410, 20);
   await key('e');
   await page.waitForSelector(`[data-testid="inst-measure-${mode}"]`);
   await page.click(`[data-testid="inst-measure-${mode}"]`);
@@ -284,7 +287,7 @@ for (const mode of ['A', 'mA', 'Ω', 'V']) {
   check(`VEGO mode ${mode} shown immediately`, live.includes(`>${mode}<`) && (await comp('U5')).config.measurementMode === mode);
 }
 check('mode changes keep the VEGO wires', allOne(await wiredPins('U5')));
-await move(330, 20);
+await move(410, 20);
 await key('e');
 await page.waitForSelector('[data-testid=inst-show-reading]');
 await page.click('[data-testid="inst-measure-mA"]');
@@ -292,15 +295,15 @@ await page.check('[data-testid=inst-show-reading]');
 await page.fill('[data-testid=inst-reading]', '35.2');
 await page.click('[data-testid=props-ok]');
 vh = await compHtml(v1.id);
-check('optional reading 35.2 mA shown with the mode', vh.includes('<polygon') && vh.includes('>mA<') && (await comp('U5')).config.displayReading === '35.2');
-await move(330, 20);
+check('optional reading 35.2 mA shown with the mode', vh.includes('<g fill="#544f4d"><polygon') && !vh.includes('<g fill="#b5b2b0">') && vh.includes('>mA<') && (await comp('U5')).config.displayReading === '35.2');
+await move(410, 20);
 await key('e');
 await page.waitForSelector('[data-testid=inst-show-reading]');
 await page.uncheck('[data-testid=inst-show-reading]');
 await page.click('[data-testid=props-ok]');
 vh = await compHtml(v1.id);
-check('reading off: mode only, value kept for later', !vh.includes('<polygon') && vh.includes('>mA<') && (await comp('U5')).config.displayReading === '35.2');
-await move(330, 20);
+check('reading off: mode only, value kept for later', idleOnly(vh) && vh.includes('>mA<') && (await comp('U5')).config.displayReading === '35.2');
+await move(410, 20);
 await key('e');
 await page.waitForSelector('[data-testid=inst-show-reading]');
 await page.check('[data-testid=inst-show-reading]');
@@ -316,7 +319,7 @@ check('redo re-applies it', canon((await comp('U5')).config) === canon(beforeUnd
 
 // ── VEGO GND terminal and instrument opacity ──
 await key('Escape');
-await move(330, 120);
+await move(410, 120);
 await page.waitForTimeout(100);
 check('VEGO centre terminal is named GND', (await page.locator('[data-testid=pin-tip]').textContent().catch(() => null)) === 'GND');
 const m2p = await comp(m2.ref);
@@ -350,9 +353,9 @@ await clickAt(m2p.x - 20, m2p.y + 20);
 check('0 % instrument is still selectable by clicking its body', (await state()).selection.includes(m2.id));
 check('0 % instrument keeps its wires on the terminals', allOne(await wiredPins(m2.ref)));
 await key('Escape');
-await move(m2p.x + 50, m2p.y - 90);
+await move(m2p.x + 90, m2p.y + 100); // terminal-1
 await page.waitForTimeout(100);
-check('0 % instrument terminals still respond (name tip)', (await page.locator('[data-testid=pin-tip]').textContent().catch(() => null)) === 'Terminal 1 (red)');
+check('0 % instrument terminals still respond (name tip)', (await page.locator('[data-testid=pin-tip]').textContent().catch(() => null)) === 'Terminal 1 (+, red)');
 await key('Control+z');
 check('undo restores full opacity', (await comp(m2.ref)).config.opacity === undefined);
 await key('Control+y');
@@ -369,7 +372,7 @@ const pickShape = async (preset) => {
   await page.click(`[data-testid=shape-${preset}]`);
 };
 await pickShape('rect');
-await drag([270, -50], [420, 170]);
+await drag([352, -80], [478, 168]);
 await key('e');
 await page.waitForSelector('[data-testid=shape-ok]');
 await page.click('[data-testid=shape-dash-dashed]');
@@ -378,8 +381,9 @@ await page.click('[data-testid=shape-fill] [data-color="#fdd835"]');
 await page.locator('[data-testid=shape-opacity]').fill('25');
 await page.click('[data-testid=shape-ok]');
 await key('Escape');
-await clickAt(415, 0, { button: 'right' });
-await page.waitForSelector('[data-testid=stack-back]');
+await clickAt(470, 0, { button: 'right' });
+await page.waitForSelector('[data-testid=menu-layer]');
+await page.hover('[data-testid=menu-layer]'); // Layer Order submenu (v0.9.2)
 await page.click('[data-testid=stack-back]');
 await pickShape('arrow');
 await drag([-150, -150], [-40, 20]);
@@ -403,7 +407,7 @@ await page.click('[data-testid=text-ok]');
 st = await state();
 check('annotations added (highlight behind, arrow, text box, text)', st.doc.shapes.length === 3 && st.doc.shapes[0].layer === 'back' && st.doc.texts.length === 1);
 await key('Escape');
-await clickAt(330, 20);
+await clickAt(410, 20);
 check('VEGO inside the back highlight still clickable', (await state()).selection[0] === v1.id);
 await key('Escape');
 
@@ -451,10 +455,10 @@ check('reopened displays: 3.30, 12.0, 35.2 mA, Oscilloscope', litSegments(await 
 
 // Duplicate keeps the settings (Ctrl+D on the 12 V MEGO).
 await key('Escape');
-await clickAt(-265, -40);
+await clickAt(-305, -40);
 await key('Control+d');
-await move(-260, 260);
-await clickAt(-260, 260);
+await move(-330, 330);
+await clickAt(-330, 330);
 st = await state();
 const dup = st.doc.components.at(-1);
 check('duplicate carries the instance settings', dup.symbolId === 'eim-mego' && dup.config?.outputVoltage === 12 && dup.id !== m2.id);
@@ -468,10 +472,11 @@ await page.click('button:text-is("SVG")');
 let [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-testid=export-go]')]);
 await dl.saveAs(`${OUT}/instruments.svg`);
 const svg = fs.readFileSync(`${OUT}/instruments.svg`, 'utf8');
-check('SVG export: MEGO digits, terminals, VEGO mode, Zoolark screens and dots', svg.includes('fill="#ff3131"') && svg.includes('fill="#de2c2c"') && svg.includes('>mA<') && svg.includes('__oscilloscope') && svg.includes('__function-generator') && ['#8b5a2b', '#f2c94c', '#27c7d9', '#222222'].every((c) => svg.includes(`fill="${c}"`)) && svg.includes('>440<'));
+check('SVG export: MEGO digits, terminals, VEGO mode, Zoolark screens and dots', svg.includes('fill="#ff3131"') && svg.includes('fill="#dc2626"') && svg.includes('>mA<') && svg.includes('__oscilloscope') && svg.includes('__function-generator') && ['#8b5a2b', '#f2c94c', '#27c7d9', '#16a34a', '#111111'].every((c) => svg.includes(`fill="${c}"`)) && svg.includes('>440<'));
 check('SVG export: per-instance opacity on the MEGO illustration; VEGO terminals red / black / red', svg.includes('<g opacity="0.35"><use href="#sym-eim-mego"') && svg.includes('sym-eim-mego--terminals') && svg.includes('fill="#dc2626"') && svg.includes('fill="#111111"'));
 check('SVG export: no editor ids, scripts or remote assets', !/data-id|<script|pin-tip/.test(svg) && !/href="(?!#|data:image)/.test(svg));
-check('SVG export: highlight drawn before the instruments', svg.indexOf('fill="#fdd835"') < svg.indexOf('<use href="#sym-eim'));
+// (An instance <use> names the symbol itself; artwork may contain <use> elements of its own.)
+check('SVG export: highlight drawn before the instruments', svg.indexOf('fill="#fdd835"') < svg.search(/<use href="#sym-eim-(mego|vego|zoolark)"/));
 await key('Control+e');
 await page.waitForSelector('[data-testid=export-go]');
 await page.click('button:text-is("PNG")');

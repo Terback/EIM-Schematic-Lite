@@ -36,6 +36,25 @@ import { configErrors, dualDisplayText, formatDualVoltage, parseInstrumentConfig
 import { junctionDots } from './geometry/junctions';
 import { hitTest } from './geometry/hitTest';
 
+/** Inner markup of every `<g opacity="…">` element (balanced on nested groups). */
+function opacityGroups(svg: string): string[] {
+  const out: string[] = [];
+  for (let i = svg.indexOf('<g opacity="'); i >= 0; i = svg.indexOf('<g opacity="', i + 1)) {
+    const tag = /<\/?g\b[^>]*>/g;
+    tag.lastIndex = i;
+    let depth = 0;
+    for (let m = tag.exec(svg); m; m = tag.exec(svg)) {
+      if (m[0].startsWith('</')) depth--;
+      else if (!m[0].endsWith('/>')) depth++;
+      if (depth === 0) {
+        out.push(svg.slice(svg.indexOf('>', i) + 1, m.index));
+        break;
+      }
+    }
+  }
+  return out;
+}
+
 const RAW = Object.fromEntries(
   Object.entries(import.meta.glob('/public/library/**/*.json', { query: '?raw', import: 'default', eager: true }) as Record<string, string>).map(
     ([k, v]) => [k.replace(/^\/public\//, ''), v],
@@ -47,7 +66,7 @@ const PICO = load('development-boards/stepico-board');
 const PICO_BLOCK = load('development-boards/stepico-block');
 const FPGA = load('development-boards/stepfpga-board');
 const FPGA_BLOCK = load('development-boards/stepfpga-block');
-const DUAL = load('instruments/mego-dual');
+const DUAL = load('circuit-modules/mego-dual');
 const BOARDS: [BoardSpec, SymbolDef, SymbolDef][] = [
   [STEPICO, PICO, PICO_BLOCK],
   [STEPFPGA, FPGA, FPGA_BLOCK],
@@ -73,14 +92,14 @@ function wireAll(doc: SchematicDoc, c: ComponentInstance, sym: SymbolDef): Schem
 
 describe('EIM development boards: files and pin mapping', () => {
   it('all five symbols validate and are in the manifest under the right categories', () => {
-    for (const p of ['development-boards/stepico-board', 'development-boards/stepico-block', 'development-boards/stepfpga-board', 'development-boards/stepfpga-block', 'instruments/mego-dual']) {
+    for (const p of ['development-boards/stepico-board', 'development-boards/stepico-block', 'development-boards/stepfpga-board', 'development-boards/stepfpga-block', 'circuit-modules/mego-dual']) {
       expect(checkSymbolFile(JSON.parse(file(p))).errors, p).toEqual([]);
     }
     const { errors, entries } = checkManifest(JSON.parse(RAW['library/manifest.json']));
     expect(errors).toEqual([]);
     const cat = (id: string) => entries.find((e) => e.id === id && libraryOfPath(e.path) === 'eim')?.category;
     for (const id of ['eim-stepico-board', 'eim-stepico-block', 'eim-stepfpga-board', 'eim-stepfpga-block']) expect(cat(id), id).toBe('Development Boards');
-    expect(cat('eim-mego-dual')).toBe('Instruments');
+    expect(cat('eim-mego-dual')).toBe('Circuit Modules');
     // Independently searchable names.
     expect([PICO, PICO_BLOCK, FPGA, FPGA_BLOCK, DUAL].map((s) => s.name)).toEqual([
       'STEPico — Board View',
@@ -273,7 +292,11 @@ describe('Board instances: properties, labels, opacity, editing', () => {
     const after = svg.slice(svg.indexOf('--terminals"', svg.indexOf('<g opacity')));
     expect(after).toContain('>GP0</text>');
     expect(after).toContain('>STEPico</text>');
-    expect(svg).not.toMatch(/<g opacity="[^"]*">[^]*?<line/);
+    // Wires are never inside an opacity group (they are drawn after the parts since v0.9.2).
+    const groups = opacityGroups(svg);
+    expect(groups.length).toBeGreaterThan(0);
+    expect(svg).toContain('<line');
+    for (const inner of groups) expect(inner).not.toContain('<line');
     // Block Diagram: the rectangle fades, pin lines (terminals) and pin texts do not.
     const b = place(emptyDoc(), FPGA_BLOCK, 0, 0, { config: { opacity: 10 } });
     const bs = renderScene(b.doc, { theme: THEMES.monochrome, getSym });

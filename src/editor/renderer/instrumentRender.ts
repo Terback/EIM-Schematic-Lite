@@ -127,25 +127,57 @@ const LCD_INK = '#1d1d1d';
 const FG_VALUE = '#9d6a05';
 
 /**
- * MEGO's screen is upright-portrait; the number reads along its long side, i.e. turned 90°
- * counter-clockwise (bottom to top). Laid out in the turned frame, then rotated about the centre.
+ * MEGO's number reads along the screen's long side: a landscape screen (the current artwork) shows
+ * it horizontally; a portrait screen turns it 90° counter-clockwise (bottom to top), laid out in
+ * the turned frame and rotated about the centre.
  */
 function megoDisplay(c: ComponentInstance, d: Rect): string {
   const v = formatVoltage(componentConfig(c).outputVoltage) ?? '---';
   const cx = d.x + d.w / 2;
   const cy = d.y + d.h / 2;
-  // In the turned frame the screen is d.h wide and d.w tall.
-  const w = d.h * 0.84;
-  const h = d.w * 0.64;
+  const landscape = d.w >= d.h;
+  // Along the long side 84 %, across it 64 %.
+  const w = (landscape ? d.w : d.h) * 0.84;
+  const h = (landscape ? d.h : d.w) * 0.64;
   const box = { x: cx - w / 2, y: cy - h / 2, w, h };
-  const digits = `<g transform="rotate(-90 ${f2(cx)} ${f2(cy)})">${sevenSegment(v, box, MEGO_RED, MEGO_GHOST, 2.1)}</g>`;
+  const seg = sevenSegment(v, box, MEGO_RED, MEGO_GHOST, 2.1);
+  const digits = landscape ? seg : `<g transform="rotate(-90 ${f2(cx)} ${f2(cy)})">${seg}</g>`;
   return unmirror(digits, cx, c.mirror);
 }
 
-function vegoDisplay(c: ComponentInstance, d: Rect): string {
+/** VEGO screen ink (the colour of the texts printed on its screen). */
+export const VEGO_INK = '#544f4d';
+/** Unlit LCD segments behind a VEGO reading. */
+export const VEGO_GHOST = 'rgba(84,79,77,0.07)';
+/** What the VEGO LCD shows when no reading is set: idle dashes, in a lighter ink. */
+export const VEGO_IDLE = '----';
+export const VEGO_IDLE_INK = '#b5b2b0';
+
+/**
+ * VEGO: the unit (= the measurement mode) where the artwork prints it, always shown, and the
+ * optional reading as right-aligned seven-segment digits (symbol fields `unit` / `reading`:
+ * baseline-centred; the reading box is maxWidth wide and size tall). Symbols without these fields
+ * use the earlier layout (mode alone large and centred, or reading followed by the unit).
+ */
+function vegoDisplay(c: ComponentInstance, sym: SymbolDef): string {
+  const d = sym.instrument!.display;
+  const f = sym.instrument!.fields;
   const cfg = componentConfig(c);
   const mode = cfg.measurementMode;
   const reading = cfg.showReading ? cfg.displayReading.trim() : '';
+  if (f?.unit && f.reading) {
+    const u = f.unit;
+    const size = Math.min(u.size, u.maxWidth / ([...mode].length * 0.66));
+    let out = unmirror(text(u.x, u.y, mode, size, VEGO_INK, 'middle', true), u.x, c.mirror);
+    const r = f.reading;
+    const box = { x: r.x - r.maxWidth / 2, y: r.y - r.size, w: r.maxWidth, h: r.size };
+    // A reading: lit digits over faint unlit segments, like the meter's LCD. No reading: the
+    // meter's idle dashes in a lighter ink, so the unit and the selector still read as a mode.
+    out += reading
+      ? unmirror(sevenSegment(reading, box, VEGO_INK, VEGO_GHOST, 1.9, 'end'), r.x, c.mirror)
+      : unmirror(sevenSegment(VEGO_IDLE, box, VEGO_IDLE_INK, undefined, 1.9, 'end'), r.x, c.mirror);
+    return out;
+  }
   let s: string;
   if (!reading) {
     // Mode only: large and centred.
@@ -218,12 +250,13 @@ export function instrumentDisplay(c: ComponentInstance, sym: SymbolDef): string 
     case 'mego':
       return megoDisplay(c, inst.display);
     case 'vego':
-      return vegoDisplay(c, inst.display);
+      return vegoDisplay(c, sym);
     case 'zoolark':
       return zoolarkDisplay(c, sym);
     case 'mego-dual':
       return megoDualDisplay(c, inst.display);
     case 'board':
+    case 'module':
       return '';
   }
 }

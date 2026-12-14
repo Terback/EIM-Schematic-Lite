@@ -10,13 +10,14 @@ import { orientTransform } from '../geometry/orientation';
 import type { GetSym } from '../tools/docOps';
 import { junctionDots } from '../geometry/junctions';
 import { scopeSvgIds } from '../../library/svgIds';
-import { renderShape } from './shapeRender';
+import { renderShape, type ImageHref } from './shapeRender';
 import { shapesInLayer } from '../geometry/shapes';
 import { instrumentDisplay } from './instrumentRender';
 import { componentConfig, instrumentLayer, validOpacity } from '../instruments';
 import { renderNoConnects } from '../tools/noConnect';
 import { physicalOverlay } from './physicalRender';
-import { isJumper, renderJumpers } from './jumperRender';
+import { isJumper, jumperRuns, renderJumperRun } from './jumperRender';
+import { compareKeys, componentKey, textKey, wireKey, type LayerKey } from '../geometry/layerOrder';
 
 export const SYMBOL_STROKE = 1.5;
 export const WIRE_STROKE = 1.5;
@@ -123,6 +124,8 @@ export interface SceneOptions {
   highlightColor?: string;
   /** Add data-id attributes (editor). */
   editor?: boolean;
+  /** Editor-only: where PNG images are drawn from (cached object URLs); exports keep data URLs. */
+  imageHref?: ImageHref;
 }
 
 export function renderComponent(c: ComponentInstance, sym: SymbolDef, o: SceneOptions, hl: boolean): string {
@@ -194,31 +197,49 @@ export function renderScene(doc: SchematicDoc, o: SceneOptions): string {
     '</defs>';
 
   // Annotation shapes sent behind the circuit.
-  for (const sh of shapesInLayer(doc, 'back')) s += renderShape(sh, t.font, !!o.editor);
+  for (const sh of shapesInLayer(doc, 'back')) s += renderShape(sh, t.font, !!o.editor, doc.images, o.imageHref);
 
-  // Breadboards are the base of a physical assembly: drawn before wires and the other parts.
-  const boards = doc.components.filter((c) => used.get(c.symbolId)!.physical?.kind === 'breadboard');
-  for (const c of boards) s += renderComponent(c, used.get(c.symbolId)!, o, hl.has(c.id));
+  // Breadboards are the base of a physical assembly: always drawn first, below the layer band.
+  const isBoard = (c: ComponentInstance) => used.get(c.symbolId)!.physical?.kind === 'breadboard';
+  for (const c of doc.components) if (isBoard(c)) s += renderComponent(c, used.get(c.symbolId)!, o, hl.has(c.id));
 
-  s += `<g stroke="${t.wire}" stroke-width="${WIRE_STROKE}" stroke-linecap="round" fill="none">`;
-  for (const w of doc.wires) {
-    if (isJumper(w)) continue;
+  // The layer band (editor/geometry/layerOrder.ts): parts, wires and texts sorted by their layer
+  // key. Default: parts, then wires (schematic and jumper), then texts.
+  type Item = { key: LayerKey; wire?: string; html: string };
+  const items: Item[] = [];
+  doc.components.forEach((c, i) => {
+    if (!isBoard(c)) items.push({ key: componentKey(c, i), html: renderComponent(c, used.get(c.symbolId)!, o, hl.has(c.id)) });
+  });
+  doc.wires.forEach((w, i) => {
+    if (isJumper(w)) return;
     const stroke = hl.has(w.id)
       ? ` stroke="${o.highlightColor}"`
       : w.color && HEX.test(w.color)
         ? ` stroke="${w.color.toLowerCase()}"`
         : '';
     const data = o.editor ? ` data-id="${w.id}"` : '';
-    s += `<line x1="${fmt(w.a.x)}" y1="${fmt(w.a.y)}" x2="${fmt(w.b.x)}" y2="${fmt(w.b.y)}"${stroke}${data}/>`;
+    items.push({ key: wireKey(w, i), wire: w.id, html: `<line x1="${fmt(w.a.x)}" y1="${fmt(w.a.y)}" x2="${fmt(w.b.x)}" y2="${fmt(w.b.y)}"${stroke}${data}/>` });
+  });
+  // Jumper wires: each rounded insulated run with its end connectors is one object, drawn at the
+  // key of its topmost segment.
+  const wireIdx = new Map(doc.wires.map((w, i) => [w.id, i]));
+  for (const run of jumperRuns(doc.wires)) {
+    const key = run.wires.map((w) => wireKey(w, wireIdx.get(w.id)!)).reduce((a, b) => (compareKeys(a, b) >= 0 ? a : b));
+    items.push({ key, html: renderJumperRun(run, { editor: !!o.editor, highlight: hl, highlightColor: o.highlightColor }) });
   }
-  s += '</g>';
-  // Jumper wires: rounded insulated runs with their end connectors.
-  s += renderJumpers(doc.wires, { editor: !!o.editor, highlight: hl, highlightColor: o.highlightColor });
-
-  for (const c of doc.components) {
-    if (used.get(c.symbolId)!.physical?.kind === 'breadboard') continue;
-    s += renderComponent(c, used.get(c.symbolId)!, o, hl.has(c.id));
+  doc.texts.forEach((tx, i) => items.push({ key: textKey(tx, i), html: renderTextItem(tx, o, hl.has(tx.id)) }));
+  items.sort((a, b) => compareKeys(a.key, b.key));
+  // Consecutive schematic wires share one styled group.
+  const wireGroup = `<g stroke="${t.wire}" stroke-width="${WIRE_STROKE}" stroke-linecap="round" fill="none">`;
+  let inWires = false;
+  for (const it of items) {
+    if (!!it.wire !== inWires) {
+      s += inWires ? '</g>' : wireGroup;
+      inWires = !inWires;
+    }
+    s += it.html;
   }
+  if (inWires) s += '</g>';
 
   s += `<g fill="${t.junction}" stroke="none">`;
   // Explicit (J) junctions plus automatic dots wherever ≥ 3 branches meet, never doubled.
@@ -232,10 +253,8 @@ export function renderScene(doc: SchematicDoc, o: SceneOptions): string {
   // No Connect markers on their pins (graphics only).
   s += renderNoConnects(doc, o.getSym, !!o.editor, hl, o.highlightColor);
 
-  for (const tx of doc.texts) s += renderTextItem(tx, o, hl.has(tx.id));
-
   // Annotation shapes above the circuit.
-  for (const sh of shapesInLayer(doc, 'front')) s += renderShape(sh, t.font, !!o.editor);
+  for (const sh of shapesInLayer(doc, 'front')) s += renderShape(sh, t.font, !!o.editor, doc.images, o.imageHref);
   return s;
 }
 

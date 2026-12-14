@@ -137,14 +137,30 @@ export function checkSymbol(raw: unknown): string[] {
       });
   }
   if (raw.ic !== undefined && (!isObj(raw.ic) || !Array.isArray(raw.ic.pins))) e.push('ic must be an IC spec with a pins list');
-  if (raw.instrument !== undefined) checkInstrument(raw.instrument, e);
+  if (raw.instrument !== undefined) checkInstrument(raw.instrument, e, raw.pins);
   return e;
 }
 
-export const INSTRUMENT_TYPES = ['mego', 'vego', 'zoolark', 'mego-dual', 'board'] as const;
+/**
+ * Insertion footprint: existing, distinct pin ids whose positions all lie on the breadboard
+ * lattice (whole multiples of 10 units from the first), so the part can seat without distortion.
+ */
+function checkMountPins(v: unknown, pins: unknown, e: string[]): void {
+  if (!Array.isArray(v) || !v.length || !v.every((x) => typeof x === 'string')) return void e.push('instrument mountPins must be a non-empty list of pin ids');
+  if (new Set(v).size !== v.length) e.push('instrument mountPins has duplicate pin ids');
+  const list = Array.isArray(pins) ? pins.filter(isObj) : [];
+  const at = v.map((id) => list.find((p) => p.id === id));
+  const missing = v.filter((_, i) => !at[i]);
+  if (missing.length) return void e.push(`instrument mountPins names unknown pins: ${missing.slice(0, 5).join(', ')}`);
+  const [x0, y0] = [Number(at[0]!.x), Number(at[0]!.y)];
+  const off = (d: number) => Math.abs(d / 10 - Math.round(d / 10)) > 0.001;
+  if (at.some((p) => off(Number(p!.x) - x0) || off(Number(p!.y) - y0))) e.push('instrument mountPins must lie on the 10-unit (2.54 mm) lattice');
+}
+
+export const INSTRUMENT_TYPES = ['mego', 'vego', 'zoolark', 'mego-dual', 'board', 'module'] as const;
 
 /** Configurable instrument data: known type, a display rectangle, safe mode artwork. */
-function checkInstrument(v: unknown, e: string[]): void {
+function checkInstrument(v: unknown, e: string[], pins?: unknown): void {
   if (!isObj(v)) return void e.push('instrument must be an object');
   if (!(INSTRUMENT_TYPES as readonly unknown[]).includes(v.type)) e.push(`instrument type must be one of ${INSTRUMENT_TYPES.join(', ')}`);
   const d = v.display;
@@ -173,6 +189,7 @@ function checkInstrument(v: unknown, e: string[]): void {
   if (v.pinLabels !== undefined && (!isObj(v.pinLabels) || typeof v.pinLabels.names !== 'boolean' || typeof v.pinLabels.numbers !== 'boolean')) {
     e.push('instrument pinLabels must be {names, numbers} booleans');
   }
+  if (v.mountPins !== undefined) checkMountPins(v.mountPins, pins, e);
   if (v.fields !== undefined) {
     if (!isObj(v.fields)) e.push('instrument fields must be an object');
     else

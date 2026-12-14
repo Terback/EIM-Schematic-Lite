@@ -171,6 +171,38 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
       Microphone (2-pin); Audio category
 - [x] Unit tests (`breadboardParts.test.ts`) and `e2e/v091.mjs`
 
+### V0.9.2: EIM Library reorganisation and instrument artwork
+- [x] EIM categories Instruments (MEGO, VEGO, Zoolark), Development Boards (unchanged) and
+      Circuit Modules (MEGO Dual moved with the same id; 10-bit R2R DAC, Rotary Encoder &
+      Pushbuttons, Speaker Module from `scripts/eim-modules.mts`, instrument type `module`)
+- [x] One terminal colour standard; a stable anchor and a dot on every contact
+- [x] MEGO: new artwork, landscape display, four bottom-edge terminals; turned 90° it seats on the
+      rails of both boards (red, black, red, black from top to bottom)
+- [x] VEGO: new artwork, fifth mode °C, selector layer per mode (`VEGO_LAYERS`), unit / reading
+      fields in the LCD
+- [x] Zoolark: new enclosure, screen images clipped into it, 12 header terminals (legacy ids kept)
+- [x] Older projects keep their embedded definitions (no migration needed)
+- [x] Placing always uses the current library definition (older embedded copies kept as `--earlier`)
+- [x] MEGO Dual seats on the rails; STEPico / STEPFPGA Board Views attach / detach (optional)
+- [x] Layer order: wires above parts by default, right-click → Layer Order for parts, wire paths,
+      texts and shapes; breadboards always at the bottom (`layerOrder.ts`, optional `z`)
+- [x] `circuitModules.test.ts`, `librarySymbols.test.ts`, `layerOrder.test.ts`, updated unit tests,
+      `e2e/v092.mjs`, `e2e/layers.mjs`, updated e2e suites
+
+### V0.9.3: flexible jumpers, images, attachment, new boards and displays
+- [x] Jumper routing: orthogonal / angled (15° snap) / free curve (`jumperPath.ts`, Catmull-Rom
+      through `via`), bend handles (tool `bend`), route conversion, connector angles
+      (`angleA` / `angleB`), `mapWire` for every transform, hit testing on the centreline
+- [x] Attachment for circuit modules and future Board Views / displays (`isAttachable`), seating
+      only on `instrument.mountPins` (DAC 11, encoder 5, speaker 4)
+- [x] Sidebar tile menus in a portal (never clipped), upward near the sidebar footer
+- [x] Insert Image: `editor/images/` (assets by content key in `doc.images`, `pruneImages`,
+      sanitised SVG, crop in image units with `withCrop`, crop tool), Image dialog, crop bar
+- [x] Standard Library Development Boards / Display Modules: `src/library/devboards/pinmaps.ts`
+      + `scripts/std-boards.mts` (Arduino Uno R3, ESP32-S3-DevKitC-1, XIAO ESP32S3, SSD1306, ST7789)
+- [x] `jumperPath.test.ts`, `moduleMounts.test.ts`, `images.test.ts`, `devBoards.test.ts`,
+      `e2e/v093.mjs`, `e2e/review-v093.mjs` (examples in `review/v0.9.3/`)
+
 ## Testing
 
 Run unit tests with `npm test` (it goes through `scripts/test.mjs`). On Windows a bare `npx vitest`
@@ -201,8 +233,9 @@ Vitest from the canonical path instead.
   DIP across the channel, fitting, rotation, scaling, independent boards, mounts, assemblies,
   clipboard, delete, persistence, junction rules, layer order) and jumper wires (runs, rounded
   paths, connectors, splits / merges, colour, dots, hit-testing, style editing, export,
-  persistence), and the v0.9.1 parts (footprints, seating, knob, labels, settings, persistence,
-  export) (455 tests).
+  persistence), the v0.9.1 parts (footprints, seating, knob, labels, settings, persistence,
+  export) and the v0.9.2 EIM products (categories, module terminals and colours, MEGO rail seating,
+  VEGO modes and layers, Zoolark terminals and screens, older embedded definitions) (469 tests).
 - **Standard Library**: `npm run library:validate` (also in CI).
 - **Browser acceptance** (optional, Microsoft Edge): [`e2e/acceptance.mjs`](e2e/acceptance.mjs) has
   its own `package.json` (`cd e2e && npm install`), so `playwright-core` never becomes an app
@@ -246,8 +279,27 @@ Vitest from the canonical path instead.
   and microphone on and off a board and checks seating, the switch position and MOSFET label /
   letters in Properties, rotation, the board assembly, copy / paste, duplicate, delete, undo / redo,
   the MEGO / MEGO Dual rail alignment, autosave, save / open and full / region PNG / SVG export.
+  [`e2e/v092.mjs`](e2e/v092.mjs) (`npm run v092` in `e2e/`) checks the EIM
+  categories, places and wires the three circuit modules, edits size / opacity / labels / rotation,
+  checks MEGO's terminal order in all four rotations, seats MEGO and MEGO Dual on both boards
+  and moves them with the board, checks the DAC pitch on a board, attaches and detaches STEPico /
+  STEPFPGA, opens a v0.9.1 project and places new products beside the old ones, steps VEGO through its five modes and Zoolark
+  through both, exports full and region PNG / SVG (unique ids, self-contained) and writes
+  screenshots of each product for visual review.
+  [`e2e/layers.mjs`](e2e/layers.mjs) (`npm run layers` in `e2e/`) checks the layer order: a
+  jumper in front of, between and behind Zoolark and VEGO (rendered pixels, connectors included),
+  the Layer Order submenu, undo / redo, an R2R DAC and an attached STEPico on a breadboard (never
+  below the board, assembly unchanged), annotations on top, duplicate, autosave, save / reopen and
+  full / region PNG / SVG export in the same order.
   [`e2e/examples.mjs`](e2e/examples.mjs) (`npm run examples` in `e2e/`) rebuilds the projects in
   `examples/` and checks seating and jumper ends.
+  [`e2e/v093.mjs`](e2e/v093.mjs) (`npm run v093` in `e2e/`) checks the sidebar menus, flexible
+  jumpers (drawing, bend points, angles, conversion, moves, layer order, clipboard, persistence,
+  export), module attachment and seating, Insert Image (insert, limits, drop, transforms, crop,
+  opacity, clipboard, undo, layer order, save / autosave, PNG transparency, SVG export) and the new
+  boards / displays (listing, off-grid contacts, pin names, attach).
+  [`e2e/review-v093.mjs`](e2e/review-v093.mjs) (`npm run review-v093` in `e2e/`) rebuilds the
+  review examples A–D in `review/v0.9.3/` (projects, PNG / SVG exports, editor screenshots).
 - **LTspice import (unit)**: `src/import/ltspice/*.test.ts` compare the nets of every imported
   fixture with hand-written expected nets (tokens such as `R1.2`, `@label`, `GND`), check that
   wires have no zero-length, duplicate or overlapping segments, and inject faults (a removed wire,
@@ -267,15 +319,43 @@ Vitest from the canonical path instead.
   the body. Some full-size boards split their power rails in the
   middle; the drawing does not show this.
 - MEGO / MEGO Dual on breadboards: the terminal pairs are calibrated to a breadboard's power rails
-  (one pitch within a pair, 18 pitches pair to pair). Placed beside a board, MEGO upright and MEGO
-  Dual turned 90°, the top pair lands on TN / TP and the bottom pair on BN / BP of the first rail
-  column; MEGO seats there, MEGO Dual (not mountable) only lines up. For this, MEGO is drawn at
-  19/12 of the shared instrument scale and MEGO Dual's anchors sit within 0.7 units of its artwork
-  holes. This is an editor calibration, not verified against the real products. As drawn, MEGO's
-  red terminals land on the rows marked − (TN, BN): check polarity before relying on it. Corrections
-  only need the terminal positions in `scripts/eim-instruments.mts`.
+  (one pitch within a pair, 18 pitches pair to pair). Turned 90° beside a board (MEGO origin 100
+  units left of the first rail column, MEGO Dual 60), MEGO's terminals read red, black, red, black
+  from top to bottom (red on TN / BN, black on TP / BP: the order requested for v0.9.2, which does
+  not follow the board's +/− markings), and both seat (MEGO Dual: VCC+ / GND on BP / BN, GND /
+  VCC− on TP / TN). An upright MEGO does not fit a board. This is an editor
+  calibration, not checked against the real products. Corrections only need the terminal positions
+  in `scripts/eim-instruments.mts`.
+- EIM anchors and artwork (v0.9.2): anchors are on the 10-unit grid unless a second connector of a
+  product has a different pitch; those keep their exact positions, as the board header columns do:
+  the R2R DAC output header (GND / GND / AOUT, up to 3.6 units off the grid) and the encoder's
+  3V3 / GND pair. Other anchors are within 0.5 units of the artwork contact (Speaker ≤ 0.31,
+  Zoolark ≤ 0.25); the dot is drawn on the anchor. VEGO's three sockets cannot all be on the grid at
+  one scale: the anchors keep their earlier positions and the COM socket is redrawn on its anchor,
+  2.9 units above its spot in the artwork.
+- Projects embed the official definitions they use, so a project saved before v0.9.2 keeps the old
+  MEGO / VEGO / Zoolark artwork and anchors (wires stay attached). To use the new artwork, place the
+  product again and re-wire it.
 - Jumper connectors have one fixed design each; the dialog styles a whole drawn path (segments
   joined end to end), not single segments.
+- Flexible jumpers (v0.9.3) connect only at their two ends: a wire ending on the middle of a curve
+  does not split it, and they never merge with other wires. Bend points are kept when one end
+  moves, so a long move can leave an awkward curve until the points are dragged.
+- Images (v0.9.3): no image editing besides crop and opacity; SVG text uses the viewer's fonts;
+  very large pictures make project files (and autosave) large, and autosave reports when browser
+  storage is full (Save still works).
+- Development boards / displays (v0.9.3): Board View contacts are at the artwork's exact header
+  positions, so the Uno's offset header, the second header row of each board and the XIAO's lower
+  row are off the 10-unit grid (a wire ending on such a contact ends with a short stub to the
+  grid). No insertion footprint: the header rows are not a whole number of 2.54 mm pitches apart
+  in the artwork, so they attach but never seat. Which header lies on which board edge follows the
+  supplied artwork; the sources give the order along each header, not the edge.
+- Performance (measured for v0.9.3 on the production build, headless Edge): every change
+  re-renders the whole scene markup, so editing speed depends on how much artwork is on the page.
+  With 24 development boards and 300 jumpers, continuous edits run at about 19 frames per second
+  (2 boards: about 32); curved / angled jumpers and images add no measurable cost (PNG images are
+  drawn from cached object URLs in the editor). Panning and zooming only move the view and kept
+  up with the display refresh in the same test. Loading such a drawing takes about 0.1–0.2 s.
 
 - LTspice import: only the symbols listed in the README are mapped; others are placeholders with
   their pins reported as unresolved. The EIM Op-Amp has no supply pins, so V+ / V− connections of
@@ -307,8 +387,7 @@ Vitest from the canonical path instead.
 - EIM instruments are illustrations: values are typed in, never calculated. The Zoolark screens are
   the supplied bitmaps (sharp at normal zoom, soft when greatly enlarged); the Oscilloscope screen
   is static. VEGO's terminals sit on the front of the meter, so a wire arriving from above runs
-  under the artwork; route wires to them from below. VEGO's centre terminal anchor is on the grid
-  point nearest the drawn terminal centre (0.4 units away). Display text uses system fonts.
+  under the artwork; route wires to them from below. Display text uses system fonts.
 - Board Views use a header pitch of exactly 10 units, so every pin's y is on the grid, but the two
   pin columns are where the holes are (STEPico x = ±30.96, STEPFPGA ±29.34): the row spacing is not
   a whole number of pitches and the artwork is not distorted. Wires still attach (pin snapping is
