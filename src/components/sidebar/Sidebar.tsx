@@ -46,11 +46,15 @@ function TileMenu({ sym, anchor, owner, onClose }: { sym: SymbolDef; anchor: Men
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     let top = anchor.bottom + 2;
-    if (top + h > vh - EDGE) top = anchor.top - h - 2; // no room below: open upward
+    // Open upward when there is no room below, or when the menu would cover the sidebar footer
+    // (the buttons under the scrolling list) and fits above.
+    const list = owner?.closest('.overflow-y-auto');
+    const bottom = Math.min(vh - EDGE, list ? list.getBoundingClientRect().bottom : vh);
+    if (top + h > vh - EDGE || (top + h > bottom && anchor.top - h - 2 >= EDGE)) top = anchor.top - h - 2;
     top = Math.max(EDGE, Math.min(top, vh - h - EDGE));
     const left = Math.max(EDGE, Math.min(anchor.right - w, vw - w - EDGE));
     setPos({ left, top });
-  }, [anchor]);
+  }, [anchor, owner]);
   useEffect(() => {
     const close = (e: PointerEvent) => {
       const t = e.target as Node;
