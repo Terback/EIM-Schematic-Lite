@@ -1,0 +1,291 @@
+// Development boards and display modules of the Standard Library (v0.9.3): the ONE source of
+// their pin maps. The generator (scripts/std-boards.mts) builds both representations of each
+// product from it (Board View: the supplied artwork; Block Diagram: the IC generator), and the
+// unit tests check the published symbol files and the artwork against it.
+//
+// `at` is the contact centre in the supplied artwork (public/library/symbols/other/, never
+// modified), read from its <circle cx cy> or <g transform="translate(x, y)">. Anchor ids are the
+// same in both representations, so swapping one for the other keeps wires.
+//
+// Sources:
+//   Arduino UNO R3: A000066 datasheet, section 5 "Connector Pinouts" (JANALOG 1–14, JDIGITAL 1–18).
+//   ESP32-S3-DevKitC-1 v1.1: Espressif esp-dev-kits user guide, header block tables J1 and J3.
+//   XIAO ESP32S3: Seeed Studio wiki, pin list (D0 = GPIO1 … D10 = GPIO9; not the ESP32-C6 map).
+//   SSD1306 / ST7789 modules: the pin names printed on the module (as drawn in the artwork).
+// Which header lies on which edge follows the supplied artwork (its colour coding matches the
+// tables contact for contact); the sources above state the order along each header, not the side.
+
+export type ContactGroup = 'power' | 'gnd' | 'signal' | 'analog' | 'nc';
+
+export interface Contact {
+  id: string;
+  name: string;
+  /** Header position as the source numbers it (empty when the source gives none). */
+  number: string;
+  group: ContactGroup;
+  /** Alternate functions / notes (tooltip). */
+  alt?: string;
+  /** Contact centre in artwork units. */
+  at: { x: number; y: number };
+  /** Edge of the Board View the label goes to. */
+  edge: 'top' | 'bottom';
+}
+
+export interface DevProduct {
+  key: string;
+  product: string;
+  manufacturer: string;
+  category: 'Development Boards' | 'Display Modules';
+  /** Artwork file in public/library/symbols/other/. */
+  art: string;
+  /** Artwork header pitch (artwork units per 2.54 mm). */
+  pitch: number;
+  contacts: Contact[];
+  /** Block Diagram: contact ids down the left and right sides. */
+  block: { left: string[]; right: string[]; centre?: string };
+  description: { board: string; block: string };
+  keywords: string[];
+}
+
+/** EIM terminal colours (same as the EIM products). NC: hollow. */
+export const CONTACT_COLORS: Record<ContactGroup, string> = {
+  power: '#dc2626',
+  gnd: '#111111',
+  signal: '#16a34a',
+  analog: '#f2c94c',
+  nc: '#ffffff',
+};
+
+const PITCH = 25.4;
+const row = (x0: number, y: number, n: number, gapAfter?: number, gap = 0) =>
+  Array.from({ length: n }, (_, i) => ({ x: Math.round((x0 + PITCH * i + (gapAfter !== undefined && i > gapAfter ? gap : 0)) * 10) / 10, y }));
+
+const c = (id: string, name: string, number: string, group: ContactGroup, at: { x: number; y: number }, edge: 'top' | 'bottom', alt?: string): Contact => ({
+  id,
+  name,
+  number,
+  group,
+  ...(alt ? { alt } : {}),
+  at,
+  edge,
+});
+
+// ── Arduino UNO R3 ── (USB-B and barrel jack on the left, as drawn)
+// Top edge, left → right: JDIGITAL 18 … 1 in two headers (10 + 8; the drawn gap between D8 and D7
+// is 43.4 units). Bottom edge, left → right: JANALOG 1 … 8 (power), then 9 … 14 (A0–A5).
+const unoTop = row(199.3, 27, 18, 9, 43.4 - PITCH);
+const unoBottom = row(295.3, 515, 14, 7, 48.2 - PITCH);
+const UNO_DIGITAL: [string, string, ContactGroup, string?][] = [
+  // JDIGITAL 1 … 18
+  ['d0', 'D0', 'signal', 'RX'],
+  ['d1', 'D1', 'signal', 'TX'],
+  ['d2', 'D2', 'signal'],
+  ['d3', 'D3', 'signal'],
+  ['d4', 'D4', 'signal'],
+  ['d5', 'D5', 'signal'],
+  ['d6', 'D6', 'signal'],
+  ['d7', 'D7', 'signal'],
+  ['d8', 'D8', 'signal'],
+  ['d9', 'D9', 'signal'],
+  ['d10', 'D10', 'signal', 'SPI chip select (SS)'],
+  ['d11', 'D11', 'signal', 'SPI MOSI'],
+  ['d12', 'D12', 'signal', 'SPI MISO'],
+  ['d13', 'D13', 'signal', 'SPI clock (SCK)'],
+  ['gnd-3', 'GND', 'gnd'],
+  ['aref', 'AREF', 'analog', 'analog reference voltage'],
+  ['sda', 'SDA', 'signal', 'I2C data, the same signal as A4'],
+  ['scl', 'SCL', 'signal', 'I2C clock, the same signal as A5'],
+];
+const UNO_ANALOG: [string, string, ContactGroup, string?][] = [
+  // JANALOG 1 … 14
+  ['nc', 'NC', 'nc', 'not connected'],
+  ['ioref', 'IOREF', 'power', 'logic voltage reference, connected to 5V'],
+  ['reset', 'RESET', 'signal'],
+  ['3v3', '3V3', 'power'],
+  ['5v', '5V', 'power'],
+  ['gnd-1', 'GND', 'gnd'],
+  ['gnd-2', 'GND', 'gnd'],
+  ['vin', 'VIN', 'power', 'voltage input'],
+  ['a0', 'A0', 'analog', 'analog input / GPIO'],
+  ['a1', 'A1', 'analog', 'analog input / GPIO'],
+  ['a2', 'A2', 'analog', 'analog input / GPIO'],
+  ['a3', 'A3', 'analog', 'analog input / GPIO'],
+  ['a4', 'A4', 'analog', 'analog input / I2C SDA'],
+  ['a5', 'A5', 'analog', 'analog input / I2C SCL'],
+];
+
+export const ARDUINO_UNO: DevProduct = {
+  key: 'arduino-uno',
+  product: 'Arduino Uno R3',
+  manufacturer: 'Arduino',
+  category: 'Development Boards',
+  art: 'Arduino Uno.svg',
+  pitch: PITCH,
+  contacts: [
+    ...UNO_DIGITAL.map(([id, name, g, alt], i) => c(id, name, `JD${i + 1}`, g, unoTop[17 - i], 'top', alt)),
+    ...UNO_ANALOG.map(([id, name, g, alt], i) => c(id, name, `JA${i + 1}`, g, unoBottom[i], 'bottom', alt)),
+  ],
+  block: {
+    left: ['vin', '5v', '3v3', 'ioref', 'reset', 'aref', 'nc', 'gnd-1', 'gnd-2', 'gnd-3', 'a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'sda', 'scl'],
+    right: ['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8', 'd9', 'd10', 'd11', 'd12', 'd13'],
+    centre: 'ATmega328P',
+  },
+  description: {
+    board:
+      'Arduino UNO R3 (board illustration, USB on the left) with every header contact as a connection point: D0–D13, A0–A5, SDA, SCL, AREF, IOREF, RESET, 3V3, 5V, VIN, NC and three separate GND contacts. Pin numbers are the datasheet positions (JDIGITAL 1–18, JANALOG 1–14).',
+    block: 'Arduino UNO R3 as a block diagram (ATmega328P): the same contacts, names and anchors as the Board View.',
+  },
+  keywords: ['Arduino', 'Uno', 'UNO R3', 'ATmega328P', 'development board', 'microcontroller', 'pinout'],
+};
+
+// ── ESP32-S3-DevKitC-1 v1.1 ── (antenna on the left, the two USB-C ports on the right, as drawn)
+// Top edge, left → right: J1 1 … 22. Bottom edge, left → right: J3 1 … 22.
+const J1: [string, ContactGroup, string?][] = [
+  ['3V3', 'power'], ['3V3', 'power'], ['RST', 'signal', 'EN'],
+  ['GPIO4', 'signal', 'TOUCH4, ADC1_CH3'], ['GPIO5', 'signal', 'TOUCH5, ADC1_CH4'], ['GPIO6', 'signal', 'TOUCH6, ADC1_CH5'],
+  ['GPIO7', 'signal', 'TOUCH7, ADC1_CH6'], ['GPIO15', 'signal', 'U0RTS, ADC2_CH4, XTAL_32K_P'], ['GPIO16', 'signal', 'U0CTS, ADC2_CH5, XTAL_32K_N'],
+  ['GPIO17', 'signal', 'U1TXD, ADC2_CH6'], ['GPIO18', 'signal', 'U1RXD, ADC2_CH7, CLK_OUT3'], ['GPIO8', 'signal', 'TOUCH8, ADC1_CH7, SUBSPICS1'],
+  ['GPIO3', 'signal', 'TOUCH3, ADC1_CH2'], ['GPIO46', 'signal'], ['GPIO9', 'signal', 'TOUCH9, ADC1_CH8, FSPIHD'],
+  ['GPIO10', 'signal', 'TOUCH10, ADC1_CH9, FSPICS0'], ['GPIO11', 'signal', 'TOUCH11, ADC2_CH0, FSPID'], ['GPIO12', 'signal', 'TOUCH12, ADC2_CH1, FSPICLK'],
+  ['GPIO13', 'signal', 'TOUCH13, ADC2_CH2, FSPIQ'], ['GPIO14', 'signal', 'TOUCH14, ADC2_CH3, FSPIWP'], ['5V', 'power'], ['GND', 'gnd'],
+];
+const OCTAL = 'used by modules with octal SPI flash / PSRAM (e.g. N16R8): not for external use there';
+const J3: [string, ContactGroup, string?][] = [
+  ['GND', 'gnd'], ['TX', 'signal', 'GPIO43, U0TXD'], ['RX', 'signal', 'GPIO44, U0RXD'],
+  ['GPIO1', 'signal', 'TOUCH1, ADC1_CH0'], ['GPIO2', 'signal', 'TOUCH2, ADC1_CH1'], ['GPIO42', 'signal', 'MTMS'],
+  ['GPIO41', 'signal', 'MTDI'], ['GPIO40', 'signal', 'MTDO'], ['GPIO39', 'signal', 'MTCK'],
+  ['GPIO38', 'signal', 'RGB LED (board v1.1)'], ['GPIO37', 'signal', OCTAL], ['GPIO36', 'signal', OCTAL],
+  ['GPIO35', 'signal', OCTAL], ['GPIO0', 'signal'], ['GPIO45', 'signal'],
+  ['GPIO48', 'signal'], ['GPIO47', 'signal'], ['GPIO21', 'signal'],
+  ['GPIO20', 'signal', 'USB D+'], ['GPIO19', 'signal', 'USB D−'], ['GND', 'gnd'], ['GND', 'gnd'],
+];
+const espTop = row(38, 18, 22);
+const espBottom = row(38, 243, 22);
+
+export const ESP32_S3_DEVKIT: DevProduct = {
+  key: 'esp32-s3-devkitc-1',
+  product: 'ESP32-S3-DevKitC-1',
+  manufacturer: 'Espressif',
+  category: 'Development Boards',
+  art: 'ESP32S3.svg',
+  pitch: PITCH,
+  contacts: [
+    ...J1.map(([name, g, alt], i) => c(`j1-${i + 1}`, name, `J1-${i + 1}`, g, espTop[i], 'top', alt)),
+    ...J3.map(([name, g, alt], i) => c(`j3-${i + 1}`, name, `J3-${i + 1}`, g, espBottom[i], 'bottom', alt)),
+  ],
+  block: {
+    left: J1.map((_, i) => `j1-${i + 1}`),
+    right: J3.map((_, i) => `j3-${i + 1}`),
+    centre: 'ESP32-S3-WROOM-1',
+  },
+  description: {
+    board:
+      'Espressif ESP32-S3-DevKitC-1 v1.1 with an ESP32-S3-WROOM-1 module and two USB-C ports (board illustration, antenna on the left): all 44 header contacts as connection points, J1 1–22 along the top and J3 1–22 along the bottom, as in the Espressif header tables.',
+    block: 'Espressif ESP32-S3-DevKitC-1 v1.1 as a block diagram: J1 on the left, J3 on the right, the same contacts and anchors as the Board View.',
+  },
+  keywords: ['ESP32', 'ESP32-S3', 'DevKitC', 'DevKitC-1', 'WROOM', 'Espressif', 'dual USB', 'development board', 'microcontroller', 'Wi-Fi', 'pinout'],
+};
+
+// ── Seeed Studio XIAO ESP32S3 ── (USB-C on the left, as drawn)
+// Top edge, left → right: D0 … D6. Bottom edge, left → right: 5V, GND, 3V3, D10, D9, D8, D7.
+const xTop = row(43, 17.5, 7);
+const xBottom = row(43, 163.5, 7);
+const XIAO_D: [string, string][] = [
+  ['GPIO1', 'A0, TOUCH1'],
+  ['GPIO2', 'A1, TOUCH2'],
+  ['GPIO3', 'A2, TOUCH3'],
+  ['GPIO4', 'A3, TOUCH4'],
+  ['GPIO5', 'A4, I2C SDA, TOUCH5'],
+  ['GPIO6', 'A5, I2C SCL, TOUCH6'],
+  ['GPIO43', 'UART TX'],
+  ['GPIO44', 'UART RX'],
+  ['GPIO7', 'A8, SPI SCK, TOUCH7'],
+  ['GPIO8', 'A9, SPI MISO, TOUCH8'],
+  ['GPIO9', 'A10, SPI MOSI, TOUCH9'],
+];
+const xd = (n: number, at: { x: number; y: number }, edge: 'top' | 'bottom') => c(`d${n}`, `D${n}`, '', 'signal', at, edge, `${XIAO_D[n][0]}, ${XIAO_D[n][1]}`);
+
+export const XIAO_ESP32S3: DevProduct = {
+  key: 'xiao-esp32s3',
+  product: 'XIAO ESP32S3',
+  manufacturer: 'Seeed Studio',
+  category: 'Development Boards',
+  art: 'ESP32S3 Xiao.svg',
+  pitch: PITCH,
+  contacts: [
+    ...[0, 1, 2, 3, 4, 5, 6].map((n, i) => xd(n, xTop[i], 'top')),
+    c('5v', '5V', '', 'power', xBottom[0], 'bottom', 'VBUS, power input / output'),
+    c('gnd', 'GND', '', 'gnd', xBottom[1], 'bottom'),
+    c('3v3', '3V3', '', 'power', xBottom[2], 'bottom', '3.3 V output'),
+    ...[10, 9, 8, 7].map((n, i) => xd(n, xBottom[3 + i], 'bottom')),
+  ],
+  block: {
+    left: ['5v', '3v3', 'gnd', 'd0', 'd1', 'd2', 'd3'],
+    right: ['d4', 'd5', 'd6', 'd7', 'd8', 'd9', 'd10'],
+    centre: 'ESP32-S3',
+  },
+  description: {
+    board:
+      'Seeed Studio XIAO ESP32S3 (board illustration, USB-C on the left) with its 14 edge contacts as connection points: D0–D10, 5V, GND and 3V3. D0 = GPIO1 … D5 = GPIO6, D6 = GPIO43 (TX), D7 = GPIO44 (RX), D8–D10 = GPIO7–GPIO9.',
+    block: 'Seeed Studio XIAO ESP32S3 as a block diagram: the same 14 contacts, names and anchors as the Board View.',
+  },
+  keywords: ['XIAO', 'XIAO ESP32S3', 'ESP32-S3', 'Seeed', 'Seeed Studio', 'development board', 'microcontroller', 'Wi-Fi', 'pinout'],
+};
+
+// ── SSD1306 OLED module (I2C, 4 pins) ── header along the top, left → right as printed: GND, VCC, SCL, SDA.
+const oled = [96.9, 122.3, 147.7, 173.1].map((x) => ({ x, y: 22 }));
+export const SSD1306_OLED: DevProduct = {
+  key: 'ssd1306-oled',
+  product: 'SSD1306 OLED',
+  manufacturer: 'Generic',
+  category: 'Display Modules',
+  art: 'ssd1306.svg',
+  pitch: PITCH,
+  contacts: [
+    c('gnd', 'GND', '', 'gnd', oled[0], 'top'),
+    c('vcc', 'VCC', '', 'power', oled[1], 'top'),
+    c('scl', 'SCL', '', 'signal', oled[2], 'top', 'I2C clock'),
+    c('sda', 'SDA', '', 'signal', oled[3], 'top', 'I2C data'),
+  ],
+  block: { left: ['vcc', 'gnd'], right: ['scl', 'sda'], centre: 'SSD1306' },
+  description: {
+    board: 'SSD1306 OLED display module with a four-pin I2C header (module illustration): GND, VCC, SCL and SDA, as printed on the module.',
+    block: 'SSD1306 OLED display module as a block diagram: GND, VCC, SCL and SDA, the same anchors as the module illustration.',
+  },
+  keywords: ['SSD1306', 'OLED', 'display', 'I2C', 'screen', 'display module', 'module'],
+};
+
+// ── ST7789 LCD module (SPI, 8 pins) ── header along the top, left → right as printed:
+// GND, VCC, SCL, SDA, RES, DC, CS, BLK. The interface is SPI (no I2C); SCL / SDA are the
+// module's own pin names, kept as printed.
+const lcd = Array.from({ length: 8 }, (_, i) => ({ x: Math.round((71.1 + PITCH * i) * 10) / 10, y: 24 }));
+export const ST7789_LCD: DevProduct = {
+  key: 'st7789-lcd',
+  product: 'ST7789 LCD',
+  manufacturer: 'Generic',
+  category: 'Display Modules',
+  art: 'st7789.svg',
+  pitch: PITCH,
+  contacts: [
+    c('gnd', 'GND', '', 'gnd', lcd[0], 'top'),
+    c('vcc', 'VCC', '', 'power', lcd[1], 'top'),
+    c('scl', 'SCL', '', 'signal', lcd[2], 'top', 'serial clock (SPI interface)'),
+    c('sda', 'SDA', '', 'signal', lcd[3], 'top', 'serial data (SPI interface)'),
+    c('res', 'RES', '', 'signal', lcd[4], 'top', 'reset'),
+    c('dc', 'DC', '', 'signal', lcd[5], 'top', 'data / command'),
+    c('cs', 'CS', '', 'signal', lcd[6], 'top', 'chip select'),
+    c('blk', 'BLK', '', 'signal', lcd[7], 'top', 'backlight control'),
+  ],
+  block: { left: ['vcc', 'gnd', 'blk'], right: ['scl', 'sda', 'res', 'dc', 'cs'], centre: 'ST7789' },
+  description: {
+    board:
+      'ST7789 colour LCD display module with an eight-pin SPI header (module illustration): GND, VCC, SCL, SDA, RES, DC, CS and BLK, as printed on the module. Not an I2C device.',
+    block: 'ST7789 colour LCD display module as a block diagram: the same eight contacts and anchors as the module illustration.',
+  },
+  keywords: ['ST7789', 'LCD', 'TFT', 'display', 'SPI', 'screen', 'display module', 'module'],
+};
+
+export const DEV_PRODUCTS: DevProduct[] = [ARDUINO_UNO, ESP32_S3_DEVKIT, XIAO_ESP32S3, SSD1306_OLED, ST7789_LCD];
+
+export const boardViewId = (p: DevProduct) => `${p.key}-board`;
+export const blockId = (p: DevProduct) => `${p.key}-block`;

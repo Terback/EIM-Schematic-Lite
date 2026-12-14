@@ -17,6 +17,7 @@ export const CATEGORIES = [
   'Switches & Connectors',
   'Power',
   'Displays',
+  'Display Modules',
   'Other Components',
 ];
 

@@ -1,0 +1,376 @@
+{
+  "format": "schematic-lite-symbol",
+  "schemaVersion": 1,
+  "app": "EIM Schematic Lite",
+  "symbol": {
+    "id": "xiao-esp32s3-block",
+    "name": "XIAO ESP32S3 — Block Diagram",
+    "category": "Development Boards",
+    "refPrefix": "U",
+    "defaultValue": "XIAO ESP32S3",
+    "body": "<rect x=\"-30\" y=\"-70\" width=\"60\" height=\"140\"/>",
+    "pins": [
+      {
+        "id": "5v",
+        "x": -50,
+        "y": -60,
+        "name": "5V",
+        "alt": "VBUS, power input / output"
+      },
+      {
+        "id": "3v3",
+        "x": -50,
+        "y": -40,
+        "name": "3V3",
+        "alt": "3.3 V output"
+      },
+      {
+        "id": "gnd",
+        "x": -50,
+        "y": -20,
+        "name": "GND"
+      },
+      {
+        "id": "d0",
+        "x": -50,
+        "y": 0,
+        "name": "D0",
+        "alt": "GPIO1, A0, TOUCH1"
+      },
+      {
+        "id": "d1",
+        "x": -50,
+        "y": 20,
+        "name": "D1",
+        "alt": "GPIO2, A1, TOUCH2"
+      },
+      {
+        "id": "d2",
+        "x": -50,
+        "y": 40,
+        "name": "D2",
+        "alt": "GPIO3, A2, TOUCH3"
+      },
+      {
+        "id": "d3",
+        "x": -50,
+        "y": 60,
+        "name": "D3",
+        "alt": "GPIO4, A3, TOUCH4"
+      },
+      {
+        "id": "d4",
+        "x": 50,
+        "y": -60,
+        "name": "D4",
+        "alt": "GPIO5, A4, I2C SDA, TOUCH5"
+      },
+      {
+        "id": "d5",
+        "x": 50,
+        "y": -40,
+        "name": "D5",
+        "alt": "GPIO6, A5, I2C SCL, TOUCH6"
+      },
+      {
+        "id": "d6",
+        "x": 50,
+        "y": -20,
+        "name": "D6",
+        "alt": "GPIO43, UART TX"
+      },
+      {
+        "id": "d7",
+        "x": 50,
+        "y": 0,
+        "name": "D7",
+        "alt": "GPIO44, UART RX"
+      },
+      {
+        "id": "d8",
+        "x": 50,
+        "y": 20,
+        "name": "D8",
+        "alt": "GPIO7, A8, SPI SCK, TOUCH7"
+      },
+      {
+        "id": "d9",
+        "x": 50,
+        "y": 40,
+        "name": "D9",
+        "alt": "GPIO8, A9, SPI MISO, TOUCH8"
+      },
+      {
+        "id": "d10",
+        "x": 50,
+        "y": 60,
+        "name": "D10",
+        "alt": "GPIO9, A10, SPI MOSI, TOUCH9"
+      }
+    ],
+    "texts": [
+      {
+        "x": -26,
+        "y": -60,
+        "text": "5V",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -26,
+        "y": -40,
+        "text": "3V3",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -26,
+        "y": -20,
+        "text": "GND",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -26,
+        "y": 0,
+        "text": "D0",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -26,
+        "y": 20,
+        "text": "D1",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -26,
+        "y": 40,
+        "text": "D2",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -26,
+        "y": 60,
+        "text": "D3",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": 26,
+        "y": -60,
+        "text": "D4",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 26,
+        "y": -40,
+        "text": "D5",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 26,
+        "y": -20,
+        "text": "D6",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 26,
+        "y": 0,
+        "text": "D7",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 26,
+        "y": 20,
+        "text": "D8",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 26,
+        "y": 40,
+        "text": "D9",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 26,
+        "y": 60,
+        "text": "D10",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "text": "ESP32-S3",
+        "size": 9,
+        "anchor": "middle",
+        "vertical": true
+      }
+    ],
+    "bounds": {
+      "x": -50,
+      "y": -70,
+      "w": 100,
+      "h": 140
+    },
+    "refPos": {
+      "x": 0,
+      "y": -78
+    },
+    "valuePos": {
+      "x": 0,
+      "y": 78
+    },
+    "kind": "ic",
+    "keywords": [
+      "XIAO",
+      "XIAO ESP32S3",
+      "ESP32-S3",
+      "Seeed",
+      "Seeed Studio",
+      "development board",
+      "microcontroller",
+      "Wi-Fi",
+      "pinout",
+      "block diagram"
+    ],
+    "ic": {
+      "id": "xiao-esp32s3-block",
+      "name": "XIAO ESP32S3 — Block Diagram",
+      "refPrefix": "U",
+      "category": "Development Boards",
+      "defaultValue": "XIAO ESP32S3",
+      "pins": [
+        {
+          "id": "5v",
+          "number": "",
+          "name": "5V",
+          "side": "left"
+        },
+        {
+          "id": "3v3",
+          "number": "",
+          "name": "3V3",
+          "side": "left"
+        },
+        {
+          "id": "gnd",
+          "number": "",
+          "name": "GND",
+          "side": "left"
+        },
+        {
+          "id": "d0",
+          "number": "",
+          "name": "D0",
+          "side": "left"
+        },
+        {
+          "id": "d1",
+          "number": "",
+          "name": "D1",
+          "side": "left"
+        },
+        {
+          "id": "d2",
+          "number": "",
+          "name": "D2",
+          "side": "left"
+        },
+        {
+          "id": "d3",
+          "number": "",
+          "name": "D3",
+          "side": "left"
+        },
+        {
+          "id": "d4",
+          "number": "",
+          "name": "D4",
+          "side": "right"
+        },
+        {
+          "id": "d5",
+          "number": "",
+          "name": "D5",
+          "side": "right"
+        },
+        {
+          "id": "d6",
+          "number": "",
+          "name": "D6",
+          "side": "right"
+        },
+        {
+          "id": "d7",
+          "number": "",
+          "name": "D7",
+          "side": "right"
+        },
+        {
+          "id": "d8",
+          "number": "",
+          "name": "D8",
+          "side": "right"
+        },
+        {
+          "id": "d9",
+          "number": "",
+          "name": "D9",
+          "side": "right"
+        },
+        {
+          "id": "d10",
+          "number": "",
+          "name": "D10",
+          "side": "right"
+        }
+      ]
+    },
+    "description": "Seeed Studio XIAO ESP32S3 as a block diagram: the same 14 contacts, names and anchors as the Board View.",
+    "manufacturer": "Seeed Studio",
+    "product": "XIAO ESP32S3",
+    "family": "Development Boards",
+    "version": "1.0",
+    "hideValue": true,
+    "showProduct": true,
+    "representation": "block",
+    "instrument": {
+      "type": "board",
+      "display": {
+        "x": -30,
+        "y": -70,
+        "w": 60,
+        "h": 140
+      },
+      "terminals": "<g stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"><line x1=\"-50\" y1=\"-60\" x2=\"-30\" y2=\"-60\"/><line x1=\"-50\" y1=\"-40\" x2=\"-30\" y2=\"-40\"/><line x1=\"-50\" y1=\"-20\" x2=\"-30\" y2=\"-20\"/><line x1=\"-50\" y1=\"0\" x2=\"-30\" y2=\"0\"/><line x1=\"-50\" y1=\"20\" x2=\"-30\" y2=\"20\"/><line x1=\"-50\" y1=\"40\" x2=\"-30\" y2=\"40\"/><line x1=\"-50\" y1=\"60\" x2=\"-30\" y2=\"60\"/><line x1=\"50\" y1=\"-60\" x2=\"30\" y2=\"-60\"/><line x1=\"50\" y1=\"-40\" x2=\"30\" y2=\"-40\"/><line x1=\"50\" y1=\"-20\" x2=\"30\" y2=\"-20\"/><line x1=\"50\" y1=\"0\" x2=\"30\" y2=\"0\"/><line x1=\"50\" y1=\"20\" x2=\"30\" y2=\"20\"/><line x1=\"50\" y1=\"40\" x2=\"30\" y2=\"40\"/><line x1=\"50\" y1=\"60\" x2=\"30\" y2=\"60\"/></g>",
+      "pinLabels": {
+        "names": true,
+        "numbers": true
+      }
+    }
+  }
+}

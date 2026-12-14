@@ -1,0 +1,1027 @@
+{
+  "format": "schematic-lite-symbol",
+  "schemaVersion": 1,
+  "app": "EIM Schematic Lite",
+  "symbol": {
+    "id": "arduino-uno-block",
+    "name": "Arduino Uno R3 — Block Diagram",
+    "category": "Development Boards",
+    "refPrefix": "U",
+    "defaultValue": "Arduino Uno R3",
+    "body": "<rect x=\"-40\" y=\"-180\" width=\"80\" height=\"360\"/>",
+    "pins": [
+      {
+        "id": "vin",
+        "x": -60,
+        "y": -170,
+        "name": "VIN",
+        "number": "JA8",
+        "alt": "voltage input"
+      },
+      {
+        "id": "5v",
+        "x": -60,
+        "y": -150,
+        "name": "5V",
+        "number": "JA5"
+      },
+      {
+        "id": "3v3",
+        "x": -60,
+        "y": -130,
+        "name": "3V3",
+        "number": "JA4"
+      },
+      {
+        "id": "ioref",
+        "x": -60,
+        "y": -110,
+        "name": "IOREF",
+        "number": "JA2",
+        "alt": "logic voltage reference, connected to 5V"
+      },
+      {
+        "id": "reset",
+        "x": -60,
+        "y": -90,
+        "name": "RESET",
+        "number": "JA3"
+      },
+      {
+        "id": "aref",
+        "x": -60,
+        "y": -70,
+        "name": "AREF",
+        "number": "JD16",
+        "alt": "analog reference voltage"
+      },
+      {
+        "id": "nc",
+        "x": -60,
+        "y": -50,
+        "name": "NC",
+        "number": "JA1",
+        "alt": "not connected"
+      },
+      {
+        "id": "gnd-1",
+        "x": -60,
+        "y": -30,
+        "name": "GND",
+        "number": "JA6"
+      },
+      {
+        "id": "gnd-2",
+        "x": -60,
+        "y": -10,
+        "name": "GND",
+        "number": "JA7"
+      },
+      {
+        "id": "gnd-3",
+        "x": -60,
+        "y": 10,
+        "name": "GND",
+        "number": "JD15"
+      },
+      {
+        "id": "a0",
+        "x": -60,
+        "y": 30,
+        "name": "A0",
+        "number": "JA9",
+        "alt": "analog input / GPIO"
+      },
+      {
+        "id": "a1",
+        "x": -60,
+        "y": 50,
+        "name": "A1",
+        "number": "JA10",
+        "alt": "analog input / GPIO"
+      },
+      {
+        "id": "a2",
+        "x": -60,
+        "y": 70,
+        "name": "A2",
+        "number": "JA11",
+        "alt": "analog input / GPIO"
+      },
+      {
+        "id": "a3",
+        "x": -60,
+        "y": 90,
+        "name": "A3",
+        "number": "JA12",
+        "alt": "analog input / GPIO"
+      },
+      {
+        "id": "a4",
+        "x": -60,
+        "y": 110,
+        "name": "A4",
+        "number": "JA13",
+        "alt": "analog input / I2C SDA"
+      },
+      {
+        "id": "a5",
+        "x": -60,
+        "y": 130,
+        "name": "A5",
+        "number": "JA14",
+        "alt": "analog input / I2C SCL"
+      },
+      {
+        "id": "sda",
+        "x": -60,
+        "y": 150,
+        "name": "SDA",
+        "number": "JD17",
+        "alt": "I2C data, the same signal as A4"
+      },
+      {
+        "id": "scl",
+        "x": -60,
+        "y": 170,
+        "name": "SCL",
+        "number": "JD18",
+        "alt": "I2C clock, the same signal as A5"
+      },
+      {
+        "id": "d0",
+        "x": 60,
+        "y": -130,
+        "name": "D0",
+        "number": "JD1",
+        "alt": "RX"
+      },
+      {
+        "id": "d1",
+        "x": 60,
+        "y": -110,
+        "name": "D1",
+        "number": "JD2",
+        "alt": "TX"
+      },
+      {
+        "id": "d2",
+        "x": 60,
+        "y": -90,
+        "name": "D2",
+        "number": "JD3"
+      },
+      {
+        "id": "d3",
+        "x": 60,
+        "y": -70,
+        "name": "D3",
+        "number": "JD4"
+      },
+      {
+        "id": "d4",
+        "x": 60,
+        "y": -50,
+        "name": "D4",
+        "number": "JD5"
+      },
+      {
+        "id": "d5",
+        "x": 60,
+        "y": -30,
+        "name": "D5",
+        "number": "JD6"
+      },
+      {
+        "id": "d6",
+        "x": 60,
+        "y": -10,
+        "name": "D6",
+        "number": "JD7"
+      },
+      {
+        "id": "d7",
+        "x": 60,
+        "y": 10,
+        "name": "D7",
+        "number": "JD8"
+      },
+      {
+        "id": "d8",
+        "x": 60,
+        "y": 30,
+        "name": "D8",
+        "number": "JD9"
+      },
+      {
+        "id": "d9",
+        "x": 60,
+        "y": 50,
+        "name": "D9",
+        "number": "JD10"
+      },
+      {
+        "id": "d10",
+        "x": 60,
+        "y": 70,
+        "name": "D10",
+        "number": "JD11",
+        "alt": "SPI chip select (SS)"
+      },
+      {
+        "id": "d11",
+        "x": 60,
+        "y": 90,
+        "name": "D11",
+        "number": "JD12",
+        "alt": "SPI MOSI"
+      },
+      {
+        "id": "d12",
+        "x": 60,
+        "y": 110,
+        "name": "D12",
+        "number": "JD13",
+        "alt": "SPI MISO"
+      },
+      {
+        "id": "d13",
+        "x": 60,
+        "y": 130,
+        "name": "D13",
+        "number": "JD14",
+        "alt": "SPI clock (SCK)"
+      }
+    ],
+    "texts": [
+      {
+        "x": -36,
+        "y": -170,
+        "text": "VIN",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": -174,
+        "text": "JA8",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": -150,
+        "text": "5V",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": -154,
+        "text": "JA5",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": -130,
+        "text": "3V3",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": -134,
+        "text": "JA4",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": -110,
+        "text": "IOREF",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": -114,
+        "text": "JA2",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": -90,
+        "text": "RESET",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": -94,
+        "text": "JA3",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": -70,
+        "text": "AREF",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": -74,
+        "text": "JD16",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": -50,
+        "text": "NC",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": -54,
+        "text": "JA1",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": -30,
+        "text": "GND",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": -34,
+        "text": "JA6",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": -10,
+        "text": "GND",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": -14,
+        "text": "JA7",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": 10,
+        "text": "GND",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": 6,
+        "text": "JD15",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": 30,
+        "text": "A0",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": 26,
+        "text": "JA9",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": 50,
+        "text": "A1",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": 46,
+        "text": "JA10",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": 70,
+        "text": "A2",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": 66,
+        "text": "JA11",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": 90,
+        "text": "A3",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": 86,
+        "text": "JA12",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": 110,
+        "text": "A4",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": 106,
+        "text": "JA13",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": 130,
+        "text": "A5",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": 126,
+        "text": "JA14",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": 150,
+        "text": "SDA",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": 146,
+        "text": "JD17",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": 170,
+        "text": "SCL",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": 166,
+        "text": "JD18",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": -130,
+        "text": "D0",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": -134,
+        "text": "JD1",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": -110,
+        "text": "D1",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": -114,
+        "text": "JD2",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": -90,
+        "text": "D2",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": -94,
+        "text": "JD3",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": -70,
+        "text": "D3",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": -74,
+        "text": "JD4",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": -50,
+        "text": "D4",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": -54,
+        "text": "JD5",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": -30,
+        "text": "D5",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": -34,
+        "text": "JD6",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": -10,
+        "text": "D6",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": -14,
+        "text": "JD7",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": 10,
+        "text": "D7",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": 6,
+        "text": "JD8",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": 30,
+        "text": "D8",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": 26,
+        "text": "JD9",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": 50,
+        "text": "D9",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": 46,
+        "text": "JD10",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": 70,
+        "text": "D10",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": 66,
+        "text": "JD11",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": 90,
+        "text": "D11",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": 86,
+        "text": "JD12",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": 110,
+        "text": "D12",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": 106,
+        "text": "JD13",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": 130,
+        "text": "D13",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": 126,
+        "text": "JD14",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "text": "ATmega328P",
+        "size": 9,
+        "anchor": "middle",
+        "vertical": true
+      }
+    ],
+    "bounds": {
+      "x": -60,
+      "y": -180,
+      "w": 120,
+      "h": 360
+    },
+    "refPos": {
+      "x": 0,
+      "y": -188
+    },
+    "valuePos": {
+      "x": 0,
+      "y": 188
+    },
+    "kind": "ic",
+    "keywords": [
+      "Arduino",
+      "Uno",
+      "UNO R3",
+      "ATmega328P",
+      "development board",
+      "microcontroller",
+      "pinout",
+      "block diagram"
+    ],
+    "ic": {
+      "id": "arduino-uno-block",
+      "name": "Arduino Uno R3 — Block Diagram",
+      "refPrefix": "U",
+      "category": "Development Boards",
+      "defaultValue": "Arduino Uno R3",
+      "pins": [
+        {
+          "id": "vin",
+          "number": "JA8",
+          "name": "VIN",
+          "side": "left"
+        },
+        {
+          "id": "5v",
+          "number": "JA5",
+          "name": "5V",
+          "side": "left"
+        },
+        {
+          "id": "3v3",
+          "number": "JA4",
+          "name": "3V3",
+          "side": "left"
+        },
+        {
+          "id": "ioref",
+          "number": "JA2",
+          "name": "IOREF",
+          "side": "left"
+        },
+        {
+          "id": "reset",
+          "number": "JA3",
+          "name": "RESET",
+          "side": "left"
+        },
+        {
+          "id": "aref",
+          "number": "JD16",
+          "name": "AREF",
+          "side": "left"
+        },
+        {
+          "id": "nc",
+          "number": "JA1",
+          "name": "NC",
+          "side": "left"
+        },
+        {
+          "id": "gnd-1",
+          "number": "JA6",
+          "name": "GND",
+          "side": "left"
+        },
+        {
+          "id": "gnd-2",
+          "number": "JA7",
+          "name": "GND",
+          "side": "left"
+        },
+        {
+          "id": "gnd-3",
+          "number": "JD15",
+          "name": "GND",
+          "side": "left"
+        },
+        {
+          "id": "a0",
+          "number": "JA9",
+          "name": "A0",
+          "side": "left"
+        },
+        {
+          "id": "a1",
+          "number": "JA10",
+          "name": "A1",
+          "side": "left"
+        },
+        {
+          "id": "a2",
+          "number": "JA11",
+          "name": "A2",
+          "side": "left"
+        },
+        {
+          "id": "a3",
+          "number": "JA12",
+          "name": "A3",
+          "side": "left"
+        },
+        {
+          "id": "a4",
+          "number": "JA13",
+          "name": "A4",
+          "side": "left"
+        },
+        {
+          "id": "a5",
+          "number": "JA14",
+          "name": "A5",
+          "side": "left"
+        },
+        {
+          "id": "sda",
+          "number": "JD17",
+          "name": "SDA",
+          "side": "left"
+        },
+        {
+          "id": "scl",
+          "number": "JD18",
+          "name": "SCL",
+          "side": "left"
+        },
+        {
+          "id": "d0",
+          "number": "JD1",
+          "name": "D0",
+          "side": "right"
+        },
+        {
+          "id": "d1",
+          "number": "JD2",
+          "name": "D1",
+          "side": "right"
+        },
+        {
+          "id": "d2",
+          "number": "JD3",
+          "name": "D2",
+          "side": "right"
+        },
+        {
+          "id": "d3",
+          "number": "JD4",
+          "name": "D3",
+          "side": "right"
+        },
+        {
+          "id": "d4",
+          "number": "JD5",
+          "name": "D4",
+          "side": "right"
+        },
+        {
+          "id": "d5",
+          "number": "JD6",
+          "name": "D5",
+          "side": "right"
+        },
+        {
+          "id": "d6",
+          "number": "JD7",
+          "name": "D6",
+          "side": "right"
+        },
+        {
+          "id": "d7",
+          "number": "JD8",
+          "name": "D7",
+          "side": "right"
+        },
+        {
+          "id": "d8",
+          "number": "JD9",
+          "name": "D8",
+          "side": "right"
+        },
+        {
+          "id": "d9",
+          "number": "JD10",
+          "name": "D9",
+          "side": "right"
+        },
+        {
+          "id": "d10",
+          "number": "JD11",
+          "name": "D10",
+          "side": "right"
+        },
+        {
+          "id": "d11",
+          "number": "JD12",
+          "name": "D11",
+          "side": "right"
+        },
+        {
+          "id": "d12",
+          "number": "JD13",
+          "name": "D12",
+          "side": "right"
+        },
+        {
+          "id": "d13",
+          "number": "JD14",
+          "name": "D13",
+          "side": "right"
+        }
+      ]
+    },
+    "description": "Arduino UNO R3 as a block diagram (ATmega328P): the same contacts, names and anchors as the Board View.",
+    "manufacturer": "Arduino",
+    "product": "Arduino Uno R3",
+    "family": "Development Boards",
+    "version": "1.0",
+    "hideValue": true,
+    "showProduct": true,
+    "representation": "block",
+    "instrument": {
+      "type": "board",
+      "display": {
+        "x": -40,
+        "y": -180,
+        "w": 80,
+        "h": 360
+      },
+      "terminals": "<g stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"><line x1=\"-60\" y1=\"-170\" x2=\"-40\" y2=\"-170\"/><line x1=\"-60\" y1=\"-150\" x2=\"-40\" y2=\"-150\"/><line x1=\"-60\" y1=\"-130\" x2=\"-40\" y2=\"-130\"/><line x1=\"-60\" y1=\"-110\" x2=\"-40\" y2=\"-110\"/><line x1=\"-60\" y1=\"-90\" x2=\"-40\" y2=\"-90\"/><line x1=\"-60\" y1=\"-70\" x2=\"-40\" y2=\"-70\"/><line x1=\"-60\" y1=\"-50\" x2=\"-40\" y2=\"-50\"/><line x1=\"-60\" y1=\"-30\" x2=\"-40\" y2=\"-30\"/><line x1=\"-60\" y1=\"-10\" x2=\"-40\" y2=\"-10\"/><line x1=\"-60\" y1=\"10\" x2=\"-40\" y2=\"10\"/><line x1=\"-60\" y1=\"30\" x2=\"-40\" y2=\"30\"/><line x1=\"-60\" y1=\"50\" x2=\"-40\" y2=\"50\"/><line x1=\"-60\" y1=\"70\" x2=\"-40\" y2=\"70\"/><line x1=\"-60\" y1=\"90\" x2=\"-40\" y2=\"90\"/><line x1=\"-60\" y1=\"110\" x2=\"-40\" y2=\"110\"/><line x1=\"-60\" y1=\"130\" x2=\"-40\" y2=\"130\"/><line x1=\"-60\" y1=\"150\" x2=\"-40\" y2=\"150\"/><line x1=\"-60\" y1=\"170\" x2=\"-40\" y2=\"170\"/><line x1=\"60\" y1=\"-130\" x2=\"40\" y2=\"-130\"/><line x1=\"60\" y1=\"-110\" x2=\"40\" y2=\"-110\"/><line x1=\"60\" y1=\"-90\" x2=\"40\" y2=\"-90\"/><line x1=\"60\" y1=\"-70\" x2=\"40\" y2=\"-70\"/><line x1=\"60\" y1=\"-50\" x2=\"40\" y2=\"-50\"/><line x1=\"60\" y1=\"-30\" x2=\"40\" y2=\"-30\"/><line x1=\"60\" y1=\"-10\" x2=\"40\" y2=\"-10\"/><line x1=\"60\" y1=\"10\" x2=\"40\" y2=\"10\"/><line x1=\"60\" y1=\"30\" x2=\"40\" y2=\"30\"/><line x1=\"60\" y1=\"50\" x2=\"40\" y2=\"50\"/><line x1=\"60\" y1=\"70\" x2=\"40\" y2=\"70\"/><line x1=\"60\" y1=\"90\" x2=\"40\" y2=\"90\"/><line x1=\"60\" y1=\"110\" x2=\"40\" y2=\"110\"/><line x1=\"60\" y1=\"130\" x2=\"40\" y2=\"130\"/></g>",
+      "pinLabels": {
+        "names": true,
+        "numbers": true
+      }
+    }
+  }
+}

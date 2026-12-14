@@ -1,0 +1,1392 @@
+{
+  "format": "schematic-lite-symbol",
+  "schemaVersion": 1,
+  "app": "EIM Schematic Lite",
+  "symbol": {
+    "id": "esp32-s3-devkitc-1-block",
+    "name": "ESP32-S3-DevKitC-1 — Block Diagram",
+    "category": "Development Boards",
+    "refPrefix": "U",
+    "defaultValue": "ESP32-S3-DevKitC-1",
+    "body": "<rect x=\"-40\" y=\"-220\" width=\"80\" height=\"440\"/>",
+    "pins": [
+      {
+        "id": "j1-1",
+        "x": -60,
+        "y": -210,
+        "name": "3V3",
+        "number": "J1-1"
+      },
+      {
+        "id": "j1-2",
+        "x": -60,
+        "y": -190,
+        "name": "3V3",
+        "number": "J1-2"
+      },
+      {
+        "id": "j1-3",
+        "x": -60,
+        "y": -170,
+        "name": "RST",
+        "number": "J1-3",
+        "alt": "EN"
+      },
+      {
+        "id": "j1-4",
+        "x": -60,
+        "y": -150,
+        "name": "GPIO4",
+        "number": "J1-4",
+        "alt": "TOUCH4, ADC1_CH3"
+      },
+      {
+        "id": "j1-5",
+        "x": -60,
+        "y": -130,
+        "name": "GPIO5",
+        "number": "J1-5",
+        "alt": "TOUCH5, ADC1_CH4"
+      },
+      {
+        "id": "j1-6",
+        "x": -60,
+        "y": -110,
+        "name": "GPIO6",
+        "number": "J1-6",
+        "alt": "TOUCH6, ADC1_CH5"
+      },
+      {
+        "id": "j1-7",
+        "x": -60,
+        "y": -90,
+        "name": "GPIO7",
+        "number": "J1-7",
+        "alt": "TOUCH7, ADC1_CH6"
+      },
+      {
+        "id": "j1-8",
+        "x": -60,
+        "y": -70,
+        "name": "GPIO15",
+        "number": "J1-8",
+        "alt": "U0RTS, ADC2_CH4, XTAL_32K_P"
+      },
+      {
+        "id": "j1-9",
+        "x": -60,
+        "y": -50,
+        "name": "GPIO16",
+        "number": "J1-9",
+        "alt": "U0CTS, ADC2_CH5, XTAL_32K_N"
+      },
+      {
+        "id": "j1-10",
+        "x": -60,
+        "y": -30,
+        "name": "GPIO17",
+        "number": "J1-10",
+        "alt": "U1TXD, ADC2_CH6"
+      },
+      {
+        "id": "j1-11",
+        "x": -60,
+        "y": -10,
+        "name": "GPIO18",
+        "number": "J1-11",
+        "alt": "U1RXD, ADC2_CH7, CLK_OUT3"
+      },
+      {
+        "id": "j1-12",
+        "x": -60,
+        "y": 10,
+        "name": "GPIO8",
+        "number": "J1-12",
+        "alt": "TOUCH8, ADC1_CH7, SUBSPICS1"
+      },
+      {
+        "id": "j1-13",
+        "x": -60,
+        "y": 30,
+        "name": "GPIO3",
+        "number": "J1-13",
+        "alt": "TOUCH3, ADC1_CH2"
+      },
+      {
+        "id": "j1-14",
+        "x": -60,
+        "y": 50,
+        "name": "GPIO46",
+        "number": "J1-14"
+      },
+      {
+        "id": "j1-15",
+        "x": -60,
+        "y": 70,
+        "name": "GPIO9",
+        "number": "J1-15",
+        "alt": "TOUCH9, ADC1_CH8, FSPIHD"
+      },
+      {
+        "id": "j1-16",
+        "x": -60,
+        "y": 90,
+        "name": "GPIO10",
+        "number": "J1-16",
+        "alt": "TOUCH10, ADC1_CH9, FSPICS0"
+      },
+      {
+        "id": "j1-17",
+        "x": -60,
+        "y": 110,
+        "name": "GPIO11",
+        "number": "J1-17",
+        "alt": "TOUCH11, ADC2_CH0, FSPID"
+      },
+      {
+        "id": "j1-18",
+        "x": -60,
+        "y": 130,
+        "name": "GPIO12",
+        "number": "J1-18",
+        "alt": "TOUCH12, ADC2_CH1, FSPICLK"
+      },
+      {
+        "id": "j1-19",
+        "x": -60,
+        "y": 150,
+        "name": "GPIO13",
+        "number": "J1-19",
+        "alt": "TOUCH13, ADC2_CH2, FSPIQ"
+      },
+      {
+        "id": "j1-20",
+        "x": -60,
+        "y": 170,
+        "name": "GPIO14",
+        "number": "J1-20",
+        "alt": "TOUCH14, ADC2_CH3, FSPIWP"
+      },
+      {
+        "id": "j1-21",
+        "x": -60,
+        "y": 190,
+        "name": "5V",
+        "number": "J1-21"
+      },
+      {
+        "id": "j1-22",
+        "x": -60,
+        "y": 210,
+        "name": "GND",
+        "number": "J1-22"
+      },
+      {
+        "id": "j3-1",
+        "x": 60,
+        "y": -210,
+        "name": "GND",
+        "number": "J3-1"
+      },
+      {
+        "id": "j3-2",
+        "x": 60,
+        "y": -190,
+        "name": "TX",
+        "number": "J3-2",
+        "alt": "GPIO43, U0TXD"
+      },
+      {
+        "id": "j3-3",
+        "x": 60,
+        "y": -170,
+        "name": "RX",
+        "number": "J3-3",
+        "alt": "GPIO44, U0RXD"
+      },
+      {
+        "id": "j3-4",
+        "x": 60,
+        "y": -150,
+        "name": "GPIO1",
+        "number": "J3-4",
+        "alt": "TOUCH1, ADC1_CH0"
+      },
+      {
+        "id": "j3-5",
+        "x": 60,
+        "y": -130,
+        "name": "GPIO2",
+        "number": "J3-5",
+        "alt": "TOUCH2, ADC1_CH1"
+      },
+      {
+        "id": "j3-6",
+        "x": 60,
+        "y": -110,
+        "name": "GPIO42",
+        "number": "J3-6",
+        "alt": "MTMS"
+      },
+      {
+        "id": "j3-7",
+        "x": 60,
+        "y": -90,
+        "name": "GPIO41",
+        "number": "J3-7",
+        "alt": "MTDI"
+      },
+      {
+        "id": "j3-8",
+        "x": 60,
+        "y": -70,
+        "name": "GPIO40",
+        "number": "J3-8",
+        "alt": "MTDO"
+      },
+      {
+        "id": "j3-9",
+        "x": 60,
+        "y": -50,
+        "name": "GPIO39",
+        "number": "J3-9",
+        "alt": "MTCK"
+      },
+      {
+        "id": "j3-10",
+        "x": 60,
+        "y": -30,
+        "name": "GPIO38",
+        "number": "J3-10",
+        "alt": "RGB LED (board v1.1)"
+      },
+      {
+        "id": "j3-11",
+        "x": 60,
+        "y": -10,
+        "name": "GPIO37",
+        "number": "J3-11",
+        "alt": "used by modules with octal SPI flash / PSRAM (e.g. N16R8): not for external use there"
+      },
+      {
+        "id": "j3-12",
+        "x": 60,
+        "y": 10,
+        "name": "GPIO36",
+        "number": "J3-12",
+        "alt": "used by modules with octal SPI flash / PSRAM (e.g. N16R8): not for external use there"
+      },
+      {
+        "id": "j3-13",
+        "x": 60,
+        "y": 30,
+        "name": "GPIO35",
+        "number": "J3-13",
+        "alt": "used by modules with octal SPI flash / PSRAM (e.g. N16R8): not for external use there"
+      },
+      {
+        "id": "j3-14",
+        "x": 60,
+        "y": 50,
+        "name": "GPIO0",
+        "number": "J3-14"
+      },
+      {
+        "id": "j3-15",
+        "x": 60,
+        "y": 70,
+        "name": "GPIO45",
+        "number": "J3-15"
+      },
+      {
+        "id": "j3-16",
+        "x": 60,
+        "y": 90,
+        "name": "GPIO48",
+        "number": "J3-16"
+      },
+      {
+        "id": "j3-17",
+        "x": 60,
+        "y": 110,
+        "name": "GPIO47",
+        "number": "J3-17"
+      },
+      {
+        "id": "j3-18",
+        "x": 60,
+        "y": 130,
+        "name": "GPIO21",
+        "number": "J3-18"
+      },
+      {
+        "id": "j3-19",
+        "x": 60,
+        "y": 150,
+        "name": "GPIO20",
+        "number": "J3-19",
+        "alt": "USB D+"
+      },
+      {
+        "id": "j3-20",
+        "x": 60,
+        "y": 170,
+        "name": "GPIO19",
+        "number": "J3-20",
+        "alt": "USB D−"
+      },
+      {
+        "id": "j3-21",
+        "x": 60,
+        "y": 190,
+        "name": "GND",
+        "number": "J3-21"
+      },
+      {
+        "id": "j3-22",
+        "x": 60,
+        "y": 210,
+        "name": "GND",
+        "number": "J3-22"
+      }
+    ],
+    "texts": [
+      {
+        "x": -36,
+        "y": -210,
+        "text": "3V3",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": -214,
+        "text": "J1-1",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": -190,
+        "text": "3V3",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": -194,
+        "text": "J1-2",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": -170,
+        "text": "RST",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": -174,
+        "text": "J1-3",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": -150,
+        "text": "GPIO4",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": -154,
+        "text": "J1-4",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": -130,
+        "text": "GPIO5",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": -134,
+        "text": "J1-5",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": -110,
+        "text": "GPIO6",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": -114,
+        "text": "J1-6",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": -90,
+        "text": "GPIO7",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": -94,
+        "text": "J1-7",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": -70,
+        "text": "GPIO15",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": -74,
+        "text": "J1-8",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": -50,
+        "text": "GPIO16",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": -54,
+        "text": "J1-9",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": -30,
+        "text": "GPIO17",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": -34,
+        "text": "J1-10",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": -10,
+        "text": "GPIO18",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": -14,
+        "text": "J1-11",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": 10,
+        "text": "GPIO8",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": 6,
+        "text": "J1-12",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": 30,
+        "text": "GPIO3",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": 26,
+        "text": "J1-13",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": 50,
+        "text": "GPIO46",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": 46,
+        "text": "J1-14",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": 70,
+        "text": "GPIO9",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": 66,
+        "text": "J1-15",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": 90,
+        "text": "GPIO10",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": 86,
+        "text": "J1-16",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": 110,
+        "text": "GPIO11",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": 106,
+        "text": "J1-17",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": 130,
+        "text": "GPIO12",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": 126,
+        "text": "J1-18",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": 150,
+        "text": "GPIO13",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": 146,
+        "text": "J1-19",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": 170,
+        "text": "GPIO14",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": 166,
+        "text": "J1-20",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": 190,
+        "text": "5V",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": 186,
+        "text": "J1-21",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": 210,
+        "text": "GND",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": 206,
+        "text": "J1-22",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": -210,
+        "text": "GND",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": -214,
+        "text": "J3-1",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": -190,
+        "text": "TX",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": -194,
+        "text": "J3-2",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": -170,
+        "text": "RX",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": -174,
+        "text": "J3-3",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": -150,
+        "text": "GPIO1",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": -154,
+        "text": "J3-4",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": -130,
+        "text": "GPIO2",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": -134,
+        "text": "J3-5",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": -110,
+        "text": "GPIO42",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": -114,
+        "text": "J3-6",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": -90,
+        "text": "GPIO41",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": -94,
+        "text": "J3-7",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": -70,
+        "text": "GPIO40",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": -74,
+        "text": "J3-8",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": -50,
+        "text": "GPIO39",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": -54,
+        "text": "J3-9",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": -30,
+        "text": "GPIO38",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": -34,
+        "text": "J3-10",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": -10,
+        "text": "GPIO37",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": -14,
+        "text": "J3-11",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": 10,
+        "text": "GPIO36",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": 6,
+        "text": "J3-12",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": 30,
+        "text": "GPIO35",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": 26,
+        "text": "J3-13",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": 50,
+        "text": "GPIO0",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": 46,
+        "text": "J3-14",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": 70,
+        "text": "GPIO45",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": 66,
+        "text": "J3-15",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": 90,
+        "text": "GPIO48",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": 86,
+        "text": "J3-16",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": 110,
+        "text": "GPIO47",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": 106,
+        "text": "J3-17",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": 130,
+        "text": "GPIO21",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": 126,
+        "text": "J3-18",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": 150,
+        "text": "GPIO20",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": 146,
+        "text": "J3-19",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": 170,
+        "text": "GPIO19",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": 166,
+        "text": "J3-20",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": 190,
+        "text": "GND",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": 186,
+        "text": "J3-21",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": 210,
+        "text": "GND",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": 206,
+        "text": "J3-22",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "text": "ESP32-S3-WROOM-1",
+        "size": 9,
+        "anchor": "middle",
+        "vertical": true
+      }
+    ],
+    "bounds": {
+      "x": -60,
+      "y": -220,
+      "w": 120,
+      "h": 440
+    },
+    "refPos": {
+      "x": 0,
+      "y": -228
+    },
+    "valuePos": {
+      "x": 0,
+      "y": 228
+    },
+    "kind": "ic",
+    "keywords": [
+      "ESP32",
+      "ESP32-S3",
+      "DevKitC",
+      "DevKitC-1",
+      "WROOM",
+      "Espressif",
+      "dual USB",
+      "development board",
+      "microcontroller",
+      "Wi-Fi",
+      "pinout",
+      "block diagram"
+    ],
+    "ic": {
+      "id": "esp32-s3-devkitc-1-block",
+      "name": "ESP32-S3-DevKitC-1 — Block Diagram",
+      "refPrefix": "U",
+      "category": "Development Boards",
+      "defaultValue": "ESP32-S3-DevKitC-1",
+      "pins": [
+        {
+          "id": "j1-1",
+          "number": "J1-1",
+          "name": "3V3",
+          "side": "left"
+        },
+        {
+          "id": "j1-2",
+          "number": "J1-2",
+          "name": "3V3",
+          "side": "left"
+        },
+        {
+          "id": "j1-3",
+          "number": "J1-3",
+          "name": "RST",
+          "side": "left"
+        },
+        {
+          "id": "j1-4",
+          "number": "J1-4",
+          "name": "GPIO4",
+          "side": "left"
+        },
+        {
+          "id": "j1-5",
+          "number": "J1-5",
+          "name": "GPIO5",
+          "side": "left"
+        },
+        {
+          "id": "j1-6",
+          "number": "J1-6",
+          "name": "GPIO6",
+          "side": "left"
+        },
+        {
+          "id": "j1-7",
+          "number": "J1-7",
+          "name": "GPIO7",
+          "side": "left"
+        },
+        {
+          "id": "j1-8",
+          "number": "J1-8",
+          "name": "GPIO15",
+          "side": "left"
+        },
+        {
+          "id": "j1-9",
+          "number": "J1-9",
+          "name": "GPIO16",
+          "side": "left"
+        },
+        {
+          "id": "j1-10",
+          "number": "J1-10",
+          "name": "GPIO17",
+          "side": "left"
+        },
+        {
+          "id": "j1-11",
+          "number": "J1-11",
+          "name": "GPIO18",
+          "side": "left"
+        },
+        {
+          "id": "j1-12",
+          "number": "J1-12",
+          "name": "GPIO8",
+          "side": "left"
+        },
+        {
+          "id": "j1-13",
+          "number": "J1-13",
+          "name": "GPIO3",
+          "side": "left"
+        },
+        {
+          "id": "j1-14",
+          "number": "J1-14",
+          "name": "GPIO46",
+          "side": "left"
+        },
+        {
+          "id": "j1-15",
+          "number": "J1-15",
+          "name": "GPIO9",
+          "side": "left"
+        },
+        {
+          "id": "j1-16",
+          "number": "J1-16",
+          "name": "GPIO10",
+          "side": "left"
+        },
+        {
+          "id": "j1-17",
+          "number": "J1-17",
+          "name": "GPIO11",
+          "side": "left"
+        },
+        {
+          "id": "j1-18",
+          "number": "J1-18",
+          "name": "GPIO12",
+          "side": "left"
+        },
+        {
+          "id": "j1-19",
+          "number": "J1-19",
+          "name": "GPIO13",
+          "side": "left"
+        },
+        {
+          "id": "j1-20",
+          "number": "J1-20",
+          "name": "GPIO14",
+          "side": "left"
+        },
+        {
+          "id": "j1-21",
+          "number": "J1-21",
+          "name": "5V",
+          "side": "left"
+        },
+        {
+          "id": "j1-22",
+          "number": "J1-22",
+          "name": "GND",
+          "side": "left"
+        },
+        {
+          "id": "j3-1",
+          "number": "J3-1",
+          "name": "GND",
+          "side": "right"
+        },
+        {
+          "id": "j3-2",
+          "number": "J3-2",
+          "name": "TX",
+          "side": "right"
+        },
+        {
+          "id": "j3-3",
+          "number": "J3-3",
+          "name": "RX",
+          "side": "right"
+        },
+        {
+          "id": "j3-4",
+          "number": "J3-4",
+          "name": "GPIO1",
+          "side": "right"
+        },
+        {
+          "id": "j3-5",
+          "number": "J3-5",
+          "name": "GPIO2",
+          "side": "right"
+        },
+        {
+          "id": "j3-6",
+          "number": "J3-6",
+          "name": "GPIO42",
+          "side": "right"
+        },
+        {
+          "id": "j3-7",
+          "number": "J3-7",
+          "name": "GPIO41",
+          "side": "right"
+        },
+        {
+          "id": "j3-8",
+          "number": "J3-8",
+          "name": "GPIO40",
+          "side": "right"
+        },
+        {
+          "id": "j3-9",
+          "number": "J3-9",
+          "name": "GPIO39",
+          "side": "right"
+        },
+        {
+          "id": "j3-10",
+          "number": "J3-10",
+          "name": "GPIO38",
+          "side": "right"
+        },
+        {
+          "id": "j3-11",
+          "number": "J3-11",
+          "name": "GPIO37",
+          "side": "right"
+        },
+        {
+          "id": "j3-12",
+          "number": "J3-12",
+          "name": "GPIO36",
+          "side": "right"
+        },
+        {
+          "id": "j3-13",
+          "number": "J3-13",
+          "name": "GPIO35",
+          "side": "right"
+        },
+        {
+          "id": "j3-14",
+          "number": "J3-14",
+          "name": "GPIO0",
+          "side": "right"
+        },
+        {
+          "id": "j3-15",
+          "number": "J3-15",
+          "name": "GPIO45",
+          "side": "right"
+        },
+        {
+          "id": "j3-16",
+          "number": "J3-16",
+          "name": "GPIO48",
+          "side": "right"
+        },
+        {
+          "id": "j3-17",
+          "number": "J3-17",
+          "name": "GPIO47",
+          "side": "right"
+        },
+        {
+          "id": "j3-18",
+          "number": "J3-18",
+          "name": "GPIO21",
+          "side": "right"
+        },
+        {
+          "id": "j3-19",
+          "number": "J3-19",
+          "name": "GPIO20",
+          "side": "right"
+        },
+        {
+          "id": "j3-20",
+          "number": "J3-20",
+          "name": "GPIO19",
+          "side": "right"
+        },
+        {
+          "id": "j3-21",
+          "number": "J3-21",
+          "name": "GND",
+          "side": "right"
+        },
+        {
+          "id": "j3-22",
+          "number": "J3-22",
+          "name": "GND",
+          "side": "right"
+        }
+      ]
+    },
+    "description": "Espressif ESP32-S3-DevKitC-1 v1.1 as a block diagram: J1 on the left, J3 on the right, the same contacts and anchors as the Board View.",
+    "manufacturer": "Espressif",
+    "product": "ESP32-S3-DevKitC-1",
+    "family": "Development Boards",
+    "version": "1.0",
+    "hideValue": true,
+    "showProduct": true,
+    "representation": "block",
+    "instrument": {
+      "type": "board",
+      "display": {
+        "x": -40,
+        "y": -220,
+        "w": 80,
+        "h": 440
+      },
+      "terminals": "<g stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"><line x1=\"-60\" y1=\"-210\" x2=\"-40\" y2=\"-210\"/><line x1=\"-60\" y1=\"-190\" x2=\"-40\" y2=\"-190\"/><line x1=\"-60\" y1=\"-170\" x2=\"-40\" y2=\"-170\"/><line x1=\"-60\" y1=\"-150\" x2=\"-40\" y2=\"-150\"/><line x1=\"-60\" y1=\"-130\" x2=\"-40\" y2=\"-130\"/><line x1=\"-60\" y1=\"-110\" x2=\"-40\" y2=\"-110\"/><line x1=\"-60\" y1=\"-90\" x2=\"-40\" y2=\"-90\"/><line x1=\"-60\" y1=\"-70\" x2=\"-40\" y2=\"-70\"/><line x1=\"-60\" y1=\"-50\" x2=\"-40\" y2=\"-50\"/><line x1=\"-60\" y1=\"-30\" x2=\"-40\" y2=\"-30\"/><line x1=\"-60\" y1=\"-10\" x2=\"-40\" y2=\"-10\"/><line x1=\"-60\" y1=\"10\" x2=\"-40\" y2=\"10\"/><line x1=\"-60\" y1=\"30\" x2=\"-40\" y2=\"30\"/><line x1=\"-60\" y1=\"50\" x2=\"-40\" y2=\"50\"/><line x1=\"-60\" y1=\"70\" x2=\"-40\" y2=\"70\"/><line x1=\"-60\" y1=\"90\" x2=\"-40\" y2=\"90\"/><line x1=\"-60\" y1=\"110\" x2=\"-40\" y2=\"110\"/><line x1=\"-60\" y1=\"130\" x2=\"-40\" y2=\"130\"/><line x1=\"-60\" y1=\"150\" x2=\"-40\" y2=\"150\"/><line x1=\"-60\" y1=\"170\" x2=\"-40\" y2=\"170\"/><line x1=\"-60\" y1=\"190\" x2=\"-40\" y2=\"190\"/><line x1=\"-60\" y1=\"210\" x2=\"-40\" y2=\"210\"/><line x1=\"60\" y1=\"-210\" x2=\"40\" y2=\"-210\"/><line x1=\"60\" y1=\"-190\" x2=\"40\" y2=\"-190\"/><line x1=\"60\" y1=\"-170\" x2=\"40\" y2=\"-170\"/><line x1=\"60\" y1=\"-150\" x2=\"40\" y2=\"-150\"/><line x1=\"60\" y1=\"-130\" x2=\"40\" y2=\"-130\"/><line x1=\"60\" y1=\"-110\" x2=\"40\" y2=\"-110\"/><line x1=\"60\" y1=\"-90\" x2=\"40\" y2=\"-90\"/><line x1=\"60\" y1=\"-70\" x2=\"40\" y2=\"-70\"/><line x1=\"60\" y1=\"-50\" x2=\"40\" y2=\"-50\"/><line x1=\"60\" y1=\"-30\" x2=\"40\" y2=\"-30\"/><line x1=\"60\" y1=\"-10\" x2=\"40\" y2=\"-10\"/><line x1=\"60\" y1=\"10\" x2=\"40\" y2=\"10\"/><line x1=\"60\" y1=\"30\" x2=\"40\" y2=\"30\"/><line x1=\"60\" y1=\"50\" x2=\"40\" y2=\"50\"/><line x1=\"60\" y1=\"70\" x2=\"40\" y2=\"70\"/><line x1=\"60\" y1=\"90\" x2=\"40\" y2=\"90\"/><line x1=\"60\" y1=\"110\" x2=\"40\" y2=\"110\"/><line x1=\"60\" y1=\"130\" x2=\"40\" y2=\"130\"/><line x1=\"60\" y1=\"150\" x2=\"40\" y2=\"150\"/><line x1=\"60\" y1=\"170\" x2=\"40\" y2=\"170\"/><line x1=\"60\" y1=\"190\" x2=\"40\" y2=\"190\"/><line x1=\"60\" y1=\"210\" x2=\"40\" y2=\"210\"/></g>",
+      "pinLabels": {
+        "names": true,
+        "numbers": true
+      }
+    }
+  }
+}

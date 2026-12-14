@@ -39,6 +39,23 @@ reviewed by EIM. It is not legal advice, and no legal clearance has been obtaine
 The EIM instrument and development-board artwork (`public/library/eim/`) is EIM's own material.
 It is unchanged by v0.9.0.
 
+## Development boards and display modules (v0.9.3)
+
+The artwork of the Arduino Uno R3, ESP32-S3-DevKitC-1, XIAO ESP32S3, SSD1306 and ST7789
+symbols (`public/library/symbols/other/*.svg`) was supplied by the project owner as original
+drawings. It is copied unchanged into the generated symbols (`scripts/std-boards.mts`); no
+manufacturer artwork, photographs or logos are used. Product names identify the hardware only.
+
+Pin maps (`src/library/devboards/pinmaps.ts`) follow the public documentation:
+
+- Arduino UNO R3: A000066 datasheet, "Connector Pinouts" (JANALOG, JDIGITAL).
+- ESP32-S3-DevKitC-1 v1.1: Espressif esp-dev-kits user guide, header block tables J1 and J3.
+- XIAO ESP32S3: Seeed Studio wiki, pin list and pin multiplexing pages.
+- SSD1306 / ST7789 modules: the pin names printed on the module.
+
+Which header lies on which board edge follows the supplied artwork; the sources give the order
+along each header.
+
 ## Runtime libraries
 
 React, Zustand, Tailwind CSS and MathJax (loaded lazily, equations only) are used under their own

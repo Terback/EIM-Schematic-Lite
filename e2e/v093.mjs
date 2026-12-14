@@ -9,6 +9,8 @@
 // Insert Image: PNG / SVG through the button and by drag and drop, sanitising, deduplication,
 // size limits, move / rotate / resize, crop (apply, cancel, re-edit, reset), opacity, clipboard,
 // undo, layer order, save / reopen, autosave and export (PNG transparency, vector SVG).
+// Standard Library boards and display modules: listed in the Standard Library, placed from the
+// sidebar, wires end on the exact (off-grid) contacts, pin names on demand, attach, swap.
 // Screenshots are written to the output folder for visual review.
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
@@ -1010,6 +1012,109 @@ await look(0, 0, 1);
 await select([]);
 await page.mouse.move(box.x + 5, box.y + 5);
 await page.screenshot({ path: path.join(OUT, '13-images.png') });
+
+// ════════════ Standard Library boards and display modules ════════════
+await page.evaluate(() => window.__schematic.getState().commit({ components: [], wires: [], junctions: [], texts: [], shapes: [], symbols: {} }));
+await look(0, 0, 1);
+const NEW_IDS = ['arduino-uno-board', 'arduino-uno-block', 'esp32-s3-devkitc-1-board', 'esp32-s3-devkitc-1-block', 'xiao-esp32s3-board', 'xiao-esp32s3-block', 'ssd1306-oled-board', 'ssd1306-oled-block', 'st7789-lcd-board', 'st7789-lcd-block'];
+{
+  const where = await page.evaluate((ids) => ids.map((id) => ({ id, found: !!document.querySelector(`[data-testid="sym-${id}"]`) })), NEW_IDS);
+  check('all ten new symbols listed in the sidebar', where.every((w) => w.found), JSON.stringify(where.filter((w) => !w.found)));
+  const lib = await page.evaluate((ids) => ids.map((id) => [id, window.__schematic.getState().officialLibrary[id]?.library ?? 'standard', window.__schematic.getState().officialLibrary[id]?.category]), NEW_IDS);
+  check('Standard Library (not EIM), categories Development Boards / Display Modules', lib.every(([, l, c]) => l !== 'eim' && (c === 'Development Boards' || c === 'Display Modules')), JSON.stringify(lib));
+}
+const uno = await place('arduino-uno-board', -100, -60);
+const unoC = async () => (await state()).doc.components.find((c) => c.id === uno);
+check('Arduino Uno Board View placed from the sidebar', (await unoC())?.symbolId === 'arduino-uno-board');
+const pinW = (id, pinId) =>
+  page.evaluate(({ id, pinId }) => {
+    const s = window.__schematic.getState();
+    const c = s.doc.components.find((k) => k.id === id);
+    const sym = s.doc.symbols[c.symbolId] ?? s.officialLibrary[c.symbolId];
+    const p = sym.pins.find((q) => q.id === pinId);
+    return { x: c.x + p.x, y: c.y + p.y };
+  }, { id, pinId });
+const a0 = await pinW(uno, 'a0');
+check('A0 anchor is off the grid (exact contact position)', a0.x % 10 !== 0 || a0.y % 10 !== 0, JSON.stringify(a0));
+// Ordinary schematic wire (the jumper sections above left jumper drawing on).
+await page.evaluate(() => window.__schematic.setState({ jumperWires: false }));
+// W starts the wire at the cursor (on the contact); one click below ends the leg.
+await move(a0.x, a0.y);
+await key('w');
+await clickAt(a0.x, a0.y + 80);
+await key('Escape');
+await key('Escape');
+{
+  // The grid-snapped click below an off-grid contact ends with a short stub onto the grid point.
+  const w = (await state()).doc.wires.find((x) => [x.a, x.b].some((e) => Math.abs(e.x - a0.x) < 1e-6 && Math.abs(e.y - a0.y) < 1e-6));
+  check('a schematic wire started on A0 runs straight down from the exact contact', w && !w.style && Math.abs(w.a.x - w.b.x) < 1e-6 && [w.a, w.b].some((e) => Math.abs(e.x - a0.x) < 1e-6 && Math.abs(e.y - a0.y) < 1e-6), JSON.stringify(w));
+}
+// The dot is drawn on the anchor: the screen pixel at A1's (off-grid) world position is its
+// yellow fill (A0's dot is under the new wire).
+const unoA1 = await pinW(uno, 'a1');
+const dotAt = await (async () => {
+  await page.mouse.move(box.x + 5, box.y + 5);
+  const p = await scr(unoA1.x, unoA1.y);
+  const png = await page.screenshot({ clip: { x: Math.round(p.x) - 1, y: Math.round(p.y) - 1, width: 3, height: 3 } });
+  const px = await page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = 'data:image/png;base64,' + b64;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = img.width;
+    c.height = img.height;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    return [...g.getImageData(1, 1, 1, 1).data];
+  }, png.toString('base64'));
+  return Math.abs(px[0] - 0xf2) < 12 && Math.abs(px[1] - 0xc9) < 12 && Math.abs(px[2] - 0x4c) < 20;
+})();
+check('the A1 dot is drawn on its off-grid anchor', dotAt && (unoA1.x % 10 !== 0 || unoA1.y % 10 !== 0));
+await select([uno]);
+await key('e');
+await page.waitForSelector('[data-testid=props-pin-names]');
+check('Board View: pin names hidden by default', !(await page.isChecked('[data-testid=props-pin-names]')));
+await page.check('[data-testid=props-pin-names]');
+await page.click('[data-testid=props-ok]');
+const named = await page.evaluate((id) => [...document.querySelectorAll(`[data-testid=canvas] [data-id="${id}"] text`)].map((t) => t.textContent), uno);
+check('pin names shown on request (IOREF, AREF, SDA, A5)', ['IOREF', 'AREF', 'SDA', 'A5'].every((n) => named.includes(n)), named.slice(0, 8).join(','));
+await page.screenshot({ path: path.join(OUT, '14-arduino-uno.png') });
+// Attach to a breadboard (manual, optional) and detach.
+const bbU = await place('bb-half-400', -60, 260);
+await select([]);
+{
+  const c = await unoC();
+  const p = await scr(c.x - 60, c.y - 20);
+  await page.mouse.click(p.x, p.y, { button: 'right' });
+  await page.waitForSelector('[data-testid=shape-menu]');
+  const n = await page.locator(`[data-testid=menu-attach-to-${bbU}]`).count();
+  check('Arduino Board View: Attach to breadboard offered', n === 1);
+  if (n) await page.click(`[data-testid=menu-attach-to-${bbU}]`);
+  else await key('Escape');
+  const m = (await unoC()).mount;
+  check('attached explicitly (no seat: no insertion footprint)', m?.board === bbU && m.hole === undefined, JSON.stringify(m));
+}
+// (Swapping Board View ↔ Block Diagram with wires is covered by the unit tests.)
+check('Block Diagram is a separate symbol with the same contacts', await page.evaluate(() => {
+  const L = window.__schematic.getState().officialLibrary;
+  const ids = (k) => L[k].pins.map((p) => p.id).sort().join();
+  return ['arduino-uno', 'esp32-s3-devkitc-1', 'xiao-esp32s3', 'ssd1306-oled', 'st7789-lcd'].every((k) => ids(k + '-board') === ids(k + '-block'));
+}));
+// Every new symbol places and renders.
+await page.evaluate((ids) => {
+  const s = window.__schematic.getState();
+  const L = s.officialLibrary;
+  s.commit({
+    components: ids.map((id, i) => ({ id: 'n' + i, symbolId: id, name: '', ref: 'U' + (i + 1), value: '', x: -600 + (i % 5) * 330, y: -250 + Math.floor(i / 5) * 420, rotation: 0, mirror: false, showRef: true, showValue: false })),
+    wires: [], junctions: [], texts: [], shapes: [], symbols: Object.fromEntries(ids.map((id) => [id, L[id]])),
+  });
+  s.setView({ zoom: 0.6, offsetX: 650, offsetY: 360 });
+}, NEW_IDS);
+await sleep(300);
+const drawn = await page.evaluate((n) => [...Array(n).keys()].every((i) => document.querySelector(`[data-testid=canvas] [data-id="n${i}"]`)), NEW_IDS.length);
+check('all ten symbols place and render', drawn);
+await page.mouse.move(box.x + 5, box.y + 5);
+await page.screenshot({ path: path.join(OUT, '15-boards-and-displays.png') });
 
 check('no page errors', errors.length === 0, errors.join(' | '));
 fs.writeFileSync(path.join(OUT, 'results.json'), JSON.stringify(results, null, 2));

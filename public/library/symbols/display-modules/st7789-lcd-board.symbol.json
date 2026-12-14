@@ -1,0 +1,191 @@
+{
+  "format": "schematic-lite-symbol",
+  "schemaVersion": 1,
+  "app": "EIM Schematic Lite",
+  "symbol": {
+    "id": "st7789-lcd-board",
+    "name": "ST7789 LCD — Module View",
+    "description": "ST7789 colour LCD display module with an eight-pin SPI header (module illustration): GND, VCC, SCL, SDA, RES, DC, CS and BLK, as printed on the module. Not an I2C device.",
+    "keywords": [
+      "ST7789",
+      "LCD",
+      "TFT",
+      "display",
+      "SPI",
+      "screen",
+      "display module",
+      "module",
+      "module view"
+    ],
+    "category": "Display Modules",
+    "manufacturer": "Generic",
+    "product": "ST7789 LCD",
+    "family": "Display Modules",
+    "version": "1.0",
+    "refPrefix": "DS",
+    "hideValue": true,
+    "showProduct": true,
+    "defaultValue": "ST7789 LCD",
+    "representation": "illustration",
+    "kind": "svg",
+    "body": "<g fill=\"#000\" stroke=\"none\" stroke-width=\"1\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\"><g transform=\"matrix(0.393701 0 0 0.393701 -67.992 -79.449)\"><defs><linearGradient id=\"glassReflection\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#ffffff\" stop-opacity=\"0.09\" /><stop offset=\"45%\" stop-color=\"#ffffff\" stop-opacity=\"0.02\" /><stop offset=\"46%\" stop-color=\"#ffffff\" stop-opacity=\"0.00\" /><stop offset=\"100%\" stop-color=\"#ffffff\" stop-opacity=\"0.04\" /></linearGradient><radialGradient id=\"solderGrad\" cx=\"35%\" cy=\"35%\" r=\"65%\"><stop offset=\"0%\" stop-color=\"#ffffff\" /><stop offset=\"50%\" stop-color=\"#cfd4d9\" /><stop offset=\"100%\" stop-color=\"#7d848c\" /></radialGradient><linearGradient id=\"bezelGrad\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"0%\"><stop offset=\"0%\" stop-color=\"#9aa2ab\" /><stop offset=\"50%\" stop-color=\"#e3e7eb\" /><stop offset=\"100%\" stop-color=\"#8b939c\" /></linearGradient></defs><g id=\"pcb-board\"><rect x=\"2\" y=\"4\" width=\"316\" height=\"414\" rx=\"8\" ry=\"8\" fill=\"#0c3a66\" /><rect x=\"2\" y=\"2\" width=\"316\" height=\"412\" rx=\"8\" ry=\"8\" fill=\"#155794\" stroke=\"#1e6bb3\" stroke-width=\"1.5\" /><g stroke=\"#1b65a8\" stroke-width=\"2.5\" fill=\"none\" opacity=\"0.6\"><path d=\"M 71.1 24 L 71.1 55 L 82 65\" /><path d=\"M 96.5 24 L 96.5 55 L 104 65\" /><path d=\"M 121.9 24 L 121.9 65\" /><path d=\"M 147.3 24 L 147.3 65\" /><path d=\"M 172.7 24 L 172.7 65\" /><path d=\"M 198.1 24 L 198.1 65\" /><path d=\"M 223.5 24 L 223.5 55 L 216 65\" /><path d=\"M 248.9 24 L 248.9 55 L 238 65\" /></g></g><g id=\"mounting-holes\"><circle cx=\"24\" cy=\"24\" r=\"13\" fill=\"#c8d0d8\" stroke=\"#0d3d6b\" stroke-width=\"1\" /><circle cx=\"24\" cy=\"24\" r=\"9.5\" fill=\"#ffffff\" /><circle cx=\"296\" cy=\"24\" r=\"13\" fill=\"#c8d0d8\" stroke=\"#0d3d6b\" stroke-width=\"1\" /><circle cx=\"296\" cy=\"24\" r=\"9.5\" fill=\"#ffffff\" /><circle cx=\"24\" cy=\"392\" r=\"13\" fill=\"#c8d0d8\" stroke=\"#0d3d6b\" stroke-width=\"1\" /><circle cx=\"24\" cy=\"392\" r=\"9.5\" fill=\"#ffffff\" /><circle cx=\"296\" cy=\"392\" r=\"13\" fill=\"#c8d0d8\" stroke=\"#0d3d6b\" stroke-width=\"1\" /><circle cx=\"296\" cy=\"392\" r=\"9.5\" fill=\"#ffffff\" /></g><g id=\"pin-headers\"><rect x=\"58\" y=\"10\" width=\"204\" height=\"28\" rx=\"3\" ry=\"3\" fill=\"none\" stroke=\"#f0f4f8\" stroke-width=\"1.2\" opacity=\"0.85\" /><g transform=\"translate(71.1, 24)\"><rect x=\"-8.5\" y=\"-8.5\" width=\"17\" height=\"17\" rx=\"2\" fill=\"#d4af37\" stroke=\"#8a6d1c\" stroke-width=\"0.8\" /><circle cx=\"0\" cy=\"0\" r=\"6.5\" fill=\"url(#solderGrad)\" /><rect x=\"-2.2\" y=\"-2.2\" width=\"4.4\" height=\"4.4\" fill=\"#eef2f5\" stroke=\"#666\" stroke-width=\"0.5\" /><text x=\"0\" y=\"21\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"bold\" fill=\"#ffffff\" text-anchor=\"middle\">GND</text></g><g transform=\"translate(96.5, 24)\"><circle cx=\"0\" cy=\"0\" r=\"8.5\" fill=\"#d4af37\" stroke=\"#8a6d1c\" stroke-width=\"0.8\" /><circle cx=\"0\" cy=\"0\" r=\"6.5\" fill=\"url(#solderGrad)\" /><rect x=\"-2.2\" y=\"-2.2\" width=\"4.4\" height=\"4.4\" fill=\"#eef2f5\" stroke=\"#666\" stroke-width=\"0.5\" /><text x=\"0\" y=\"21\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"bold\" fill=\"#ffffff\" text-anchor=\"middle\">VCC</text></g><g transform=\"translate(121.9, 24)\"><circle cx=\"0\" cy=\"0\" r=\"8.5\" fill=\"#d4af37\" stroke=\"#8a6d1c\" stroke-width=\"0.8\" /><circle cx=\"0\" cy=\"0\" r=\"6.5\" fill=\"url(#solderGrad)\" /><rect x=\"-2.2\" y=\"-2.2\" width=\"4.4\" height=\"4.4\" fill=\"#eef2f5\" stroke=\"#666\" stroke-width=\"0.5\" /><text x=\"0\" y=\"21\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"bold\" fill=\"#ffffff\" text-anchor=\"middle\">SCL</text></g><g transform=\"translate(147.3, 24)\"><circle cx=\"0\" cy=\"0\" r=\"8.5\" fill=\"#d4af37\" stroke=\"#8a6d1c\" stroke-width=\"0.8\" /><circle cx=\"0\" cy=\"0\" r=\"6.5\" fill=\"url(#solderGrad)\" /><rect x=\"-2.2\" y=\"-2.2\" width=\"4.4\" height=\"4.4\" fill=\"#eef2f5\" stroke=\"#666\" stroke-width=\"0.5\" /><text x=\"0\" y=\"21\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"bold\" fill=\"#ffffff\" text-anchor=\"middle\">SDA</text></g><g transform=\"translate(172.7, 24)\"><circle cx=\"0\" cy=\"0\" r=\"8.5\" fill=\"#d4af37\" stroke=\"#8a6d1c\" stroke-width=\"0.8\" /><circle cx=\"0\" cy=\"0\" r=\"6.5\" fill=\"url(#solderGrad)\" /><rect x=\"-2.2\" y=\"-2.2\" width=\"4.4\" height=\"4.4\" fill=\"#eef2f5\" stroke=\"#666\" stroke-width=\"0.5\" /><text x=\"0\" y=\"21\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"bold\" fill=\"#ffffff\" text-anchor=\"middle\">RES</text></g><g transform=\"translate(198.1, 24)\"><circle cx=\"0\" cy=\"0\" r=\"8.5\" fill=\"#d4af37\" stroke=\"#8a6d1c\" stroke-width=\"0.8\" /><circle cx=\"0\" cy=\"0\" r=\"6.5\" fill=\"url(#solderGrad)\" /><rect x=\"-2.2\" y=\"-2.2\" width=\"4.4\" height=\"4.4\" fill=\"#eef2f5\" stroke=\"#666\" stroke-width=\"0.5\" /><text x=\"0\" y=\"21\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"bold\" fill=\"#ffffff\" text-anchor=\"middle\">DC</text></g><g transform=\"translate(223.5, 24)\"><circle cx=\"0\" cy=\"0\" r=\"8.5\" fill=\"#d4af37\" stroke=\"#8a6d1c\" stroke-width=\"0.8\" /><circle cx=\"0\" cy=\"0\" r=\"6.5\" fill=\"url(#solderGrad)\" /><rect x=\"-2.2\" y=\"-2.2\" width=\"4.4\" height=\"4.4\" fill=\"#eef2f5\" stroke=\"#666\" stroke-width=\"0.5\" /><text x=\"0\" y=\"21\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"bold\" fill=\"#ffffff\" text-anchor=\"middle\">CS</text></g><g transform=\"translate(248.9, 24)\"><circle cx=\"0\" cy=\"0\" r=\"8.5\" fill=\"#d4af37\" stroke=\"#8a6d1c\" stroke-width=\"0.8\" /><circle cx=\"0\" cy=\"0\" r=\"6.5\" fill=\"url(#solderGrad)\" /><rect x=\"-2.2\" y=\"-2.2\" width=\"4.4\" height=\"4.4\" fill=\"#eef2f5\" stroke=\"#666\" stroke-width=\"0.5\" /><text x=\"0\" y=\"21\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"9.5\" font-weight=\"bold\" fill=\"#ffffff\" text-anchor=\"middle\">BLK</text></g></g><g id=\"lcd-module\"><rect x=\"15\" y=\"61\" width=\"290\" height=\"310\" rx=\"3\" ry=\"3\" fill=\"#092947\" opacity=\"0.6\" /><rect x=\"13\" y=\"58\" width=\"294\" height=\"310\" rx=\"3\" ry=\"3\" fill=\"url(#bezelGrad)\" stroke=\"#5a626a\" stroke-width=\"1\" /><rect x=\"16\" y=\"60\" width=\"288\" height=\"306\" rx=\"2\" ry=\"2\" fill=\"#181a1c\" /><rect x=\"16\" y=\"336\" width=\"288\" height=\"30\" fill=\"#111214\" /><line x1=\"18\" y1=\"337\" x2=\"302\" y2=\"337\" stroke=\"#36393d\" stroke-width=\"1.5\" /><line x1=\"22\" y1=\"345\" x2=\"298\" y2=\"345\" stroke=\"#25272a\" stroke-width=\"2\" /><line x1=\"22\" y1=\"355\" x2=\"298\" y2=\"355\" stroke=\"#25272a\" stroke-width=\"2\" /><rect x=\"26\" y=\"66\" width=\"268\" height=\"268\" fill=\"#23272c\" stroke=\"#0e1012\" stroke-width=\"1.5\" /><polygon points=\"26,66 294,66 294,210 26,290\" fill=\"url(#glassReflection)\" /></g></g></g>",
+    "pins": [
+      {
+        "id": "gnd",
+        "x": -40,
+        "y": -70,
+        "name": "GND"
+      },
+      {
+        "id": "vcc",
+        "x": -30,
+        "y": -70,
+        "name": "VCC"
+      },
+      {
+        "id": "scl",
+        "x": -20,
+        "y": -70,
+        "name": "SCL",
+        "alt": "serial clock (SPI interface)"
+      },
+      {
+        "id": "sda",
+        "x": -10,
+        "y": -70,
+        "name": "SDA",
+        "alt": "serial data (SPI interface)"
+      },
+      {
+        "id": "res",
+        "x": 0,
+        "y": -70,
+        "name": "RES",
+        "alt": "reset"
+      },
+      {
+        "id": "dc",
+        "x": 10,
+        "y": -70,
+        "name": "DC",
+        "alt": "data / command"
+      },
+      {
+        "id": "cs",
+        "x": 20,
+        "y": -70,
+        "name": "CS",
+        "alt": "chip select"
+      },
+      {
+        "id": "blk",
+        "x": 30,
+        "y": -70,
+        "name": "BLK",
+        "alt": "backlight control"
+      }
+    ],
+    "texts": [
+      {
+        "x": -40,
+        "y": -82.449,
+        "text": "GND",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": -30,
+        "y": -82.449,
+        "text": "VCC",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": -20,
+        "y": -82.449,
+        "text": "SCL",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": -10,
+        "y": -82.449,
+        "text": "SDA",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 0,
+        "y": -82.449,
+        "text": "RES",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 10,
+        "y": -82.449,
+        "text": "DC",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 20,
+        "y": -82.449,
+        "text": "CS",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 30,
+        "y": -82.449,
+        "text": "BLK",
+        "size": 7,
+        "anchor": "start",
+        "vertical": true,
+        "role": "pin-name"
+      }
+    ],
+    "bounds": {
+      "x": -67.992,
+      "y": -79.449,
+      "w": 125.984,
+      "h": 165.354
+    },
+    "refPos": {
+      "x": -5,
+      "y": -105.449
+    },
+    "valuePos": {
+      "x": -5,
+      "y": 95.905
+    },
+    "instrument": {
+      "type": "board",
+      "display": {
+        "x": -67.992,
+        "y": -79.449,
+        "w": 125.984,
+        "h": 165.354
+      },
+      "terminals": "<circle cx=\"-40\" cy=\"-70\" r=\"3\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-30\" cy=\"-70\" r=\"3\" fill=\"#dc2626\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-20\" cy=\"-70\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-10\" cy=\"-70\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"0\" cy=\"-70\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"10\" cy=\"-70\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"20\" cy=\"-70\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"30\" cy=\"-70\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/>",
+      "pinLabels": {
+        "names": false,
+        "numbers": false
+      }
+    }
+  }
+}
