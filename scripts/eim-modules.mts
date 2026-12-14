@@ -97,7 +97,8 @@ function build(m: ModuleSpec) {
   const tx = r3(-s * m.origin.x - cx);
   const ty = r3(-s * m.origin.y - cy);
   const k = Math.round(s * 1e6) / 1e6;
-  const body = `<g transform="matrix(${k} 0 0 ${k} ${tx} ${ty})">${art.markup}</g>`;
+  // SVG defaults restored (black fill, no stroke): bodies are drawn inside fill="none" stroke="currentColor".
+  const body = `<g fill="#000" stroke="none" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter"><g transform="matrix(${k} 0 0 ${k} ${tx} ${ty})">${art.markup}</g></g>`;
   const a = map({ x: 0, y: 0 });
   const b = map({ x: art.w, y: art.h });
   const bounds = { x: r3(a.x), y: r3(a.y), w: r3(b.x - a.x), h: r3(b.y - a.y) };
