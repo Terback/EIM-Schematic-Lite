@@ -58,8 +58,11 @@ export type PinSide = 'left' | 'right' | 'top' | 'bottom';
 
 // ── Configurable instruments (EIM Library) ──
 
-/** 'board': development boards (Board View and Block Diagram): no display, pin label toggles. */
-export type InstrumentType = 'mego' | 'vego' | 'zoolark' | 'mego-dual' | 'board';
+/**
+ * 'board': development boards (Board View and Block Diagram): no display, pin label toggles.
+ * 'module': circuit modules (R2R DAC, Rotary Encoder, Speaker Module): no display, opacity only.
+ */
+export type InstrumentType = 'mego' | 'vego' | 'zoolark' | 'mego-dual' | 'board' | 'module';
 export type ZoolarkMode = 'function-generator' | 'oscilloscope';
 export type MeasurementMode = 'A' | 'mA' | 'V' | 'Ω';
 /** Breadboard slide switch: where the slider knob is drawn. */

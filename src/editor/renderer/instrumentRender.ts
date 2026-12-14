@@ -224,6 +224,7 @@ export function instrumentDisplay(c: ComponentInstance, sym: SymbolDef): string 
     case 'mego-dual':
       return megoDualDisplay(c, inst.display);
     case 'board':
+    case 'module':
       return '';
   }
 }

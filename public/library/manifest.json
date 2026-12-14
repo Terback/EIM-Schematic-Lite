@@ -27,6 +27,74 @@
       "version": "1.0"
     },
     {
+      "id": "eim-r2r-dac",
+      "name": "10-bit R2R DAC",
+      "category": "Circuit Modules",
+      "path": "eim/circuit-modules/r2r-dac.symbol.json",
+      "description": "EIM 10-bit R2R resistor network DAC module (product illustration): ten digital inputs D9–D0 and GND along the bottom, and GND, GND and the analog output AOUT on the upper-right connector. Each GND contact is a separate connection point.",
+      "manufacturer": "EIM Technology",
+      "product": "10-bit R2R DAC",
+      "family": "EIM Circuit Modules",
+      "representation": "illustration",
+      "keywords": [
+        "R2R",
+        "R-2R",
+        "DAC",
+        "digital to analog",
+        "resistor network",
+        "ladder",
+        "EIM",
+        "circuit module",
+        "module"
+      ],
+      "version": "1.0"
+    },
+    {
+      "id": "eim-rotary-encoder",
+      "name": "Rotary Encoder & Pushbuttons",
+      "category": "Circuit Modules",
+      "path": "eim/circuit-modules/rotary-encoder.symbol.json",
+      "description": "EIM rotary encoder and pushbuttons module (product illustration): 3V3 and GND on the power connector, encoder outputs A and B, encoder switch S1 and pushbuttons K1 and K2 along the bottom.",
+      "manufacturer": "EIM Technology",
+      "product": "Rotary Encoder & Pushbuttons",
+      "family": "EIM Circuit Modules",
+      "representation": "illustration",
+      "keywords": [
+        "rotary encoder",
+        "encoder",
+        "pushbutton",
+        "push button",
+        "button",
+        "knob",
+        "EIM",
+        "circuit module",
+        "module"
+      ],
+      "version": "1.0"
+    },
+    {
+      "id": "eim-speaker-module",
+      "name": "Speaker Module",
+      "category": "Circuit Modules",
+      "path": "eim/circuit-modules/speaker-module.symbol.json",
+      "description": "EIM speaker module (product illustration) with a four-pin header: GND, GND, VCC and the audio input AIN. Each GND pin is a separate connection point.",
+      "manufacturer": "EIM Technology",
+      "product": "Speaker Module",
+      "family": "EIM Circuit Modules",
+      "representation": "illustration",
+      "keywords": [
+        "speaker",
+        "loudspeaker",
+        "audio",
+        "amplifier",
+        "sound",
+        "EIM",
+        "circuit module",
+        "module"
+      ],
+      "version": "1.0"
+    },
+    {
       "id": "eim-stepfpga-block",
       "name": "STEPFPGA — Block Diagram",
       "category": "Development Boards",

@@ -186,6 +186,8 @@ function typeConfig(type: InstrumentType, cfg: ResolvedConfig): InstrumentConfig
       return { positiveVoltage: cfg.positiveVoltage, negativeVoltage: cfg.negativeVoltage };
     case 'board':
       return { showPinNames: cfg.showPinNames, showPinNumbers: cfg.showPinNumbers };
+    case 'module':
+      return {};
     case 'zoolark':
       return {
         instrumentMode: cfg.instrumentMode,

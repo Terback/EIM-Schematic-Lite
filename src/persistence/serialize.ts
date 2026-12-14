@@ -201,7 +201,7 @@ function parseSymbol(v: unknown): SymbolDef | null {
   };
 }
 
-const INSTRUMENT_TYPES = new Set(['mego', 'vego', 'zoolark', 'mego-dual', 'board']);
+const INSTRUMENT_TYPES = new Set(['mego', 'vego', 'zoolark', 'mego-dual', 'board', 'module']);
 const MODE_KEY = /^[a-z][a-z0-9-]{0,39}$/;
 
 const rect = (v: unknown): Rect | null =>

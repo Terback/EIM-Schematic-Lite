@@ -308,7 +308,7 @@ export function PropertiesDialog({ id }: { id: string }) {
             </label>
           </div>
         )}
-        {inst && inst !== 'board' && (
+        {inst && inst !== 'board' && inst !== 'module' && (
           <InstrumentFields type={inst} cfg={cfg} voltageText={voltageText} onVoltageText={onVoltageText} onChange={setCfg} />
         )}
         {errors.length > 0 && (

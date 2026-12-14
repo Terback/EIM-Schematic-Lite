@@ -141,7 +141,7 @@ export function checkSymbol(raw: unknown): string[] {
   return e;
 }
 
-export const INSTRUMENT_TYPES = ['mego', 'vego', 'zoolark', 'mego-dual', 'board'] as const;
+export const INSTRUMENT_TYPES = ['mego', 'vego', 'zoolark', 'mego-dual', 'board', 'module'] as const;
 
 /** Configurable instrument data: known type, a display rectangle, safe mode artwork. */
 function checkInstrument(v: unknown, e: string[]): void {
