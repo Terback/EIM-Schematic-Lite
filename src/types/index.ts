@@ -64,7 +64,7 @@ export type PinSide = 'left' | 'right' | 'top' | 'bottom';
  */
 export type InstrumentType = 'mego' | 'vego' | 'zoolark' | 'mego-dual' | 'board' | 'module';
 export type ZoolarkMode = 'function-generator' | 'oscilloscope';
-export type MeasurementMode = 'A' | 'mA' | 'V' | 'Ω';
+export type MeasurementMode = 'A' | 'mA' | 'V' | 'Ω' | '°C';
 /** Breadboard slide switch: where the slider knob is drawn. */
 export type SwitchPosition = 'left' | 'right';
 export type FrequencyUnit = 'Hz' | 'kHz' | 'MHz';

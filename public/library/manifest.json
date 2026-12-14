@@ -202,6 +202,29 @@
       "version": "1.0"
     },
     {
+      "id": "eim-vego",
+      "name": "VEGO",
+      "category": "Instruments",
+      "path": "eim/instruments/vego.symbol.json",
+      "description": "EIM VEGO digital multimeter (product illustration). The measurement mode (V, mA, A, Ω, °C) turns the selector to its marking and sets the unit on the display; an optional reading is set per instance. Values are illustrative only.",
+      "manufacturer": "EIM Technology",
+      "product": "VEGO",
+      "family": "EIM Instruments",
+      "representation": "illustration",
+      "keywords": [
+        "VEGO",
+        "EIM",
+        "multimeter",
+        "meter",
+        "voltage",
+        "current",
+        "resistance",
+        "temperature",
+        "instrument"
+      ],
+      "version": "1.0"
+    },
+    {
       "id": "std-generic-3pin-module-illustration",
       "name": "Generic 3-Pin Module (Illustration)",
       "category": "Other Components",

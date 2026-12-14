@@ -183,49 +183,103 @@ if (want('mego')) {
 
 // ── VEGO (digital multimeter) ──
 if (want('vego')) {
-  // Source units of group g226; translations sum to (−47.6515, −136.4721) mm.
-  const f = frame({ x: -13.31142808 - 34.34003025, y: -6.492026416 - 129.980057 }, { x: 221.55, y: 638.4 }, { x: 0, y: 50 });
-  // Whole drawing = viewBox (0…21.960 × 0…40.534 mm).
-  const bounds = rect(f.mm({ x: 0, y: 0 }), f.mm({ x: 21.96041768, y: 40.53416485 }));
-  // LCD window (path219): x 189.4…253.7, y 530.7…570.8.
-  const display = rect(f.src({ x: 189.4, y: 530.7 }), f.src({ x: 253.7, y: 570.8 }));
-  // Terminal centres in the artwork: left (195.2, 638.4), right (247.9, 638.4), centre (221.6, 647.5).
-  const c = f.src({ x: 221.6, y: 647.5 });
-  const pins = [
-    { id: 'left-terminal', ...f.src({ x: 195.2, y: 638.4 }), name: 'Left terminal (red)' },
-    { id: 'center-terminal', x: Math.round(c.x / 10) * 10, y: Math.round(c.y / 10) * 10, name: 'GND' },
-    { id: 'right-terminal', ...f.src({ x: 247.9, y: 638.4 }), name: 'Right terminal (red)' },
-  ];
-  // The three terminal rings (outer radius 5.8, hole 3.2 source units) are redrawn in fixed
-  // colours as the instrument's terminals (never faded): left/right red, centre black (GND) with
-  // a light outline so it stays visible on the black case. The original rings leave the body.
-  let art = layer('VEGO.svg');
-  for (const g of [/<g id="g222"><path [^>]*\/><\/g>/, /<g id="g224"><g id="g223"><path [^>]*\/><\/g><\/g>/, /<g id="g225"><path [^>]*\/><\/g>/]) {
-    if ((art.match(new RegExp(g, 'g')) ?? []).length !== 1) throw new Error(`VEGO.svg: terminal ${g} not found`);
-    art = art.replace(g, '');
+  // VEGO.svg: a plain 1920 × 1080 drawing; the meter spans x 768…1156.6, y 139…939.3.
+  // Terminals (five concentric circles each, outer r 37.4): left red (851.7, 779) "10A",
+  // COM (960.2, 826.7), right red (1073, 779) "VΩHz mA". Scale: the two red terminals exactly 60
+  // units apart, as before, so the anchors keep their positions and ids: left (−30, 50),
+  // COM (0, 60), right (30, 50). The COM socket is 2.15 source units left of the midline and
+  // 47.7 below the red ones, so no uniform scale puts all three on the grid; it is redrawn on its
+  // anchor, 2.9 units (10.8 source units) above its place in the artwork, inside the gap the
+  // printed bracket leaves for it. All three terminals are redrawn (red, black with a light
+  // outline, red) and drawn at full opacity; their original circles leave the body.
+  const s = 60 / (1073 - 851.7);
+  const map = (q: Pt): Pt => ({ x: r3(s * (q.x - (851.7 + 1073) / 2)), y: r3(s * (q.y - 779) + 50) });
+  const t = map({ x: 0, y: 0 });
+  const k = Math.round(s * 1e6) / 1e6;
+  const wrap = (markup: string) => `<g transform="matrix(${k} 0 0 ${k} ${t.x} ${t.y})">${markup}</g>`;
+  const take = (art: string, re: RegExp, what: string): [string, string] => {
+    const all = art.match(new RegExp(re.source, 'g')) ?? [];
+    if (all.length !== 1) throw new Error(`VEGO.svg: expected one ${what}, found ${all.length}`);
+    return [art.replace(re, ''), all[0]];
+  };
+  let drawing = plain('VEGO.svg');
+  for (const [x, y] of [[851.7, 779], [1073, 779], [960.2, 826.7]]) {
+    for (const r of ['37.4', '30.4', '18.8', '13.6', '11.8']) [drawing] = take(drawing, new RegExp(`<circle cx="${x}" cy="${y}" r="${r}" fill="#[0-9a-f]{6}"/>`), `terminal circle ${x},${y} r ${r}`);
   }
-  const ro = r3(5.8 * S);
-  const ri = r3(3.2 * S);
+  // The selector pointer (bar) and its shadow move into one layer per measurement mode.
+  let bar: string;
+  let shadow: string;
+  [drawing, shadow] = take(drawing, /<path fill="#201d1b" opacity="\.6" d="M871 586L880 570L1057 642L1040 678Z"\/>/, 'pointer shadow');
+  [drawing, bar] = take(drawing, /<path fill="url\(#bar\)" transform="rotate\(24 962 615\)" d="M867 604L1059 596V635L867 624Z"\/>/, 'pointer bar');
+  const gradient = take(drawing, /<linearGradient id="bar"[^>]*>.*?<\/linearGradient>/, 'bar gradient')[1];
+  // Screen texts: "AUTO" stays; the unit ("V") is drawn by the app in the chosen mode; "DC" is
+  // shown in the DC modes (V, mA, A) only.
+  let dc: string;
+  [drawing] = take(drawing, /<g aria-label="V" fill="#544f4d"[^>]*>.*?<\/g>/, 'screen unit V');
+  [drawing, dc] = take(drawing, /<g aria-label="DC" fill="#544f4d"[^>]*>.*?<\/g>/, 'screen DC');
+  // Pointer angles from the printed dial (ticks every 30°, clockwise from up: OFF 265°, V 295°,
+  // mV 325°, Ω 355°, °C 25°, NCV 55°, A 85°, mA 115°). The pointer's narrow end points west
+  // before rotation, so it turns by (marking − 270°); V is the artwork's own 24°. The shadow
+  // turns with it, keeping its offset (−1, 4.5) from the bar (the light stays where it was).
+  const modes: [string, number, boolean][] = [
+    ['v', 24, true],
+    ['ohm', 84, false],
+    ['temp', 114, false],
+    ['a', 174, true],
+    ['ma', 204, true],
+  ];
+  const layers: Record<string, string> = {};
+  for (const [key, angle, isDc] of modes) {
+    const turn = angle - 24;
+    const sh = turn ? `<g transform="translate(-1 4.5) rotate(${turn} 962 615) translate(1 -4.5)">${shadow}</g>` : shadow;
+    const b = bar.replace('rotate(24 962 615)', `rotate(${angle} 962 615)`);
+    layers[key] = art(wrap(`<defs>${gradient}</defs>${isDc ? dc : ''}${sh}${b}`));
+  }
+  // White screen: x 812.5…1112.5, y 224…449 (rx 7).
+  const display = rect(map({ x: 812.5, y: 224 }), map({ x: 1112.5, y: 449 }));
+  // Where the app draws: the unit where the artwork printed "V" (translate(1083 430), cap height
+  // 15.6 → 22 px type, bold), centred at x 1090 with room up to the screen edge; the reading
+  // right of "DC", digits 140 tall with their baseline above "AUTO".
+  const field = (x: number, y: number, size: number, maxWidth: number) => ({ ...map({ x, y }), size: r3(size * s), maxWidth: r3(maxWidth * s) });
+  const fields = {
+    unit: field(1088, 430, 22, 44),
+    reading: field(982, 395, 140, 236),
+  };
+  const ro = r3(37.4 * s);
+  const ri = r3(30.4 * s);
+  const socket = (p: Pt) =>
+    `<circle cx="${p.x}" cy="${p.y}" r="${ri}" fill="#100f0e"/><circle cx="${p.x}" cy="${p.y}" r="${r3(18.8 * s)}" fill="#895d29"/>` +
+    `<circle cx="${p.x}" cy="${p.y}" r="${r3(13.6 * s)}" fill="#615144"/><circle cx="${p.x}" cy="${p.y}" r="${r3(11.8 * s)}" fill="#42372f"/>`;
+  const pins = [
+    { id: 'left-terminal', x: -30, y: 50, name: 'Left terminal (red)' },
+    { id: 'center-terminal', x: 0, y: 60, name: 'GND' },
+    { id: 'right-terminal', x: 30, y: 50, name: 'Right terminal (red)' },
+  ];
+  const left = map({ x: 851.7, y: 779 });
+  const right = map({ x: 1073, y: 779 });
+  if (left.x !== -30 || left.y !== 50 || right.x !== 30 || right.y !== 50) throw new Error('VEGO: red terminals are off their anchors');
   const terminals =
-    ring(f.src({ x: 195.2, y: 638.4 }), ro, ri, 'fill="#dc2626"') +
-    ring(c, ro, ri, 'fill="#111111" stroke="#9ca3af" stroke-width="0.6"') +
-    ring(f.src({ x: 247.9, y: 638.4 }), ro, ri, 'fill="#dc2626"');
+    ring(pins[0], ro, ri, `fill="${RED}"`) + socket(pins[0]) +
+    ring(pins[1], ro, ri, `fill="${BLACK}" stroke="#9ca3af" stroke-width="0.6"`) + socket(pins[1]) +
+    ring(pins[2], ro, ri, `fill="${RED}"`) + socket(pins[2]);
+  const bounds = rect(map({ x: 768, y: 139 }), map({ x: 1156.6, y: 939.3 }));
   writeFileSync(
     DIR + 'vego.symbol.json',
     symbolFile({
       id: 'eim-vego',
       name: 'VEGO',
       product: 'VEGO',
-      description: 'EIM VEGO digital measurement instrument (product illustration). The measurement mode (A, mA, V, Ω) and an optional reading are set per instance and are illustrative only.',
-      keywords: ['VEGO', 'EIM', 'multimeter', 'meter', 'voltage', 'current', 'resistance', 'instrument'],
+      description:
+        'EIM VEGO digital multimeter (product illustration). The measurement mode (V, mA, A, Ω, °C) turns the selector to its marking and sets the unit on the display; an optional reading is set per instance. Values are illustrative only.',
+      keywords: ['VEGO', 'EIM', 'multimeter', 'meter', 'voltage', 'current', 'resistance', 'temperature', 'instrument'],
       ...common,
       defaultValue: 'VEGO',
-      body: `<g stroke="none">${f.wrap(art)}</g>`,
+      body: art(wrap(drawing)),
       pins,
       bounds,
-      refPos: { x: 0, y: r3(bounds.y - 10) },
-      valuePos: { x: 0, y: r3(bounds.y + bounds.h + 10) },
-      instrument: { type: 'vego', display, terminals },
+      refPos: { x: r3(bounds.x + bounds.w / 2), y: r3(bounds.y - 10) },
+      valuePos: { x: r3(bounds.x + bounds.w / 2), y: r3(bounds.y + bounds.h + 10) },
+      instrument: { type: 'vego', display, layers, fields, terminals },
     }),
   );
 }

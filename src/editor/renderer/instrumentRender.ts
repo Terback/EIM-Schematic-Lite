@@ -145,10 +145,32 @@ function megoDisplay(c: ComponentInstance, d: Rect): string {
   return unmirror(digits, cx, c.mirror);
 }
 
-function vegoDisplay(c: ComponentInstance, d: Rect): string {
+/** VEGO screen ink (the colour of the texts printed on its screen). */
+export const VEGO_INK = '#544f4d';
+
+/**
+ * VEGO: the unit (= the measurement mode) where the artwork prints it, always shown, and the
+ * optional reading as right-aligned seven-segment digits (symbol fields `unit` / `reading`:
+ * baseline-centred; the reading box is maxWidth wide and size tall). Symbols without these fields
+ * use the earlier layout (mode alone large and centred, or reading followed by the unit).
+ */
+function vegoDisplay(c: ComponentInstance, sym: SymbolDef): string {
+  const d = sym.instrument!.display;
+  const f = sym.instrument!.fields;
   const cfg = componentConfig(c);
   const mode = cfg.measurementMode;
   const reading = cfg.showReading ? cfg.displayReading.trim() : '';
+  if (f?.unit && f.reading) {
+    const u = f.unit;
+    const size = Math.min(u.size, u.maxWidth / ([...mode].length * 0.66));
+    let out = unmirror(text(u.x, u.y, mode, size, VEGO_INK, 'middle', true), u.x, c.mirror);
+    if (reading) {
+      const r = f.reading;
+      const box = { x: r.x - r.maxWidth / 2, y: r.y - r.size, w: r.maxWidth, h: r.size };
+      out += unmirror(sevenSegment(reading, box, VEGO_INK, undefined, 1.9, 'end'), r.x, c.mirror);
+    }
+    return out;
+  }
   let s: string;
   if (!reading) {
     // Mode only: large and centred.
@@ -221,7 +243,7 @@ export function instrumentDisplay(c: ComponentInstance, sym: SymbolDef): string 
     case 'mego':
       return megoDisplay(c, inst.display);
     case 'vego':
-      return vegoDisplay(c, inst.display);
+      return vegoDisplay(c, sym);
     case 'zoolark':
       return zoolarkDisplay(c, sym);
     case 'mego-dual':

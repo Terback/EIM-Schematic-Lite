@@ -17,7 +17,9 @@ export const ZOOLARK_MODES: { id: ZoolarkMode; label: string }[] = [
   { id: 'function-generator', label: 'Function Generator' },
   { id: 'oscilloscope', label: 'Oscilloscope' },
 ];
-export const MEASUREMENT_MODES: MeasurementMode[] = ['A', 'mA', 'V', 'Ω'];
+export const MEASUREMENT_MODES: MeasurementMode[] = ['A', 'mA', 'V', 'Ω', '°C'];
+/** VEGO artwork layer (selector position, DC indicator) of each measurement mode. */
+export const VEGO_LAYERS: Record<MeasurementMode, string> = { A: 'a', mA: 'ma', V: 'v', 'Ω': 'ohm', '°C': 'temp' };
 export const FREQUENCY_UNITS: FrequencyUnit[] = ['Hz', 'kHz', 'MHz'];
 /** Illustrative quick presets for MEGO (not hardware limits). */
 export const VOLTAGE_PRESETS = [1.8, 3.3, 5, 6, 9, 12];
@@ -245,11 +247,15 @@ export function physicalConfig(sym: SymbolDef, cfg: ResolvedConfig): InstrumentC
   return Object.keys(out).length ? out : undefined;
 }
 
-/** Zoolark screen layer for this instance (falls back to the first layer the symbol has). */
+/**
+ * Mode artwork for this instance: Zoolark's screen, VEGO's selector position (falls back to the
+ * first layer the symbol has).
+ */
 export function instrumentLayer(c: ComponentInstance, sym: SymbolDef): string | null {
   const layers = sym.instrument?.layers;
   if (!layers) return null;
-  const mode = componentConfig(c).instrumentMode;
-  if (layers[mode] !== undefined) return mode;
+  const cfg = componentConfig(c);
+  const mode = sym.instrument?.type === 'vego' ? VEGO_LAYERS[cfg.measurementMode] : cfg.instrumentMode;
+  if (mode !== undefined && layers[mode] !== undefined) return mode;
   return Object.keys(layers)[0] ?? null;
 }
