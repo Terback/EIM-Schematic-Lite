@@ -91,7 +91,7 @@ const tipText = async () => ((await page.locator('[data-testid=pin-tip]').count(
 
 // ── Library ──
 check('EIM Library → Development Boards holds the four board symbols', (await page.locator('[data-testid="eimcat-Development Boards"] [data-testid^="sym-eim-"]').count()) === 4);
-check('EIM Library → Instruments includes MEGO Dual', (await page.locator('[data-testid="eimcat-Instruments"] [data-testid="sym-eim-mego-dual"]').count()) === 1);
+check('EIM Library → Circuit Modules includes MEGO Dual', (await page.locator('[data-testid="eimcat-Circuit Modules"] [data-testid="sym-eim-mego-dual"]').count()) === 1);
 for (const [q, ids] of [
   ['STEPico', ['eim-stepico-board', 'eim-stepico-block']],
   ['STEPFPGA', ['eim-stepfpga-board', 'eim-stepfpga-block']],

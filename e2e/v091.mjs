@@ -243,10 +243,10 @@ await key('Escape');
 
 // ════════════ MEGO / MEGO Dual rail calibration ════════════
 await look(-150, 0, 1);
-await place('eim-mego', -180, 0);
+await place('eim-mego', -230, 0, 1);
 st = await state();
 const mego = lastComp(st.doc);
-check('MEGO beside the board: top pair TN2 / TP2, bottom pair BN2 / BP2, seated', (await holeIdsOf(mego.id, board.id)) === 'TN2,TP2,BN2,BP2' && mego.mount?.hole === 'TN2', await holeIdsOf(mego.id, board.id));
+check('MEGO turned 90° beside the board: red / black on TP2 / TN2 and BP2 / BN2, seated', mego.rotation === 90 && (await holeIdsOf(mego.id, board.id)) === 'TP2,TN2,BP2,BN2' && mego.mount?.hole === 'TP2', await holeIdsOf(mego.id, board.id));
 await key('Control+z');
 await place('eim-mego-dual', -190, 0, 1);
 st = await state();

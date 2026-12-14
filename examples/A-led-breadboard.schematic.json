@@ -2,7 +2,7 @@
   "format": "schematic-lite",
   "version": 1,
   "app": "EIM Schematic Lite",
-  "savedAt": "2026-12-13T21:07:32.030Z",
+  "savedAt": "2026-12-14T00:56:07.597Z",
   "settings": {
     "theme": "monochrome",
     "gridSize": 10,
@@ -32,23 +32,27 @@
       "name": "",
       "ref": "PS1",
       "value": "",
-      "x": -250,
+      "x": -230,
       "y": 0,
-      "rotation": 0,
+      "rotation": 90,
       "mirror": false,
       "showRef": false,
       "showValue": false,
       "config": {
         "outputVoltage": 5
+      },
+      "mount": {
+        "board": "bbhalf400-1",
+        "hole": "TP2"
       }
     },
     {
-      "id": "bbresistor-9",
+      "id": "bbresistor-4",
       "symbolId": "bb-resistor",
       "name": "",
       "ref": "R1",
       "value": "330",
-      "x": -120,
+      "x": -100,
       "y": -10,
       "rotation": 0,
       "mirror": false,
@@ -56,16 +60,16 @@
       "showValue": false,
       "mount": {
         "board": "bbhalf400-1",
-        "hole": "F1"
+        "hole": "F3"
       }
     },
     {
-      "id": "bbled-10",
+      "id": "bbled-5",
       "symbolId": "bb-led",
       "name": "",
       "ref": "D1",
       "value": "Red",
-      "x": -100,
+      "x": -80,
       "y": -20,
       "rotation": 0,
       "mirror": false,
@@ -74,7 +78,7 @@
       "color": "#e5322d",
       "mount": {
         "board": "bbhalf400-1",
-        "hole": "G5"
+        "hole": "G7"
       }
     }
   ],
@@ -82,105 +86,36 @@
     {
       "id": "j3",
       "a": {
-        "x": -200,
-        "y": -90
+        "x": -120,
+        "y": -80
       },
       "b": {
-        "x": -170,
-        "y": -90
-      },
-      "style": "jumper",
-      "color": "#d83a32",
-      "capA": "clip"
-    },
-    {
-      "id": "j4",
-      "a": {
-        "x": -170,
-        "y": -90
-      },
-      "b": {
-        "x": -170,
-        "y": -50
-      },
-      "style": "jumper",
-      "color": "#d83a32"
-    },
-    {
-      "id": "j5",
-      "a": {
-        "x": -170,
-        "y": -50
-      },
-      "b": {
-        "x": -140,
+        "x": -120,
         "y": -50
       },
       "style": "jumper",
       "color": "#d83a32",
+      "capA": "male",
       "capB": "male",
       "attach": {
+        "a": {
+          "component": "bbhalf400-1",
+          "pin": "TP3"
+        },
         "b": {
           "component": "bbhalf400-1",
-          "pin": "J1"
+          "pin": "J3"
         }
       }
     },
     {
       "id": "j6",
       "a": {
-        "x": -200,
-        "y": -80
-      },
-      "b": {
-        "x": -180,
-        "y": -80
-      },
-      "style": "jumper",
-      "color": "#222222",
-      "capA": "clip"
-    },
-    {
-      "id": "j7",
-      "a": {
-        "x": -180,
-        "y": -80
-      },
-      "b": {
-        "x": -180,
-        "y": 90
-      },
-      "style": "jumper",
-      "color": "#222222"
-    },
-    {
-      "id": "j8",
-      "a": {
-        "x": -180,
-        "y": 90
-      },
-      "b": {
-        "x": -130,
-        "y": 90
-      },
-      "style": "jumper",
-      "color": "#222222",
-      "capB": "male",
-      "attach": {
-        "b": {
-          "component": "bbhalf400-1",
-          "pin": "BN2"
-        }
-      }
-    },
-    {
-      "id": "j11",
-      "a": {
-        "x": -90,
+        "x": -70,
         "y": -10
       },
       "b": {
-        "x": -90,
+        "x": -70,
         "y": 20
       },
       "style": "jumper",
@@ -190,22 +125,22 @@
       "attach": {
         "a": {
           "component": "bbhalf400-1",
-          "pin": "F6"
+          "pin": "F8"
         },
         "b": {
           "component": "bbhalf400-1",
-          "pin": "E6"
+          "pin": "E8"
         }
       }
     },
     {
-      "id": "j12",
+      "id": "j7",
       "a": {
-        "x": -90,
+        "x": -70,
         "y": 60
       },
       "b": {
-        "x": -90,
+        "x": -70,
         "y": 90
       },
       "style": "jumper",
@@ -215,11 +150,11 @@
       "attach": {
         "a": {
           "component": "bbhalf400-1",
-          "pin": "A6"
+          "pin": "A8"
         },
         "b": {
           "component": "bbhalf400-1",
-          "pin": "BN6"
+          "pin": "BN8"
         }
       }
     }
@@ -227,7 +162,7 @@
   "junctions": [],
   "texts": [
     {
-      "id": "t13",
+      "id": "t8",
       "kind": "text",
       "x": -370,
       "y": -260,
@@ -237,17 +172,17 @@
       "bold": true
     },
     {
-      "id": "t14",
+      "id": "t9",
       "kind": "text",
       "x": -370,
       "y": -238,
-      "text": "MEGO 5 V (+) → column 1 → R1 330 Ω → LED anode (long lead, column 5); cathode (column 6) → jumpers → − rail.",
+      "text": "MEGO (seated on the rails) 5 V + rail → column 3 → R1 330 Ω → LED anode (long lead, column 7); cathode (column 8) → jumpers → − rail.",
       "size": 10,
       "rotation": 0,
       "mount": "bbhalf400-1"
     },
     {
-      "id": "t15",
+      "id": "t10",
       "kind": "text",
       "x": -370,
       "y": -224,
