@@ -53,7 +53,7 @@ function ToolButton({
       data-testid={testId}
       disabled={disabled}
       onClick={onClick}
-      className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors disabled:opacity-35 ${
+      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors disabled:opacity-35 min-[1000px]:h-[38px] min-[1000px]:w-[38px] min-[1000px]:[&>svg]:scale-[1.18] ${
         active ? 'bg-blue-100 text-blue-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
       }`}
     >
@@ -62,7 +62,7 @@ function ToolButton({
   );
 }
 
-const Sep = () => <div className="mx-1.5 h-5 w-px bg-slate-200" />;
+const Sep = () => <div className="mx-1 h-5 w-px shrink-0 bg-slate-200 min-[1000px]:mx-1.5 min-[1000px]:h-6" />;
 
 /** Active colour for newly drawn wires (W is unchanged; the preview uses this colour). */
 function WireColorControl() {
@@ -101,10 +101,10 @@ function WireColorControl() {
         aria-label="New wire colour"
         data-testid="wire-color-btn"
         onClick={() => setOpen((o) => !o)}
-        className={`flex h-8 w-5 items-center justify-center rounded-md ${open ? 'bg-blue-100' : 'hover:bg-slate-100'}`}
+        className={`flex h-8 w-5 shrink-0 items-center justify-center rounded-md min-[1000px]:h-[38px] min-[1000px]:w-6 ${open ? 'bg-blue-100' : 'hover:bg-slate-100'}`}
       >
         <span
-          className={`block h-3.5 w-3.5 rounded-full ${jumper ? 'border-[3px] border-slate-700' : 'border border-slate-400'}`}
+          className={`block h-3.5 w-3.5 rounded-full min-[1000px]:h-4 min-[1000px]:w-4 ${jumper ? 'border-[3px] border-slate-700' : 'border border-slate-400'}`}
           data-jumper={jumper ? '1' : ''}
           style={{ background: wireColor ?? themeWire }}
           data-testid="wire-color-swatch"
@@ -112,7 +112,7 @@ function WireColorControl() {
         />
       </button>
       {open && (
-        <div className="absolute left-0 top-9 z-40 w-[300px] rounded-lg border border-slate-200 bg-white p-2.5 shadow-xl" data-testid="wire-color-menu">
+        <div className="absolute left-0 top-[calc(100%+6px)] z-40 w-[300px] rounded-lg border border-slate-200 bg-white p-2.5 shadow-xl" data-testid="wire-color-menu">
           <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">New wire style</div>
           <div className="mb-1 grid grid-cols-3 gap-1" data-testid="wire-style">
             {(
@@ -286,7 +286,7 @@ function ShapesMenu() {
         <ShapeIcon preset={current ?? 'rect'} />
       </ToolButton>
       {open && (
-        <div className="absolute left-0 top-9 z-40 w-52 rounded-lg border border-slate-200 bg-white p-1.5 shadow-xl" role="menu">
+        <div className="absolute left-0 top-[calc(100%+6px)] z-40 w-52 rounded-lg border border-slate-200 bg-white p-1.5 shadow-xl" role="menu">
           <div className="px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Shapes</div>
           {SHAPE_PRESETS.map((s) => (
             <button
@@ -363,7 +363,7 @@ function MoreMenu() {
         <Icon.More />
       </ToolButton>
       {open && (
-        <div className="absolute right-0 top-9 z-40 w-60 rounded-lg border border-slate-200 bg-white p-1.5 shadow-xl">
+        <div className="absolute right-0 top-[calc(100%+6px)] z-40 w-60 rounded-lg border border-slate-200 bg-white p-1.5 shadow-xl">
           <div className="px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Theme</div>
           {(Object.keys(THEMES) as ThemeId[]).map((id) => (
             <button
@@ -409,10 +409,11 @@ export function Toolbar() {
   const redo = useEditor((s) => s.redo);
 
   return (
-    <header className="flex h-11 shrink-0 items-center border-b border-slate-200 bg-white px-2">
-      <div className="mr-3 flex items-center gap-2 pl-1">
-        <img src={`${import.meta.env.BASE_URL}logoOnly.svg`} alt="EIM" className="h-6 w-6 object-contain" />
-        <span className="text-[14px] font-semibold tracking-tight text-slate-800">EIM Schematic Lite</span>
+    <header className="flex h-11 shrink-0 items-center border-b border-slate-200 bg-white px-2 min-[1000px]:h-[52px]">
+      <div className="mr-2 flex shrink-0 items-center gap-2 pl-1 min-[1000px]:mr-3">
+        <img src={`${import.meta.env.BASE_URL}logoOnly.svg`} alt="EIM" className="h-6 w-6 object-contain min-[1000px]:h-7 min-[1000px]:w-7" />
+        {/* The product name gives way first on narrow screens, so the tools never clip. */}
+        <span className="hidden whitespace-nowrap text-[15px] font-semibold tracking-tight text-slate-800 min-[1180px]:inline">EIM Schematic Lite</span>
       </div>
       <ToolButton title="New project" shortcut="Ctrl+N" onClick={newProject}>
         <Icon.New />
@@ -483,13 +484,13 @@ export function Toolbar() {
         <Icon.Fit />
       </ToolButton>
 
-      <div className="mx-auto truncate px-4 text-[12px] text-slate-500" title={fileName ?? 'Untitled'}>
+      <div className="mx-auto min-w-0 truncate px-4 text-[12.5px] text-slate-500" title={fileName ?? 'Untitled'}>
         {fileName ?? 'Untitled'}
         {dirty && <span className="ml-1 text-slate-400">•</span>}
       </div>
 
       <MoreMenu />
-      <button className="btn-primary ml-2" onClick={() => setDialog({ type: 'export' })} data-testid="export" title="Export (Ctrl+E)">
+      <button className="btn-primary ml-2 shrink-0 min-[1000px]:px-3.5 min-[1000px]:py-2" onClick={() => setDialog({ type: 'export' })} data-testid="export" title="Export (Ctrl+E)">
         <Icon.Export />
         Export
       </button>

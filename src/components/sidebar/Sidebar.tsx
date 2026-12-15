@@ -15,6 +15,88 @@ import type { SymbolDef } from '../../types';
 import { IMAGE_ACCEPT } from '../../editor/images/loadImage';
 import { insertImageFile } from '../../editor/images/imageActions';
 
+// v0.9.7 resizable sidebar: width in CSS px, remembered per browser (never in projects).
+const WIDTH_KEY = 'schematic-lite:sidebar-width';
+export const SIDEBAR_DEFAULT_W = 272;
+export const SIDEBAR_MIN_W = 200;
+export const SIDEBAR_MAX_W = 520;
+/** Clamp a width; the canvas always keeps at least 360 px (and half the window). */
+function clampWidth(w: number): number {
+  const room = typeof window === 'undefined' ? SIDEBAR_MAX_W : Math.max(SIDEBAR_MIN_W, Math.min(window.innerWidth / 2, window.innerWidth - 360));
+  return Math.round(Math.max(SIDEBAR_MIN_W, Math.min(SIDEBAR_MAX_W, room, w)));
+}
+function readWidth(): number {
+  try {
+    const v = Number(localStorage.getItem(WIDTH_KEY));
+    return Number.isFinite(v) && v > 0 ? clampWidth(v) : SIDEBAR_DEFAULT_W;
+  } catch {
+    return SIDEBAR_DEFAULT_W;
+  }
+}
+function saveWidth(w: number) {
+  try {
+    if (w === SIDEBAR_DEFAULT_W) localStorage.removeItem(WIDTH_KEY);
+    else localStorage.setItem(WIDTH_KEY, String(w));
+  } catch {
+    /* storage unavailable: the width just isn't remembered */
+  }
+}
+
+/**
+ * Draggable divider on the sidebar's right edge (VS Code style): drag to resize, double-click to
+ * reset, arrow keys when focused. The canvas follows through its ResizeObserver; drawing
+ * coordinates and zoom are unchanged.
+ */
+function SidebarResizer({ width, onWidth }: { width: number; onWidth: (w: number, save: boolean) => void }) {
+  const drag = useRef<{ x: number; w: number } | null>(null);
+  const [active, setActive] = useState(false);
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="Resize library"
+      aria-valuemin={SIDEBAR_MIN_W}
+      aria-valuemax={SIDEBAR_MAX_W}
+      aria-valuenow={width}
+      tabIndex={0}
+      title="Drag to resize the library (double-click: default width)"
+      className="group absolute -right-[3px] top-0 z-20 h-full w-[7px] cursor-col-resize touch-none outline-none"
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = { x: e.clientX, w: width };
+        setActive(true);
+      }}
+      onPointerMove={(e) => drag.current && onWidth(clampWidth(drag.current.w + e.clientX - drag.current.x), false)}
+      onPointerUp={(e) => {
+        if (!drag.current) return;
+        onWidth(clampWidth(drag.current.w + e.clientX - drag.current.x), true);
+        drag.current = null;
+        setActive(false);
+      }}
+      onPointerCancel={() => {
+        drag.current = null;
+        setActive(false);
+      }}
+      onDoubleClick={() => onWidth(clampWidth(SIDEBAR_DEFAULT_W), true)}
+      onKeyDown={(e) => {
+        const d = e.key === 'ArrowLeft' ? -16 : e.key === 'ArrowRight' ? 16 : 0;
+        if (!d) return;
+        e.preventDefault();
+        e.stopPropagation();
+        onWidth(clampWidth(width + d), true);
+      }}
+      data-testid="sidebar-resizer"
+    >
+      <div className={`mx-auto h-full w-[2px] transition-colors ${active ? 'bg-blue-500' : 'group-hover:bg-blue-400 group-focus-visible:bg-blue-400'}`} />
+    </div>
+  );
+}
+
+/** Tiles reflow: as many ~80 px columns as the sidebar width allows. */
+const TILE_GRID = 'grid grid-cols-[repeat(auto-fill,minmax(80px,1fr))] gap-0.5';
+
 export const DRAG_MIME = 'application/x-schematic-symbol';
 
 function tooltip(sym: SymbolDef): string {
@@ -145,10 +227,10 @@ function SymbolTile({ sym, showCategory = false }: { sym: SymbolDef; showCategor
           activeId === sym.id ? 'border-blue-400 bg-blue-50' : 'border-transparent hover:border-slate-200 hover:bg-slate-50'
         }`}
       >
-        <SymbolPreview sym={sym} size={38} />
-        <span className="w-full truncate text-center text-[10.5px] leading-tight text-slate-600">{sym.name}</span>
+        <SymbolPreview sym={sym} size={44} />
+        <span className="w-full truncate text-center text-[11.5px] leading-tight text-slate-600">{sym.name}</span>
         {showCategory && (
-          <span className="w-full truncate text-center text-[9.5px] leading-tight text-slate-400">
+          <span className="w-full truncate text-center text-[10.5px] leading-tight text-slate-400">
             {sym.library === 'eim' ? `EIM · ${sym.category}` : sym.category}
           </span>
         )}
@@ -176,7 +258,7 @@ function Section({ title, children, defaultOpen = true, grid = true, testId }: {
   return (
     <div className="px-2 py-0.5" data-testid={testId}>
       <button
-        className="flex w-full items-center justify-between px-1 py-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500 hover:text-slate-800"
+        className="flex w-full items-center justify-between px-1 py-1 text-[12px] font-semibold uppercase tracking-wide text-slate-500 hover:text-slate-800"
         onClick={() => setOpen((o) => !o)}
       >
         {title}
@@ -184,7 +266,7 @@ function Section({ title, children, defaultOpen = true, grid = true, testId }: {
           <Icon.ChevronRight />
         </span>
       </button>
-      {open && (grid ? <div className="grid grid-cols-3 gap-0.5 pb-1 pt-0.5">{children}</div> : children)}
+      {open && (grid ? <div className={`${TILE_GRID} pb-1 pt-0.5`}>{children}</div> : children)}
     </div>
   );
 }
@@ -196,7 +278,7 @@ function LibraryGroup({ title, actions, children, testId }: { title: string; act
     <>
       <div className="sticky top-0 z-10 flex items-center justify-between border-y border-slate-200 bg-slate-50 px-1.5 py-1" data-testid={testId}>
         <button
-          className="flex flex-1 items-center gap-1 rounded px-1 py-0.5 text-left text-[12px] font-semibold text-slate-700 hover:bg-slate-100"
+          className="flex flex-1 items-center gap-1 rounded px-1 py-0.5 text-left text-[13px] font-semibold text-slate-700 hover:bg-slate-100"
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           data-testid={testId && `${testId}-toggle`}
@@ -255,6 +337,17 @@ export function Sidebar() {
   const [q, setQ] = useState('');
   const [showWarnings, setShowWarnings] = useState(false);
   const { standard, breadboard, eim, mine, all } = useLibraryLists();
+  const [width, setWidth] = useState(readWidth);
+  const onWidth = useCallback((w: number, save: boolean) => {
+    setWidth(w);
+    if (save) saveWidth(w);
+  }, []);
+  // Keep the width valid when the window shrinks.
+  useEffect(() => {
+    const fit = () => setWidth((w) => clampWidth(w));
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, []);
 
   const results = useMemo(() => (q.trim() ? searchSymbols(q, all) : null), [q, all]);
   const recentSyms = recent.map((id) => all.find((s) => s.id === id)).filter((s): s is SymbolDef => !!s);
@@ -276,7 +369,8 @@ export function Sidebar() {
   const smallBtn = 'rounded px-1.5 py-0.5 text-[11px] text-blue-700 hover:bg-blue-50';
 
   return (
-    <aside className="flex w-60 shrink-0 flex-col border-r border-slate-200 bg-white" data-testid="sidebar">
+    <aside className="relative flex shrink-0 flex-col border-r border-slate-200 bg-white" style={{ width }} data-testid="sidebar">
+      <SidebarResizer width={width} onWidth={onWidth} />
       <div className="flex items-center gap-1 border-b border-slate-200 p-2">
         <div className="relative flex-1">
           <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-slate-400">
@@ -309,7 +403,7 @@ export function Sidebar() {
         {results ? (
           <div className="p-2" data-testid="search-results">
             {results.length ? (
-              <div className="grid grid-cols-3 gap-0.5">
+              <div className={TILE_GRID}>
                 {results.map((s) => (
                   <SymbolTile key={s.id} sym={s} showCategory />
                 ))}
