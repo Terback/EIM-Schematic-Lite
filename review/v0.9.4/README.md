@@ -22,4 +22,12 @@ text box layouts with the overflow marker, and the VEGO dialog; `continuous-draw
 being drawn: green start, hollow bends, dashed possible end, the status bar instruction and bend
 count) and `continuous-end-candidate.png` (a continuous jumper about to finish on a resistor pin).
 
+Examples F–H (`e2e/review-v094b.mjs`, drawn through the UI):
+
+| Example | Shows |
+| --- | --- |
+| **F** `F-auto-wire-type` | Auto wire type: a wire started on a breadboard hole becomes a jumper, one started on a schematic symbol pin a schematic wire. |
+| **G** `G-align-and-guides` | Shapes aligned (Middle), distributed with equal gaps and matched in size through Right-click → Align; `G-smart-guides-drag.png` shows the guides while dragging. |
+| **H** `H-educational-illustration` | An educational breadboard illustration: auto-numbered steps 1–3, callouts, highlight, dashed frame, curved arrow and icons from the Graphics & Icons gallery. |
+
 The circuits are illustrations: nothing is simulated or checked electrically.

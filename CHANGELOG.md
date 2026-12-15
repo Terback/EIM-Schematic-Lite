@@ -3,10 +3,40 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
-## [0.9.4] - Unreleased
+## [0.9.4] - 2026-12-14
 
-Usability and visual refinement. Not released yet: on `develop/v0.9.4`, awaiting manual
-acceptance (no tag, not deployed).
+Usability, visual refinement and professional layout tools.
+
+### Automatic wire type
+- The wire tool has **Auto / Schematic / Jumper** (Auto is the default). Auto decides from the
+  actual starting anchor: a breadboard hole, a breadboard part, a product illustration or an
+  existing jumper starts a jumper; a schematic symbol, block diagram, label, junction or empty
+  canvas starts a schematic wire. The type is locked until the wire is finished and shown in the
+  status bar. Schematic / Jumper are manual overrides; jumper routing, Continuous / Quick connect
+  and connector settings apply as before.
+
+### Align & Distribute
+- Right-click → **Align ▸**: Left / Center / Right, Top / Middle / Bottom, Distribute
+  horizontally / vertically (equal gaps, 3 or more objects), Match Width / Height / Size (shapes
+  only, reference = first selected). One undo step per command. Mounted parts, attached
+  annotations and labels are left in place (a message says how many); breadboards move with their
+  assemblies; wires rubber-band; components are never resized and move in whole grid steps when
+  Grid Snap is on.
+
+### Smart Guides
+- Moving or resizing shows dashed alignment guides (edges and centres) and magenta equal-spacing /
+  equal-size marks, with gentle snapping that holds (no flicker). Annotations snap even with Grid
+  Snap off; circuit parts only show the guides unless Grid Snap is off. Hold **Alt** to bypass.
+  Guides are editor-only and never exported.
+
+### Graphics & Icons
+- Toolbar **Graphics & Icons** button opens a searchable gallery with categories: Step Markers,
+  Arrows, Highlights, Callouts, Instruction Icons, Science & Technology (68 original templates).
+  Picking one places it on the canvas (Esc ends). Graphics are ordinary annotation shapes (type
+  `graphic`): editable with E (colours, text, size, opacity, arrow shaft / head), layered,
+  copied, saved and exported, never connection points.
+- **Auto Number** for step markers: start number, reset, on/off; Esc or a cancelled placement
+  does not use a number.
 
 ### Instruments
 - **MEGO** output voltage range is **3–24 V** (both ends valid, decimals allowed). A value outside
@@ -81,8 +111,9 @@ acceptance (no tag, not deployed).
   same layout.
 
 ### Verification
-- New unit tests (leads, smart snap, drawing, continuous jumpers, text layout, modules) and
-  `e2e/v094.mjs`.
+- New unit tests (leads, smart snap, drawing, continuous jumpers, text layout, modules, wire
+  type, align, object guides, graphics), `e2e/v094.mjs` and `e2e/v094b.mjs`; review projects
+  F–H in `review/v0.9.4/` (`e2e/review-v094b.mjs`).
 
 ## [0.9.3] - 2026-12-13
 

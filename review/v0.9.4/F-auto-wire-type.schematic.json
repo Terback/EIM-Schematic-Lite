@@ -1,0 +1,137 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-15T06:52:14.369Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "c1",
+      "symbolId": "bb-half-400",
+      "name": "",
+      "ref": "BB1",
+      "value": "",
+      "x": 0,
+      "y": 0,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": false
+    },
+    {
+      "id": "c2",
+      "symbolId": "bb-led",
+      "name": "",
+      "ref": "D1",
+      "value": "Red",
+      "x": -60,
+      "y": -30,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true,
+      "color": "#e5322d"
+    },
+    {
+      "id": "c3",
+      "symbolId": "resistor_us",
+      "name": "",
+      "ref": "R1",
+      "value": "220",
+      "x": 0,
+      "y": -260,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c4",
+      "symbolId": "led",
+      "name": "",
+      "ref": "D2",
+      "value": "",
+      "x": 160,
+      "y": -260,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": false
+    }
+  ],
+  "wires": [
+    {
+      "id": "w_mxocgcoxhcpi76",
+      "a": {
+        "x": -140,
+        "y": -50
+      },
+      "b": {
+        "x": -30,
+        "y": -260
+      },
+      "style": "jumper",
+      "route": "curve",
+      "attach": {
+        "a": {
+          "component": "c1",
+          "pin": "J1"
+        },
+        "b": {
+          "component": "c3",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxocgcrvaw6zq7",
+      "a": {
+        "x": 30,
+        "y": -260
+      },
+      "b": {
+        "x": 130,
+        "y": -260
+      },
+      "attach": {
+        "a": {
+          "component": "c3",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c4",
+          "pin": "A"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [
+    {
+      "id": "t5",
+      "kind": "text",
+      "x": -160,
+      "y": -340,
+      "text": "Example F — Automatic wire type (Auto is the default)",
+      "size": 16,
+      "bold": true
+    },
+    {
+      "id": "t6",
+      "kind": "text",
+      "x": -160,
+      "y": -320,
+      "text": "Both wires were drawn with W in Auto: the one starting on a breadboard hole became a jumper wire, the one starting on a schematic pin a schematic wire.",
+      "size": 12
+    }
+  ],
+  "shapes": []
+}

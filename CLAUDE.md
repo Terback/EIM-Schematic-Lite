@@ -293,6 +293,18 @@ Key separations:
   never applied or clamped; an unchanged out-of-range value from an old project stays valid.
   VEGO readings are four digits (`vegoReading`): sign and point take no cell, Ω picks Ω / kΩ / MΩ
   after rounding, 'over' → OL. Do not change MEGO artwork, terminals or placement.
+- Auto wire type (v0.9.4, `editor/tools/wireType.ts`): store `wireType` 'auto' | 'schematic' |
+  'jumper'; Auto classifies the start anchor (`startKind`: hole / physical / product → jumper;
+  symbol / block / label / junction / empty → schematic) once per wire and locks it.
+- Align & Distribute (`editor/tools/align.ts`, `alignDoc`): units = shapes, plain texts, unmounted
+  components, breadboards with their assemblies; mounted items and labels are skipped. Uses the
+  geometric `shapeBox` (not stroke-inflated `shapeBounds`). Never resizes components.
+- Smart Guides (`editor/geometry/objectGuides.ts`): overlay-only `guides` (kind align / gap /
+  size); circuit items snap to them only with grid snap off; Alt bypasses. Never exported.
+- Graphics & Icons (`editor/graphics/`): box shapes `type: 'graphic'` with `graphic.template`
+  (id from `GRAPHIC_BY_ID`); artwork is original and parameterised, rendered by `shapeRender`.
+  Gallery is a toolbar popup (`components/toolbar/GraphicsGallery.tsx`), not the sidebar. Step
+  numbers (`stepAuto` / `stepNext`) advance only on a committed marker placement.
 - Sensors & Modules (v0.9.4): MicroSD Card Module (SPI, 6-pin row, `seat: true`) and ESP-01S
   (ESP8266, 2 × 4, attach only) are dev-board products in `devboards/pinmaps.ts` (`artDir`
   'sensors-modules'); source SVGs in `public/library/symbols/sensors-modules/` are never edited.
