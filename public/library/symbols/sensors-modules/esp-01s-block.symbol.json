@@ -8,7 +8,7 @@
     "category": "Sensors & Modules",
     "refPrefix": "U",
     "defaultValue": "ESP-01S Wi-Fi Module (ESP8266)",
-    "body": "<rect x=\"-40\" y=\"-40\" width=\"80\" height=\"80\"/>",
+    "body": "<rect fill=\"#ffffff\" x=\"-40\" y=\"-40\" width=\"80\" height=\"80\"/>",
     "pins": [
       {
         "id": "vcc",
@@ -295,7 +295,8 @@
           "name": "GPIO2",
           "side": "right"
         }
-      ]
+      ],
+      "fill": true
     },
     "description": "ESP-01S Wi-Fi module (ESP8266) as a block diagram: the same eight contacts, names and anchors as the module illustration.",
     "manufacturer": "Ai-Thinker (ESP-01S form factor)",

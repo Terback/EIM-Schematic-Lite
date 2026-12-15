@@ -26,6 +26,9 @@ import { pngObjectUrl, releaseImageUrls } from '../images/imageUrls';
 import { holeUnder, mountPinPositions, seatedOn } from '../tools/breadboard';
 import { isMountable } from '../../library/breadboard';
 
+/** Smart alignment guide colour (editor overlay only). */
+const GUIDE_COLOR = '#c026d3';
+
 function Grid() {
   const view = useEditor((s) => s.view);
   const settings = useEditor((s) => s.settings);
@@ -114,6 +117,7 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
   const hover = useEditor((s) => s.hover);
   const tool = useEditor((s) => s.tool);
   const cursor = useEditor((s) => s.cursor);
+  const guides = useEditor((s) => s.guides);
   const theme = THEMES[useEditor((s) => s.settings.theme)];
   const wireColor = useEditor((s) => s.wireColor);
   const jumperWires = useEditor((s) => s.jumperWires);
@@ -319,6 +323,15 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
           strokeLinejoin="round"
           opacity={0.75}
         />,
+      );
+    }
+    // v0.9.4 smart alignment guides: dashed, visual only (green marks stay the connection targets).
+    for (const [i, g] of guides.entries()) {
+      out.push(
+        <g key={`guide${i}`} data-testid="snap-guide" data-axis={g.axis} pointerEvents="none">
+          <line x1={g.from.x} y1={g.from.y} x2={g.to.x} y2={g.to.y} stroke={GUIDE_COLOR} strokeWidth={1 / z} strokeDasharray={`${4 / z} ${3 / z}`} />
+          <path d={`M${g.from.x - 3 / z},${g.from.y - 3 / z}l${6 / z},${6 / z}m0,${-6 / z}l${-6 / z},${6 / z}`} stroke={GUIDE_COLOR} strokeWidth={1.2 / z} />
+        </g>,
       );
     }
     const onAnchor = anchors.some((a) => samePoint(a, cursor));

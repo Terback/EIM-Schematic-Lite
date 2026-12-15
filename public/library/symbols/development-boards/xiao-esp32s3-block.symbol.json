@@ -8,7 +8,7 @@
     "category": "Development Boards",
     "refPrefix": "U",
     "defaultValue": "XIAO ESP32S3",
-    "body": "<rect x=\"-30\" y=\"-70\" width=\"60\" height=\"140\"/>",
+    "body": "<rect fill=\"#ffffff\" x=\"-30\" y=\"-70\" width=\"60\" height=\"140\"/>",
     "pins": [
       {
         "id": "5v",
@@ -348,7 +348,8 @@
           "name": "D10",
           "side": "right"
         }
-      ]
+      ],
+      "fill": true
     },
     "description": "Seeed Studio XIAO ESP32S3 as a block diagram: the same 14 contacts, names and anchors as the Board View.",
     "manufacturer": "Seeed Studio",

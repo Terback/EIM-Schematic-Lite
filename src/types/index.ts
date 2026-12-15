@@ -149,6 +149,11 @@ export interface IcSpec {
   defaultValue?: string;
   /** Display order within each side = array order. */
   pins: IcPinSpec[];
+  /**
+   * v0.9.4: solid white body (Block Diagrams of boards and modules), so the box hides what is
+   * behind it in the editor and in every export. Absent = unfilled (ordinary ICs, as before).
+   */
+  fill?: boolean;
 }
 
 /** A reusable symbol definition. Everything in local coordinates around (0,0). */

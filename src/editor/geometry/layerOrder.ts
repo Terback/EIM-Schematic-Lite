@@ -32,6 +32,18 @@ export function compareKeys(a: LayerKey, b: LayerKey): number {
   return a.z - b.z || a.rank - b.rank || a.idx - b.idx;
 }
 
+/**
+ * v0.9.4: layer of a junction dot = the highest layer of its wires: drawn right after that wire
+ * (and after anything else sharing its z and rank), so a wire sent behind a part takes its dot
+ * with it, and with default keys every dot is still above every wire. A dot with no wire (a
+ * lone explicit junction) stays on top of the band.
+ */
+export function dotLayerKey(wires: Wire[], indexOf: (w: Wire) => number): LayerKey {
+  if (!wires.length) return { z: Number.POSITIVE_INFINITY, rank: 0, idx: 0 };
+  const top = wires.map((w) => wireKey(w, indexOf(w))).reduce((a, b) => (compareKeys(a, b) >= 0 ? a : b));
+  return { z: top.z, rank: top.rank, idx: Number.MAX_SAFE_INTEGER };
+}
+
 const effZ = (v: number | undefined, kind: LayerKind) => (typeof v === 'number' && Number.isFinite(v) ? v : DEFAULT_Z[kind]);
 
 export const componentKey = (c: ComponentInstance, idx: number): LayerKey => ({ z: effZ(c.z, 'component'), rank: 0, idx });

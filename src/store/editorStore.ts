@@ -14,6 +14,7 @@ import { emptyDoc, type GetSym } from '../editor/tools/docOps';
 import type { Hit } from '../editor/geometry/hitTest';
 import type { ShapeHandle, ShapePreset } from '../editor/geometry/shapes';
 import type { JumperRoute } from '../editor/geometry/jumperPath';
+import type { SnapGuide } from '../editor/geometry/smartSnap';
 import { resolveSymbol } from '../library/registry';
 import { GRID } from '../editor/geometry/snap';
 import { pruneNoConnects } from '../editor/tools/noConnect';
@@ -113,6 +114,8 @@ export interface EditorState {
   cursor: Point;
   /** Pointer in world coordinates (not snapped): picks pins for No Connect markers. */
   pointer: Point;
+  /** v0.9.4: temporary smart alignment guides (editor overlay only, never saved or exported). */
+  guides: SnapGuide[];
   tool: ToolState;
   dialog: Dialog;
   contextMenu: ContextMenu | null;
@@ -161,6 +164,7 @@ export interface EditorState {
   setHover: (h: Hit | null) => void;
   setCursor: (p: Point) => void;
   setPointer: (p: Point) => void;
+  setGuides: (g: SnapGuide[]) => void;
   setTool: (t: ToolState) => void;
   setDialog: (d: Dialog) => void;
   setContextMenu: (m: ContextMenu | null) => void;
@@ -204,6 +208,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   hover: null,
   cursor: { x: 0, y: 0 },
   pointer: { x: 0, y: 0 },
+  guides: [],
   tool: { kind: 'select' },
   dialog: null,
   contextMenu: null,
@@ -293,7 +298,14 @@ export const useEditor = create<EditorState>((set, get) => ({
     if (c.x !== cursor.x || c.y !== cursor.y) set({ cursor });
   },
   setPointer: (pointer) => set({ pointer }),
-  setTool: (tool) => set({ tool }),
+  setGuides: (guides) => {
+    const g = get().guides;
+    if (!g.length && !guides.length) return;
+    if (g.length === guides.length && g.every((a, i) => a.axis === guides[i].axis && a.value === guides[i].value && a.from.x === guides[i].from.x && a.from.y === guides[i].from.y && a.to.x === guides[i].to.x && a.to.y === guides[i].to.y)) return;
+    set({ guides });
+  },
+  // Guides belong to the wire tool: any tool change clears them.
+  setTool: (tool) => set(tool.kind === 'wire' ? { tool } : { tool, guides: [] }),
   setDialog: (dialog) => set({ dialog, contextMenu: null }),
   setContextMenu: (contextMenu) => set({ contextMenu }),
   showToast: (text) => set({ toast: { text, id: ++toastId } }),

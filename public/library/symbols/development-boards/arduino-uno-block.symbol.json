@@ -8,7 +8,7 @@
     "category": "Development Boards",
     "refPrefix": "U",
     "defaultValue": "Arduino Uno R3",
-    "body": "<rect x=\"-40\" y=\"-180\" width=\"80\" height=\"360\"/>",
+    "body": "<rect fill=\"#ffffff\" x=\"-40\" y=\"-180\" width=\"80\" height=\"360\"/>",
     "pins": [
       {
         "id": "vin",
@@ -999,7 +999,8 @@
           "name": "D13",
           "side": "right"
         }
-      ]
+      ],
+      "fill": true
     },
     "description": "Arduino UNO R3 as a block diagram (ATmega328P): the same contacts, names and anchors as the Board View.",
     "manufacturer": "Arduino",

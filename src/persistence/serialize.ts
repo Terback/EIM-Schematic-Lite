@@ -275,6 +275,7 @@ function parseIcSpec(v: unknown, sid: string): IcSpec | undefined {
     ...(typeof v.category === 'string' ? { category: v.category } : {}),
     ...(typeof v.defaultValue === 'string' ? { defaultValue: v.defaultValue } : {}),
     pins,
+    ...(v.fill === true ? { fill: true } : {}),
   };
 }
 

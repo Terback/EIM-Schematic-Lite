@@ -51,9 +51,10 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
       let p: Point;
       let anchor = false;
       if (s.tool.kind === 'wire') {
-        const w = A.wireSnap(raw);
+        const w = A.wireSnap(raw, A.drawRoute() === 'orthogonal');
         p = w.p;
         anchor = w.anchor;
+        A.wireTrack(raw);
       } else if (s.tool.kind === 'place') {
         p = A.placeSnap(raw);
       } else {

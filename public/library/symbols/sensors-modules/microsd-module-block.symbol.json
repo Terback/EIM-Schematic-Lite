@@ -8,7 +8,7 @@
     "category": "Sensors & Modules",
     "refPrefix": "U",
     "defaultValue": "MicroSD Card Module (SPI)",
-    "body": "<rect x=\"-30\" y=\"-40\" width=\"60\" height=\"80\"/>",
+    "body": "<rect fill=\"#ffffff\" x=\"-30\" y=\"-40\" width=\"60\" height=\"80\"/>",
     "pins": [
       {
         "id": "vcc",
@@ -235,7 +235,8 @@
           "name": "MISO",
           "side": "right"
         }
-      ]
+      ],
+      "fill": true
     },
     "description": "MicroSD card module as a block diagram: VCC, GND and the SPI signals CS, MOSI, CLK and MISO, the same anchors as the module illustration.",
     "manufacturer": "Generic",

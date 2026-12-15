@@ -33,6 +33,8 @@ import { fitRect, zoomAt } from './geometry/view';
 import { mirrorX, mirrorY, rotateCCW, worldToLocal } from './geometry/orientation';
 import { distToSegment, nearestPoint, orthoRoute, pointKey, samePoint, snapPoint } from './geometry/snap';
 import { projectOnSegment, wireIntersections } from './geometry/junctions';
+import { ALIGN_PX, CONNECT_PX, cleanWirePath, routePosture, smartSnap, type AlignLock } from './geometry/smartSnap';
+import { visibleWorldRect } from './geometry/view';
 import { layerTargetIds, reorderLayers } from './geometry/layerOrder';
 import { MAX_BEND_POINTS, bendInsertIndex, isFlexible, snapAngle, wireCenterline, wirePoints, type JumperRoute } from './geometry/jumperPath';
 import { cancelCrop } from './images/imageActions';
@@ -463,27 +465,47 @@ const ANCHOR_SNAP_PX = 10;
 /** Grab tolerance of bend handles, in screen pixels (as the canvas uses for shape handles). */
 export const HANDLE_TOL_PX = 6;
 
+/** Alignment held from the previous pointer move (smart guide hysteresis). */
+let alignLock: AlignLock = {};
+
 /**
- * Cursor position for wire drawing: pin anchors win, then wire ends, then a point on a nearby
- * wire segment (so T-connections work with or without the grid), then the grid.
- * These connection snaps stay active when grid snap is off.
+ * Cursor position for wire drawing (v0.9.4 smart snap, `geometry/smartSnap.ts`): pin anchors
+ * win, then wire ends / junctions, then a point on a nearby wire (T-connections), then
+ * horizontal / vertical alignment with pins, wire ends, junctions, straight wires and the wire
+ * being drawn (dashed guides, visual only), then the grid (Snap On), else the free cursor.
+ * Connection snaps stay active when grid snap is off and use the true (possibly off-grid)
+ * coordinate. Tolerances are in screen pixels, so they behave the same at every zoom.
  */
-export function wireSnap(raw: Point): { p: Point; anchor: boolean } {
+export function wireSnap(raw: Point, guides = true): { p: Point; anchor: boolean } {
   const s = st();
-  const r = ANCHOR_SNAP_PX / s.view.zoom;
-  const a = nearestPoint(raw, allAnchors(s.doc, s.getSym), r);
-  if (a) return { p: a, anchor: true };
-  const e = nearestPoint(raw, wireEndpoints(s.doc), r);
-  if (e) return { p: e, anchor: false };
-  const grid = snapPoint(raw, s.settings.gridSize, s.settings.snap);
-  const w = nearestWire(raw, r);
-  if (w) {
-    // Keep the grid coordinate along the wire when it falls on it; otherwise use the raw projection.
-    const onGrid = projectOnSegment(grid, w.a, w.b);
-    const p = distToSegment(onGrid, w.a, w.b) < 0.01 && Math.hypot(onGrid.x - raw.x, onGrid.y - raw.y) <= r * 1.5 ? onGrid : projectOnSegment(raw, w.a, w.b);
-    return { p: { x: round2(p.x), y: round2(p.y) }, anchor: false };
-  }
-  return { p: grid, anchor: false };
+  const z = s.view.zoom;
+  const ordinary = s.doc.wires.filter((w) => !isFlexible(w));
+  // Alignment targets: on screen (plus a margin), never breadboard holes (all on one lattice).
+  const vr = visibleWorldRect(s.view, s.viewport.width, s.viewport.height);
+  const m = 40 / z;
+  const visible = (p: Point) => p.x >= vr.x - m && p.x <= vr.x + vr.w + m && p.y >= vr.y - m && p.y <= vr.y + vr.h + m;
+  const holes = new Set(s.doc.components.filter((c) => isBreadboard(s.getSym(c.symbolId))).map((c) => c.id));
+  const t = s.tool;
+  const drawn = t.kind === 'wire' ? t.points : [];
+  const alignPoints = guides
+    ? [...allAnchors(s.doc, s.getSym, holes), ...wireEndpoints(s.doc), ...s.doc.junctions, ...drawn].filter(visible)
+    : [];
+  const r = smartSnap({
+    raw,
+    connectR: CONNECT_PX / z,
+    alignR: ALIGN_PX / z,
+    pins: allAnchors(s.doc, s.getSym),
+    ends: [...wireEndpoints(s.doc), ...s.doc.junctions],
+    wires: ordinary,
+    alignPoints,
+    alignSegments: guides ? ordinary.filter((w) => visible(w.a) || visible(w.b)) : [],
+    grid: s.settings.gridSize,
+    gridOn: s.settings.snap,
+    lock: alignLock,
+  });
+  alignLock = r.lock;
+  s.setGuides(r.guides);
+  return { p: r.p, anchor: r.kind === 'pin' };
 }
 
 const round2 = (v: number) => Math.round(v * 100) / 100;
@@ -529,11 +551,33 @@ export function drawRoute(): JumperRoute {
   return s.jumperWires ? s.jumperRoute : 'orthogonal';
 }
 
+/** Screen pixels: a jog shorter than this inside a freshly drawn path is treated as accidental. */
+const TINY_JOG_PX = 4;
+
+/**
+ * v0.9.4: clean a freshly drawn orthogonal path (duplicate points, zero-length and back-tracking
+ * segments, redundant collinear corners, tiny accidental jogs). Ends never move. The cleaned
+ * path is used only if it touches exactly the same pins, wire ends and junctions as the drawn
+ * one, so cleanup can never change what the wire connects to.
+ */
+function cleanDrawnPath(doc: SchematicDoc, pts: Point[]): Point[] {
+  const s = st();
+  const clean = cleanWirePath(pts, TINY_JOG_PX / s.view.zoom);
+  const targets = [...allAnchors(doc, s.getSym), ...wireEndpoints(doc), ...doc.junctions];
+  const touched = (path: Point[]) =>
+    targets
+      .filter((q) => path.some((a, i) => i > 0 && distToSegment(q, path[i - 1], a) < 0.01))
+      .map(pointKey)
+      .sort()
+      .join(';');
+  return touched(clean) === touched(pts) ? clean : pts;
+}
+
 /** Commit a drawn polyline as the current wire style (orthogonal segments or one flexible jumper). */
 function commitDrawnWire(doc: SchematicDoc, pts: Point[]): SchematicDoc {
   const s = st();
   const route = drawRoute();
-  if (route === 'orthogonal') return commitWirePath(doc, pts, s.wireColor, s.jumperWires).doc;
+  if (route === 'orthogonal') return commitWirePath(doc, cleanDrawnPath(doc, pts), s.wireColor, s.jumperWires).doc;
   return commitFlexibleWire(doc, pts, route, s.wireColor).doc;
 }
 
@@ -559,19 +603,21 @@ export function wirePreview(cursor: Point): Point[] {
   return orthoRoute(last, cursor, hf);
 }
 
-/** Track the first axis the cursor moves along after each corner (sets the elbow posture). */
-export function wireTrack(cursor: Point) {
+/** Screen pixels the pointer must travel from a corner before the elbow posture is decided. */
+export const POSTURE_PX = 8;
+
+/**
+ * Track the elbow posture of the leg being drawn (v0.9.4): decided by the first clear movement
+ * after each corner and then held (direction hysteresis), so small hand movements near the
+ * diagonal no longer flip the elbow. Uses the unsnapped pointer and a screen-space threshold.
+ */
+export function wireTrack(pointer: Point) {
   const s = st();
   const t = s.tool;
-  if (t.kind !== 'wire' || !t.points.length) return;
+  if (t.kind !== 'wire' || !t.points.length || drawRoute() !== 'orthogonal') return;
   const last = t.points[t.points.length - 1];
-  const dx = Math.abs(cursor.x - last.x);
-  const dy = Math.abs(cursor.y - last.y);
-  if (dx === 0 && dy === 0) {
-    if (t.horizontalFirst !== null) s.setTool({ ...t, horizontalFirst: null });
-  } else if (t.horizontalFirst === null) {
-    s.setTool({ ...t, horizontalFirst: dx >= dy });
-  }
+  const next = routePosture(last, pointer, t.horizontalFirst, POSTURE_PX / s.view.zoom);
+  if (next !== t.horizontalFirst) s.setTool({ ...t, horizontalFirst: next });
 }
 
 export function toggleWirePosture() {

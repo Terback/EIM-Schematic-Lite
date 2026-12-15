@@ -169,6 +169,7 @@ function blockDiagram(p: DevProduct) {
     category: p.category,
     defaultValue: p.product,
     pins: [...side(p.block.left, 'left'), ...side(p.block.right, 'right')],
+    fill: true,
   });
   const lines = sym.body.match(/<line\b[^>]*\/>/g) ?? [];
   if (lines.length !== p.contacts.length) throw new Error(`${p.key}: expected ${p.contacts.length} pin lines, got ${lines.length}`);

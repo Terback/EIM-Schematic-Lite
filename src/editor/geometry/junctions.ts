@@ -122,8 +122,16 @@ export interface JunctionDot {
 
 /** All dots to draw: automatic ones plus explicit (J) junctions, without duplicates. */
 export function junctionDots(doc: SchematicDoc, getSym: GetSym): JunctionDot[] {
+  return junctionDotsWithWires(doc, getSym).map((d) => d.dot);
+}
+
+/**
+ * v0.9.4: every dot with the wires that meet there (ends and wires passing through). The
+ * renderer draws a dot at the layer of the highest of those wires (`dotLayerKey`).
+ */
+export function junctionDotsWithWires(doc: SchematicDoc, getSym: GetSym): { dot: JunctionDot; wires: Wire[] }[] {
   const seen = new Set<string>();
-  const out: JunctionDot[] = [];
+  const out: { dot: JunctionDot; wires: Wire[] }[] = [];
   const info = endpointInfo(doc, getSym);
   let idx: WireIndex | null = null;
   const wiresAt = (p: Point): Wire[] => {
@@ -132,9 +140,10 @@ export function junctionDots(doc: SchematicDoc, getSym: GetSym): JunctionDot[] {
     idx ??= new WireIndex(doc.wires);
     return idx.through(p);
   };
-  const dot = (p: Point, id?: string): JunctionDot => {
-    const color = dotColor(wiresAt(p));
-    return { p, ...(id ? { id } : {}), ...(color ? { color } : {}) };
+  const dot = (p: Point, id?: string): { dot: JunctionDot; wires: Wire[] } => {
+    const wires = wiresAt(p);
+    const color = dotColor(wires);
+    return { dot: { p, ...(id ? { id } : {}), ...(color ? { color } : {}) }, wires };
   };
   for (const j of doc.junctions) {
     const k = pointKey(j);
