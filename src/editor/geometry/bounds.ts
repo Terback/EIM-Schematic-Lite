@@ -3,6 +3,7 @@ import { labelAnchorFor, localToWorld, orientPoint, orientRect, readableText } f
 import { shapeBounds } from './shapes';
 import { wireRect } from './jumperPath';
 import { pinLabelsShown } from '../instruments';
+import { customLeadPoints, instancePins } from './leads';
 
 export const LABEL_SIZE = 10;
 
@@ -90,12 +91,21 @@ export function productLabelText(c: ComponentInstance, sym: SymbolDef): string {
 }
 
 export function componentBodyRect(c: ComponentInstance, sym: SymbolDef): Rect {
-  return orientRect(sym.bounds, componentOrientation(c));
+  // Stretched leads (v0.9.4) reach beyond the drawn body: their tips widen the rectangle.
+  const tips = customLeadPoints(c, sym);
+  let b = sym.bounds;
+  for (const t of tips) {
+    const x0 = Math.min(b.x, t.x - 1);
+    const y0 = Math.min(b.y, t.y - 1);
+    b = { x: x0, y: y0, w: Math.max(b.x + b.w, t.x + 1) - x0, h: Math.max(b.y + b.h, t.y + 1) - y0 };
+  }
+  return orientRect(b, componentOrientation(c));
 }
 
+/** World positions of the pins (a stretched lead's pin is at its tip), in `sym.pins` order. */
 export function pinWorldPositions(c: ComponentInstance, sym: SymbolDef): Point[] {
   const o = componentOrientation(c);
-  return sym.pins.map((p) => localToWorld(p, o));
+  return instancePins(c, sym).map((p) => localToWorld(p, o));
 }
 
 export type LabelKind = 'ref' | 'value' | 'product';

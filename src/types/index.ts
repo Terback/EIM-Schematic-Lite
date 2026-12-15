@@ -241,6 +241,22 @@ export interface PhysicalDef {
   pinLabels?: { x: number; y: number; text: string }[];
   /** Style of the pin letters. */
   pinLabelStyle?: { size: number; color: string };
+  /**
+   * Stretchable leads (v0.9.4): the part's metal leads, drawn per instance below the body (not in
+   * `body`). `path` is the default lead from where it leaves the body (`path[0]`) to its tip
+   * (last point = the pin). An instance may move each tip (`ComponentInstance.leads`).
+   */
+  leads?: LeadDef[];
+}
+
+/** One stretchable lead of a physical part, in symbol-local coordinates. */
+export interface LeadDef {
+  /** Pin id whose anchor is this lead's tip. */
+  pin: string;
+  /** Default lead: from the body (first point) to the tip (last point, = the pin position). */
+  path: Point[];
+  /** Stroke width (default 1.3). */
+  width?: number;
 }
 
 export interface ComponentInstance {
@@ -273,6 +289,12 @@ export interface ComponentInstance {
    * first pin sits in. Kept only while every pin of the part sits on a hole of that board.
    */
   mount?: Mount;
+  /**
+   * Stretched leads (v0.9.4, physical parts with `physical.leads`): pin id → tip position in
+   * symbol-local coordinates (before orientation, like PinDef x / y). The pin's anchor is the tip;
+   * missing pins keep their default lead. Absent = every lead as designed.
+   */
+  leads?: Record<string, Point>;
   /** Layer order in the circuit band (editor/geometry/layerOrder.ts); undefined = default. Graphics only. */
   z?: number;
 }

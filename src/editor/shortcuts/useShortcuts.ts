@@ -53,6 +53,23 @@ export function useShortcuts() {
         }
         return;
       }
+      // Lead editing (v0.9.4): B or Escape leaves it; while a tip is dragged only Escape applies.
+      // Any other command first leaves lead editing, then runs as usual.
+      if (s.tool.kind === 'leads') {
+        if (s.tool.drag) {
+          if (key === 'escape') {
+            e.preventDefault();
+            A.escape();
+          }
+          return;
+        }
+        if (!ctrl && (key === 'b' || key === 'escape')) {
+          e.preventDefault();
+          A.exitLeadEdit();
+          return;
+        }
+        if (!['home', '+', '=', '-'].includes(key) && !ctrl) A.exitLeadEdit();
+      }
       // While a shape is being drawn or resized with the mouse, only Escape applies.
       if ((s.tool.kind === 'resize' || (s.tool.kind === 'shape' && s.tool.draft)) && key !== 'escape') return;
 
@@ -126,6 +143,9 @@ export function useShortcuts() {
           return run(() => A.mirror('y'));
         case 'j':
           return run(A.addJunctionAtCursor);
+        case 'b':
+          // Stretchable leads of one resistor / diode / capacitor / LED / TO-92 (v0.9.4).
+          return run(() => A.toggleLeadEdit());
         case 't':
           return run(() => A.openTextDialog('text'));
         case 'l':

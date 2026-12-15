@@ -9,6 +9,8 @@ import { ColorPicker, LED_COLORS } from '../ColorPicker';
 import { InstrumentFields } from './InstrumentFields';
 import { MEGO_RANGE_ERROR, MEGO_MAX_V, configErrors, hasPhysicalConfig, physicalConfig, resolveConfig, storedConfig, type ResolvedConfig } from '../../editor/instruments';
 import type { InstrumentConfig } from '../../types';
+import { hasCustomLeads, hasLeads } from '../../editor/geometry/leads';
+import { resetLeadsOf, toggleLeadEdit } from '../../editor/actions';
 
 /** E / double-click: compact component property editor. */
 export function PropertiesDialog({ id }: { id: string }) {
@@ -130,6 +132,19 @@ export function PropertiesDialog({ id }: { id: string }) {
     ...(inst || physCfg ? { config: unchangedConfig() ? c.config : configFor(cfg) } : {}),
     ...(resetLabels ? { refPos: undefined, valuePos: undefined, productPos: undefined } : {}),
   });
+
+  /** Apply pending field edits, then edit the stretchable leads on the canvas / reset them. */
+  const editLeads = () => {
+    commitPatch(buildPatch());
+    setDialog(null);
+    toggleLeadEdit(id);
+  };
+  const resetAllLeads = () => {
+    commitPatch(buildPatch());
+    setDialog(null);
+    resetLeadsOf([id]);
+  };
+  const stretched = hasCustomLeads(c, sym) ? Object.keys(c.leads ?? {}).length : 0;
 
   /** Apply pending field edits, then open the pin editor for this IC. */
   const editPins = () => {
@@ -408,6 +423,21 @@ export function PropertiesDialog({ id }: { id: string }) {
             <button type="button" className="btn" onClick={editPins} data-testid="props-edit-pins">
               Edit pins…
             </button>
+          </div>
+        )}
+        {hasLeads(sym) && (
+          <div className="col-span-2 flex items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2 text-[12px] text-slate-600" data-testid="props-leads">
+            <span>{stretched ? `Leads: ${stretched} stretched` : 'Leads: as designed'}</span>
+            <span className="flex gap-1.5">
+              {stretched > 0 && (
+                <button type="button" className="btn" onClick={resetAllLeads} data-testid="props-reset-leads">
+                  Reset leads
+                </button>
+              )}
+              <button type="button" className="btn" onClick={editLeads} data-testid="props-edit-leads" title="Drag the lead tips on the canvas (B)">
+                Edit leads
+              </button>
+            </span>
           </div>
         )}
         {duplicateRef &&<p className="col-span-2 -mt-1 text-[11.5px] text-amber-700">Another component already uses {ref.trim()}.</p>}

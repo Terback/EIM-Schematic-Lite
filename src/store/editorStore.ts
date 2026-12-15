@@ -50,7 +50,12 @@ export type ToolState =
    */
   | { kind: 'bend'; id: string; index: number; insert: boolean; orig: SchematicDoc }
   /** Cropping image `id`: `crop` in image units; the doc shows the whole image meanwhile. */
-  | { kind: 'crop'; id: string; crop: Rect; orig: SchematicDoc };
+  | { kind: 'crop'; id: string; crop: Rect; orig: SchematicDoc }
+  /**
+   * Editing the stretchable leads of part `id` (v0.9.4): its lead tips show handles. `drag`: a
+   * tip is being dragged (mouse only; commits on release, `orig` = the document before).
+   */
+  | { kind: 'leads'; id: string; drag?: { pin: string; orig: SchematicDoc } };
 
 export type Dialog =
   | null

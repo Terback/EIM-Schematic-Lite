@@ -16,6 +16,7 @@ import { instrumentDisplay } from './instrumentRender';
 import { componentConfig, instrumentLayer, validOpacity } from '../instruments';
 import { renderNoConnects } from '../tools/noConnect';
 import { physicalOverlay } from './physicalRender';
+import { leadsMarkup } from '../geometry/leads';
 import { isJumper, jumperRuns, renderJumperRun } from './jumperRender';
 import { compareKeys, componentKey, textKey, wireKey, type LayerKey } from '../geometry/layerOrder';
 
@@ -134,6 +135,8 @@ export function renderComponent(c: ComponentInstance, sym: SymbolDef, o: SceneOp
   const data = o.editor ? ` data-id="${c.id}"` : '';
   let s = `<g${data}>`;
   let art = `<use href="#${defId(sym, instanceColor(c, sym))}" transform="${orientTransform(c)}" color="${color}"/>`;
+  // Stretchable leads (v0.9.4): per instance, below the body.
+  if (sym.physical?.leads) art = `<g transform="${orientTransform(c)}">${leadsMarkup(c, sym)}</g>` + art;
   if (sym.instrument) {
     // Mode artwork and the instance's display content, in symbol-local coordinates.
     const layer = instrumentLayer(c, sym);

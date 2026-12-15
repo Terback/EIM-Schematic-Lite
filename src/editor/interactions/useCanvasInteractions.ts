@@ -120,6 +120,17 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
         case 'resize':
         case 'bend':
           return;
+        case 'leads': {
+          // Lead editing: a tip handle starts a drag; a click anywhere else leaves the mode and
+          // is handled as an ordinary click below.
+          const pin = A.leadHandleAt(raw, (HANDLE_PX + 2) / s.view.zoom);
+          if (pin) {
+            A.startLeadDrag(pin);
+            return;
+          }
+          A.exitLeadEdit();
+          break;
+        }
         case 'crop':
           // Crop mode: only the crop rectangle is edited (handles / drag inside).
           IA.cropDown(raw, (HANDLE_PX + 2) / s.view.zoom);
@@ -193,6 +204,11 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
       if (s.tool.kind === 'bend') {
         // Grid-snapped unless Alt is held (free placement).
         A.updateBend(e.altKey ? raw : p);
+        return;
+      }
+      if (s.tool.kind === 'leads' && s.tool.drag) {
+        // Snaps to a breadboard hole under the cursor, else the grid (Alt: free).
+        A.updateLeadDrag(raw, e.altKey);
         return;
       }
       if (s.tool.kind === 'crop') {
@@ -276,6 +292,7 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
       else if (s.tool.kind === 'shape') A.shapeUp();
       else if (s.tool.kind === 'resize') A.finishResize();
       else if (s.tool.kind === 'bend') A.finishBend();
+      else if (s.tool.kind === 'leads') A.finishLeadDrag();
       else if (s.tool.kind === 'crop') IA.cropUp();
       else if (s.tool.kind === 'region') A.regionUp();
     },

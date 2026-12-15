@@ -33,6 +33,7 @@ import { sanitizeFragment } from '../library/custom/svgSanitize';
 import { resolveSymbol } from '../library/registry';
 import { DEFAULT_SETTINGS } from '../store/editorStore';
 import { parseInstrumentConfig } from '../editor/instruments';
+import { parseLeads } from '../editor/geometry/leads';
 import { DEFAULT_EQUATION_COLOR, MAX_EQUATION_SVG, MAX_LATEX } from '../editor/math/equation';
 import { MAX_BEND_POINTS, normAngle } from '../editor/geometry/jumperPath';
 import { MAX_SVG_CHARS, assetProblems, isBase64, pngSize, pruneImages } from '../editor/images/images';
@@ -517,6 +518,7 @@ export function parseProject(text: string): ParsedProject {
       ...(optPt(c.productPos) ? { productPos: optPt(c.productPos) } : {}),
       ...(parseInstrumentConfig(c.config) ? { config: parseInstrumentConfig(c.config) } : {}),
       ...(parseMount(c.mount) ? { mount: parseMount(c.mount) } : {}),
+      ...(parseLeads(c.leads) ? { leads: parseLeads(c.leads) } : {}),
       ...layerZ(c.z),
     }));
 

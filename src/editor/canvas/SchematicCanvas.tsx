@@ -11,7 +11,7 @@ import {
   textItemLayout,
 } from '../geometry/bounds';
 import type { ComponentInstance, Point, Rect, SchematicDoc, Shape, SymbolDef } from '../../types';
-import { bendHandles, drawRoute, shapeDraft, wirePreview } from '../actions';
+import { bendHandles, drawRoute, leadDropPoint, leadHandles, shapeDraft, wirePreview } from '../actions';
 import { isFlexible, jumperShape, wireCenterline, wirePoints } from '../geometry/jumperPath';
 import { boxCorners, isLine, lineEnds, shapeHandles } from '../geometry/shapes';
 import { renderShape } from '../renderer/shapeRender';
@@ -228,6 +228,29 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
         />,
       );
     }
+  }
+  // Lead editing (v0.9.4, overlay only): a square handle on each lead tip of the part; filled
+  // when that lead is stretched. The dragged tip shows a green ring when it sits in a hole.
+  for (const h of leadHandles()) {
+    const dragging = tool.kind === 'leads' && tool.drag?.pin === h.pin;
+    const r = 3.5 / z;
+    if (dragging && leadDropPoint(h.p, h.p, true).hole) {
+      out.push(<circle key={`lh-ring${h.pin}`} cx={h.p.x} cy={h.p.y} r={7 / z} fill="none" stroke="#16a34a" strokeWidth={1.6 / z} data-testid="lead-hole-target" />);
+    }
+    out.push(
+      <rect
+        key={`lh${h.pin}`}
+        x={h.p.x - r}
+        y={h.p.y - r}
+        width={2 * r}
+        height={2 * r}
+        fill={h.custom || dragging ? SELECTION_COLOR : '#ffffff'}
+        stroke={SELECTION_COLOR}
+        strokeWidth={1.2 / z}
+        data-testid="lead-handle"
+        data-pin={h.pin}
+      />,
+    );
   }
   for (const t of doc.texts) {
     if (sel.has(t.id)) out.push(<g key={`s${t.id}`}>{rectEl(inflate(textItemLayout(t).rect, 2), z, SELECTION_COLOR)}</g>);
@@ -565,7 +588,7 @@ export function SchematicCanvas() {
   }, [ix.onWheel]);
 
   const cursorStyle =
-    tool.kind === 'select' ? 'default' : tool.kind === 'move' || tool.kind === 'resize' || tool.kind === 'bend' || tool.kind === 'crop' ? 'move' : 'crosshair';
+    tool.kind === 'select' || tool.kind === 'leads' ? 'default' : tool.kind === 'move' || tool.kind === 'resize' || tool.kind === 'bend' || tool.kind === 'crop' ? 'move' : 'crosshair';
 
   return (
     <svg

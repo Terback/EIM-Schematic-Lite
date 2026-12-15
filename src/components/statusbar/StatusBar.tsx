@@ -29,6 +29,10 @@ function hintsFor(tool: ToolState, hover: Hit | null, hasSelection: boolean, ben
       return [['Drag', 'crop edges / move'], ['Enter', 'apply crop'], ['Dbl-click', 'apply'], ['Esc', 'cancel']];
     case 'region':
       return [['Drag', 'draw / move / resize region'], ['Enter', 'use region'], ['Esc', 'cancel']];
+    case 'leads':
+      return tool.drag
+        ? [['Release', 'place lead tip (snaps to a hole)'], ['Alt', 'off grid'], ['Esc', 'cancel']]
+        : [['Drag ▫', 'move a lead tip'], ['B / Esc', 'done']];
   }
   if (hover?.type === 'noconnect' && !hasSelection) {
     return [['X', 'remove marker'], ['Del', 'delete']];

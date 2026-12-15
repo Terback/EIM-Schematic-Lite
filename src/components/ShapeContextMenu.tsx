@@ -4,6 +4,7 @@ import * as A from '../editor/actions';
 import { cropOf, isFullCrop } from '../editor/images/images';
 import { imageShape, resetCrop, startCrop } from '../editor/images/imageActions';
 import type { StackOp } from '../editor/geometry/shapes';
+import { hasLeads } from '../editor/geometry/leads';
 
 const STACK: { op: StackOp; label: string }[] = [
   { op: 'front', label: 'Bring to Front' },
@@ -49,6 +50,8 @@ export function ShapeContextMenu() {
   // One product illustration: attach to a breadboard / change board / detach.
   const comp = menu.component ? useEditor.getState().doc.components.find((c) => c.id === menu.component) : undefined;
   const choices = comp ? A.attachChoices(comp.id) : [];
+  // One part with stretchable leads (v0.9.4): edit / reset its leads.
+  const leadsOk = !!comp && hasLeads(useEditor.getState().getSym(comp.symbolId));
   // One image: crop it / undo its crop.
   const image = shapes.length === 1 ? imageShape(useEditor.getState().doc, shapes[0]) : null;
   return (
@@ -121,6 +124,18 @@ export function ShapeContextMenu() {
         >
           Edit…<span className="float-right text-slate-400">E</span>
         </button>
+      )}
+      {!menu.attach && leadsOk && comp && (
+        <>
+          <button role="menuitem" className={item} onClick={run(() => A.toggleLeadEdit(comp.id))} data-testid="menu-edit-leads">
+            Edit Leads<span className="float-right text-slate-400">B</span>
+          </button>
+          {A.hasStretchedLeads([comp.id]) && (
+            <button role="menuitem" className={item} onClick={run(() => A.resetLeadsOf([comp.id]))} data-testid="menu-reset-leads">
+              Reset Leads
+            </button>
+          )}
+        </>
       )}
       {!menu.attach && image && (
         <>

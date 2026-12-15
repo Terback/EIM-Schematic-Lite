@@ -26,9 +26,11 @@ import {
   updateText,
 } from './tools/docOps';
 import { allAnchors, wireAt, wireEndpoints } from './geometry/hitTest';
-import { docBounds, pinWorldPositions } from './geometry/bounds';
+import { componentOrientation, docBounds, pinWorldPositions } from './geometry/bounds';
+import { hasCustomLeads, hasLeads } from './geometry/leads';
+import { resetLeads, setLeadTip } from './tools/leads';
 import { fitRect, zoomAt } from './geometry/view';
-import { mirrorX, mirrorY, rotateCCW } from './geometry/orientation';
+import { mirrorX, mirrorY, rotateCCW, worldToLocal } from './geometry/orientation';
 import { distToSegment, nearestPoint, orthoRoute, pointKey, samePoint, snapPoint } from './geometry/snap';
 import { projectOnSegment, wireIntersections } from './geometry/junctions';
 import { layerTargetIds, reorderLayers } from './geometry/layerOrder';
@@ -38,7 +40,7 @@ import { createShape, isLine, resizeShape, shapeHandles, type ShapeHandle, type 
 import { newId } from '../utils/id';
 import { toggleNoConnect } from './tools/noConnect';
 import { dragRegion, regionFromPoints, regionGripAt, validRegion, type RegionGrip } from './tools/region';
-import { attachAnnotations, attachParts, boardFit, detachParts, hasBoard, settleMounts, withAssemblies } from './tools/breadboard';
+import { attachAnnotations, attachParts, boardFit, detachParts, hasBoard, holeUnder, settleMounts, withAssemblies } from './tools/breadboard';
 import { isAttachable, isBreadboard, isMountable } from '../library/breadboard';
 import { PITCH } from '../library/breadboard/geometry';
 
@@ -85,6 +87,12 @@ export function escape() {
   }
   if (t.kind === 'bend') {
     finishBend(true);
+    return;
+  }
+  if (t.kind === 'leads') {
+    // Esc while dragging a tip cancels that drag; otherwise it leaves lead editing.
+    if (t.drag) finishLeadDrag(true);
+    else exitLeadEdit();
     return;
   }
   if (t.kind === 'crop') {
@@ -1088,6 +1096,8 @@ export function toolLabel(t: ToolState): string {
       return 'Export region';
     case 'bend':
       return 'Bend point';
+    case 'leads':
+      return t.drag ? 'Edit leads (dragging a lead tip)' : 'Edit leads';
     case 'crop':
       return 'Crop image';
   }
@@ -1152,4 +1162,124 @@ export function confirmRegion() {
 export function cancelRegion() {
   regionDrag = null;
   st().setTool({ kind: 'select' });
+}
+
+// ───────────────────────── Stretchable leads (v0.9.4) ─────────────────────────
+// Lead editing is a mode for ONE selected physical part with stretchable leads (resistor, diode,
+// capacitors, LED, TO-92): its lead tips get handles (overlay only, never exported); dragging one
+// moves that tip, snapping to a real breadboard hole under the cursor, else to the grid (Alt =
+// free). The body and the other leads stay. B / the context menu / Properties enter it; Esc, B or a
+// click away leaves it.
+
+/** Screen distance at which a dragged lead tip snaps to a breadboard hole. */
+export const LEAD_HOLE_PX = 9;
+
+/** The one eligible part the selection (else the hover) points at, or null. */
+export function leadTarget(): string | null {
+  const s = st();
+  const ids = targetIds();
+  if (ids.length !== 1) return null;
+  const c = s.doc.components.find((k) => k.id === ids[0]);
+  return c && hasLeads(s.getSym(c.symbolId)) ? c.id : null;
+}
+
+/** Enter lead editing for `id` (default: the target), or leave it when already editing. */
+export function toggleLeadEdit(id: string | null = leadTarget()): void {
+  const s = st();
+  if (s.tool.kind === 'leads') {
+    exitLeadEdit();
+    return;
+  }
+  if (!id) {
+    if (targetIds().length) s.showToast('Lead editing works on one resistor, diode, capacitor, LED or TO-92 part.');
+    return;
+  }
+  if (s.contextMenu) s.setContextMenu(null);
+  s.setSelection([id]);
+  s.setTool({ kind: 'leads', id });
+}
+
+export function exitLeadEdit(): void {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'leads') return;
+  if (t.drag) s.setDocTransient(t.drag.orig);
+  s.setTool({ kind: 'select' });
+}
+
+/** World positions of the lead tips being edited (with their pin ids). */
+export function leadHandles(): { pin: string; p: Point; custom: boolean }[] {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'leads') return [];
+  const c = s.doc.components.find((k) => k.id === t.id);
+  if (!c) return [];
+  const sym = s.getSym(c.symbolId);
+  const pos = pinWorldPositions(c, sym);
+  return (sym.physical?.leads ?? []).flatMap((l) => {
+    const i = sym.pins.findIndex((p) => p.id === l.pin);
+    return i < 0 ? [] : [{ pin: l.pin, p: pos[i], custom: !!c.leads?.[l.pin] }];
+  });
+}
+
+export function leadHandleAt(p: Point, tol: number): string | null {
+  let best: string | null = null;
+  let bd = Infinity;
+  for (const h of leadHandles()) {
+    const d = Math.hypot(h.p.x - p.x, h.p.y - p.y);
+    if (d <= tol && d < bd) (bd = d), (best = h.pin);
+  }
+  return best;
+}
+
+export function startLeadDrag(pin: string): void {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'leads') return;
+  s.setTool({ ...t, drag: { pin, orig: s.doc } });
+}
+
+/** Where a dragged tip lands: a breadboard hole near `raw`, else `snapped` (grid), else free. */
+export function leadDropPoint(raw: Point, snapped: Point, free: boolean): { p: Point; hole: string | null } {
+  const s = st();
+  const h = holeUnder(s.doc, raw, s.getSym, LEAD_HOLE_PX / s.view.zoom);
+  if (h) return { p: h.at, hole: h.name };
+  return { p: free ? raw : snapped, hole: null };
+}
+
+export function updateLeadDrag(raw: Point, free: boolean): void {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'leads' || !t.drag) return;
+  const c = t.drag.orig.components.find((k) => k.id === t.id);
+  if (!c) return;
+  // Grid only (never pin anchors: the tip itself would hold the cursor back).
+  const { p } = leadDropPoint(raw, snapPoint(raw, s.settings.gridSize, s.settings.snap), free);
+  s.setDocTransient(setLeadTip(t.drag.orig, t.id, t.drag.pin, worldToLocal(p, componentOrientation(c)), s.getSym));
+}
+
+export function finishLeadDrag(cancel = false): void {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'leads' || !t.drag) return;
+  const orig = t.drag.orig;
+  s.setTool({ kind: 'leads', id: t.id });
+  if (cancel) s.setDocTransient(orig);
+  else if (s.doc !== orig) s.commit(s.doc, orig);
+}
+
+/** Reset Leads: every lead of the eligible targets back to its designed shape. */
+export function resetLeadsOf(ids: string[] = targetIds()): void {
+  const s = st();
+  const doc = resetLeads(s.doc, ids, s.getSym);
+  if (doc !== s.doc) s.commit(doc);
+}
+
+/** Do any of these components have stretched leads? */
+export function hasStretchedLeads(ids: string[] = targetIds()): boolean {
+  const s = st();
+  return ids.some((id) => {
+    const c = s.doc.components.find((k) => k.id === id);
+    return !!c && hasCustomLeads(c, s.getSym(c.symbolId));
+  });
 }
