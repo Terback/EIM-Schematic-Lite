@@ -7,7 +7,7 @@ import { MAX_BEND_POINTS, isFlexible } from '../../editor/geometry/jumperPath';
 
 type Hint = [string, string];
 
-function hintsFor(tool: ToolState, hover: Hit | null, hasSelection: boolean, bending = false, continuous = false): Hint[] {
+function hintsFor(tool: ToolState, hover: Hit | null, hasSelection: boolean, bending = false, continuous = false, table = false): Hint[] {
   if (continuous && tool.kind === 'wire') {
     return tool.points.length
       ? [['Click', 'add bend'], ['Dbl-click / Enter', 'finish'], ['Backspace', 'remove bend'], ['Esc', 'cancel']]
@@ -51,6 +51,9 @@ function hintsFor(tool: ToolState, hover: Hit | null, hasSelection: boolean, ben
   if (hover?.type === 'shape' && !hasSelection) {
     return [['E', 'style'], ['Right-click', 'order'], ['R', 'rotate'], ['M', 'move'], ['Del', 'delete'], ['Ctrl+D', 'duplicate']];
   }
+  if (table && tool.kind === 'select') {
+    return [['Dbl-click', 'edit cell'], ['Drag ▮', 'column width'], ['Right-click', 'rows / columns'], ['E', 'table properties'], ['Del', 'delete']];
+  }
   if (bending && tool.kind === 'select') {
     return [['Drag ●', 'bend point'], ['Drag ○', 'add bend'], ['Dbl-click ●', 'remove'], ['E', 'routing / angles'], ['G', 'drag'], ['Del', 'delete']];
   }
@@ -68,6 +71,8 @@ export function StatusBar() {
   const cursor = useEditor((s) => s.cursor);
   const hover = useEditor((s) => s.hover);
   const selCount = useEditor((s) => s.selection.length);
+  // v0.9.6: one table selected (cell editing, column handles, table commands).
+  const table = useEditor((s) => s.selection.length === 1 && (s.doc.shapes ?? []).some((x) => x.id === s.selection[0] && x.type === 'table'));
   // One angled / curve jumper selected: its bend handles are shown.
   const bending = useEditor((s) => {
     if (s.selection.length !== 1) return false;
@@ -121,7 +126,7 @@ export function StatusBar() {
       </span>
       {selCount > 0 && <span className="text-blue-700">{selCount} selected</span>}
       <div className="ml-auto flex items-center gap-3 overflow-hidden whitespace-nowrap">
-        {hintsFor(tool, hover, selCount > 0, bending, continuous).map(([k, v]) => (
+        {hintsFor(tool, hover, selCount > 0, bending, continuous, table).map(([k, v]) => (
           <span key={k + v} className="flex items-center gap-1">
             <kbd className="kbd">{k}</kbd>
             <span className="text-slate-500">{v}</span>

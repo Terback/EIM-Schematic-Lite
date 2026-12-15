@@ -7,7 +7,7 @@ import { boxSelect, hitTest, type Hit } from '../geometry/hitTest';
 import { componentLabels, rectFromPoints, type LabelKind } from '../geometry/bounds';
 import { labelLocalFromWorld, updateComponent } from '../tools/docOps';
 import * as A from '../actions';
-import * as BA from '../bom/bomActions';
+import * as BA from '../table/tableActions';
 import * as IA from '../images/imageActions';
 
 /** Pick tolerance in screen pixels. */
@@ -353,8 +353,12 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
       if (!hit || hit.type === 'refimage') return;
       if (hit.type === 'component' || hit.type === 'label') s.setDialog({ type: 'props', id: hit.id });
       else if (hit.type === 'wire') s.setDialog({ type: 'wire-color', ids: [hit.id] });
-      else if (hit.type === 'shape') A.editShapes([hit.id]);
-      else if (hit.type === 'text') {
+      else if (hit.type === 'shape') {
+        // v0.9.6: double-click a table cell / header to edit it in place.
+        const cell = BA.cellUnder(hit.id, raw);
+        if (cell) BA.startCellEdit(cell);
+        else A.editShapes([hit.id]);
+      } else if (hit.type === 'text') {
         const t = s.doc.texts.find((x) => x.id === hit.id);
         if (t) s.setDialog({ type: 'text', id: t.id, textKind: t.kind });
       }

@@ -16,7 +16,7 @@ import {
   toCsv,
   toTsv,
 } from './bom';
-import { fitCell, setColumnEdge, tableLayout } from './table';
+import { deleteRow, fitCell, insertColumn, insertRow, setCell, setColumnEdge, sortRows, tableLayout } from '../table/table';
 
 const fake = (id: string, o: Partial<SymbolDef>): SymbolDef => ({
   ...BUILTIN_BY_ID['ic_generic'],
@@ -224,6 +224,56 @@ describe('BOM table shape', () => {
     expect(r.shape.table!.bom!.ids).not.toContain('c1');
     // The circuit itself is never changed by generating or refreshing.
     expect(changed.components.find((c) => c.id === 'r3')!.value).toBe('330');
+  });
+  it('Refresh BOM keeps manual rows, custom columns and row order; updates generated cells by source id', () => {
+    const { doc, t } = make();
+    // Rows: [R1, R2 10k] [R3 220] [C1 100n]. The user sorts Z→A, adds a manual row and a column.
+    let u = sortRows(t, 0, 'desc');
+    u = insertRow(u, 1);
+    u = setCell(u, 1, 0, 'Spare: 2 × M3 screws');
+    u = insertColumn(u, u.table!.columns.length, 'Supplier');
+    const sup = u.table!.columns.length - 1;
+    const r3 = u.table!.rows.findIndex((r) => r.cells[0] === 'R3');
+    u = setCell(u, r3, sup, 'Mouser');
+    const order = u.table!.rows.map((r) => r.cells[0]);
+    expect(order).toEqual(['R3', 'Spare: 2 × M3 screws', 'R1, R2', 'C1']);
+    // Sources change: R4 (10k) joins the R1 / R2 group, R3 → 330, a new C5 appears, C1 is deleted.
+    const d2: SchematicDoc = {
+      ...doc,
+      components: [...doc.components.filter((c) => c.id !== 'c1').map((c) => (c.id === 'r3' ? { ...c, value: '330' } : c)), comp('resistor_us', 'R4', '10k', 'r4'), comp('capacitor', 'C5', '1u', 'c5')],
+    };
+    const src = { ...u.table!.bom!, ids: [...u.table!.bom!.ids, 'r4', 'c5'] };
+    const r = refreshBomTable(d2, { ...u, table: { ...u.table!, bom: src } }, getSym)!;
+    const rows = r.shape.table!.rows;
+    // C5 is new: it goes next to its neighbour in generated order (before the R1 group).
+    expect(rows.map((x) => x.cells[0])).toEqual(['R3', 'Spare: 2 × M3 screws', 'C5', 'R1, R2, R4']);
+    expect(rows[0].cells).toEqual(['R3', 'Resistor (US)', '330', '1', 'Mouser']);
+    expect(rows[3].cells[3]).toBe('3');
+    expect(rows[2].cells[4]).toBe('');
+    expect(r.shape.table!.columns[sup].title).toBe('Supplier');
+    expect(r).toMatchObject({ added: 1, removed: 1, missing: 1, conflicts: 0 });
+    // Deleting a generated row and refreshing brings it back (its source still exists).
+    const again = refreshBomTable(d2, deleteRow(r.shape, 0), getSym)!;
+    expect(again.shape.table!.rows.some((x) => x.cells[0] === 'R3')).toBe(true);
+  });
+  it('Refresh BOM: a hand edit stands while its source is unchanged; a changed source is a conflict', () => {
+    const { doc, t } = make();
+    const i = t.table!.rows.findIndex((r) => r.cells[0] === 'R3');
+    const edited = setCell(t, i, 2, '220 Ω');
+    // Source unchanged: the edit is kept, no conflict.
+    const same = refreshBomTable(doc, edited, getSym)!;
+    expect(same.conflicts).toBe(0);
+    expect(same.shape.table!.rows[i].cells[2]).toBe('220 Ω');
+    // Source changed (220 → 330): replace by default, or keep the edit.
+    const d2 = { ...doc, components: doc.components.map((c) => (c.id === 'r3' ? { ...c, value: '330' } : c)) };
+    const rep = refreshBomTable(d2, edited, getSym)!;
+    expect(rep.conflicts).toBe(1);
+    expect(rep.shape.table!.rows[i].cells[2]).toBe('330');
+    const keep = refreshBomTable(d2, edited, getSym, true)!;
+    expect(keep.shape.table!.rows[i].cells[2]).toBe('220 Ω');
+    expect(keep.shape.table!.rows[i].gen!.value).toBe('330');
+    // Kept once, it stays an edit: no new conflict until the source changes again.
+    expect(refreshBomTable(d2, keep.shape, getSym)!.conflicts).toBe(0);
   });
   it('a refresh with no differences reports no change', () => {
     const { doc, t } = make();

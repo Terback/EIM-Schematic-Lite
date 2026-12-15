@@ -12,7 +12,6 @@ import type {
   Point,
   SchematicDoc,
   Shape,
-  ShapeTable,
   SymbolDef,
   TableColumn,
   TableRow,
@@ -21,6 +20,10 @@ import type {
 import { jumperRuns } from '../renderer/jumperRender';
 import { WIRE_COLORS } from '../../components/ColorPicker';
 import { measureText, FONT_FAMILIES } from '../text/textLayout';
+import { TABLE_DEFAULT_STYLE, cellPad, makeTable, naturalCompare } from '../table/table';
+
+// The table helpers BOM callers use, from the shared Table Object.
+export { naturalCompare, toCsv, toTsv } from '../table/table';
 
 export type GetSym = (id: string) => SymbolDef;
 export type BomView = 'schematic' | 'physical';
@@ -164,32 +167,6 @@ export function bomItems(doc: SchematicDoc, ids: ReadonlySet<string> | null, get
 
 // ───────────────────────── Sorting and grouping ─────────────────────────
 
-const chunks = (s: string) => s.match(/\d+|\D+/g) ?? [];
-
-/** Natural order: R1, R2, R10 (numbers compared by value); empty strings last. */
-export function naturalCompare(a: string, b: string): number {
-  if (!a || !b) return a ? -1 : b ? 1 : 0;
-  const x = chunks(a);
-  const y = chunks(b);
-  for (let i = 0; i < Math.min(x.length, y.length); i++) {
-    const p = x[i];
-    const q = y[i];
-    const np = /^\d/.test(p);
-    const nq = /^\d/.test(q);
-    if (np && nq) {
-      const d = Number(p) - Number(q);
-      if (d) return d;
-      if (p.length !== q.length) return p.length - q.length;
-    } else if (np !== nq) {
-      return np ? -1 : 1;
-    } else {
-      const d = p.localeCompare(q, undefined, { sensitivity: 'base' });
-      if (d) return d;
-    }
-  }
-  return x.length - y.length;
-}
-
 const lineOrder = (a: BomLine, b: BomLine) =>
   naturalCompare(a.refs[0] ?? '', b.refs[0] ?? '') || a.name.localeCompare(b.name) || naturalCompare(a.value, b.value) || a.package.localeCompare(b.package);
 
@@ -253,12 +230,30 @@ export function cellOf(l: BomLine, k: BomColumnKey): string {
   }
 }
 
-/** Table rows (sections become full-width heading rows). */
-export function bomRows(sections: BomSection[], cols: BomColumnKey[]): TableRow[] {
+// ───────────────────────── Canvas table (the shared Table Object) ─────────────────────────
+
+const ALIGN: Partial<Record<BomColumnKey, 'center'>> = { qty: 'center' };
+
+/** A generated row: keyed cells from the line, custom (unkeyed) cells empty, `gen` remembered. */
+function genRow(l: BomLine, keys: readonly (BomColumnKey | undefined)[]): TableRow {
+  const gen: Partial<Record<BomColumnKey, string>> = {};
+  const cells = keys.map((k) => {
+    if (!k) return '';
+    const v = cellOf(l, k);
+    gen[k] = v;
+    return v;
+  });
+  return { cells, src: [...l.src], gen };
+}
+
+const sectionRow = (view: BomView, n: number): TableRow => ({ cells: [VIEW_TITLES[view], ...Array.from({ length: n - 1 }, () => '')], section: true, view });
+
+/** Table rows (sections become full-width heading rows); every generated row records `gen`. */
+export function bomRows(sections: BomSection[], cols: readonly (BomColumnKey | undefined)[]): TableRow[] {
   const rows: TableRow[] = [];
   for (const s of sections) {
-    if (s.view) rows.push({ cells: [VIEW_TITLES[s.view], ...cols.slice(1).map(() => '')], section: true });
-    for (const l of s.lines) rows.push({ cells: cols.map((k) => cellOf(l, k)), src: l.src });
+    if (s.view) rows.push(sectionRow(s.view, cols.length));
+    for (const l of s.lines) rows.push(genRow(l, cols));
   }
   return rows;
 }
@@ -272,38 +267,9 @@ export function buildBom(doc: SchematicDoc, source: BomSource, getSym: GetSym) {
   return { items, sections, cols, rows: bomRows(sections, cols), count: items.length };
 }
 
-// ───────────────────────── Text output ─────────────────────────
-
-function csvField(s: string): string {
-  return /[",\r\n]/.test(s) || /^\s|\s$/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
-
-/** Comma-separated values (RFC 4180, CRLF); a section heading becomes a row of its own. */
-export function toCsv(titles: string[], rows: TableRow[]): string {
-  return [titles, ...rows.map((r) => r.cells)].map((r) => r.map(csvField).join(',')).join('\r\n') + '\r\n';
-}
-
-/** Tab-separated text for the clipboard (pastes as a table into spreadsheets and documents). */
-export function toTsv(titles: string[], rows: TableRow[]): string {
-  const clean = (s: string) => s.replace(/[\t\r\n]+/g, ' ');
-  return [titles, ...rows.map((r) => r.cells)].map((r) => r.map(clean).join('\t')).join('\n') + '\n';
-}
-
-// ───────────────────────── Canvas table ─────────────────────────
-
-export const TABLE_DEFAULT_STYLE = { fontSize: 10, color: '#1f2937', headerBg: '#eef2f7', headerColor: '#111827', stripe: null as string | null };
-export const TABLE_BORDER = '#64748b';
-export const TABLE_STRIPE = '#f5f7fa';
-/** Row height for a font size (header and data rows share it). */
-export const rowHeightFor = (fontSize: number) => Math.round(fontSize * 2 * 10) / 10;
-/** Cell padding (left / right) for a font size. */
-export const cellPad = (fontSize: number) => Math.max(2, fontSize * 0.55);
-
-const ALIGN: Partial<Record<BomColumnKey, 'center'>> = { qty: 'center' };
-
 /**
- * A new BOM table shape with its top-left at `at`: each column as wide as its longest text (within
- * limits), every row the same height. Default style: white, thin slate grid, light header.
+ * A new BOM table (the ordinary Table Object) with its top-left at `at`: each column as wide as
+ * its longest text (within limits), every row the same height, default look.
  */
 export function createBomTable(source: BomSource, cols: BomColumnKey[], rows: TableRow[], at: Point, id: string): Shape {
   const style = { ...TABLE_DEFAULT_STYLE };
@@ -316,69 +282,142 @@ export function createBomTable(source: BomSource, cols: BomColumnKey[], rows: Ta
     const width = Math.round(Math.min(k === 'ref' ? 160 : 200, Math.max(28, w + 2 * pad + 2)));
     return { title, width, key: k, ...(ALIGN[k] ? { align: ALIGN[k] } : {}) };
   });
-  const rh = rowHeightFor(style.fontSize);
-  const table: ShapeTable = { columns, rows, style, bom: source };
-  return {
-    id,
-    type: 'table',
-    x: at.x,
-    y: at.y,
-    w: columns.reduce((a, c) => a + c.width, 0),
-    h: rh * (rows.length + 1),
-    rotation: 0,
-    stroke: TABLE_BORDER,
-    strokeWidth: 1,
-    dash: 'solid',
-    fill: '#ffffff',
-    fillOpacity: 1,
-    layer: 'front',
-    table,
-  };
+  return makeTable(columns, rows, at, id, { bom: source });
 }
 
 export interface RefreshResult {
   shape: Shape;
-  /** Rows whose cells differ from before (added, removed or changed). */
+  /** Rows added, removed or with changed cells. */
   changed: number;
+  added: number;
+  removed: number;
   /** Source objects that no longer exist. */
   missing: number;
+  /** Cells edited by hand whose generated value changed (kept when `keepEdits`, else replaced). */
+  conflicts: number;
+}
+
+/** Which view a (possibly older) section row stands for. */
+function sectionView(r: TableRow): BomView | null {
+  if (!r.section) return null;
+  if (r.view) return r.view;
+  return r.cells[0] === VIEW_TITLES.schematic ? 'schematic' : r.cells[0] === VIEW_TITLES.physical ? 'physical' : null;
 }
 
 /**
- * Refresh BOM: re-read the table's sources (by id) with its own options and rewrite the
- * generated rows. Column titles, widths, alignment, styling, position and row height are kept;
- * the cells are regenerated (manual edits to them are replaced). Missing sources are dropped.
+ * Refresh BOM: re-read the table's sources (by object id, never by label) with its own options.
+ * Generated rows are matched to the new lines by shared source ids and updated in place, so the
+ * table keeps its row order, its manual rows, its custom (unkeyed) columns and their cells, column
+ * titles, widths, alignment, styling and row height. New lines are inserted next to their
+ * neighbours in the generated order; lines whose sources are gone are removed. A generated cell
+ * edited by hand (it differs from `gen`) is kept while its generated value is unchanged; when the
+ * generated value changed it is a conflict: replaced, or kept with `keepEdits`.
  */
-export function refreshBomTable(doc: SchematicDoc, s: Shape, getSym: GetSym): RefreshResult | null {
+export function refreshBomTable(doc: SchematicDoc, s: Shape, getSym: GetSym, keepEdits = false): RefreshResult | null {
   const t = s.table;
   if (!t?.bom) return null;
   const present = new Set([...doc.components.map((c) => c.id), ...doc.wires.map((w) => w.id)]);
   const missing = t.bom.scope === 'selection' ? t.bom.ids.filter((i) => !present.has(i)).length : 0;
   const source: BomSource = t.bom.scope === 'selection' ? { ...t.bom, ids: t.bom.ids.filter((i) => present.has(i)) } : t.bom;
   const { sections } = buildBom(doc, source, getSym);
-  // Fill the table's own columns by key (a column without a key keeps its cells empty).
   const keys = t.columns.map((c) => c.key);
-  const rows: TableRow[] = [];
-  for (const sec of sections) {
-    if (sec.view) rows.push({ cells: t.columns.map((_, i) => (i === 0 ? VIEW_TITLES[sec.view!] : '')), section: true });
-    for (const l of sec.lines) rows.push({ cells: keys.map((k) => (k ? cellOf(l, k) : '')), src: l.src });
-  }
-  const sig = (r: TableRow) => JSON.stringify([r.section ?? false, r.cells]);
-  const before = new Map<string, number>();
-  for (const r of t.rows) before.set(sig(r), (before.get(sig(r)) ?? 0) + 1);
-  let same = 0;
-  for (const r of rows) {
-    const n = before.get(sig(r)) ?? 0;
-    if (n) {
-      same++;
-      before.set(sig(r), n - 1);
+  const old = t.rows;
+
+  // Match every new line to the unused old generated row sharing most source ids.
+  const bySrc = new Map<string, number[]>();
+  old.forEach((r, i) => {
+    if (!r.section && r.src?.length) for (const id of r.src) bySrc.set(id, [...(bySrc.get(id) ?? []), i]);
+  });
+  const used = new Set<number>();
+  const news: { line: BomLine; view: BomView | null; old: number }[] = [];
+  for (const sec of sections)
+    for (const line of sec.lines) {
+      const score = new Map<number, number>();
+      for (const id of line.src) for (const i of bySrc.get(id) ?? []) if (!used.has(i)) score.set(i, (score.get(i) ?? 0) + 1);
+      let best = -1;
+      for (const [i, n] of score) if (best < 0 || n > score.get(best)! || (n === score.get(best)! && i < best)) best = i;
+      if (best >= 0) used.add(best);
+      news.push({ line, view: sec.view, old: best });
     }
-  }
-  const changed = Math.max(rows.length, t.rows.length) - same;
-  const rh = s.h / (t.rows.length + 1);
+
+  let conflicts = 0;
+  let updatedRows = 0;
+  const updated = new Map<number, { row: TableRow; k: number }>();
+  news.forEach((n, k) => {
+    if (n.old < 0) return;
+    const o = old[n.old];
+    const gen: Partial<Record<BomColumnKey, string>> = {};
+    const cells = t.columns.map((c, j) => {
+      const cur = o.cells[j] ?? '';
+      if (!c.key) return cur;
+      const nv = cellOf(n.line, c.key);
+      gen[c.key] = nv;
+      const g = o.gen?.[c.key];
+      if (g !== undefined && cur !== g) {
+        // Edited by hand: the edit stands while the generated value is unchanged.
+        if (nv === g || nv === cur) return cur;
+        conflicts++;
+        return keepEdits ? cur : nv;
+      }
+      return nv;
+    });
+    if (cells.some((c, j) => c !== (o.cells[j] ?? ''))) updatedRows++;
+    updated.set(n.old, { row: { ...o, cells, src: [...n.line.src], gen }, k });
+  });
+
+  // The old order, updated in place; rows and sections whose sources are gone dropped.
+  const views = new Set(sections.map((x) => x.view).filter((v): v is BomView => !!v));
+  type Entry = { row: TableRow; k?: number; sec?: BomView };
+  const out: Entry[] = [];
+  const seenSec = new Set<BomView>();
+  let removed = 0;
+  old.forEach((r, i) => {
+    const sv = sectionView(r);
+    if (r.section) {
+      if (sv && views.has(sv) && !seenSec.has(sv)) {
+        seenSec.add(sv);
+        out.push({ row: r, sec: sv });
+      } else if (!sv) out.push({ row: r });
+    } else if (r.src?.length) {
+      const u = updated.get(i);
+      if (u) out.push({ row: u.row, k: u.k });
+      else removed++;
+    } else out.push({ row: r });
+  });
+
+  // New lines go after the previous line of their section, else after its heading, else before
+  // the next line of their section, else at the end (a missing heading is added first).
+  let added = 0;
+  news.forEach((n, k) => {
+    if (n.old >= 0) return;
+    const row = genRow(n.line, keys);
+    added++;
+    const sameSec = (m: number) => news[m].view === n.view;
+    const at = (m: number) => out.findIndex((e) => e.k === m);
+    for (let m = k - 1; m >= 0 && sameSec(m); m--) {
+      const i = at(m);
+      if (i >= 0) return void out.splice(i + 1, 0, { row, k });
+    }
+    if (n.view) {
+      const i = out.findIndex((e) => e.sec === n.view);
+      if (i >= 0) return void out.splice(i + 1, 0, { row, k });
+    }
+    for (let m = k + 1; m < news.length && sameSec(m); m++) {
+      const i = at(m);
+      if (i >= 0) return void out.splice(i, 0, { row, k });
+    }
+    if (n.view && !out.some((e) => e.sec === n.view)) out.push({ row: sectionRow(n.view, t.columns.length), sec: n.view });
+    out.push({ row, k });
+  });
+
+  const rows = out.map((e) => e.row);
+  const rh = s.h / (old.length + 1);
   return {
     shape: { ...s, h: rh * (rows.length + 1), table: { ...t, rows, bom: source } },
-    changed,
+    changed: updatedRows + added + removed,
+    added,
+    removed,
     missing,
+    conflicts,
   };
 }

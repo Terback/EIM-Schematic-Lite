@@ -1,6 +1,6 @@
 import type { Point, Rect, SchematicDoc, Shape, TextAlign } from '../types';
 import { useEditor, type ToolState } from '../store/editorStore';
-import { finishColDrag } from './bom/bomActions';
+import { cellUnder, finishColDrag } from './table/tableActions';
 import {
   cleanWires,
   commitFlexibleWire,
@@ -1281,7 +1281,10 @@ export function openContextMenu(screen: Point, hitId: string | null, world?: Poi
   if (hitId && !s.selection.includes(hitId)) s.setSelection([hitId]);
   else if (!hitId && !s.selection.length) return;
   if (stackTargets().length) {
-    s.setContextMenu({ x: screen.x, y: screen.y });
+    // v0.9.6: on a cell of the one selected table, the menu also offers the table commands.
+    const sel = st().selection;
+    const cell = world && sel.length === 1 ? cellUnder(sel[0], world) : null;
+    s.setContextMenu({ x: screen.x, y: screen.y, ...(cell ? { cell } : {}) });
     return;
   }
   const ids = targetIds();

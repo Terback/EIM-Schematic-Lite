@@ -2,7 +2,7 @@
   "format": "schematic-lite",
   "version": 1,
   "app": "EIM Schematic Lite",
-  "savedAt": "2026-12-15T19:47:16.942Z",
+  "savedAt": "2026-12-15T20:02:30.875Z",
   "settings": {
     "theme": "monochrome",
     "gridSize": 10,
@@ -274,11 +274,11 @@
       "mirror": false,
       "showRef": true,
       "showValue": true,
+      "color": "#e53935",
       "mount": {
         "board": "p-bb1",
         "hole": "I26"
-      },
-      "color": "#e53935"
+      }
     }
   ],
   "wires": [
@@ -644,8 +644,8 @@
         "x": 130,
         "y": 470
       },
-      "style": "jumper",
       "color": "#e53935",
+      "style": "jumper",
       "capA": "male",
       "capB": "male",
       "attach": {
@@ -669,8 +669,8 @@
         "x": 130,
         "y": 610
       },
-      "style": "jumper",
       "color": "#000000",
+      "style": "jumper",
       "capA": "male",
       "capB": "male",
       "attach": {
@@ -694,8 +694,8 @@
         "x": 160,
         "y": 620
       },
-      "style": "jumper",
       "color": "#e53935",
+      "style": "jumper",
       "capA": "male",
       "capB": "male",
       "attach": {
@@ -886,19 +886,18 @@
   ],
   "shapes": [
     {
-      "id": "s_mxp45265j4m5l6",
+      "id": "s_mxp4ogsh3om8p6",
       "type": "table",
       "x": 630,
       "y": 10,
-      "w": 369,
-      "h": 400,
+      "w": 489,
+      "h": 420,
       "rotation": 0,
       "stroke": "#64748b",
       "strokeWidth": 1,
       "dash": "solid",
       "fill": "#ffffff",
       "fillOpacity": 1,
-      "layer": "front",
       "table": {
         "columns": [
           {
@@ -926,6 +925,10 @@
             "title": "Package",
             "width": 62,
             "key": "package"
+          },
+          {
+            "title": "Notes",
+            "width": 120
           }
         ],
         "rows": [
@@ -935,9 +938,11 @@
               "",
               "",
               "",
+              "",
               ""
             ],
-            "section": true
+            "section": true,
+            "view": "schematic"
           },
           {
             "cells": [
@@ -945,11 +950,19 @@
               "Polarized Capacitor",
               "10µF",
               "1",
-              ""
+              "",
+              "sets the blink rate"
             ],
             "src": [
               "s-c1"
-            ]
+            ],
+            "gen": {
+              "ref": "C1",
+              "name": "Polarized Capacitor",
+              "value": "10µF",
+              "qty": "1",
+              "package": ""
+            }
           },
           {
             "cells": [
@@ -957,11 +970,19 @@
               "Capacitor",
               "10nF",
               "1",
+              "",
               ""
             ],
             "src": [
               "s-c2"
-            ]
+            ],
+            "gen": {
+              "ref": "C2",
+              "name": "Capacitor",
+              "value": "10nF",
+              "qty": "1",
+              "package": ""
+            }
           },
           {
             "cells": [
@@ -969,11 +990,19 @@
               "LED",
               "Red",
               "1",
+              "",
               ""
             ],
             "src": [
               "s-d1"
-            ]
+            ],
+            "gen": {
+              "ref": "D1",
+              "name": "LED",
+              "value": "Red",
+              "qty": "1",
+              "package": ""
+            }
           },
           {
             "cells": [
@@ -981,11 +1010,19 @@
               "Resistor (US)",
               "1k",
               "1",
+              "",
               ""
             ],
             "src": [
               "s-r1"
-            ]
+            ],
+            "gen": {
+              "ref": "R1",
+              "name": "Resistor (US)",
+              "value": "1k",
+              "qty": "1",
+              "package": ""
+            }
           },
           {
             "cells": [
@@ -993,11 +1030,19 @@
               "Resistor (US)",
               "10k",
               "1",
+              "",
               ""
             ],
             "src": [
               "s-r2"
-            ]
+            ],
+            "gen": {
+              "ref": "R2",
+              "name": "Resistor (US)",
+              "value": "10k",
+              "qty": "1",
+              "package": ""
+            }
           },
           {
             "cells": [
@@ -1005,11 +1050,19 @@
               "Resistor (US)",
               "330Ω",
               "1",
+              "",
               ""
             ],
             "src": [
               "s-r3"
-            ]
+            ],
+            "gen": {
+              "ref": "R3",
+              "name": "Resistor (US)",
+              "value": "330Ω",
+              "qty": "1",
+              "package": ""
+            }
           },
           {
             "cells": [
@@ -1017,11 +1070,19 @@
               "NE555 Timer",
               "NE555",
               "1",
+              "",
               ""
             ],
             "src": [
               "s-u1"
-            ]
+            ],
+            "gen": {
+              "ref": "U1",
+              "name": "NE555 Timer",
+              "value": "NE555",
+              "qty": "1",
+              "package": ""
+            }
           },
           {
             "cells": [
@@ -1029,9 +1090,11 @@
               "",
               "",
               "",
+              "",
               ""
             ],
-            "section": true
+            "section": true,
+            "view": "physical"
           },
           {
             "cells": [
@@ -1039,11 +1102,19 @@
               "Half-size Breadboard (400 holes)",
               "400 holes",
               "1",
+              "",
               ""
             ],
             "src": [
               "p-bb1"
-            ]
+            ],
+            "gen": {
+              "ref": "BB1",
+              "name": "Half-size Breadboard (400 holes)",
+              "value": "400 holes",
+              "qty": "1",
+              "package": ""
+            }
           },
           {
             "cells": [
@@ -1051,11 +1122,19 @@
               "Electrolytic Capacitor (physical)",
               "10µF",
               "1",
+              "",
               ""
             ],
             "src": [
               "p-c1"
-            ]
+            ],
+            "gen": {
+              "ref": "C1",
+              "name": "Electrolytic Capacitor (physical)",
+              "value": "10µF",
+              "qty": "1",
+              "package": ""
+            }
           },
           {
             "cells": [
@@ -1063,11 +1142,19 @@
               "Ceramic Capacitor (physical)",
               "10nF",
               "1",
+              "",
               ""
             ],
             "src": [
               "p-c2"
-            ]
+            ],
+            "gen": {
+              "ref": "C2",
+              "name": "Ceramic Capacitor (physical)",
+              "value": "10nF",
+              "qty": "1",
+              "package": ""
+            }
           },
           {
             "cells": [
@@ -1075,11 +1162,19 @@
               "LED 5 mm (physical)",
               "Red",
               "1",
-              "5 mm"
+              "5 mm",
+              ""
             ],
             "src": [
               "p-d1"
-            ]
+            ],
+            "gen": {
+              "ref": "D1",
+              "name": "LED 5 mm (physical)",
+              "value": "Red",
+              "qty": "1",
+              "package": "5 mm"
+            }
           },
           {
             "cells": [
@@ -1087,11 +1182,19 @@
               "Axial Resistor (physical)",
               "1kΩ",
               "1",
-              "Axial"
+              "Axial",
+              ""
             ],
             "src": [
               "p-r1"
-            ]
+            ],
+            "gen": {
+              "ref": "R1",
+              "name": "Axial Resistor (physical)",
+              "value": "1kΩ",
+              "qty": "1",
+              "package": "Axial"
+            }
           },
           {
             "cells": [
@@ -1099,11 +1202,19 @@
               "Axial Resistor (physical)",
               "10kΩ",
               "1",
-              "Axial"
+              "Axial",
+              ""
             ],
             "src": [
               "p-r2"
-            ]
+            ],
+            "gen": {
+              "ref": "R2",
+              "name": "Axial Resistor (physical)",
+              "value": "10kΩ",
+              "qty": "1",
+              "package": "Axial"
+            }
           },
           {
             "cells": [
@@ -1111,11 +1222,19 @@
               "Axial Resistor (physical)",
               "220Ω",
               "1",
-              "Axial"
+              "Axial",
+              "LED current"
             ],
             "src": [
               "p-r3"
-            ]
+            ],
+            "gen": {
+              "ref": "R3",
+              "name": "Axial Resistor (physical)",
+              "value": "220Ω",
+              "qty": "1",
+              "package": "Axial"
+            }
           },
           {
             "cells": [
@@ -1123,11 +1242,19 @@
               "Generic DIP IC (physical)",
               "NE555",
               "1",
-              "DIP-8"
+              "DIP-8",
+              ""
             ],
             "src": [
               "p-u1"
-            ]
+            ],
+            "gen": {
+              "ref": "U1",
+              "name": "Generic DIP IC (physical)",
+              "value": "NE555",
+              "qty": "1",
+              "package": "DIP-8"
+            }
           },
           {
             "cells": [
@@ -1135,11 +1262,19 @@
               "Jumper wire",
               "Black",
               "1",
-              "male–male"
+              "male–male",
+              ""
             ],
             "src": [
               "p-j2"
-            ]
+            ],
+            "gen": {
+              "ref": "",
+              "name": "Jumper wire",
+              "value": "Black",
+              "qty": "1",
+              "package": "male–male"
+            }
           },
           {
             "cells": [
@@ -1147,11 +1282,29 @@
               "Jumper wire",
               "Red",
               "2",
-              "male–male"
+              "male–male",
+              ""
             ],
             "src": [
               "p-j1",
               "p-j3"
+            ],
+            "gen": {
+              "ref": "",
+              "name": "Jumper wire",
+              "value": "Red",
+              "qty": "2",
+              "package": "male–male"
+            }
+          },
+          {
+            "cells": [
+              "",
+              "Hookup wire kit",
+              "",
+              "1",
+              "",
+              "added by hand"
             ]
           }
         ],
@@ -1173,6 +1326,69 @@
             "breadboards": true,
             "jumpers": true
           }
+        }
+      },
+      "layer": "front"
+    },
+    {
+      "id": "s_mxp4ondpswv5w6",
+      "type": "table",
+      "x": 630,
+      "y": 470,
+      "w": 410,
+      "h": 80,
+      "rotation": 0,
+      "stroke": "#64748b",
+      "strokeWidth": 1,
+      "dash": "solid",
+      "fill": "#ffffff",
+      "fillOpacity": 1,
+      "layer": "front",
+      "table": {
+        "columns": [
+          {
+            "title": "Step",
+            "width": 40,
+            "align": "center"
+          },
+          {
+            "title": "Build step",
+            "width": 230
+          },
+          {
+            "title": "Check",
+            "width": 140
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "1",
+              "Seat U1 across the centre gap",
+              "pin 1 top left"
+            ]
+          },
+          {
+            "cells": [
+              "2",
+              "Place R1, R2, C1, C2 next to U1",
+              "values match the BOM"
+            ]
+          },
+          {
+            "cells": [
+              "3",
+              "Add R3 and D1, then the jumpers",
+              "LED blinks"
+            ]
+          }
+        ],
+        "style": {
+          "fontSize": 10,
+          "color": "#1f2937",
+          "headerBg": "#eef2f7",
+          "headerColor": "#111827",
+          "stripe": null
         }
       }
     }

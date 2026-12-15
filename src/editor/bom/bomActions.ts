@@ -1,14 +1,13 @@
-// v0.9.6 Component List / BOM: store-facing actions (open the preview, insert a table, Refresh
-// BOM, column-width drags). Generating or previewing never changes the document; inserting and
+// v0.9.6 Component List / BOM: store-facing actions (open the preview, insert a BOM table, Refresh
+// BOM). The table itself is the shared Table Object (editor/table). Generating or previewing never changes the document; inserting and
 // refreshing are single undo steps.
 
 import { useEditor } from '../../store/editorStore';
 import type { BomSource, Point, Shape } from '../../types';
 import { newId } from '../../utils/id';
 import { addShape, selectionRect } from '../tools/docOps';
-import { toLocal, toWorld } from '../geometry/shapes';
-import { buildBom, createBomTable, refreshBomTable } from './bom';
-import { isTable, setColumnEdge, tableLayout } from './table';
+import { buildBom, createBomTable, refreshBomTable, type RefreshResult } from './bom';
+import { selectedTable } from '../table/tableActions';
 
 const st = () => useEditor.getState();
 
@@ -70,84 +69,49 @@ export function insertBomTable(source: BomSource): string | null {
   return shape.id;
 }
 
-/** Message for a refresh result (cells are regenerated: manual edits are replaced). */
-function refreshMessage(changed: number, missing: number): string {
-  const parts = [changed ? `BOM refreshed: ${changed} row${changed === 1 ? '' : 's'} updated` : 'BOM refreshed: no changes'];
-  if (missing) parts.push(`${missing} source object${missing === 1 ? ' no longer exists' : 's no longer exist'} (removed from the list)`);
-  return parts.join('; ') + '.';
+/** Message for a refresh result. */
+export function refreshMessage(r: RefreshResult, keptEdits = false): string {
+  const parts: string[] = [];
+  if (r.added) parts.push(`${r.added} row${r.added === 1 ? '' : 's'} added`);
+  if (r.removed) parts.push(`${r.removed} removed`);
+  const upd = r.changed - r.added - r.removed;
+  if (upd) parts.push(`${upd} updated`);
+  let m = parts.length ? `BOM refreshed: ${parts.join(', ')}` : 'BOM refreshed: no changes';
+  if (r.conflicts) m += keptEdits ? `; ${r.conflicts} edited cell${r.conflicts === 1 ? '' : 's'} kept` : `; ${r.conflicts} edited cell${r.conflicts === 1 ? '' : 's'} replaced`;
+  if (r.missing) m += `; ${r.missing} source object${r.missing === 1 ? ' no longer exists' : 's no longer exist'}`;
+  return m + '.';
 }
 
-/** Refresh BOM on a table: re-read its source objects (one undo step when anything changed). */
+/**
+ * Refresh BOM on a table (one undo step when anything changed). Manual rows, custom columns and
+ * row order are kept; when cells edited by hand would change, ask first (bom-refresh dialog).
+ */
 export function refreshBom(id: string) {
   const s = st();
   const shape = (s.doc.shapes ?? []).find((x) => x.id === id);
   if (!shape) return;
+  s.setTableEdit(null);
   const r = refreshBomTable(s.doc, shape, s.getSym);
   if (!r) return;
-  const changedShape = JSON.stringify(r.shape) !== JSON.stringify(shape);
-  if (changedShape) s.commit({ ...s.doc, shapes: (s.doc.shapes ?? []).map((x) => (x.id === id ? r.shape : x)) });
-  s.showToast(refreshMessage(r.changed, r.missing));
+  if (r.conflicts) {
+    s.setDialog({ type: 'bom-refresh', id, conflicts: r.conflicts });
+    return;
+  }
+  applyRefresh(id, false);
+}
+
+/** Apply Refresh BOM, replacing or keeping cells edited by hand. */
+export function applyRefresh(id: string, keepEdits: boolean) {
+  const s = st();
+  const shape = (s.doc.shapes ?? []).find((x) => x.id === id);
+  const r = shape && refreshBomTable(s.doc, shape, s.getSym, keepEdits);
+  if (!shape || !r) return;
+  if (JSON.stringify(r.shape) !== JSON.stringify(shape)) s.commit({ ...s.doc, shapes: (s.doc.shapes ?? []).map((x) => (x.id === id ? r.shape : x)) });
+  s.showToast(refreshMessage(r, keepEdits));
 }
 
 /** The one selected BOM table (Refresh BOM in the context menu), if any. */
 export function selectedBomTable(): Shape | null {
-  const s = st();
-  if (s.selection.length !== 1) return null;
-  const t = (s.doc.shapes ?? []).find((x) => x.id === s.selection[0]);
-  return t && isTable(t) && t.table.bom ? t : null;
-}
-
-// ───────────────────────── Column-width handles ─────────────────────────
-
-/** The one selected table showing column handles (not while moving). */
-export function colTable(): Shape | null {
-  const s = st();
-  if (s.selection.length !== 1 || s.tool.kind === 'move' || s.tool.kind === 'crop') return null;
-  const t = (s.doc.shapes ?? []).find((x) => x.id === s.selection[0]);
-  return t && isTable(t) && t.table.columns.length > 1 ? t : null;
-}
-
-/** Handles on the top edge at each inner column edge (world points). */
-export function colHandles(): { col: number; p: Point; a: Point; b: Point }[] {
-  const t = colTable();
-  if (!t) return [];
-  const { xs } = tableLayout(t);
-  return xs.slice(1, -1).map((x, i) => ({
-    col: i,
-    p: toWorld(t, { x: x - t.w / 2, y: -t.h / 2 }),
-    a: toWorld(t, { x: x - t.w / 2, y: -t.h / 2 }),
-    b: toWorld(t, { x: x - t.w / 2, y: t.h / 2 }),
-  }));
-}
-
-export function colHandleAt(p: Point, tol: number): { id: string; col: number } | null {
-  const t = colTable();
-  if (!t) return null;
-  const h = colHandles().find((x) => Math.hypot(x.p.x - p.x, x.p.y - p.y) <= tol);
-  return h ? { id: t.id, col: h.col } : null;
-}
-
-export function startColDrag(id: string, col: number) {
-  const s = st();
-  s.setTool({ kind: 'tableCol', id, col, orig: s.doc });
-}
-
-export function updateColDrag(p: Point) {
-  const s = st();
-  const t = s.tool;
-  if (t.kind !== 'tableCol') return;
-  const orig = (t.orig.shapes ?? []).find((x) => x.id === t.id);
-  if (!orig) return;
-  const x = toLocal(orig, p).x + orig.w / 2;
-  const next = setColumnEdge(orig, t.col, x);
-  s.setDocTransient({ ...t.orig, shapes: (t.orig.shapes ?? []).map((x2) => (x2.id === t.id ? next : x2)) });
-}
-
-export function finishColDrag(cancel = false) {
-  const s = st();
-  const t = s.tool;
-  if (t.kind !== 'tableCol') return;
-  s.setTool({ kind: 'select' });
-  if (cancel) s.setDocTransient(t.orig);
-  else if (s.doc !== t.orig) s.commit(s.doc, t.orig);
+  const t = selectedTable();
+  return t?.table?.bom ? t : null;
 }

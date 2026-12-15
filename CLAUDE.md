@@ -314,13 +314,21 @@ Key separations:
 - Sensors & Modules (v0.9.4): MicroSD Card Module (SPI, 6-pin row, `seat: true`) and ESP-01S
   (ESP8266, 2 × 4, attach only) are dev-board products in `devboards/pinmaps.ts` (`artDir`
   'sensors-modules'); source SVGs in `public/library/symbols/sensors-modules/` are never edited.
-- Component List / BOM (v0.9.6, `editor/bom/`): `bom.ts` is pure (reads component data only,
-  never guesses; power symbols excluded; view = physical if `sym.physical` or an illustration).
-  The list is a box shape `type: 'table'` (`Shape.table`, drawn by `table.ts`; border = shape
-  stroke, background = fill), graphics only like other shapes. `table.bom` stores the source
-  (scope, ids, options): Refresh re-reads by id, keeps columns and style, replaces cells; never
-  regenerate automatically. Paste remaps `bom.ids` / row `src` to the copies. Untrusted table JSON
-  goes through `parseTable`.
+- Table Object (v0.9.6, `editor/table/`): ONE implementation for blank tables (toolbar Insert
+  Table) and Component Lists: box shape `type: 'table'` (`Shape.table`; border = shape stroke,
+  background = fill), graphics only like other shapes. `table.ts` is pure (layout, drawing, every
+  content edit, sort, search, CSV, cell hit test); `tableActions.ts` is the store side. All rows share
+  one height (h / (rows + 1)); column widths are relative. In-place editing (`tableEdit`, overlay
+  input `TableCellEditor`) is session-only. Never give the BOM its own table code.
+- Component List / BOM (`editor/bom/`): `bom.ts` is pure (reads component data only, never
+  guesses; power symbols excluded; view = physical if `sym.physical` or an illustration).
+  `table.bom` = source (scope, ids, options). Generated rows carry `src` (source ids) and `gen`
+  (generated value per keyed column; a cell differing from it was edited by hand); section rows
+  carry `view`. Refresh matches rows by shared source ids and updates in place: rows without `src`
+  (manual) and columns without `key` (custom) are kept, row order kept; a hand edit stands while
+  its generated value is unchanged, else it is a conflict the UI confirms (`bom-refresh`). Never
+  regenerate automatically. Paste remaps `bom.ids` / row `src`. Untrusted table JSON goes through
+  `parseTable`.
 - Keep dependencies minimal: React, Zustand, Tailwind, and MathJax (loaded lazily, equations only). No backend.
 
 ## Interaction rules (do not break)

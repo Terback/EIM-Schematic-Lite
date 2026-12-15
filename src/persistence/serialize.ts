@@ -366,7 +366,7 @@ export function parseTable(v: unknown): ShapeTable | null {
   if (!isObj(v) || !Array.isArray(v.columns) || !Array.isArray(v.rows)) return null;
   const columns: TableColumn[] = v.columns
     .filter(isObj)
-    .slice(0, 20)
+    .slice(0, 40)
     .map((c) => {
       const key = str(c.key) as BomColumnKey;
       const align = c.align === 'center' || c.align === 'right' ? c.align : null;
@@ -385,7 +385,17 @@ export function parseTable(v: unknown): ShapeTable | null {
       const cells = Array.isArray(r.cells) ? r.cells.slice(0, columns.length).map(cellStr) : [];
       while (cells.length < columns.length) cells.push('');
       const src = Array.isArray(r.src) ? r.src.filter((x): x is string => typeof x === 'string' && SAFE_ID.test(x)).slice(0, 5000) : [];
-      return { cells, ...(r.section === true ? { section: true } : {}), ...(src.length ? { src } : {}) };
+      // Generated values (Refresh BOM tells hand edits from them) and the view of a section heading.
+      const gen: Partial<Record<BomColumnKey, string>> = {};
+      if (isObj(r.gen)) for (const k of BOM_KEYS) if (typeof r.gen[k] === 'string') gen[k as BomColumnKey] = cellStr(r.gen[k]);
+      const view = r.section === true && (r.view === 'schematic' || r.view === 'physical') ? r.view : null;
+      return {
+        cells,
+        ...(r.section === true ? { section: true } : {}),
+        ...(view ? { view } : {}),
+        ...(src.length ? { src } : {}),
+        ...(src.length && Object.keys(gen).length ? { gen } : {}),
+      };
     });
   const st = isObj(v.style) ? v.style : {};
   const font = st.font === 'sans' || st.font === 'serif' || st.font === 'mono' ? (st.font as 'sans' | 'serif' | 'mono') : null;
@@ -396,6 +406,7 @@ export function parseTable(v: unknown): ShapeTable | null {
     headerColor: hex(st.headerColor) ?? '#111827',
     stripe: hex(st.stripe) ?? null,
     ...(font ? { font } : {}),
+    ...(typeof st.padding === 'number' && Number.isFinite(st.padding) ? { padding: clamp(st.padding, 0, 40) } : {}),
   };
   const out: ShapeTable = { columns, rows, style };
   const b = isObj(v.bom) ? v.bom : null;

@@ -5,7 +5,7 @@ The project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] - v0.9.6
 
-Component List & BOM generator.
+Component List & BOM generator and an editable Table Object.
 
 ### Component List (BOM)
 - Right-click a selection → **Generate Component List (BOM)**, or More → **Component List (BOM)…**
@@ -19,14 +19,25 @@ Component List & BOM generator.
 - Preview with Insert Table to Canvas, Export CSV, Copy Table and Cancel; previewing never changes
   the drawing.
 
-### Editable tables
-- The inserted list is an ordinary annotation table: move, resize, drag column edges, edit cells,
-  font, size, colours, header background, border colour and width, alternating rows (E). Layer
-  order, align, copy / paste, duplicate, undo, save / autosave and PNG / SVG / region export work
-  as for other shapes; SVG keeps it as vector text.
-- **Refresh BOM** (E or right-click) re-reads the source parts by id, keeps the styling and column
-  widths, replaces edited cells, and reports parts that no longer exist. A table never updates by
-  itself.
+### Table Object
+- One editable, reusable table for blank tables and Component Lists. Toolbar **Insert Table**
+  (pick columns × rows on a grid or type them) places a blank table at the view centre.
+- **Double-click** a cell or header to edit it in place (Enter = down, Tab / Shift+Tab = next /
+  previous cell, Esc = cancel). Right-click a cell → **Table**: insert / delete / move rows and
+  columns, sort by that column (natural order; sections sort separately), Export CSV, Copy.
+- **E** (Table Properties): search / filter rows, sort, add / delete / reorder rows and columns,
+  rename headers, column widths and alignment, cell padding, font and size, text / header colours,
+  header background, border colour and width, background, alternating rows, CSV and Copy.
+- Drag the handles on the top edge to set column widths. Move, resize, Layer Order, Align, copy /
+  paste, duplicate, undo, save / autosave and full / region PNG / SVG export work as for other
+  shapes; SVG keeps tables as vector text.
+
+### Refresh BOM
+- Re-reads the source parts by id and updates the generated cells in place. Manual rows, custom
+  columns and their cells, row order, column titles, widths and styling are kept; new parts are
+  inserted next to their neighbours, rows of deleted parts removed (and reported).
+- A cell edited by hand stays while its source value is unchanged. When the source changed too,
+  Refresh asks first: **Replace edits** or **Keep my edits**. A table never updates by itself.
 
 ## [0.9.5] - 2026-12-15
 

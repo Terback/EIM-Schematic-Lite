@@ -9,9 +9,18 @@ import { ColorPicker, WIRE_COLORS } from '../ColorPicker';
 import { SHAPE_PRESETS, type ShapePreset } from '../../editor/geometry/shapes';
 import { openLtspiceImport } from '../dialogs/LtspiceImportDialog';
 import { GraphicsGallery } from './GraphicsGallery';
+import { InsertTable } from './InsertTable';
 import { openBom } from '../../editor/bom/bomActions';
 
 /** v0.9.6: a small list / table glyph for Component List (BOM). */
+/** v0.9.6: a 3 × 3 grid glyph for Insert Table. */
+const TableIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
+    <rect x="2" y="2.5" width="12" height="11" rx="1.2" />
+    <path d="M2 6.2h12M2 9.8h12M6 2.5v11M10 2.5v11" />
+  </svg>
+);
+
 const BomIcon = () => (
   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
     <rect x="2" y="2.5" width="12" height="11" rx="1.2" />
@@ -453,6 +462,13 @@ export function Toolbar() {
         button={({ open, toggle }) => (
           <ToolButton title="Graphics & Icons (step markers, arrows, highlights, callouts, icons)" active={open || tool.kind === 'graphic'} onClick={toggle} testId="graphics-btn">
             <GraphicsIcon />
+          </ToolButton>
+        )}
+      />
+      <InsertTable
+        button={({ open, toggle }) => (
+          <ToolButton title="Insert Table" active={open} onClick={toggle} testId="table-insert-btn">
+            <TableIcon />
           </ToolButton>
         )}
       />

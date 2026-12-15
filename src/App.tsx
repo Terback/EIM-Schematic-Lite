@@ -25,6 +25,8 @@ import { CropBar } from './components/CropBar';
 import { ImageDialog } from './components/dialogs/ImageDialog';
 import { BomDialog } from './components/dialogs/BomDialog';
 import { TableDialog } from './components/dialogs/TableDialog';
+import { BomRefreshDialog } from './components/dialogs/BomRefreshDialog';
+import { TableCellEditor } from './components/TableCellEditor';
 import { insertImageFile } from './editor/images/imageActions';
 import { isImageFile } from './editor/images/loadImage';
 import { screenToWorld } from './editor/geometry/view';
@@ -65,6 +67,8 @@ function DialogHost() {
       return <BomDialog scope={d.scope} />;
     case 'table':
       return <TableDialog key={d.id} id={d.id} />;
+    case 'bom-refresh':
+      return <BomRefreshDialog id={d.id} conflicts={d.conflicts} />;
     case 'import-ltspice':
       return <LtspiceImportDialog key={d.fileName} fileName={d.fileName} bytes={d.bytes} error={d.error} />;
     case 'help':
@@ -140,6 +144,7 @@ export default function App() {
         >
           <SchematicCanvas />
           <ShapeContextMenu />
+          <TableCellEditor />
           <RegionBar />
           <CropBar />
         </main>

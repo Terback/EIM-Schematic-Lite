@@ -316,13 +316,250 @@ check('the table is not regenerated while editing the circuit', JSON.stringify((
   await sleep(100);
   const t1 = (await tables())[0];
   const flat = JSON.stringify(t1.table.rows);
-  check('Refresh BOM: R3 now 470Ω, C2 gone, manual edit replaced, styling kept', flat.includes('470Ω') && !flat.includes('330Ω') && t1.table.rows.filter((r) => r.cells[0] === 'C2').length === 1 && !flat.includes('Timer IC') && t1.table.style.headerBg === '#dbeafe' && t1.strokeWidth === 1.5, (await state()).toast);
+  check('Refresh BOM: R3 now 470Ω, C2 gone, hand edit with an unchanged source kept, styling kept', flat.includes('470Ω') && !flat.includes('330Ω') && t1.table.rows.filter((r) => r.cells[0] === 'C2').length === 1 && flat.includes('Timer IC') && t1.table.style.headerBg === '#dbeafe' && t1.strokeWidth === 1.5, (await state()).toast);
   check('refresh message shown', /BOM refreshed/.test((await state()).toast), (await state()).toast);
   await key('Control+z');
   check('refresh is one undo step', JSON.stringify((await tables())[0].table.rows).includes('330Ω'));
   await key('Control+y');
   tb = (await tables())[0];
 }
+// ════════════ Table Object: in-place editing, rows / columns, sort, search, padding ════════════
+const cellPt = async (t, row, col) => {
+  const total = t.table.columns.reduce((a, c) => a + c.width, 0);
+  let x0 = 0;
+  for (let j = 0; j < col; j++) x0 += (t.table.columns[j].width / total) * t.w;
+  const cw = (t.table.columns[col].width / total) * t.w;
+  const rh = t.h / (t.table.rows.length + 1);
+  return scr(t.x + x0 + cw / 2, t.y + rh * (row + 1.5));
+};
+const editor = '[data-testid=table-cell-editor]';
+const byId = async (id) => (await tables()).find((t) => t.id === id);
+const rightClickCell = async (t, row, col) => {
+  await select([t.id]);
+  const p = await cellPt(t, row, col);
+  await page.mouse.click(p.x, p.y, { button: 'right' });
+  await page.waitForSelector('[data-testid=shape-menu]');
+};
+const tableCmd = async (t, row, col, op) => {
+  await rightClickCell(t, row, col);
+  await page.hover('[data-testid=menu-table]');
+  await page.click(`[data-testid=table-op-${op}]`);
+  await sleep(60);
+  return byId(t.id);
+};
+{
+  await look(tb.x + tb.w / 2, tb.y + tb.h / 2, 1.3);
+  tb = await byId(tb.id);
+  // Double-click a value cell: edit in place, Enter saves (one undo step) and goes down.
+  const r = tb.table.rows.findIndex((x) => x.cells[0] === 'R1' && !x.section);
+  const past0 = (await state()).past;
+  let p = await cellPt(tb, r, 2);
+  await page.mouse.dblclick(p.x, p.y);
+  await page.waitForSelector(editor);
+  check('double-click a cell opens the in-place editor with its text', (await page.inputValue(editor)) === tb.table.rows[r].cells[2], await page.inputValue(editor));
+  await page.fill(editor, '1 kΩ 1%');
+  await key('Enter');
+  await sleep(60);
+  let t1 = await byId(tb.id);
+  check('Enter saves the cell (one undo step) and moves to the cell below', t1.table.rows[r].cells[2] === '1 kΩ 1%' && (await state()).past === past0 + 1 && (await page.locator(editor).count()) === 1);
+  await key('Escape');
+  check('Esc closes the editor without changes', (await page.locator(editor).count()) === 0 && (await state()).past === past0 + 1);
+  // Header: rename, Tab goes to the next header.
+  p = await cellPt(t1, -1, 1);
+  await page.mouse.dblclick(p.x, p.y);
+  await page.waitForSelector(editor);
+  await page.fill(editor, 'Part');
+  await key('Tab');
+  await sleep(60);
+  t1 = await byId(tb.id);
+  check('double-click the header renames the column; Tab moves on', t1.table.columns[1].title === 'Part' && (await page.locator(editor).count()) === 1);
+  await key('Escape');
+  // Right-click → Table: insert a manual row, a custom column, fill them in place.
+  const n0 = t1.table.rows.length;
+  const h0 = t1.h;
+  t1 = await tableCmd(t1, r, 0, 'row-below');
+  check('Table ▸ Insert Row Below adds an empty row (table grows by one row height)', t1.table.rows.length === n0 + 1 && t1.table.rows[r + 1].cells.every((c) => c === '') && Math.abs(t1.h - h0 * (n0 + 2) / (n0 + 1)) < 0.01);
+  p = await cellPt(t1, r + 1, 1);
+  await page.mouse.dblclick(p.x, p.y);
+  await page.waitForSelector(editor);
+  await page.fill(editor, 'M3 screws (manual)');
+  await key('Tab');
+  await page.fill(editor, 'x4');
+  await key('Enter');
+  await key('Escape');
+  t1 = await byId(tb.id);
+  check('manual entry typed into the new row (Tab to the next cell)', t1.table.rows[r + 1].cells[1] === 'M3 screws (manual)' && t1.table.rows[r + 1].cells[2] === 'x4', JSON.stringify(t1.table.rows[r + 1].cells));
+  const c0 = t1.table.columns.length;
+  t1 = await tableCmd(t1, r, c0 - 1, 'col-right');
+  check('Table ▸ Insert Column Right adds a custom column (table widens)', t1.table.columns.length === c0 + 1 && !t1.table.columns[c0].key && t1.w > tb.w);
+  p = await cellPt(t1, -1, c0);
+  await page.mouse.dblclick(p.x, p.y);
+  await page.waitForSelector(editor);
+  await page.fill(editor, 'Supplier');
+  await key('Enter');
+  await page.fill(editor, 'Mouser');
+  await key('Enter');
+  await key('Escape');
+  t1 = await byId(tb.id);
+  check('custom column renamed and filled in place', t1.table.columns[c0].title === 'Supplier' && t1.table.rows.some((x) => x.cells[c0] === 'Mouser'), JSON.stringify(t1.table.columns.map((c) => c.title)));
+  // Reorder: move the Supplier column left and back; move a row up and down.
+  const t2 = await tableCmd(t1, 0 + r, c0, 'col-move-left');
+  check('Move Column Left carries title, cells and width', t2.table.columns[c0 - 1].title === 'Supplier' && t2.table.rows.some((x) => x.cells[c0 - 1] === 'Mouser') && Math.abs(t2.table.columns[c0 - 1].width - t1.table.columns[c0].width) < 0.01);
+  t1 = await tableCmd(t2, r, c0 - 1, 'col-move-right');
+  const manual = t1.table.rows[r + 1];
+  t1 = await tableCmd(t1, r + 1, 1, 'row-up');
+  check('Move Row Up moves the row', JSON.stringify(t1.table.rows[r]) === JSON.stringify(manual));
+  t1 = await tableCmd(t1, r, 1, 'row-down');
+  // Sort the schematic section by reference Z→A, then A→Z (sections stay in place).
+  const sec = t1.table.rows.findIndex((x) => x.section && x.view === 'physical');
+  t1 = await tableCmd(t1, 1, 0, 'sort-desc');
+  const refs = t1.table.rows.slice(1, sec).map((x) => x.cells[0]).filter(Boolean);
+  check('Sort by column Z→A (natural order, within its section)', refs[0] === 'U1' && refs[refs.length - 1] === 'C1' && t1.table.rows[0].section && t1.table.rows[sec].section, JSON.stringify(refs));
+  t1 = await tableCmd(t1, 1, 0, 'sort-asc');
+  // Delete the inserted row and column through the menu (then undo both).
+  const mi = t1.table.rows.findIndex((x) => x.cells[1] === 'M3 screws (manual)');
+  const t3 = await tableCmd(t1, mi, 1, 'row-delete');
+  const t4 = await tableCmd(t3, 1, c0, 'col-delete');
+  check('Delete Row / Delete Column', t3.table.rows.length === t1.table.rows.length - 1 && t4.table.columns.length === c0);
+  await key('Control+z');
+  await key('Control+z');
+  t1 = await byId(tb.id);
+  check('undo restores the deleted row and column', t1.table.rows.length === t3.table.rows.length + 1 && t1.table.columns.length === c0 + 1);
+  // E: search filters the rows shown, sort, + Row, alignment, padding.
+  await select([tb.id]);
+  await key('e');
+  await page.waitForSelector('[data-testid=table-search]');
+  await page.fill('[data-testid=table-search]', 'AXIAL');
+  const shown = await page.locator('[data-testid=table-cells] tbody tr[data-testid^=table-row-]').count();
+  check('E ▸ search filters the rows shown (case-insensitive)', shown === 3 && /3 of/.test(await page.textContent('[data-testid=table-search-count]')), String(shown));
+  await page.fill('[data-testid=table-search]', '');
+  await page.selectOption('[data-testid=table-sort-col]', '2');
+  await page.click('[data-testid=table-sort-desc]');
+  await page.click('[data-testid=table-add-row]');
+  await page.selectOption(`[data-testid=table-align-${c0}]`, 'right');
+  await page.fill('[data-testid=table-padding]', '6');
+  await page.click('[data-testid=table-ok]');
+  const t5 = await byId(tb.id);
+  check('E ▸ sort, + Row, column alignment and cell padding applied (one undo step)', t5.table.rows.length === t1.table.rows.length + 1 && t5.table.columns[c0].align === 'right' && t5.table.style.padding === 6, JSON.stringify([t5.table.rows.length, t5.table.columns[c0].align, t5.table.style.padding]));
+  await key('Control+z');
+  check('undo reverts the Properties changes at once', JSON.stringify((await byId(tb.id)).table) === JSON.stringify(t1.table));
+  tb = await byId(tb.id);
+}
+
+// ════════════ Refresh keeps manual work; asks before replacing hand edits ════════════
+{
+  const flatOf = (t) => JSON.stringify(t.table.rows);
+  // R1 changes in the circuit (the R1 value cell was edited by hand) and R2 changes too (not edited).
+  await page.evaluate(() => {
+    const s = window.__schematic.getState();
+    s.commit({ ...s.doc, components: s.doc.components.map((c) => (c.id === 's-r1' ? { ...c, value: '2.2k' } : c.id === 's-r2' ? { ...c, value: '22k' } : c)) });
+  });
+  await rightClickCell(tb, 1, 0);
+  await page.click('[data-testid=menu-bom-refresh]');
+  await page.waitForSelector('[data-testid=bom-refresh-text]');
+  check('Refresh asks before replacing a cell edited by hand', /1 cell you edited/.test(await page.textContent('[data-testid=bom-refresh-text]')));
+  await page.click('[data-testid=bom-refresh-keep]');
+  await sleep(80);
+  let t1 = await byId(tb.id);
+  const c0 = t1.table.columns.findIndex((c) => c.title === 'Supplier');
+  check('Keep my edits: the edit stays, R2 updated, manual row and custom column kept', flatOf(t1).includes('1 kΩ 1%') && flatOf(t1).includes('22k') && flatOf(t1).includes('M3 screws (manual)') && c0 > 0 && flatOf(t1).includes('Mouser'), (await state()).toast);
+  await key('Control+z');
+  await rightClickCell(tb, 1, 0);
+  await page.click('[data-testid=menu-bom-refresh]');
+  await page.waitForSelector('[data-testid=bom-refresh-replace]');
+  await page.click('[data-testid=bom-refresh-replace]');
+  await sleep(80);
+  t1 = await byId(tb.id);
+  check('Replace edits: the generated value replaces the edit; manual rows / columns still kept', flatOf(t1).includes('2.2k') && !flatOf(t1).includes('1 kΩ 1%') && flatOf(t1).includes('M3 screws (manual)') && flatOf(t1).includes('Mouser'));
+  check('the edited Part header title and Timer IC name survive refresh', t1.table.columns[1].title === 'Part' && flatOf(t1).includes('Timer IC'));
+  await rightClickCell(tb, 1, 0);
+  await page.click('[data-testid=menu-bom-refresh]');
+  await sleep(80);
+  check('a second refresh asks nothing and changes nothing', (await page.locator('[data-testid=bom-refresh-text]').count()) === 0 && flatOf(await byId(tb.id)) === flatOf(t1));
+  tb = await byId(tb.id);
+}
+
+// ════════════ Toolbar: Insert Table (blank, same Table Object) ════════════
+{
+  await look(1400, 300, 1);
+  const n0 = (await tables()).length;
+  const past0 = (await state()).past;
+  await page.click('[data-testid=table-insert-btn]');
+  await page.waitForSelector('[data-testid=table-insert-popup]');
+  await page.hover('[data-testid=table-grid-2-3]');
+  check('Insert Table grid shows columns × rows', /3 × 2/.test(await page.textContent('[data-testid=table-insert-label]')));
+  await page.click('[data-testid=table-grid-2-3]');
+  await sleep(80);
+  let all = await tables();
+  let bt = all.find((t) => !t.table.bom && !all.slice(0, n0).some((o) => o.id === t.id));
+  check('grid pick inserts a blank 3 × 2 table, selected, one undo step', all.length === n0 + 1 && bt && bt.table.columns.length === 3 && bt.table.rows.length === 2 && (await state()).selection[0] === bt.id && (await state()).past === past0 + 1);
+  const v = (await state()).view;
+  const vc = { x: (box.width / 2 - v.offsetX) / v.zoom, y: (box.height / 2 - v.offsetY) / v.zoom };
+  check('blank table placed at the view centre', Math.abs(bt.x + bt.w / 2 - vc.x) <= 10 && Math.abs(bt.y + bt.h / 2 - vc.y) <= 10);
+  // Fill it in place.
+  let p = await cellPt(bt, -1, 0);
+  await page.mouse.dblclick(p.x, p.y);
+  await page.waitForSelector(editor);
+  for (const s of ['Step', 'Tool', 'Note', '1', 'Multimeter', 'set to V', '2', 'MEGO', '5 V']) {
+    await page.fill(editor, s);
+    await key('Tab');
+  }
+  await sleep(60);
+  check('Tab past the last cell closes the editor', (await page.locator(editor).count()) === 0);
+  bt = await byId(bt.id);
+  check('blank table filled by double-click + Tab', JSON.stringify(bt.table.columns.map((c) => c.title)) === '["Step","Tool","Note"]' && bt.table.rows[1].cells.join('|') === '2|MEGO|5 V', JSON.stringify(bt.table.rows));
+  // Typed size.
+  await page.click('[data-testid=table-insert-btn]');
+  await page.fill('[data-testid=table-insert-cols]', '5');
+  await page.fill('[data-testid=table-insert-rows]', '4');
+  await page.click('[data-testid=table-insert-ok]');
+  await sleep(80);
+  const selId = (await state()).selection[0];
+  const typed = (await tables()).find((t) => t.id === selId);
+  check('typed size inserts a 5 × 4 table', typed.table.columns.length === 5 && typed.table.rows.length === 4);
+  await key('Control+z');
+  check('undo removes it', (await tables()).length === n0 + 1);
+  // Same table features: E dialog (no BOM box), right-click Table menu and CSV.
+  await select([bt.id]);
+  await key('e');
+  await page.waitForSelector('[data-testid=table-cells]');
+  check('E on a blank table: same Table Properties, no Refresh BOM', (await page.locator('[data-testid=table-refresh]').count()) === 0 && (await page.locator('[data-testid=table-add-col]').count()) === 1);
+  await page.click('[data-testid=table-add-col]');
+  await page.fill('[data-testid=table-title-3]', 'Done');
+  await page.click('[data-testid=table-ok]');
+  bt = await byId(bt.id);
+  check('E ▸ + Column on the blank table', bt.table.columns.length === 4 && bt.table.columns[3].title === 'Done');
+  await rightClickCell(bt, 0, 0);
+  check('right-click a blank table: Table submenu, CSV, Layer Order; no Refresh BOM', (await page.locator('[data-testid=menu-table]').count()) === 1 && (await page.locator('[data-testid=menu-layer]').count()) === 1 && (await page.locator('[data-testid=menu-bom-refresh]').count()) === 0);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-testid=menu-table-csv]')]);
+  const f = path.join(OUT, 'table.csv');
+  await dl.saveAs(f);
+  const csv = fs.readFileSync(f, 'utf8');
+  check('Export Table as CSV (any table)', dl.suggestedFilename() === 'table.csv' && csv.startsWith('﻿Step,Tool,Note,Done\r\n1,Multimeter,set to V,'), JSON.stringify(csv.slice(0, 60)));
+  // Copy / paste keeps it a table.
+  await select([bt.id]);
+  await key('Control+c');
+  await key('Control+v');
+  await sleep(80);
+  if ((await state()).tool.kind === 'move') {
+    const q = await scr(bt.x + bt.w / 2, bt.y + bt.h + 80);
+    await page.mouse.move(q.x, q.y, { steps: 3 });
+    await page.mouse.click(q.x, q.y);
+  }
+  const copies = (await tables()).filter((t) => !t.table.bom && JSON.stringify(t.table.rows) === JSON.stringify(bt.table.rows));
+  check('copy / paste a blank table', copies.length === 2, String(copies.length));
+  // Align with another shape (the existing Align tools apply).
+  const other = copies.find((t) => t.id !== bt.id);
+  await select([bt.id, other.id]);
+  const q = await cellPt(other, 0, 0);
+  await page.mouse.click(q.x, q.y, { button: 'right' });
+  await page.waitForSelector('[data-testid=menu-align]');
+  await page.hover('[data-testid=menu-align]');
+  await page.click('[data-testid=align-left]');
+  await sleep(60);
+  check('Align Left lines up two tables', (await byId(bt.id)).x === (await byId(other.id)).x);
+}
+
 // A selection-scope table whose source is deleted.
 {
   await select(['s-r1', 's-r2', 's-d1']);
@@ -334,7 +571,7 @@ check('the table is not regenerated while editing the circuit', JSON.stringify((
   await page.waitForSelector('[data-testid=bom-preview]');
   await page.click('[data-testid=bom-insert]');
   await sleep(100);
-  const t2 = (await tables()).find((t) => t.table.bom.scope === 'selection');
+  const t2 = (await tables()).find((t) => t.table.bom?.scope === 'selection');
   check('second table from a selection', !!t2 && t2.table.bom.ids.length >= 1, JSON.stringify(t2?.table.bom.ids));
   await page.evaluate(() => { const s = window.__schematic.getState(); s.setSelection(['s-d1']); });
   await key('Delete');
@@ -385,6 +622,91 @@ check('autosave restores the tables after a reload', (await tables()).length ===
   check('region SVG export keeps the table as vector text', svg.includes('id="eim-export-region"') && svg.includes('>Reference<'));
   const png = await exportAs('PNG', path.join(OUT, 'region.png'), true);
   check('region PNG export written', fs.statSync(png).size > 5000);
+}
+
+// ════════════ Review project (final): the circuit, its BOM with a custom column and a manual row,
+// and a blank table filled by hand: all made through the UI, then saved and exported ════════════
+{
+  const file = path.join(REVIEW, 'bom-review.schematic.json');
+  const [fc] = await Promise.all([page.waitForEvent('filechooser'), key('Control+o')]);
+  await fc.setFiles(file);
+  await page.waitForFunction(() => window.__schematic.getState().doc.shapes.some((s) => s.type === 'table'));
+  await sleep(200);
+  let bt = (await tables())[0];
+  await look(bt.x + bt.w / 2, bt.y + bt.h / 2, 1);
+  bt = await byId(bt.id);
+  const last = bt.table.columns.length - 1;
+  bt = await tableCmd(bt, 1, last, 'col-right');
+  const typeAt = async (row, col, text) => {
+    const t = await byId(bt.id);
+    const p = await cellPt(t, row, col);
+    await page.mouse.dblclick(p.x, p.y);
+    await page.waitForSelector(editor);
+    await page.fill(editor, text);
+    await key('Enter');
+    await key('Escape');
+  };
+  await typeAt(-1, last + 1, 'Notes');
+  const rowOf = (t, view, ref) => {
+    let v = null;
+    return t.table.rows.findIndex((r) => (r.section ? ((v = r.view), false) : v === view && r.cells[0] === ref));
+  };
+  bt = await byId(bt.id);
+  await typeAt(rowOf(bt, 'schematic', 'C1'), last + 1, 'sets the blink rate');
+  await typeAt(rowOf(bt, 'physical', 'R3'), last + 1, 'LED current');
+  bt = await byId(bt.id);
+  bt = await tableCmd(bt, bt.table.rows.length - 1, 1, 'row-below');
+  const mr = bt.table.rows.length - 1;
+  await typeAt(mr, 1, 'Hookup wire kit');
+  await typeAt(mr, 3, '1');
+  await typeAt(mr, last + 1, 'added by hand');
+  await select([bt.id]);
+  await key('e');
+  await page.waitForSelector(`[data-testid=table-width-${last + 1}]`);
+  await page.fill(`[data-testid=table-width-${last + 1}]`, '120');
+  await page.click('[data-testid=table-ok]');
+  bt = await byId(bt.id);
+  check('review: BOM with a custom Notes column and a manual row', bt.table.columns[last + 1].title === 'Notes' && bt.table.rows[mr].cells[1] === 'Hookup wire kit', JSON.stringify(bt.table.rows[mr].cells));
+  // A blank table from the toolbar, filled by hand, placed under the BOM.
+  await page.click('[data-testid=table-insert-btn]');
+  await page.click('[data-testid=table-grid-3-3]');
+  await sleep(80);
+  const sid = (await state()).selection[0];
+  await page.evaluate(({ id, x, y }) => {
+    const s = window.__schematic.getState();
+    s.commit({ ...s.doc, shapes: s.doc.shapes.map((o) => (o.id === id ? { ...o, x, y } : o)) });
+  }, { id: sid, x: bt.x, y: Math.round((bt.y + bt.h + 40) / 10) * 10 });
+  const st0 = await byId(sid);
+  await look(st0.x + st0.w / 2, st0.y + st0.h / 2, 1);
+  const s1 = await byId(sid);
+  const p = await cellPt(s1, -1, 0);
+  await page.mouse.dblclick(p.x, p.y);
+  await page.waitForSelector(editor);
+  for (const v of ['Step', 'Build step', 'Check', '1', 'Seat U1 across the centre gap', 'pin 1 top left', '2', 'Place R1, R2, C1, C2 next to U1', 'values match the BOM', '3', 'Add R3 and D1, then the jumpers', 'LED blinks']) {
+    await page.fill(editor, v);
+    await key('Tab');
+  }
+  await sleep(60);
+  // Widen the description column in Properties.
+  await select([sid]);
+  await key('e');
+  await page.waitForSelector('[data-testid=table-width-1]');
+  await page.fill('[data-testid=table-width-0]', '40');
+  await page.fill('[data-testid=table-width-1]', '230');
+  await page.fill('[data-testid=table-width-2]', '140');
+  await page.selectOption('[data-testid=table-align-0]', 'center');
+  await page.click('[data-testid=table-ok]');
+  const s2 = await byId(sid);
+  check('review: blank Build steps table filled by hand', s2.table.rows[2].cells[1] === 'Add R3 and D1, then the jumpers' && s2.table.columns[0].align === 'center', JSON.stringify(s2.table.rows[2].cells));
+  await select([]);
+  await key('Home');
+  await sleep(300);
+  const [dl] = await Promise.all([page.waitForEvent('download'), key('Control+s')]);
+  await dl.saveAs(file);
+  await page.screenshot({ path: path.join(REVIEW, 'bom-review-editor.png') });
+  const svg = fs.readFileSync(await exportAs('SVG', path.join(REVIEW, 'bom-review.svg')), 'utf8');
+  check('review SVG: both tables as vector text', svg.includes('>Notes<') && svg.includes('>Hookup wire kit<') && svg.includes('>Build step<') && !svg.includes('<foreignObject'));
+  await exportAs('PNG', path.join(REVIEW, 'bom-review.png'));
 }
 
 check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));

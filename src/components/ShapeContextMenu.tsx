@@ -7,6 +7,23 @@ import type { StackOp } from '../editor/geometry/shapes';
 import type { AlignOp } from '../editor/tools/align';
 import { hasLeads } from '../editor/geometry/leads';
 import { bomSelectionIds, openBom, refreshBom, selectedBomTable } from '../editor/bom/bomActions';
+import { copyTableText, exportTableCsv, selectedTable, startCellEdit, tableOp, tableOpEnabled, type TableOp } from '../editor/table/tableActions';
+
+// v0.9.6 Table submenu (right-click a cell of the selected table).
+const TABLE_OPS: { op: TableOp; label: string; sep?: boolean }[] = [
+  { op: 'row-above', label: 'Insert Row Above' },
+  { op: 'row-below', label: 'Insert Row Below' },
+  { op: 'row-up', label: 'Move Row Up' },
+  { op: 'row-down', label: 'Move Row Down' },
+  { op: 'row-delete', label: 'Delete Row' },
+  { op: 'col-left', label: 'Insert Column Left', sep: true },
+  { op: 'col-right', label: 'Insert Column Right' },
+  { op: 'col-move-left', label: 'Move Column Left' },
+  { op: 'col-move-right', label: 'Move Column Right' },
+  { op: 'col-delete', label: 'Delete Column' },
+  { op: 'sort-asc', label: 'Sort by This Column A→Z', sep: true },
+  { op: 'sort-desc', label: 'Sort by This Column Z→A' },
+];
 
 const ALIGN: { op: AlignOp; label: string; sep?: boolean }[] = [
   { op: 'left', label: 'Align Left' },
@@ -42,6 +59,7 @@ export function ShapeContextMenu() {
   const ref = useRef<HTMLDivElement>(null);
   const [layerOpen, setLayerOpen] = useState(false);
   const [alignOpen, setAlignOpen] = useState(false);
+  const [tableOpen, setTableOpen] = useState(false);
 
   useEffect(() => {
     if (!menu) return;
@@ -55,6 +73,7 @@ export function ShapeContextMenu() {
   useEffect(() => {
     setLayerOpen(false);
     setAlignOpen(false);
+    setTableOpen(false);
   }, [menu]);
 
   if (!menu) return null;
@@ -78,6 +97,8 @@ export function ShapeContextMenu() {
   // v0.9.6: Component List for selected components / jumper wires; Refresh BOM for one BOM table.
   const bomCount = bomSelectionIds().length;
   const bomTable = selectedBomTable();
+  const table = selectedTable();
+  const cell = menu.cell && table && menu.cell.id === table.id ? menu.cell : null;
   return (
     <div
       ref={ref}
@@ -220,17 +241,58 @@ export function ShapeContextMenu() {
           Detach from breadboard
         </button>
       )}
+      {!bend && table && (
+        <>
+          {cell && (
+            <button role="menuitem" className={item} onClick={run(() => startCellEdit(cell))} data-testid="menu-table-edit-cell">
+              {cell.row === -1 ? 'Rename Column' : 'Edit Cell'}
+              <span className="float-right text-slate-400">Double-click</span>
+            </button>
+          )}
+          {cell && (
+            <div className="relative" onMouseEnter={() => setTableOpen(true)} onMouseLeave={() => setTableOpen(false)}>
+              <button role="menuitem" aria-haspopup="menu" aria-expanded={tableOpen} className={item} onClick={() => setTableOpen((v) => !v)} data-testid="menu-table">
+                Table<span className="float-right text-slate-400">▸</span>
+              </button>
+              {tableOpen && (
+                <div role="menu" className="absolute left-full top-0 -mt-1 min-w-[13rem] rounded border border-slate-300 bg-white py-1 shadow-lg" data-testid="table-menu">
+                  {TABLE_OPS.map((o) => (
+                    <div key={o.op}>
+                      {o.sep && <div className="my-1 border-t border-slate-200" />}
+                      <button
+                        role="menuitem"
+                        disabled={!tableOpEnabled(cell, o.op)}
+                        className={`${item} disabled:text-slate-300 disabled:hover:bg-transparent`}
+                        onClick={run(() => tableOp(cell, o.op))}
+                        data-testid={`table-op-${o.op}`}
+                      >
+                        {o.label}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+          <button role="menuitem" className={item} onClick={run(() => exportTableCsv(table.id))} data-testid="menu-table-csv">
+            Export Table as CSV
+          </button>
+          <button role="menuitem" className={item} onClick={run(() => void copyTableText(table.id))} data-testid="menu-table-copy">
+            Copy Table as Text
+          </button>
+        </>
+      )}
       {!bend && bomCount > 0 && (
         <button role="menuitem" className={item} onClick={run(() => openBom('selection'))} data-testid="menu-bom">
           Generate Component List (BOM)…
         </button>
       )}
       {!bend && bomTable && (
-        <button role="menuitem" className={item} onClick={run(() => refreshBom(bomTable.id))} title="Re-reads the source components; replaces generated cell contents" data-testid="menu-bom-refresh">
+        <button role="menuitem" className={item} onClick={run(() => refreshBom(bomTable.id))} title="Re-reads the source components by id; keeps added rows and columns, asks before replacing edited cells" data-testid="menu-bom-refresh">
           Refresh BOM
         </button>
       )}
-      {!bend && (bomCount > 0 || bomTable) && <div className="my-1 border-t border-slate-200" />}
+      {!bend && (bomCount > 0 || bomTable || table) && <div className="my-1 border-t border-slate-200" />}
       <button role="menuitem" className={item} onClick={run(A.duplicate)} data-testid="menu-duplicate">
         Duplicate<span className="float-right text-slate-400">Ctrl+D</span>
       </button>

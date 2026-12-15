@@ -4,7 +4,7 @@ import { scopeSvgIds } from '../../library/svgIds';
 import { cropOf } from '../images/images';
 import { layoutTextBox } from '../text/textLayout';
 import { GRAPHIC_BY_ID, drawTemplate } from '../graphics/templates';
-import { tableBody } from '../bom/table';
+import { tableBody } from '../table/table';
 
 const fmt = (v: number) => String(Math.round(v * 100) / 100);
 const HEX = /^#[0-9a-f]{6}$/i;

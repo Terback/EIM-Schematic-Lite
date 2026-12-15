@@ -13,7 +13,7 @@ import {
 import type { ComponentInstance, Point, Rect, SchematicDoc, Shape, SymbolDef } from '../../types';
 import { bendHandles, drawRoute, graphicDraft, leadDropPoint, leadHandles, shapeDraft, wirePreview } from '../actions';
 import { isFlexible, jumperShape, wireCenterline, wirePoints } from '../geometry/jumperPath';
-import { colHandles } from '../bom/bomActions';
+import { colHandles } from '../table/tableActions';
 import { boxCorners, hasRotateHandle, isLine, lineEnds, rotateHandlePos, ROTATE_HANDLE_PX, shapeHandles } from '../geometry/shapes';
 import { renderShape, textBoxGeometry } from '../renderer/shapeRender';
 import { layoutTextBox } from '../text/textLayout';

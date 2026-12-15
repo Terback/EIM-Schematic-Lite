@@ -481,7 +481,7 @@ export interface ShapeEquation {
 }
 
 
-// ── v0.9.6 tables (Component List / BOM) ──
+// ── v0.9.6 tables (one Table Object: blank tables and Component Lists / BOMs) ──
 
 /** What a generated BOM column shows (refresh refills cells by key). */
 export type BomColumnKey = 'ref' | 'name' | 'value' | 'model' | 'qty' | 'package';
@@ -500,6 +500,11 @@ export interface TableRow {
   section?: boolean;
   /** Ids of the source objects this row was generated from (components, jumper wires). */
   src?: string[];
+  /** Generated BOM rows: the generated value of each keyed column at the last generate / refresh
+   *  (a cell that differs from it was edited by hand). */
+  gen?: Partial<Record<BomColumnKey, string>>;
+  /** Generated BOM section rows: which view the heading stands for. */
+  view?: 'schematic' | 'physical';
 }
 
 /** Text and fill styling of a table; border = shape stroke, background = shape fill. */
@@ -511,6 +516,8 @@ export interface TableStyle {
   /** Alternate data row background, or null for none. */
   stripe: string | null;
   font?: TextFontFamily;
+  /** Left / right cell padding in world units (absent = from the font size). */
+  padding?: number;
 }
 
 /** Which views a BOM lists: both, one of them, or both in separate sections. */
