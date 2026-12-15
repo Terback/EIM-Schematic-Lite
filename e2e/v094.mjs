@@ -425,17 +425,18 @@ const pasted = (await state()).doc.shapes.filter((x) => x.label?.text === PARA);
 check('copy / paste keeps the text layout settings', pasted.length === 2 && pasted.every((x) => x.label.layout === 'fit'));
 // Exported SVG wraps identically (same lines, same size) to the canvas.
 const editorLines = await page.evaluate((id) => [...document.querySelectorAll(`[data-testid=canvas] g[data-id="${id}"] tspan`)].map((t) => t.textContent), tb.id);
-const exported = await page.evaluate(async (id) => {
-  const s = window.__schematic.getState();
-  const mod = await import('/src/export/exporters.ts').catch(() => null);
-  if (!mod) return null;
-  const { THEMES } = await import('/src/editor/renderer/themes.ts');
-  const r = mod.buildExportSvg(s.doc, { theme: THEMES[s.settings.theme], getSym: s.getSym, background: 'transparent', padding: 10, includeRefImage: false, refImage: null });
-  const d = new DOMParser().parseFromString(r.svg, 'image/svg+xml');
-  return [...d.querySelectorAll('tspan')].map((t) => t.textContent);
-}, tb.id);
-if (exported) check('SVG export has the same wrapped lines as the canvas', editorLines.every((l) => exported.includes(l)) && editorLines.length > 1, `${editorLines.length} lines`);
-else console.log('(export module not importable on this server: checked by the unit tests)');
+// Through the Export dialog (entire drawing, SVG), as a user would.
+await key('Escape');
+await key('Control+e');
+await page.waitForSelector('[data-testid=export-go]');
+if (await page.locator('[data-testid=export-area-drawing]').count()) await page.click('[data-testid=export-area-drawing]');
+await page.click('button:text-is("SVG")');
+const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-testid=export-go]')]);
+const svgFile = path.join(OUT, 'textbox-export.svg');
+await dl.saveAs(svgFile);
+const svgText = fs.readFileSync(svgFile, 'utf8');
+const exported = [...svgText.matchAll(/<tspan[^>]*>([^<]*)<\/tspan>/g)].map((m) => m[1].replace(/&amp;/g, '&'));
+check('SVG export has the same wrapped lines as the canvas', editorLines.length > 1 && editorLines.every((l) => exported.includes(l)), `${editorLines.length} lines`);
 
 // ════════════ MEGO 3–24 V and VEGO display in the dialog ════════════
 await clear();

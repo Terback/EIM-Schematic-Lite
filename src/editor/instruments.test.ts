@@ -399,6 +399,12 @@ describe('VEGO four-digit reading and Ω / kΩ / MΩ (v0.9.4)', () => {
     ];
     for (const [i, o] of table) expect(ohms(i), i).toBe(o);
   });
+  it('typed precision is kept when no k / M conversion is involved (5.00 V shows 5.00)', () => {
+    expect(parseVegoReading('5.00', 'V')).toBe('5.00');
+    expect(parseVegoReading('007.50', 'mA')).toBe('7.50');
+    expect(vegoReading('5.00', 'V')).toMatchObject({ digits: '5.00' });
+    expect(parseVegoReading('2.20k', 'Ω')).toBe('2200');
+  });
   it('suffix input is stored in ohms', () => {
     const table: [string, string][] = [['2.2k', '2200'], ['4.7k', '4700'], ['100k', '100000'], ['1M', '1000000'], ['2.2M', '2200000'], ['4.7K', '4700'], ['470 Ω', '470'], ['0.5', '0.5'], ['1.50k', '1500']];
     for (const [i, o] of table) expect(parseVegoReading(i, 'Ω'), i).toBe(o);

@@ -302,9 +302,10 @@ export function validReadingText(s: string): boolean {
 }
 
 /** Canonical decimal text: no leading zeros (one before the point), no trailing fraction zeros. */
-function canonical(neg: boolean, int: string, frac: string): string {
+function canonical(neg: boolean, int: string, frac: string, keepFrac = false): string {
   const i = int.replace(/^0+(?=\d)/, '') || '0';
-  const f = frac.replace(/0+$/, '');
+  // Typed precision is kept (5.00 V stays 5.00); only a k / M conversion drops trailing zeros.
+  const f = keepFrac ? frac : frac.replace(/0+$/, '');
   const body = f ? `${i}.${f}` : i;
   return neg && /[1-9]/.test(body) ? `-${body}` : body;
 }
@@ -332,7 +333,7 @@ export function parseVegoReading(s: string, mode: MeasurementMode): string | nul
   const prefix = m[3] ?? '';
   const [int, frac = ''] = m[2].split('.');
   const [i, f] = shiftPoint(int, frac, prefix === 'M' ? 6 : prefix ? 3 : 0);
-  const out = canonical(m[1] === '-', i, f);
+  const out = canonical(m[1] === '-', i, f, !prefix);
   return validReadingText(out) ? out : null;
 }
 

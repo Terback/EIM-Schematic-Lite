@@ -22,16 +22,18 @@ technical writers who need clean, professional electronic schematic diagrams —
   Library** (breadboards and physical parts), **EIM Library** (official EIM Technology products)
   and **My Library** (your own symbols, stored in the browser),
   with search across names, categories, manufacturer, product, family, keywords and symbol type
-- **Configurable EIM instruments**: MEGO (output voltage on a red three-digit display), VEGO
-  (measurement mode V / mA / A / Ω / °C with the selector on its marking, optional reading) and
+- **Configurable EIM instruments**: MEGO (output voltage 3–24 V on a red three-digit display), VEGO
+  (measurement mode V / mA / A / Ω / °C with the selector on its marking, optional four-digit
+  reading with Ω / kΩ / MΩ) and
   Zoolark (Function Generator with amplitude / frequency / offset, or Oscilloscope screen; 12
   header terminals), each set per placed instrument with **E**. Values are illustrative; nothing is
   simulated.
 - **EIM circuit modules**: MEGO Dual (positive and negative output voltages), 10-bit R2R DAC,
   Rotary Encoder & Pushbuttons and Speaker Module, with a coloured, named anchor on every contact
-- **Development boards and display modules** (Standard Library): Arduino Uno R3,
-  ESP32-S3-DevKitC-1, XIAO ESP32S3, SSD1306 OLED and ST7789 LCD, each as a Board View and a Block
-  Diagram with every header contact as a named, coloured anchor
+- **Development boards, display modules and modules** (Standard Library): Arduino Uno R3,
+  ESP32-S3-DevKitC-1, XIAO ESP32S3, SSD1306 OLED, ST7789 LCD, MicroSD Card Module (SPI) and
+  ESP-01S Wi-Fi Module (ESP8266), each as a Board View and a Block Diagram (solid white body)
+  with every header contact as a named, coloured anchor
 - **EIM development boards**: STEPico and STEPFPGA, each as a Board View (product artwork, 40
   coloured pin indicators) and a Block Diagram, with switchable pin names / numbers
 - Schematic, **full-colour illustration** and block symbols, all wired the same way; optional
@@ -40,16 +42,21 @@ technical writers who need clean, professional electronic schematic diagrams —
 - KiCad-style hover shortcuts: **A** add · **W** wire · **R** rotate · **M** move · **G** drag ·
   **E** edit · **X/Y** mirror · **J** junction · **T** text · **L** label · **P** power ·
   **X** on a pin: No Connect marker
-- Orthogonal wire drawing with anchor snapping; wires follow components when dragged (**G**)
+- Orthogonal wire drawing with **smart snap** (pins, then wire ends and junctions, then dashed
+  horizontal / vertical alignment guides, then the grid), stable elbows and automatic cleanup of
+  accidental jogs; wires follow components when dragged (**G**)
 - Automatic junction dots where three or more branches meet; crossings stay unconnected unless you
-  press **J** on them
+  press **J** on them. Dots follow the layer of their wires (a wire sent behind a part takes its
+  dot with it)
 - IC/module generator with any number of pins, bulk pin entry, and editing of placed ICs (**E**)
 - Per-LED colours and **individual wire colours** (press **E** on a wire, or pick a colour for new
   wires in the toolbar); junction dots take the shared colour of their wires
 - **Annotation shapes** (toolbar Shapes menu): rectangles, rounded rectangles, ellipses, circles,
   lines, arrows and text boxes with outline / fill / opacity / dash / arrowhead styles, resize
   handles and right-click stacking (behind or above the circuit). Free text has colour, bold,
-  italic and alignment. Shapes never affect connections.
+  italic and alignment. Text boxes **wrap to their width** (Auto wrap), **shrink to fit** (Fit to
+  box) or keep lines as typed (Manual), with vertical alignment, padding and font. Shapes never
+  affect connections.
 - **Math equations** (Shapes → Math Equation): type LaTeX (or start from a template such as the
   voltage divider) with a live preview, font size and colour; equations move, resize, rotate and
   export as vector graphics like other annotations, and stay editable from their source.
@@ -59,7 +66,8 @@ technical writers who need clean, professional electronic schematic diagrams —
 - **No Connect markers** (**X** on a pin) to show that a pin is left unconnected on purpose
 - **Breadboards on the same canvas**: half (400 holes) and full (830 holes) breadboards, physical
   resistors (colour bands), capacitors, LED, diode, TO-92, TO-220 MOSFET, push button, slide
-  switch, passive buzzer, electret microphone and a Generic DIP IC with any label; parts snap into holes and move, rotate and copy with their board; **jumper wires** with
+  switch, passive buzzer, electret microphone and a Generic DIP IC with any label; parts snap into holes and move, rotate and copy with their board; **stretchable leads** on resistors,
+  diodes, capacitors, LEDs and TO-92 parts (**B**); **jumper wires** with
   thickness, rounded corners and Dupont / bare / alligator-clip ends. Illustration only: nothing
   is simulated or checked electrically.
 - **Flexible jumper wires**: orthogonal, angled or free-curve routing with draggable bend points
@@ -125,6 +133,18 @@ Import…** — see [Moving My Library to another site or computer](docs/moving-
   - **SSD1306 OLED** (I2C): GND, VCC, SCL, SDA. **ST7789 LCD** (SPI, not I2C): GND, VCC, SCL, SDA,
     RES, DC, CS, BLK, as printed on the module.
 
+  **Sensors & Modules** (v0.9.4):
+  - **MicroSD Card Module (SPI)**: one 6-pin header, VCC, CS, MOSI, CLK, MISO, GND as printed on
+    the module. It seats in a breadboard row (all six contacts in one straight 2.54 mm row).
+    Check your module's supply voltage: 3.3 V-only and 5 V (with regulator) variants look alike.
+  - **ESP-01S Wi-Fi Module (ESP8266)**: 2 × 4 header, antenna at the top, component side up:
+    upper row GND, GPIO2, GPIO0, RXD; lower row TXD, EN, RST, VCC (pins 1–8, the AZ-Delivery
+    datasheet drawing). 3.3 V only. Attach only (a 2 × 4 header does not straddle a breadboard).
+  - **Generic I²C Module** and **Generic Sensor Module** blocks.
+
+  All Block Diagrams (these modules, the boards and displays, the EIM boards and the generic
+  modules) have a solid white body, also in transparent exports, so they hide what is behind them.
+
   Colours: power red, GND black, signal green, analog yellow, NC hollow. Contacts sit exactly on
   the artwork's header holes, so some are off the 10-unit grid; wires still snap to them. Board
   Views can be attached to a breadboard (right-click → Attach to) but are never seated in holes.
@@ -132,12 +152,16 @@ Import…** — see [Moving My Library to another site or computer](docs/moving-
   [`public/library/eim/`](public/library/eim/) (categories Instruments, Development Boards, Circuit
   Modules). Read-only like the Standard Library. The instruments are configured per placed
   instance:
-  - **MEGO** (DC power supply): output voltage, shown as 0.00–9.99 / 10.0–99.9 on its display; four
+  - **MEGO** (DC power supply): output voltage 3–24 V (decimals allowed; anything outside the
+    range is refused with "MEGO output voltage range is 3–24 V." and never applied or clamped),
+    shown as 3.00–9.99 / 10.0–24.0 on its display; four
     terminals on the bottom edge in two red (+) / black (GND) pairs. Turned 90° (**R**) beside a
     breadboard it plugs into the power rails: red on +, black on −.
   - **VEGO** (multimeter): mode V, mA, A, Ω or °C; the selector knob points at the mode's marking
     and the LCD shows the unit. An optional reading (hidden by default; with it hidden the unit and
-    knob stay); its three sockets are the anchors (red, black COM, red).
+    knob stay) on a four-digit display (the decimal point and minus take no digit; values that need
+    more digits are rounded, "OL" when out of range). Resistance accepts 2.2k / 1M and shows Ω, kΩ
+    (lowercase k) or MΩ, the k / M beside Ω; its three sockets are the anchors (red, black COM, red).
   - **Zoolark**: Function Generator or Oscilloscope screen; Function Generator amplitude,
     frequency (Hz / kHz / MHz) and DC offset, shown on the screen on request. Twelve header
     terminals (2 × 6): +5V, −5V, 3.3V (red), PWM, DC (green), WAV (brown), CH1 (yellow), CH2 (cyan)
@@ -167,7 +191,8 @@ Import…** — see [Moving My Library to another site or computer](docs/moving-
 - **Breadboard Library** — a half breadboard (400 holes), a full breadboard (830 holes) and
   physical parts with real 2.54 mm footprints: axial resistor and diode, ceramic and electrolytic
   capacitors, 5 mm LED, TO-92, TO-220 MOSFET, tactile push button, 3-pin slide switch, passive
-  buzzer, electret microphone and a **Generic DIP IC (physical)**. See
+  buzzer, electret microphone (both drawn slightly from above, leads ending on their holes) and
+  a **Generic DIP IC (physical)**. See
   [Breadboards and jumper wires](#breadboards-and-jumper-wires).
 - **My Library** — symbols you create (Import SVG, IC Builder, duplicates, imports). Use the `⋯`
   button on a symbol (or right-click it) for Export / Delete, and **Import… / Export…** in the
@@ -194,6 +219,7 @@ symbol later changes or disappears.
 | T / L | Text / Label | Home | Fit to view |
 | P | Power symbol | Wheel / Middle drag | Zoom / Pan |
 | X on a pin | No Connect marker on / off | Ctrl+E | Export |
+| B | Edit leads of a breadboard part | Alt (dragging a lead) | Place the tip off the grid |
 
 Shortcuts act on the selection, or on the object under the mouse cursor if nothing is selected.
 
@@ -246,6 +272,14 @@ Breadboards are ordinary parts on the same canvas as your schematic: there is no
 - **Sliding Switch (3-pin)**: choose the knob position (Left / Right) in Properties.
 - **MOSFET (TO-220, 3-pin)**: an editable top label (IRLZ34N, IRFZ44N, Q1 …) and optional G / D / S
   letters (Properties → Show pin letters; the common N-channel order, check the datasheet).
+- **Stretchable leads** (resistor, diode, ceramic and electrolytic capacitors, LED, TO-92):
+  select the part and press **B** (or right-click / Properties → Edit Leads). Drag a square handle
+  to move one lead tip: it snaps to a real breadboard hole under it, else to the grid (**Alt**:
+  anywhere). The body never stretches; wires on the pin follow, but a wire plugged into the hole
+  the tip leaves stays in that hole. A part whose tips are all on holes stays seated (also across
+  the centre channel); a tip off the holes unseats it. **Reset Leads** restores the footprint.
+  **Esc**, **B** or a click elsewhere leaves lead editing. Leads are saved, copied, undone and
+  exported like the rest of the part.
 - **Resistor colour bands** follow the value (e.g. 4.7k → yellow, violet, red, gold) when four
   bands can show it exactly; otherwise the resistor is drawn without bands.
 - **Assemblies**: moving or rotating a board moves everything plugged into it, the jumpers between
@@ -277,7 +311,9 @@ Breadboards are ordinary parts on the same canvas as your schematic: there is no
 Examples: [`examples/`](examples/) has an LED experiment, an NE555 blinker and a supply +
 divider with VEGO and Zoolark, as editable projects with their exports.
 [`review/v0.9.3/`](review/v0.9.3/) has the v0.9.3 examples: flexible breadboard wiring, images,
-XIAO with displays, and the Arduino / ESP32-S3 boards.
+XIAO with displays, and the Arduino / ESP32-S3 boards. [`review/v0.9.4/`](review/v0.9.4/) has the
+v0.9.4 examples: stretched leads, the new modules, block diagrams, smart guides, junction layers,
+text box layouts and the MEGO / VEGO displays.
 
 ## Inserting images
 

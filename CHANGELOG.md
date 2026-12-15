@@ -3,6 +3,76 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [0.9.4] - Unreleased
+
+Usability and visual refinement. Not released yet: on `develop/v0.9.4`, awaiting manual
+acceptance (no tag, not deployed).
+
+### Instruments
+- **MEGO** output voltage range is **3–24 V** (both ends valid, decimals allowed). A value outside
+  the range shows "MEGO output voltage range is 3–24 V." and is never applied or clamped: the
+  previous valid voltage stays. An empty field while typing keeps the current value. Presets
+  3.3 / 5 / 6 / 9 / 12 / 24 V. Projects saved with a voltage outside the new range still open
+  unchanged. Artwork, terminals, polarity and breadboard placement are unchanged.
+- **VEGO** reading on a **four-digit** display in every mode (the decimal point and minus sign
+  take no digit cell; no overflow or scientific notation; "OL" when out of range; rounding
+  carries into the next unit, e.g. 999.95 Ω → 1 kΩ).
+- **VEGO resistance** in Ω, **kΩ** (lowercase k) and **MΩ**; type 2.2k, 4.7K or 1M (stored in
+  ohms). The k / M sits beside Ω at the lower right of the LCD.
+- **VEGO selector pointer** recalibrated to the printed mode markings (A and mA in particular),
+  measured on the product artwork and the mode reference images.
+
+### Breadboard parts and modules
+- **Electret microphone** and **passive buzzer** are drawn as subtle 2.5D cylinders seen slightly
+  from above, with visible leads ending exactly on their pins. Footprints, ids, seating, rotation
+  and connections are unchanged; the schematic symbols are untouched.
+- New **Sensors & Modules** in the Standard Library, from the supplied artwork (committed
+  unmodified), each as a Board View and a Block Diagram from one pin map:
+  - **MicroSD Card Module (SPI)**: VCC, CS, MOSI, CLK, MISO, GND (as printed). Seats in a
+    breadboard row (one straight 2.54 mm row of six).
+  - **ESP-01S Wi-Fi Module (ESP8266)**: 2 × 4 header, GND, GPIO2, GPIO0, RXD / TXD, EN, RST, VCC
+    (pins 1–8 per the AZ-Delivery ESP8266-01S datasheet). Attach only.
+  - Anchors exactly on the contacts: power red, GND black, signal green.
+
+### Stretchable leads
+- Resistors, diodes, ceramic and electrolytic capacitors, LEDs and TO-92 parts have
+  **stretchable leads**: select the part and press **B** (or Edit Leads in the context menu /
+  Properties), then drag a lead tip. Tips snap to real breadboard holes (also across the centre
+  channel), else to the grid; Alt places them freely. The body never stretches; wires follow;
+  seating, rotation, assemblies, No Connect markers, undo, save / load, autosave, copy / paste,
+  duplicate, layer order and every export keep the leads. **Reset Leads** restores the footprint.
+  DIP ICs, boards, headers, modules, instruments and schematic symbols are unchanged.
+
+### Drawing
+- **Block Diagrams** (generic modules, EIM boards, third-party boards, display modules and the
+  new modules) have a **solid white body** in the editor and in SVG / PNG exports. The canvas,
+  transparent exports, physical artwork, ordinary symbols and images are unchanged.
+- **Smart snap** for ordinary wires: pins and connection anchors first (their true, possibly
+  off-grid position, with Snap on or off), then wire ends and junctions, then horizontal /
+  vertical **alignment guides** (dashed, editor only, never saved or exported), then the grid,
+  then free. Tolerances are in screen pixels; alignment holds until you clearly move away.
+- **Stable wire routing**: the elbow direction is decided by the first clear movement after each
+  corner and kept despite small hand movements; a clear move along the other axis flips it.
+- **Wire cleanup**: a newly drawn wire loses duplicate points, zero-length and back-tracking
+  segments, redundant corners and tiny accidental jogs, only when that changes nothing it
+  connects to. Saved drawings are never changed. Flexible jumper wires are unchanged.
+- **Junction dots** follow the layer of their wires (the highest one when they differ), so a wire
+  sent behind a part takes its dot with it; identical in the editor and every export.
+
+### Text boxes
+- Three layouts: **Auto wrap** (default for new text boxes: keeps the size, wraps to the box
+  width, explicit line breaks kept), **Fit to box** (wraps and makes the text smaller only when it
+  would not fit, never larger than the chosen size) and **Manual** (lines as typed; text boxes
+  from earlier versions stay Manual and look exactly as before).
+- Vertical alignment (top / middle / bottom), padding and font (theme, sans-serif, serif,
+  monospace). Wrapping uses real font metrics, handles long words, URLs and Chinese text, never
+  changes the stored text, and reflows when the box is resized. Text that does not fit is never
+  cut off: a red marker shows it in the editor and exports include it. Canvas and exports use the
+  same layout.
+
+### Verification
+- New unit tests (leads, smart snap, drawing, text layout, modules) and `e2e/v094.mjs`.
+
 ## [0.9.3] - 2026-12-13
 
 Flexible jumper wires, inserted images, attachment for more products and new Standard Library

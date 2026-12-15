@@ -56,6 +56,27 @@ Pin maps (`src/library/devboards/pinmaps.ts`) follow the public documentation:
 Which header lies on which board edge follows the supplied artwork; the sources give the order
 along each header.
 
+## Sensors & Modules (v0.9.4)
+
+`public/library/symbols/sensors-modules/SD Card Module.svg` and `ESP32 WiFi Module.svg` were
+supplied by the project owner as original drawings and are committed unmodified; the generated
+Board Views copy them unchanged (`scripts/std-boards.mts`). Despite its file name, the Wi-Fi
+artwork shows an **ESP-01S (ESP8266)**: 14.3 × 24.5 mm outline with a PCB meander antenna, a QFN
+chip with an SOIC-8 flash and a 2 × 4 header.
+
+Pin maps (`src/library/devboards/pinmaps.ts`):
+
+- ESP-01S: AZ-Delivery "ESP8266-01S" datasheet, page 6 (pin configuration drawing), checked
+  against esp32.co.uk "ESP-01 / ESP-01S pinout" (pin 1 GND … pin 8 VCC, 3.3 V) and mischianti.org
+  "ESP-01S high-resolution pinout". With the antenna at the top and the components facing the
+  viewer: upper row GND, GPIO2, GPIO0, RXD; lower row TXD, EN, RST, VCC. The supplied artwork
+  colours its pads differently (red top left); the datasheet order was used and the EIM dots are
+  drawn over the pads.
+- MicroSD Card Module: the pin names printed on the supplied artwork (VCC, CS, MOSI, CLK, MISO,
+  GND), the same order as the common SPI microSD adapters (e.g. Core Electronics "MicroSD
+  Adapter"). The exact model is not identified: 3.3 V-only and 5 V modules with a regulator use
+  this header; the supply voltage is not stated in the symbol.
+
 ## Runtime libraries
 
 React, Zustand, Tailwind CSS and MathJax (loaded lazily, equations only) are used under their own
