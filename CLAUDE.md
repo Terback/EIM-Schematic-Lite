@@ -372,6 +372,12 @@ Key separations:
   logo, the Standard Library manifest). Root-relative `href`/`src` in `index.html` are fine; Vite
   rewrites them at build time.
   For a root-domain host build with `vite build --base=/`.
+- EIM website (`https://eimtechnology.com/schematiclite/`, docs/EIM_WEBSITE_DEPLOYMENT.md):
+  `npm run build:eim` (base `/schematiclite/`) → `dist-eim/`, deployed by `deploy-eim.yml` only for
+  annotated `vX.Y.Z` tags on `main` (or by hand with a tag, for rollback) as the static-assets
+  Worker `eim-schematic-lite` (`deploy/eim/wrangler.jsonc`). Never add routes to that config: the
+  two Worker routes are managed by hand in Cloudflare and the token has no zone permission. Never
+  change `deploy.yml` or the Pages base for it.
 - Browser storage (autosave, prefs, custom symbols) is per origin: the Pages site does not see data
   saved on localhost or other hosts.
 - Releases: bump `package.json` + `package-lock.json` versions, add a `CHANGELOG.md` entry, tag
