@@ -52,6 +52,8 @@ export type ToolState =
   | { kind: 'resize'; id: string; handle: ShapeHandle; orig: SchematicDoc }
   /** v0.9.5: turning library graphic `id` with its rotation handle (mouse only; commits on release). */
   | { kind: 'rotate'; id: string; orig: SchematicDoc }
+  /** v0.9.6: dragging the edge after column `col` of table `id` (mouse only; commits on release). */
+  | { kind: 'tableCol'; id: string; col: number; orig: SchematicDoc }
   /** Choosing the rectangle for Selected Region export (never changes the document). */
   | { kind: 'region'; rect: Rect | null }
   /**
@@ -89,6 +91,10 @@ export type Dialog =
   | { type: 'equation'; id?: string }
   /** Image properties (opacity, aspect lock, rotation, crop). */
   | { type: 'image'; id: string }
+  /** v0.9.6 Component List / BOM preview (selection or entire drawing). */
+  | { type: 'bom'; scope: 'selection' | 'drawing' }
+  /** v0.9.6 table editor (cells, column widths, style, Refresh BOM). */
+  | { type: 'table'; id: string }
   /** LTspice import summary: the chosen file's bytes, or why it could not be read. */
   | { type: 'import-ltspice'; fileName: string; bytes?: Uint8Array; error?: string }
   | { type: 'help' };

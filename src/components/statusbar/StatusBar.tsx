@@ -32,6 +32,8 @@ function hintsFor(tool: ToolState, hover: Hit | null, hasSelection: boolean, ben
       return [['Release', 'finish resize'], ['Esc', 'cancel']];
     case 'rotate':
       return [['Release', 'finish rotation'], ['Shift', '15° steps'], ['Esc', 'cancel']];
+    case 'tableCol':
+      return [['Release', 'set column width'], ['Esc', 'cancel']];
     case 'bend':
       return [['Release', 'place bend point'], ['Alt', 'off grid'], ['Esc', 'cancel']];
     case 'crop':

@@ -4,6 +4,7 @@ import { scopeSvgIds } from '../../library/svgIds';
 import { cropOf } from '../images/images';
 import { layoutTextBox } from '../text/textLayout';
 import { GRAPHIC_BY_ID, drawTemplate } from '../graphics/templates';
+import { tableBody } from '../bom/table';
 
 const fmt = (v: number) => String(Math.round(v * 100) / 100);
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -192,6 +193,7 @@ export function renderShape(
   if (s.type === 'equation') return `<g${data}${rot}>${equationBody(s)}</g>`;
   if (s.type === 'image') return `<g${data}${rot}>${imageBody(s, images, imageHref)}</g>`;
   if (s.type === 'graphic') return `<g${data}${rot}>${graphicBody(s, font)}</g>`;
+  if (s.type === 'table') return `<g${data}${rot}>${tableBody(s, font)}</g>`;
   let body: string;
   if (s.type === 'ellipse') {
     body = `<ellipse cx="${fmt(c.x)}" cy="${fmt(c.y)}" rx="${fmt(s.w / 2)}" ry="${fmt(s.h / 2)}"${fillAttrs(s)}${strokeAttrs(s)}/>`;

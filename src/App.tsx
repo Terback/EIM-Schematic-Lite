@@ -23,6 +23,8 @@ import { ShapeContextMenu } from './components/ShapeContextMenu';
 import { RegionBar } from './components/RegionBar';
 import { CropBar } from './components/CropBar';
 import { ImageDialog } from './components/dialogs/ImageDialog';
+import { BomDialog } from './components/dialogs/BomDialog';
+import { TableDialog } from './components/dialogs/TableDialog';
 import { insertImageFile } from './editor/images/imageActions';
 import { isImageFile } from './editor/images/loadImage';
 import { screenToWorld } from './editor/geometry/view';
@@ -59,6 +61,10 @@ function DialogHost() {
       return <EquationDialog key={d.id ?? 'new'} id={d.id} />;
     case 'image':
       return <ImageDialog key={d.id} id={d.id} />;
+    case 'bom':
+      return <BomDialog scope={d.scope} />;
+    case 'table':
+      return <TableDialog key={d.id} id={d.id} />;
     case 'import-ltspice':
       return <LtspiceImportDialog key={d.fileName} fileName={d.fileName} bytes={d.bytes} error={d.error} />;
     case 'help':

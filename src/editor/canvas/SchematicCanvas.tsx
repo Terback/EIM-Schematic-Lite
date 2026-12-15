@@ -13,6 +13,7 @@ import {
 import type { ComponentInstance, Point, Rect, SchematicDoc, Shape, SymbolDef } from '../../types';
 import { bendHandles, drawRoute, graphicDraft, leadDropPoint, leadHandles, shapeDraft, wirePreview } from '../actions';
 import { isFlexible, jumperShape, wireCenterline, wirePoints } from '../geometry/jumperPath';
+import { colHandles } from '../bom/bomActions';
 import { boxCorners, hasRotateHandle, isLine, lineEnds, rotateHandlePos, ROTATE_HANDLE_PX, shapeHandles } from '../geometry/shapes';
 import { renderShape, textBoxGeometry } from '../renderer/shapeRender';
 import { layoutTextBox } from '../text/textLayout';
@@ -287,6 +288,27 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
         />,
       );
     }
+  }
+  // v0.9.6 column-width handles of one selected table: a grip on the top edge at each inner
+  // column edge (drag left / right); the edge is highlighted while dragging.
+  for (const h of colHandles()) {
+    const active = tool.kind === 'tableCol' && tool.col === h.col;
+    if (active) out.push(<line key={`tc-l${h.col}`} x1={h.a.x} y1={h.a.y} x2={h.b.x} y2={h.b.y} stroke={SELECTION_COLOR} strokeWidth={1.5 / z} strokeDasharray={`${4 / z} ${3 / z}`} />);
+    out.push(
+      <rect
+        key={`tc${h.col}`}
+        x={h.p.x - 3 / z}
+        y={h.p.y - 5 / z}
+        width={6 / z}
+        height={10 / z}
+        rx={1.5 / z}
+        fill={active ? SELECTION_COLOR : '#ffffff'}
+        stroke={SELECTION_COLOR}
+        strokeWidth={1.2 / z}
+        data-testid="table-col-handle"
+        data-col={h.col}
+      />,
+    );
   }
   // v0.9.5 rotation handle of one selected library graphic: a stem from the middle of its top
   // edge (in its own rotated frame) to a round grip; the angle is shown while dragging.
@@ -698,7 +720,7 @@ export function SchematicCanvas() {
   }, [ix.onWheel]);
 
   const cursorStyle =
-    tool.kind === 'select' || tool.kind === 'leads' ? 'default' : tool.kind === 'move' || tool.kind === 'resize' || tool.kind === 'bend' || tool.kind === 'crop' ? 'move' : tool.kind === 'rotate' ? 'grabbing' : 'crosshair';
+    tool.kind === 'select' || tool.kind === 'leads' ? 'default' : tool.kind === 'move' || tool.kind === 'resize' || tool.kind === 'bend' || tool.kind === 'crop' ? 'move' : tool.kind === 'rotate' ? 'grabbing' : tool.kind === 'tableCol' ? 'col-resize' : 'crosshair';
 
   return (
     <svg

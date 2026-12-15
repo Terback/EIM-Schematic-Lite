@@ -6,6 +6,7 @@ import { imageShape, resetCrop, startCrop } from '../editor/images/imageActions'
 import type { StackOp } from '../editor/geometry/shapes';
 import type { AlignOp } from '../editor/tools/align';
 import { hasLeads } from '../editor/geometry/leads';
+import { bomSelectionIds, openBom, refreshBom, selectedBomTable } from '../editor/bom/bomActions';
 
 const ALIGN: { op: AlignOp; label: string; sep?: boolean }[] = [
   { op: 'left', label: 'Align Left' },
@@ -74,6 +75,9 @@ export function ShapeContextMenu() {
   const leadsOk = !!comp && hasLeads(useEditor.getState().getSym(comp.symbolId));
   // One image: crop it / undo its crop.
   const image = shapes.length === 1 ? imageShape(useEditor.getState().doc, shapes[0]) : null;
+  // v0.9.6: Component List for selected components / jumper wires; Refresh BOM for one BOM table.
+  const bomCount = bomSelectionIds().length;
+  const bomTable = selectedBomTable();
   return (
     <div
       ref={ref}
@@ -216,6 +220,17 @@ export function ShapeContextMenu() {
           Detach from breadboard
         </button>
       )}
+      {!bend && bomCount > 0 && (
+        <button role="menuitem" className={item} onClick={run(() => openBom('selection'))} data-testid="menu-bom">
+          Generate Component List (BOM)…
+        </button>
+      )}
+      {!bend && bomTable && (
+        <button role="menuitem" className={item} onClick={run(() => refreshBom(bomTable.id))} title="Re-reads the source components; replaces generated cell contents" data-testid="menu-bom-refresh">
+          Refresh BOM
+        </button>
+      )}
+      {!bend && (bomCount > 0 || bomTable) && <div className="my-1 border-t border-slate-200" />}
       <button role="menuitem" className={item} onClick={run(A.duplicate)} data-testid="menu-duplicate">
         Duplicate<span className="float-right text-slate-400">Ctrl+D</span>
       </button>

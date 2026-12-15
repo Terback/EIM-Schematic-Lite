@@ -1,5 +1,6 @@
 import type { Point, Rect, SchematicDoc, Shape, TextAlign } from '../types';
 import { useEditor, type ToolState } from '../store/editorStore';
+import { finishColDrag } from './bom/bomActions';
 import {
   cleanWires,
   commitFlexibleWire,
@@ -112,6 +113,10 @@ export function escape() {
   }
   if (t.kind === 'rotate') {
     finishRotate(true);
+    return;
+  }
+  if (t.kind === 'tableCol') {
+    finishColDrag(true);
     return;
   }
   if (t.kind === 'bend') {
@@ -1208,6 +1213,7 @@ export function editShapes(ids: string[]) {
   const one = ids.length === 1 ? (s.doc.shapes ?? []).find((x) => x.id === ids[0]) : undefined;
   if (one?.type === 'equation') s.setDialog({ type: 'equation', id: one.id });
   else if (one?.type === 'image') s.setDialog({ type: 'image', id: one.id });
+  else if (one?.type === 'table') s.setDialog({ type: 'table', id: one.id });
   else s.setDialog({ type: 'shape', ids });
 }
 
@@ -1452,6 +1458,8 @@ export function toolLabel(t: ToolState): string {
       return 'Resize';
     case 'rotate':
       return 'Rotate';
+    case 'tableCol':
+      return 'Column width';
     case 'region':
       return 'Export region';
     case 'bend':

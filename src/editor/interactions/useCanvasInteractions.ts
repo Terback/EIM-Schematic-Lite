@@ -7,6 +7,7 @@ import { boxSelect, hitTest, type Hit } from '../geometry/hitTest';
 import { componentLabels, rectFromPoints, type LabelKind } from '../geometry/bounds';
 import { labelLocalFromWorld, updateComponent } from '../tools/docOps';
 import * as A from '../actions';
+import * as BA from '../bom/bomActions';
 import * as IA from '../images/imageActions';
 
 /** Pick tolerance in screen pixels. */
@@ -152,6 +153,13 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
         return;
       }
 
+      // v0.9.6: column-width handles of a selected table.
+      const col = BA.colHandleAt(raw, (HANDLE_PX + 1) / s.view.zoom);
+      if (col && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+        BA.startColDrag(col.id, col.col);
+        return;
+      }
+
       // v0.9.5: the rotation handle of a selected library graphic (Shift while dragging: 15° steps).
       const rot = A.rotateHandleAt(raw, (HANDLE_PX + 2) / s.view.zoom);
       if (rot && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
@@ -215,6 +223,10 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
       }
       if (s.tool.kind === 'rotate') {
         A.updateRotate(raw, e.shiftKey);
+        return;
+      }
+      if (s.tool.kind === 'tableCol') {
+        BA.updateColDrag(raw);
         return;
       }
       if (s.tool.kind === 'bend') {
@@ -308,6 +320,7 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
       else if (s.tool.kind === 'shape') A.shapeUp();
       else if (s.tool.kind === 'resize') A.finishResize();
       else if (s.tool.kind === 'rotate') A.finishRotate();
+      else if (s.tool.kind === 'tableCol') BA.finishColDrag();
       else if (s.tool.kind === 'bend') A.finishBend();
       else if (s.tool.kind === 'leads') A.finishLeadDrag();
       else if (s.tool.kind === 'crop') IA.cropUp();

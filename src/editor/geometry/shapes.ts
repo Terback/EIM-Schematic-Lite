@@ -114,7 +114,7 @@ export function textOverflowRect(s: Shape): Rect | null {
 
 /** Does a click inside the shape (not just on its outline) select it? */
 export function solidInside(s: Shape): boolean {
-  return s.type === 'textbox' || s.type === 'equation' || s.type === 'image' || s.type === 'graphic' || (!!s.fill && s.fillOpacity > 0.02);
+  return s.type === 'textbox' || s.type === 'equation' || s.type === 'image' || s.type === 'graphic' || s.type === 'table' || (!!s.fill && s.fillOpacity > 0.02);
 }
 
 /** Hit test in world units. Unfilled shapes are picked on their outline only. */

@@ -314,6 +314,13 @@ Key separations:
 - Sensors & Modules (v0.9.4): MicroSD Card Module (SPI, 6-pin row, `seat: true`) and ESP-01S
   (ESP8266, 2 × 4, attach only) are dev-board products in `devboards/pinmaps.ts` (`artDir`
   'sensors-modules'); source SVGs in `public/library/symbols/sensors-modules/` are never edited.
+- Component List / BOM (v0.9.6, `editor/bom/`): `bom.ts` is pure (reads component data only,
+  never guesses; power symbols excluded; view = physical if `sym.physical` or an illustration).
+  The list is a box shape `type: 'table'` (`Shape.table`, drawn by `table.ts`; border = shape
+  stroke, background = fill), graphics only like other shapes. `table.bom` stores the source
+  (scope, ids, options): Refresh re-reads by id, keeps columns and style, replaces cells; never
+  regenerate automatically. Paste remaps `bom.ids` / row `src` to the copies. Untrusted table JSON
+  goes through `parseTable`.
 - Keep dependencies minimal: React, Zustand, Tailwind, and MathJax (loaded lazily, equations only). No backend.
 
 ## Interaction rules (do not break)

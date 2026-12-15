@@ -3,6 +3,31 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased] - v0.9.6
+
+Component List & BOM generator.
+
+### Component List (BOM)
+- Right-click a selection → **Generate Component List (BOM)**, or More → **Component List (BOM)…**
+  for the whole drawing. Reads the parts' own data (reference, name, value, model, package where
+  stated); nothing is guessed. Power symbols, wires, junctions, labels and annotations are left out.
+- Filters: All / Schematic only / Physical / breadboard only / Separate by view; optional
+  development boards & modules, instruments, breadboards and jumper wires (grouped by colour and
+  connector ends). Parts are never merged by matching references.
+- Grouped BOM (default; same name, value, model and package → one row with all references and the
+  total) or Detailed list (one row per part); references sort naturally (R1, R2, R10).
+- Preview with Insert Table to Canvas, Export CSV, Copy Table and Cancel; previewing never changes
+  the drawing.
+
+### Editable tables
+- The inserted list is an ordinary annotation table: move, resize, drag column edges, edit cells,
+  font, size, colours, header background, border colour and width, alternating rows (E). Layer
+  order, align, copy / paste, duplicate, undo, save / autosave and PNG / SVG / region export work
+  as for other shapes; SVG keeps it as vector text.
+- **Refresh BOM** (E or right-click) re-reads the source parts by id, keeps the styling and column
+  widths, replaces edited cells, and reports parts that no longer exist. A table never updates by
+  itself.
+
 ## [0.9.5] - 2026-12-15
 
 Graphics rotation and resize fix.
