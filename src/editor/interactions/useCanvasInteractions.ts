@@ -191,7 +191,8 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
       const { raw, p } = track(sp);
 
       if (s.tool.kind === 'move') {
-        A.updateMove(p);
+        // Alt: no smart guides (temporary bypass).
+        A.updateMove(p, e.altKey);
         return;
       }
       if (s.tool.kind === 'shape') {
@@ -199,7 +200,7 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
         return;
       }
       if (s.tool.kind === 'resize') {
-        A.updateResize(p);
+        A.updateResize(p, e.altKey);
         return;
       }
       if (s.tool.kind === 'bend') {

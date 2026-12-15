@@ -70,6 +70,17 @@ export function shapeBounds(s: Shape): Rect {
   return { x, y, w: Math.max(...xs) + pad - x, h: Math.max(...ys) + pad - y };
 }
 
+/** v0.9.4 layout box for alignment and guides: the geometric box (no stroke) when unrotated. */
+export function shapeBox(s: Shape): Rect {
+  if (isLine(s) || s.rotation) {
+    const pts = isLine(s) ? lineEnds(s) : boxCorners(s);
+    const xs = pts.map((p) => p.x);
+    const ys = pts.map((p) => p.y);
+    return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+  }
+  return { x: s.x, y: s.y, w: s.w, h: s.h };
+}
+
 /**
  * v0.9.4: an Auto Wrap / Fit text box whose text is taller than the box draws the extra lines
  * outside it (never cut off): their world bounds, so exports keep them. Null when the text fits

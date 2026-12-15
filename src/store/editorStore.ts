@@ -321,7 +321,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   setGuides: (guides) => {
     const g = get().guides;
     if (!g.length && !guides.length) return;
-    if (g.length === guides.length && g.every((a, i) => a.axis === guides[i].axis && a.value === guides[i].value && a.from.x === guides[i].from.x && a.from.y === guides[i].from.y && a.to.x === guides[i].to.x && a.to.y === guides[i].to.y)) return;
+    if (g.length === guides.length && g.every((a, i) => a.axis === guides[i].axis && a.value === guides[i].value && a.from.x === guides[i].from.x && a.from.y === guides[i].from.y && a.to.x === guides[i].to.x && a.to.y === guides[i].to.y && a.kind === guides[i].kind)) return;
     set({ guides });
   },
   // Guides belong to the wire tool: any tool change clears them.

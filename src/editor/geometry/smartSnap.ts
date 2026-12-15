@@ -15,6 +15,8 @@ export interface SnapGuide {
   value: number;
   from: Point;
   to: Point;
+  /** v0.9.4 object guides: 'gap' = equal spacing, 'size' = equal size (absent = alignment line). */
+  kind?: 'gap' | 'size';
 }
 
 /** Alignment kept from the previous pointer position (hysteresis). */

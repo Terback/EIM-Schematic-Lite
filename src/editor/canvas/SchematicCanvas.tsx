@@ -501,6 +501,33 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
     }
   }
 
+  // v0.9.4 Smart Guides while moving / resizing: dashed alignment lines; equal spacing / size
+  // marks in magenta with end ticks. Overlay only: never saved or exported.
+  if (tool.kind === 'move' || tool.kind === 'resize') {
+    for (const [i, g] of guides.entries()) {
+      if (!g.kind) {
+        out.push(
+          <line key={`og${i}`} x1={g.from.x} y1={g.from.y} x2={g.to.x} y2={g.to.y} stroke={GUIDE_COLOR} strokeWidth={1 / z} strokeDasharray={`${4 / z} ${3 / z}`} data-testid="object-guide" data-kind="align" />,
+        );
+        continue;
+      }
+      const vert = Math.abs(g.to.x - g.from.x) < Math.abs(g.to.y - g.from.y);
+      const t = 4 / z;
+      const tick = (p: Point) => (vert ? `M${p.x - t},${p.y}h${2 * t}` : `M${p.x},${p.y - t}v${2 * t}`);
+      out.push(
+        <path
+          key={`og${i}`}
+          d={`M${g.from.x},${g.from.y}L${g.to.x},${g.to.y}${tick(g.from)}${tick(g.to)}`}
+          stroke="#db2777"
+          strokeWidth={1.2 / z}
+          fill="none"
+          data-testid="object-guide"
+          data-kind={g.kind}
+        />,
+      );
+    }
+  }
+
   // Breadboard seat preview: the holes a moved / placed part's pins will sit in.
   if (tool.kind === 'move' || tool.kind === 'place') {
     const parts: ComponentInstance[] = [];

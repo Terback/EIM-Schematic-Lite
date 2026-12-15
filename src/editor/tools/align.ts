@@ -6,7 +6,7 @@
 
 import type { Point, Rect, SchematicDoc, Shape, SymbolDef } from '../../types';
 import { componentBodyRect, textItemLayout, unionRect } from '../geometry/bounds';
-import { isLine, shapeBounds } from '../geometry/shapes';
+import { isLine, shapeBox } from '../geometry/shapes';
 import { dragItems, selectionRect } from './docOps';
 import { withAssemblies } from './breadboard';
 import { isBreadboard } from '../../library/breadboard';
@@ -62,7 +62,7 @@ export function alignUnits(doc: SchematicDoc, ids: string[], getSym: GetSym): { 
     const sh = (doc.shapes ?? []).find((k) => k.id === id);
     if (sh) {
       if (sh.mount) skipped++;
-      else units.push({ ids: new Set([id]), rect: shapeBounds(sh), circuit: false, shape: sh });
+      else units.push({ ids: new Set([id]), rect: shapeBox(sh), circuit: false, shape: sh });
       continue;
     }
     const t = doc.texts.find((k) => k.id === id);

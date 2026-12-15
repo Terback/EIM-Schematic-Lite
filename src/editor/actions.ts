@@ -41,11 +41,14 @@ import { visibleWorldRect } from './geometry/view';
 import { layerTargetIds, reorderLayers } from './geometry/layerOrder';
 import { MAX_BEND_POINTS, bendInsertIndex, isFlexible, snapAngle, wireCenterline, wirePoints, type JumperRoute } from './geometry/jumperPath';
 import { cancelCrop } from './images/imageActions';
-import { createShape, isLine, resizeShape, shapeHandles, type ShapeHandle, type ShapePreset, type StackOp } from './geometry/shapes';
+import { createShape, isLine, resizeShape, shapeBox, shapeHandles, type ShapeHandle, type ShapePreset, type StackOp } from './geometry/shapes';
 import { newId } from '../utils/id';
 import { toggleNoConnect } from './tools/noConnect';
 import { autoIsJumper } from './tools/wireType';
 import { alignDoc, alignUnits, type AlignOp } from './tools/align';
+import { moveGuides, resizeSnap, sizeGuides } from './geometry/objectGuides';
+import { componentBodyRect, textItemLayout, unionRect } from './geometry/bounds';
+import type { SnapGuide } from './geometry/smartSnap';
 import { dragRegion, regionFromPoints, regionGripAt, validRegion, type RegionGrip } from './tools/region';
 import { attachAnnotations, attachParts, boardFit, detachParts, hasBoard, holeUnder, settleMounts, withAssemblies } from './tools/breadboard';
 import { isAttachable, isBreadboard, isMountable } from '../library/breadboard';
@@ -292,15 +295,17 @@ export function startMove(keepWires: boolean, viaMouse = false, targets = target
   });
 }
 
-export function updateMove(p: Point) {
+export function updateMove(p: Point, free = false) {
   const s = st();
   const t = s.tool;
   if (t.kind !== 'move') return;
   let d = { x: p.x - t.origin.x, y: p.y - t.origin.y };
   const ids = new Set(t.ids);
+  const d0 = d;
   // Without grid snap, still let pins / wire ends lock onto nearby connection points.
   if (!s.settings.snap) d = snapDeltaToAnchors(movingAnchors(t.orig, ids), staticAnchors(t.orig, ids), d);
   d = seatDelta(t.orig, ids, d);
+  d = guideDelta(t.orig, ids, d, free, d.x !== d0.x || d.y !== d0.y);
   s.setDocTransient(t.keepWires ? dragItems(t.orig, ids, d, s.getSym) : translateItems(t.orig, ids, d));
 }
 
@@ -313,6 +318,64 @@ export function finishMove() {
   const doc = settleMounts(normalizeAfterEdit(t.historyBase, s.doc), t.ids, s.getSym);
   s.commit(doc, t.historyBase);
   s.setSelection(s.selection.filter((id) => allIds(doc).includes(id)));
+}
+
+// ───────────────────────── Smart Guides (v0.9.4) ─────────────────────────
+
+/** Screen pixels within which a moved / resized object snaps to a guide. */
+export const GUIDE_PX = 6;
+let guideLock: { x?: number; y?: number } = {};
+let guideCache: { orig: SchematicDoc; key: string; base: Rect | null; others: Rect[] } | null = null;
+
+/** Bounds of the other objects worth aligning to: shapes, components and texts near the view. */
+function guideTargets(doc: SchematicDoc, ids: Set<string>): Rect[] {
+  const s = st();
+  const vr = visibleWorldRect(s.view, s.viewport.width, s.viewport.height);
+  const m = 200 / s.view.zoom;
+  const near = (r: Rect) => r.x < vr.x + vr.w + m && r.x + r.w > vr.x - m && r.y < vr.y + vr.h + m && r.y + r.h > vr.y - m;
+  const out: Rect[] = [];
+  for (const r of objectRects(doc, (id) => !ids.has(id))) out.push(r);
+  return out.filter(near).slice(0, 400);
+}
+
+/** Layout boxes of shapes, components and texts passing `keep` (what guides align). */
+function objectRects(doc: SchematicDoc, keep: (id: string) => boolean): Rect[] {
+  const s = st();
+  const out: Rect[] = [];
+  for (const sh of doc.shapes ?? []) if (keep(sh.id)) out.push(shapeBox(sh));
+  for (const c of doc.components) if (keep(c.id)) out.push(componentBodyRect(c, s.getSym(c.symbolId)));
+  for (const t of doc.texts) if (keep(t.id)) out.push(textItemLayout(t).rect);
+  return out;
+}
+
+/**
+ * Smart Guides while moving: dashed edge / centre / equal-spacing guides (overlay only). Moves of
+ * annotations snap gently to them (also with Grid Snap off); moves of circuit objects (parts,
+ * wires, labels) snap only with Grid Snap off and when no pin / seat snap is active, so pins
+ * stay on the grid; otherwise guides show only exact alignment. `free` (Alt): no guides.
+ */
+function guideDelta(orig: SchematicDoc, ids: Set<string>, d: Point, free: boolean, pinned: boolean): Point {
+  const s = st();
+  if (free) {
+    guideLock = {};
+    s.setGuides([]);
+    return d;
+  }
+  const key = [...ids].join(',');
+  if (!guideCache || guideCache.orig !== orig || guideCache.key !== key) {
+    const own = objectRects(orig, (id) => ids.has(id)).reduce<Rect | null>((a, r) => unionRect(a, r), null);
+    guideCache = { orig, key, base: own ?? selectionRect(orig, ids, s.getSym), others: guideTargets(orig, ids) };
+    guideLock = {};
+  }
+  const base = guideCache.base;
+  if (!base) return d;
+  const circuit =
+    orig.components.some((c) => ids.has(c.id)) || orig.wires.some((w) => ids.has(w.id)) || orig.junctions.some((j) => ids.has(j.id)) || orig.texts.some((t) => ids.has(t.id) && t.kind === 'label');
+  const snap = !circuit || (!s.settings.snap && !pinned);
+  const r = moveGuides({ ...base, x: base.x + d.x, y: base.y + d.y }, guideCache.others, snap ? GUIDE_PX / s.view.zoom : 0.01, snap ? guideLock : {});
+  guideLock = snap ? r.lock : {};
+  s.setGuides(r.guides);
+  return snap ? { x: d.x + r.d.x, y: d.y + r.d.y } : d;
 }
 
 /** Connection points carried by the moving items. */
@@ -1022,13 +1085,45 @@ export function startResize(id: string, handle: ShapeHandle) {
   s.setTool({ kind: 'resize', id, handle, orig: s.doc });
 }
 
-export function updateResize(p: Point) {
+export function updateResize(p: Point, free = false) {
   const s = st();
   const t = s.tool;
   if (t.kind !== 'resize') return;
   const orig = (t.orig.shapes ?? []).find((x) => x.id === t.id);
   if (!orig) return;
-  const next = resizeShape(orig, t.handle, p);
+  let q = p;
+  const guides: SnapGuide[] = [];
+  const h = t.handle;
+  // Smart Guides on unrotated boxes: the moved edge snaps to other edges / centres / sizes.
+  if (!free && h.kind === 'box' && !orig.rotation) {
+    const others = guideTargets(t.orig, new Set([t.id]));
+    const tol = GUIDE_PX / s.view.zoom;
+    const sized: [Rect, 'x' | 'y'][] = [];
+    if (h.hx) {
+      const r = resizeSnap(p.x, h.hx > 0 ? orig.x : orig.x + orig.w, 'x', others, tol);
+      q = { ...q, x: r.v };
+      if (r.size) sized.push([r.size, 'x']);
+    }
+    if (h.hy) {
+      const r = resizeSnap(p.y, h.hy > 0 ? orig.y : orig.y + orig.h, 'y', others, tol);
+      q = { ...q, y: r.v };
+      if (r.size) sized.push([r.size, 'y']);
+    }
+    const nb = shapeBox(resizeShape(orig, h, q));
+    for (const [o, a] of sized) guides.push(...sizeGuides(nb, o, a));
+    const edge = (v: number, a: 'x' | 'y') =>
+      others.filter((o) => [a === 'x' ? o.x : o.y, a === 'x' ? o.x + o.w / 2 : o.y + o.h / 2, a === 'x' ? o.x + o.w : o.y + o.h].some((l) => Math.abs(l - v) < 0.01));
+    if (h.hx) {
+      const hits = edge(q.x, 'x');
+      if (hits.length) guides.push({ axis: 'x', value: q.x, from: { x: q.x, y: Math.min(nb.y, ...hits.map((o) => o.y)) }, to: { x: q.x, y: Math.max(nb.y + nb.h, ...hits.map((o) => o.y + o.h)) } });
+    }
+    if (h.hy) {
+      const hits = edge(q.y, 'y');
+      if (hits.length) guides.push({ axis: 'y', value: q.y, from: { x: Math.min(nb.x, ...hits.map((o) => o.x)), y: q.y }, to: { x: Math.max(nb.x + nb.w, ...hits.map((o) => o.x + o.w)), y: q.y } });
+    }
+  }
+  s.setGuides(guides);
+  const next = resizeShape(orig, t.handle, q);
   s.setDocTransient({ ...t.orig, shapes: (t.orig.shapes ?? []).map((x) => (x.id === t.id ? next : x)) });
 }
 
