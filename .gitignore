@@ -4,6 +4,10 @@ node_modules/
 # Build output and caches
 dist/
 dist-ssr/
+# EIM website build (npm run build:eim) and Wrangler state
+build-eim/
+dist-eim/
+.wrangler/
 *.tsbuildinfo
 .vite/
 .cache/

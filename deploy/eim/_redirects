@@ -1,0 +1,3 @@
+# Only reachable on the workers.dev staging address (the website routes send just /schematiclite*
+# to this Worker): open the app from the bare staging URL.
+/  /schematiclite/  302

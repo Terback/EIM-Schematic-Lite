@@ -1,0 +1,153 @@
+# Deploy EIM Schematic Lite to the EIM website: https://eimtechnology.com/schematiclite/
+# (www.eimtechnology.com/schematiclite/ redirects there). GitHub Pages is deployed separately by
+# deploy.yml and is not affected by this workflow.
+#
+# Runs only for official releases:
+#   - automatically when a release tag vX.Y.Z is pushed (after main has been pushed), and
+#   - by hand (Actions → Deploy to EIM website → Run workflow, from main) with a release tag,
+#     e.g. an older tag to roll back.
+# The tag must be an annotated vX.Y.Z tag whose commit is on main.
+#
+# Setup (Cloudflare API token, GitHub environment "eim-website", secrets, variables, manual
+# routes): docs/EIM_WEBSITE_DEPLOYMENT.md. Website routing is never changed by this workflow.
+name: Deploy to EIM website
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to deploy (e.g. v0.9.6). Use an older release tag to roll back.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# One website deployment at a time; never cancel one that is running.
+concurrency:
+  group: eim-website
+  cancel-in-progress: false
+
+env:
+  # Pinned: update deliberately (and re-run a staging check) when changing it.
+  WRANGLER_VERSION: 4.173.1
+  WRANGLER_SEND_METRICS: 'false'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # Protection rules (required reviewer for the first launch, allowed tags / branches) and the
+    # Cloudflare secrets live on this environment.
+    environment:
+      name: eim-website
+      url: https://eimtechnology.com/schematiclite/
+    steps:
+      - name: Resolve release tag
+        env:
+          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$TAG' is not a release tag (vX.Y.Z)."
+            exit 1
+          fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "Deploying $TAG" >> "$GITHUB_STEP_SUMMARY"
+
+      # The deployment files (deploy/eim) come from the workflow's own commit, so any release tag,
+      # including ones made before this workflow existed, can be deployed or rolled back to.
+      - name: Checkout deployment configuration
+        uses: actions/checkout@v5
+        with:
+          path: ci
+          persist-credentials: false
+
+      - name: Checkout the release
+        uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          path: app
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check it is an official release on main
+        working-directory: app
+        run: |
+          if [ "$(git cat-file -t "refs/tags/$TAG")" != "tag" ]; then
+            echo "::error::$TAG is not an annotated release tag."
+            exit 1
+          fi
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "refs/tags/$TAG^{commit}" origin/main; then
+            echo "::error::$TAG is not on main. Push main first, then re-run this workflow."
+            exit 1
+          fi
+          echo "Commit: $(git rev-parse "refs/tags/$TAG^{commit}")" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Set up Node.js (LTS)
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install dependencies
+        working-directory: app
+        run: npm ci
+
+      - name: Validate Standard Library
+        working-directory: app
+        run: npm run library:validate
+
+      - name: Type check
+        working-directory: app
+        run: npm run typecheck
+
+      - name: Unit tests
+        working-directory: app
+        run: npm test
+
+      # Same flags as `npm run build:eim`, spelled out so older release tags build the same way.
+      - name: Build for /schematiclite/
+        working-directory: app
+        run: npx tsc -b && npx vite build --base=/schematiclite/ --outDir build-eim --emptyOutDir
+
+      - name: Assemble the website folder
+        id: site
+        run: node ci/deploy/eim/assemble.mjs app/build-eim ci/dist-eim
+
+      - name: Deploy the Worker (static assets; routes are managed in Cloudflare)
+        working-directory: ci
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID must be set on the eim-website environment."
+            exit 1
+          fi
+          npx --yes "wrangler@$WRANGLER_VERSION" deploy --config deploy/eim/wrangler.jsonc --message "EIM Schematic Lite $TAG"
+
+      # Each URL in the repository variable EIM_CHECK_URLS (space-separated) must serve this build.
+      - name: Check the live site serves this build
+        env:
+          BUNDLE: ${{ steps.site.outputs.bundle }}
+          URLS: ${{ vars.EIM_CHECK_URLS }}
+        run: |
+          if [ -z "$URLS" ]; then
+            echo "::notice::EIM_CHECK_URLS is not set: live check skipped."
+            exit 0
+          fi
+          for url in $URLS; do
+            ok=""
+            for i in $(seq 1 12); do
+              if curl -fsSL -H 'Cache-Control: no-cache' "$url?release=$TAG" | grep -q "$BUNDLE"; then ok=1; break; fi
+              sleep 10
+            done
+            if [ -z "$ok" ]; then
+              echo "::error::$url does not serve $BUNDLE"
+              exit 1
+            fi
+            echo "$url serves $BUNDLE" >> "$GITHUB_STEP_SUMMARY"
+          done
