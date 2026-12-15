@@ -1,6 +1,7 @@
 import type { Point, Rect, SchematicDoc, Shape, TextAlign } from '../types';
 import { useEditor, type ToolState } from '../store/editorStore';
 import {
+  cleanWires,
   commitFlexibleWire,
   addComponent,
   addShape,
@@ -12,6 +13,8 @@ import {
   deleteItems,
   dragItems,
   extractClipboard,
+  addWirePath,
+  splitWiresAt,
   isEmptyDoc,
   mirrorItems,
   normalizeAfterEdit,
@@ -106,6 +109,11 @@ export function escape() {
     return;
   }
   if (t.kind === 'wire') {
+    if (t.points.length && continuousJumper()) {
+      // Continuous jumper drawing: Esc cancels the whole wire being drawn (nothing is added).
+      s.setTool({ kind: 'wire', points: [], horizontalFirst: null });
+      return;
+    }
     if (t.points.length >= 2) {
       // Keep the clicked part, discard the live preview.
       s.commit(commitDrawnWire(s.doc, t.points));
@@ -573,10 +581,32 @@ function cleanDrawnPath(doc: SchematicDoc, pts: Point[]): Point[] {
   return touched(clean) === touched(pts) ? clean : pts;
 }
 
+/**
+ * Continuous jumper drawing (v0.9.4): clicks add bend points and never finish the wire; it
+ * connects only at its confirmed start and end. Schematic wires always use Quick connect.
+ */
+export function continuousJumper(): boolean {
+  const s = st();
+  return s.jumperWires && s.jumperMode === 'continuous';
+}
+
+/**
+ * Commit a continuously drawn orthogonal jumper: its segments connect ONLY at the two outer
+ * ends (another segment split where an end lands inside it). Corners never split other wires,
+ * and other wires' ends never split the new path.
+ */
+function commitContinuousOrtho(doc: SchematicDoc, pts: Point[], color?: string): SchematicDoc {
+  const others = new Set(doc.wires.map((w) => w.id));
+  const r = addWirePath(doc, pts, color, true);
+  if (!r.ids.length) return doc;
+  return cleanWires(splitWiresAt(r.doc, [pts[0], pts[pts.length - 1]], others));
+}
+
 /** Commit a drawn polyline as the current wire style (orthogonal segments or one flexible jumper). */
 function commitDrawnWire(doc: SchematicDoc, pts: Point[]): SchematicDoc {
   const s = st();
   const route = drawRoute();
+  if (route === 'orthogonal' && continuousJumper()) return commitContinuousOrtho(doc, cleanDrawnPath(doc, pts), s.wireColor);
   if (route === 'orthogonal') return commitWirePath(doc, cleanDrawnPath(doc, pts), s.wireColor, s.jumperWires).doc;
   return commitFlexibleWire(doc, pts, route, s.wireColor).doc;
 }
@@ -638,6 +668,10 @@ export function wireClick(p: Point, isAnchor: boolean, finish = false) {
     s.setTool({ ...t, points: [p], horizontalFirst: null });
     return;
   }
+  if (continuousJumper()) {
+    continuousClick(p, finish);
+    return;
+  }
   const last = t.points[t.points.length - 1];
   const sameAsLast = samePoint(last, p);
   // Clicking the start point before anything was drawn does nothing.
@@ -654,6 +688,59 @@ export function wireClick(p: Point, isAnchor: boolean, finish = false) {
     return;
   }
   s.setTool({ ...t, points: pts, horizontalFirst: null });
+}
+
+/** Screen pixels: a double-click second press this close to the last point finishes there. */
+const DOUBLE_CLICK_PX = 4;
+
+/**
+ * A click (or Enter / double-click when `finish`) while drawing a continuous jumper. Single clicks
+ * add bend points, wherever they land (holes, pins, wires): nothing auto-completes. Finishing
+ * uses the last placed point when the finishing press is on it (no duplicate bend from a
+ * double-click), else the given point becomes the end.
+ */
+function continuousClick(p: Point, finish: boolean) {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'wire') return;
+  const last = t.points[t.points.length - 1];
+  const steps = t.steps ?? [];
+  const near = Math.hypot(p.x - last.x, p.y - last.y) <= (finish ? DOUBLE_CLICK_PX / s.view.zoom : 0.01);
+  const done = (pts: Point[]) => {
+    if (pts.length >= 2) s.commit(commitDrawnWire(s.doc, pts));
+    s.setTool({ kind: 'wire', points: [], horizontalFirst: null });
+  };
+  if (near) {
+    // Same spot again: a double-click's second press (or Enter on the last point) finishes.
+    if (finish && t.points.length >= 2) done(t.points);
+    return;
+  }
+  const pts = [...t.points, ...wirePreview(p).slice(1)];
+  if (finish) return done(pts);
+  const full = drawRoute() !== 'orthogonal' && pts.length - 2 >= MAX_BEND_POINTS;
+  if (full) {
+    s.showToast(`A jumper wire can have at most ${MAX_BEND_POINTS} bend points: finished at the last click.`);
+    return done(pts);
+  }
+  s.setTool({ ...t, points: pts, horizontalFirst: null, steps: [...steps, t.points.length] });
+}
+
+/** Backspace while drawing a continuous jumper: remove the most recent bend point. */
+export function wireBackspace(): boolean {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'wire' || !continuousJumper() || !t.points.length) return false;
+  const steps = t.steps ?? [];
+  if (!steps.length) return true; // only the start: nothing to remove (Esc cancels)
+  const keep = steps[steps.length - 1];
+  s.setTool({ ...t, points: t.points.slice(0, keep), horizontalFirst: null, steps: steps.slice(0, -1) });
+  return true;
+}
+
+/** Bend points placed so far in the jumper being drawn (continuous drawing status). */
+export function drawnBendCount(): number {
+  const t = st().tool;
+  return t.kind === 'wire' ? (t.steps ?? []).length : 0;
 }
 
 // ───────────────────────── Junction / text / edit ─────────────────────────

@@ -57,6 +57,8 @@ function WireColorControl() {
   const setRoute = useEditor((s) => s.setJumperRoute);
   const angleSnap = useEditor((s) => s.angleSnap);
   const setAngleSnap = useEditor((s) => s.setAngleSnap);
+  const mode = useEditor((s) => s.jumperMode);
+  const setMode = useEditor((s) => s.setJumperMode);
   const themeWire = THEMES[useEditor((s) => s.settings.theme)].wire;
 
   useEffect(() => {
@@ -75,7 +77,7 @@ function WireColorControl() {
   return (
     <div className="relative" ref={ref}>
       <button
-        title={`New wires: ${jumper ? `jumper wire (${route === 'curve' ? 'free curve' : route})` : 'schematic wire'}, ${label}`}
+        title={`New wires: ${jumper ? `jumper wire (${route === 'curve' ? 'free curve' : route}, ${mode === 'continuous' ? 'continuous drawing' : 'quick connect'})` : 'schematic wire'}, ${label}`}
         aria-label="New wire colour"
         data-testid="wire-color-btn"
         onClick={() => setOpen((o) => !o)}
@@ -125,6 +127,20 @@ function WireColorControl() {
                   Snap legs to 15° steps (30°, 45°, 60° …)
                 </label>
               )}
+              <div className="mb-1 mt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Drawing</div>
+              <div className="grid grid-cols-2 gap-1" data-testid="jumper-mode">
+                {([['quick', 'Quick connect', 'Clicking a pin, hole or wire finishes the wire'], ['continuous', 'Continuous', 'Click to add bends anywhere; double-click or Enter to finish']] as const).map(([id, name, tip]) => (
+                  <button
+                    key={id}
+                    title={tip}
+                    className={`rounded-md border px-1.5 py-1 text-[12px] ${mode === id ? 'border-blue-500 bg-blue-50 text-blue-800' : 'border-slate-200 hover:bg-slate-50'}`}
+                    onClick={() => setMode(id)}
+                    data-testid={`jumper-mode-${id}`}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
           <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">New wire colour</div>

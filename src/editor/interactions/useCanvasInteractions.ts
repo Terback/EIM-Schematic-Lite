@@ -307,6 +307,11 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
         IA.applyCrop();
         return;
       }
+      // Continuous jumper drawing: a double-click finishes at its (already placed) point.
+      if (s.tool.kind === 'wire' && A.continuousJumper()) {
+        if (s.tool.points.length >= 2) A.wireClick(s.cursor, false, true);
+        return;
+      }
       if (s.tool.kind !== 'select') return;
       const raw = screenToWorld(s.view, screenPoint(e));
       // Double-click a bend point: remove it.

@@ -13,6 +13,10 @@ interface Prefs {
   settings?: Settings;
   /** Active colour for new wires (#rrggbb). */
   wireColor?: string;
+  /** v0.9.4: last jumper routing style, creation mode and angle snap (new jumper wires only). */
+  jumperRoute?: string;
+  jumperMode?: string;
+  angleSnap?: boolean;
 }
 
 /** Restore UI preferences and the last autosaved document. Returns true if work was recovered. */
@@ -27,6 +31,9 @@ export function restoreSession(): boolean {
       });
       if (prefs.settings) s.setSettings(parseSettings(prefs.settings));
       if (typeof prefs.wireColor === 'string' && /^#[0-9a-f]{6}$/i.test(prefs.wireColor)) s.setWireColor(prefs.wireColor.toLowerCase());
+      if (prefs.jumperRoute === 'orthogonal' || prefs.jumperRoute === 'angled' || prefs.jumperRoute === 'curve') s.setJumperRoute(prefs.jumperRoute);
+      if (prefs.jumperMode === 'quick' || prefs.jumperMode === 'continuous') s.setJumperMode(prefs.jumperMode);
+      if (typeof prefs.angleSnap === 'boolean') s.setAngleSnap(prefs.angleSnap);
     }
   } catch {
     /* ignore corrupt prefs */
@@ -75,7 +82,15 @@ export function startAutosave(): () => void {
     try {
       localStorage.setItem(
         PREFS_KEY,
-        JSON.stringify({ sidebarOpen: s.sidebarOpen, recent: s.recent, settings: s.settings, wireColor: s.wireColor } satisfies Prefs),
+        JSON.stringify({
+          sidebarOpen: s.sidebarOpen,
+          recent: s.recent,
+          settings: s.settings,
+          wireColor: s.wireColor,
+          jumperRoute: s.jumperRoute,
+          jumperMode: s.jumperMode,
+          angleSnap: s.angleSnap,
+        } satisfies Prefs),
       );
     } catch {
       /* ignore */
@@ -90,6 +105,9 @@ export function startAutosave(): () => void {
       s.sidebarOpen === prev.sidebarOpen &&
       s.recent === prev.recent &&
       s.wireColor === prev.wireColor &&
+      s.jumperRoute === prev.jumperRoute &&
+      s.jumperMode === prev.jumperMode &&
+      s.angleSnap === prev.angleSnap &&
       s.tool === prev.tool
     )
       return;

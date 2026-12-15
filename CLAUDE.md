@@ -246,6 +246,12 @@ Key separations:
   Splits keep `capA` on the first piece and `capB` on the last; merges need `sameWireStyle`.
   No junction dots where a jumper is involved. Style edits go through `editor/tools/wireStyle.ts`
   (whole drawn path).
+- Continuous jumper drawing (v0.9.4, `continuousJumper` in `actions.ts`): `jumperMode`
+  'quick' | 'continuous' (prefs, with `jumperRoute` default 'curve' and `angleSnap`) applies to
+  jumper wires only. Continuous: clicks only add points (`tool.steps` records each click for
+  Backspace), double-click (`onDoubleClick`) / Enter finish, Esc discards. Orthogonal continuous
+  jumpers commit with `commitContinuousOrtho` (split other wires at the two outer ends only).
+  Schematic wires and Quick connect keep `wireClick`'s original path unchanged.
 - Flexible jumpers (v0.9.3, `editor/geometry/jumperPath.ts`): `route` 'angled' | 'curve' (absent =
   orthogonal, as before) makes a jumper ONE wire from `a` through `via` (≤ `MAX_BEND_POINTS`) to `b`;
   a curve is Catmull-Rom through the points, drawn as cubic Béziers. They connect only at their two

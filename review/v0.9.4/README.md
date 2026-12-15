@@ -14,9 +14,12 @@ server on port 4317). Each example has:
 | **B** `B-modules-and-block-diagrams` | ESP-01S and MicroSD Card Module (Board View + Block Diagram), the generic I²C / sensor modules, the Arduino Uno R3 and STEPico Block Diagrams with solid white bodies over a yellow background shape; a junction in front of the I²C module and one whose wires are sent behind the sensor module (its dot is hidden with them). |
 | **C** `C-text-boxes` | The same paragraph in Auto wrap, Fit to box and Manual; Chinese text; a URL and a long word (monospace); centred bottom text with 12 px padding; an Auto wrap box whose text is taller than the box and the same text with Fit to box. |
 | **D** `D-instruments` | MEGO at 3.3 V and 24 V; VEGO 2.2 kΩ, 1 MΩ, 999.95 Ω → 1 kΩ, 12.34 mA, −1.5 A, 12.35 V and OL, selector on each mode's marking. |
+| **E** `E-continuous-jumpers` | Jumpers drawn through the UI in **Continuous** mode: a Free Curve with 6 bends over holes and across another jumper (double-click), an Angled wire with 3 bends (Enter) and an Orthogonal one with a corner inside another jumper (not split). Every wire connects only at its two ends. Open it and select a wire to edit its bend points. |
 
 `screenshots/` holds the editor screenshots of `e2e/v094.mjs`: lead handles and a stretched lead,
 a smart alignment guide (dashed, editor only), junction dots in front of / behind a block, the
-text box layouts with the overflow marker, and the VEGO dialog.
+text box layouts with the overflow marker, and the VEGO dialog; `continuous-drawing.png` (Example E
+being drawn: green start, hollow bends, dashed possible end, the status bar instruction and bend
+count) and `continuous-end-candidate.png` (a continuous jumper about to finish on a resistor pin).
 
 The circuits are illustrations: nothing is simulated or checked electrically.

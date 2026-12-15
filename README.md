@@ -292,7 +292,11 @@ Breadboards are ordinary parts on the same canvas as your schematic: there is no
 - **Jumper wires**: in the toolbar's wire colour menu choose **New wire style → Jumper**, then draw
   with **W** as usual. Choose the routing next to it: **Orthogonal** (corners at right angles),
   **Angled** (straight legs at any angle; **15° snap** optional) or **Free Curve** (each click adds a
-  bend point the curve passes through; double-click or Enter finishes). Select an angled or curved
+  bend point the curve passes through; double-click or Enter finishes). New jumpers start as Free
+  Curve, and the menu remembers your choice. **Drawing**: **Quick connect** finishes the wire on the
+  first pin, hole or wire you click; **Continuous** lets you click bend points anywhere (over holes,
+  pins or other wires) and finishes only on double-click or **Enter**; **Backspace** removes the last
+  bend and **Esc** cancels. Either way the wire connects only at its two ends. Select an angled or curved
   jumper to edit it: drag a bend point, drag a midpoint marker to add one, double-click a point
   (or right-click) to remove it. The wire dialog converts between routing styles (both ends stay)
   and sets each connector's angle: **Auto** (along the wire) or **Manual** (0–359°, presets 0, 30,

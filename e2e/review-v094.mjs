@@ -1,4 +1,4 @@
-// Builds the v0.9.4 visual acceptance examples A–D in the running app (Microsoft Edge via
+// Builds the v0.9.4 visual acceptance examples A–E in the running app (Microsoft Edge via
 // playwright-core), checks them, saves each as an editable .schematic.json and exports PNG + SVG
 // through the normal UI, plus an editor screenshot.
 //   node review-v094.mjs <app url> <output folder>
@@ -10,6 +10,8 @@
 // C  Text boxes: Auto wrap, Fit to box and Manual with the same paragraph; Chinese text, a URL,
 //    vertical alignment and padding.
 // D  Instruments: MEGO 3.3 V and 24 V; VEGO four-digit readings in Ω / kΩ / MΩ, mA, A, V and OL.
+// E  Continuous jumper drawing through the UI: Free Curve, Angled and Orthogonal jumpers whose
+//    bends sit over holes and other wires; each connects only at its two ends.
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -309,6 +311,91 @@ const endsOnPins = () =>
     commit();
   });
   await outputs('D-instruments');
+}
+
+// ═══════ Example E — Continuous jumper drawing (drawn through the UI, as a user would) ═══════
+{
+  const holes = await page.evaluate(() => {
+    const { C, H, T, J, commit } = window.__B();
+    const bb = C('bb-half-400', 0, 0, { ref: 'BB1' });
+    const on = { board: bb.id, hole: 'A1' };
+    C('bb-resistor', H(bb, 'D12').x, H(bb, 'D12').y, { ref: 'R1', value: '220Ω', mount: on, showRef: true });
+    C('bb-led', H(bb, 'E22').x, H(bb, 'E22').y, { ref: 'D1', value: 'Red', color: '#e5322d', mount: on, showRef: true });
+    // An existing (Quick connect, orthogonal) jumper that the new wires cross.
+    J('#f59e0b', [H(bb, 'F6'), H(bb, 'J6')]);
+    J('#f59e0b', [H(bb, 'A16'), H(bb, 'A19')]);
+    T(-160, -150, 'Example E — Continuous jumper drawing (v0.9.4)', { size: 16, bold: true });
+    T(-160, -132, 'Drawn with Continuous mode: every click over holes, pins and other wires is a bend; double-click or Enter finishes. Each wire is ONE jumper connected only at its two ends.');
+    T(-160, -118, 'Green: Free Curve (6 bends). Blue: Angled (3 bends, Enter). Purple: Orthogonal (corners on another jumper split nothing).');
+    commit();
+    const ids = ['TP3', 'J4', 'G8', 'H14', 'J18', 'J23', 'A24', 'C27', 'A29', 'E28', 'BN26', 'BN5', 'B9', 'A17', 'C21'];
+    return Object.fromEntries(ids.map((h) => [h, H(bb, h)]));
+  });
+  await fit();
+  const box = await page.locator('[data-testid=canvas]').boundingBox();
+  const scrW = async (p) => {
+    const v = await page.evaluate(() => window.__schematic.getState().view);
+    return { x: box.x + v.offsetX + p.x * v.zoom, y: box.y + v.offsetY + p.y * v.zoom };
+  };
+  const clickW = async (p) => {
+    const q = await scrW(p);
+    await page.mouse.move(q.x, q.y, { steps: 3 });
+    await page.mouse.click(q.x, q.y);
+  };
+  const dblW = async (p) => {
+    const q = await scrW(p);
+    await page.mouse.move(q.x, q.y, { steps: 3 });
+    await page.mouse.dblclick(q.x, q.y);
+  };
+  const setup = async (route, color) => {
+    await page.click('[data-testid=wire-color-btn]');
+    await page.click('[data-testid=wire-style-jumper]');
+    await page.click(`[data-testid=jumper-route-${route}]`);
+    await page.click('[data-testid=jumper-mode-continuous]');
+    await page.evaluate((c) => { const s = window.__schematic.getState(); s.setWireColor(c); s.setAngleSnap(false); }, color);
+    await page.keyboard.press('Escape');
+  };
+  const n0 = await page.evaluate(() => window.__schematic.getState().doc.wires.length);
+  const h = holes;
+  // Free Curve: from the + rail over holes and the crossing jumper to J18 (double-click).
+  await setup('curve', '#16a34a');
+  // W starts at the cursor (KiCad), so hover the start hole first.
+  const startAt = async (p) => {
+    const q = await scrW(p);
+    await page.mouse.move(q.x, q.y, { steps: 3 });
+    await page.keyboard.press('w');
+  };
+  await startAt(h.TP3);
+  for (const p of [h.J4, { x: h.G8.x, y: h.G8.y + 5 }, h.H14, { x: h.J18.x - 15, y: h.J18.y - 35 }, { x: h.J23.x, y: h.J23.y - 40 }, { x: h.J23.x + 10, y: h.J23.y - 15 }]) await clickW(p);
+  await page.mouse.move((await scrW(h.J23)).x, (await scrW(h.J23)).y, { steps: 3 });
+  await page.screenshot({ path: path.join(OUT, 'E-continuous-drawing.png') });
+  await dblW(h.J23);
+  // Angled: A24 → bends → E28, finished with Enter.
+  await setup('angled', '#2563eb');
+  await startAt(h.A24);
+  for (const p of [{ x: h.C27.x, y: h.C27.y + 5 }, h.A29, { x: h.E28.x + 15, y: h.E28.y - 10 }]) await clickW(p);
+  {
+    const q = await scrW(h.E28);
+    await page.mouse.move(q.x, q.y, { steps: 3 });
+  }
+  await page.keyboard.press('Enter');
+  // Orthogonal: BN5 → corners (one inside the orange A16–A19 jumper) → C21.
+  await setup('orthogonal', '#7c3aed');
+  await startAt(h.BN5);
+  for (const p of [h.B9, h.A17]) await clickW(p);
+  await dblW(h.C21);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  const res = await page.evaluate((n0) => {
+    const s = window.__schematic.getState();
+    return s.doc.wires.slice(n0).map((w) => ({ route: w.route ?? 'orthogonal', via: w.via?.length ?? 0, color: w.color }));
+  }, n0);
+  check('E: Free Curve drawn as ONE wire with 6 bends', res.filter((w) => w.route === 'curve').length === 1 && res.find((w) => w.route === 'curve').via === 6, JSON.stringify(res));
+  check('E: Angled drawn as ONE wire with 3 bends', res.filter((w) => w.route === 'angled').length === 1 && res.find((w) => w.route === 'angled').via === 3, JSON.stringify(res));
+  check('E: orange jumpers unchanged (not split at the corners)', (await page.evaluate(() => window.__schematic.getState().doc.wires.filter((w) => w.color === '#f59e0b').length)) === 2);
+  check('E: every wire end on a pin or hole', (await endsOnPins()).length === 0, (await endsOnPins()).join(' '));
+  await page.evaluate(() => { const s = window.__schematic.getState(); s.setJumperMode('quick'); s.setJumperRoute('curve'); s.setAngleSnap(true); s.setWireColor(undefined); });
+  await outputs('E-continuous-jumpers');
 }
 
 check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));

@@ -58,6 +58,16 @@ acceptance (no tag, not deployed).
   connects to. Saved drawings are never changed. Flexible jumper wires are unchanged.
 - **Junction dots** follow the layer of their wires (the highest one when they differ), so a wire
   sent behind a part takes its dot with it; identical in the editor and every export.
+- **Continuous jumper drawing**: the wire menu chooses how new jumper wires are drawn. **Quick
+  connect** (as before) finishes on a pin, hole or wire; **Continuous** treats every click as a bend
+  point, wherever it lands (holes, pins, other wires), and finishes only on double-click or
+  **Enter**. **Backspace** removes the last bend, **Esc** cancels the wire being drawn. The editor
+  marks the start, the bends and a possible end point; the status bar shows the instruction and
+  the bend count (at most 32: the next click ends the wire, with a message). The wire connects
+  only at its two ends: crossings and bends split nothing and add no junctions. Works with
+  Orthogonal, Angled and Free Curve; the result is the same editable jumper wire as before.
+- New jumper wires start as **Free Curve**; the routing style, drawing mode and 15° snap are
+  remembered. Schematic wires and existing drawings are unchanged.
 
 ### Text boxes
 - Three layouts: **Auto wrap** (default for new text boxes: keeps the size, wraps to the box
@@ -71,7 +81,8 @@ acceptance (no tag, not deployed).
   same layout.
 
 ### Verification
-- New unit tests (leads, smart snap, drawing, text layout, modules) and `e2e/v094.mjs`.
+- New unit tests (leads, smart snap, drawing, continuous jumpers, text layout, modules) and
+  `e2e/v094.mjs`.
 
 ## [0.9.3] - 2026-12-13
 

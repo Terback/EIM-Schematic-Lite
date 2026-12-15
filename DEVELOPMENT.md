@@ -211,8 +211,9 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
 - [x] White Block Diagram bodies (`IcSpec.fill`), smart snap and alignment guides
       (`smartSnap.ts`), elbow hysteresis, drawn-path cleanup, junction dots in the layer band
 - [x] Text box layouts (`editor/text/textLayout.ts`: wrap / fit / manual, canvas measurer)
+- [x] Continuous jumper drawing (Quick connect / Continuous, Free Curve default, remembered)
 - [x] `leads.test.ts`, `smartSnap.test.ts`, `v094Drawing.test.ts`, `textLayout.test.ts`,
-      `v094Modules.test.ts`, `e2e/v094.mjs`, `e2e/review-v094.mjs` (examples in `review/v0.9.4/`)
+      `v094Modules.test.ts`, `jumperDrawing.test.ts`, `e2e/v094.mjs`, `e2e/review-v094.mjs` (examples in `review/v0.9.4/`)
 
 ## Testing
 
@@ -314,8 +315,9 @@ Vitest from the canonical path instead.
   [`e2e/v094.mjs`](e2e/v094.mjs) (`npm run v094` in `e2e/`) checks stretchable leads (handles,
   hole snapping, wires, unseating, undo, round trip, reset), smart snap (off-grid pins with Snap on
   and off, guides, hysteresis, zoom), stable elbows, junction layers, white Block Diagrams, text box
-  layouts (wrap, reflow, overflow marker, fit, undo / redo, clipboard, export lines) and the MEGO /
-  VEGO dialog. [`e2e/review-v094.mjs`](e2e/review-v094.mjs) rebuilds `review/v0.9.4/`.
+  layouts (wrap, reflow, overflow marker, fit, undo / redo, clipboard, export lines), the MEGO /
+  VEGO dialog and continuous jumper drawing (bends over holes / wires, double-click / Enter,
+  Backspace, Esc, bend handles, undo, save / reopen, exports, Quick connect, schematic wires). [`e2e/review-v094.mjs`](e2e/review-v094.mjs) rebuilds `review/v0.9.4/`.
 - **LTspice import (unit)**: `src/import/ltspice/*.test.ts` compare the nets of every imported
   fixture with hand-written expected nets (tokens such as `R1.2`, `@label`, `GND`), check that
   wires have no zero-length, duplicate or overlapping segments, and inject faults (a removed wire,

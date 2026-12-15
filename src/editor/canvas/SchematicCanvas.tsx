@@ -122,6 +122,7 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
   const theme = THEMES[useEditor((s) => s.settings.theme)];
   const wireColor = useEditor((s) => s.wireColor);
   const jumperWires = useEditor((s) => s.jumperWires);
+  const continuous = useEditor((s) => s.jumperWires && s.jumperMode === 'continuous');
   // Subscribed so the preview re-renders when the routing changes.
   useEditor((s) => s.jumperRoute);
   const getSym = useEditor((s) => s.getSym);
@@ -336,7 +337,24 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
       );
     }
     const onAnchor = anchors.some((a) => samePoint(a, cursor));
-    if (onAnchor) out.push(<circle key="snap" cx={cursor.x} cy={cursor.y} r={4} fill="none" stroke="#16a34a" strokeWidth={1.5 / z} />);
+    if (continuous && tool.points.length) {
+      // v0.9.4 continuous jumper drawing: start (filled), placed bends (hollow), and the cursor
+      // as a candidate final point (dashed ring) when it is on a pin, hole or wire.
+      const r = 3.5 / z + 0.6;
+      const [start, ...rest] = tool.points;
+      const steps = tool.steps ?? [];
+      const bendAt = new Set(steps.slice(1).map((n) => n - 1).concat(steps.length ? [tool.points.length - 1] : []));
+      for (const [i, p] of rest.entries()) {
+        if (!bendAt.has(i + 1)) continue;
+        out.push(<circle key={`jb${i}`} cx={p.x} cy={p.y} r={r} fill="#ffffff" stroke="#2563eb" strokeWidth={1.4 / z} data-testid="jumper-bend-point" />);
+      }
+      out.push(<circle key="js" cx={start.x} cy={start.y} r={r + 0.5} fill="#16a34a" stroke="#ffffff" strokeWidth={1 / z} data-testid="jumper-start" />);
+      if (onAnchor || onAnyWire(doc, cursor)) {
+        out.push(
+          <circle key="jc" cx={cursor.x} cy={cursor.y} r={6 / z + 2} fill="none" stroke="#16a34a" strokeWidth={1.5 / z} strokeDasharray={`${3 / z} ${2 / z}`} data-testid="jumper-end-candidate" />,
+        );
+      }
+    } else if (onAnchor) out.push(<circle key="snap" cx={cursor.x} cy={cursor.y} r={4} fill="none" stroke="#16a34a" strokeWidth={1.5 / z} />);
     else if (onAnyWire(doc, cursor)) {
       // Will connect to this wire (splitting it if the point is mid-segment).
       const s = 3.5;

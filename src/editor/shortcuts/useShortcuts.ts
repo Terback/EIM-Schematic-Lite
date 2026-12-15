@@ -150,8 +150,11 @@ export function useShortcuts() {
           return run(() => A.openTextDialog('text'));
         case 'l':
           return run(() => A.openTextDialog('label'));
-        case 'delete':
         case 'backspace':
+          // Continuous jumper drawing: remove the most recent bend point, never delete objects.
+          if (A.wireBackspace()) return run(() => undefined);
+          return run(A.deleteTargets);
+        case 'delete':
           return run(A.deleteTargets);
         case 'home':
           return run(A.fitAll);

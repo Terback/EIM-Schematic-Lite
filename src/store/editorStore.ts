@@ -15,6 +15,8 @@ import type { Hit } from '../editor/geometry/hitTest';
 import type { ShapeHandle, ShapePreset } from '../editor/geometry/shapes';
 import type { JumperRoute } from '../editor/geometry/jumperPath';
 import type { SnapGuide } from '../editor/geometry/smartSnap';
+
+export type JumperMode = 'quick' | 'continuous';
 import { resolveSymbol } from '../library/registry';
 import { GRID } from '../editor/geometry/snap';
 import { pruneNoConnects } from '../editor/tools/noConnect';
@@ -25,7 +27,8 @@ export type ToolState =
   | { kind: 'select' }
   | { kind: 'place'; symbolId: string; rotation: Rotation; mirror: boolean }
   /** points = committed polyline (start + corners); empty until the first click. */
-  | { kind: 'wire'; points: Point[]; horizontalFirst: boolean | null }
+  /** `steps`: continuous jumper drawing only, the length of `points` before each click (Backspace). */
+  | { kind: 'wire'; points: Point[]; horizontalFirst: boolean | null; steps?: number[] }
   | {
       kind: 'move';
       ids: string[];
@@ -134,8 +137,14 @@ export interface EditorState {
   wireColor: string | undefined;
   /** Newly drawn wires are jumper wires (breadboard style) instead of schematic wires. */
   jumperWires: boolean;
-  /** Routing of newly drawn jumper wires (v0.9.3). */
+  /** Routing of newly drawn jumper wires (v0.9.3; v0.9.4: Free Curve by default, remembered). */
   jumperRoute: JumperRoute;
+  /**
+   * v0.9.4 creation mode of new jumper wires: 'quick' (Quick Connect: a click on a pin, hole or
+   * wire finishes, as before) or 'continuous' (clicks only add bend points; double-click / Enter
+   * finishes, Backspace removes the last bend). Never used for schematic wires.
+   */
+  jumperMode: JumperMode;
   /** Angled / curve jumper legs snap to 15° steps while drawing (off = free angles). */
   angleSnap: boolean;
   /** Last region chosen for Selected Region export (world units; session only, not saved). */
@@ -180,6 +189,7 @@ export interface EditorState {
   setJumperWires: (on: boolean) => void;
   setJumperRoute: (r: JumperRoute) => void;
   setAngleSnap: (on: boolean) => void;
+  setJumperMode: (m: JumperMode) => void;
   setExportRegion: (r: Rect | null) => void;
 }
 
@@ -223,7 +233,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   refImage: null,
   wireColor: undefined,
   jumperWires: false,
-  jumperRoute: 'orthogonal',
+  jumperRoute: 'curve',
+  jumperMode: 'quick',
   angleSnap: true,
   exportRegion: null,
 
@@ -320,6 +331,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   setJumperWires: (jumperWires) => set({ jumperWires }),
   setJumperRoute: (jumperRoute) => set({ jumperRoute }),
   setAngleSnap: (angleSnap) => set({ angleSnap }),
+  setJumperMode: (jumperMode) => set({ jumperMode }),
   setExportRegion: (exportRegion) => set({ exportRegion }),
 }));
 

@@ -5,7 +5,7 @@
 // (handles, hole snapping, wires follow, reset, undo, save / reopen, export), smart snap for
 // ordinary wires (off-grid pins with Grid Snap on and off, dashed alignment guides, stable
 // elbows, cleanup), junction dots on the layer of their wires, white Block Diagram bodies and
-// text box layout modes. Screenshots are written to the output folder for visual review.
+// text box layout modes and continuous jumper wire drawing. Screenshots are written to the output folder for visual review.
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -471,6 +471,221 @@ for (const [inp, want] of [['2.2k', '2.2 kΩ'], ['1M', '1 MΩ'], ['999.95', '1 k
 }
 await page.click('[data-testid=props-ok]');
 await shot('vego-1M-dialog.png');
+
+// ════════════ Continuous jumper wire drawing ════════════
+await key('Escape');
+await clear();
+await page.click('[data-testid=wire-color-btn]');
+await page.click('[data-testid=wire-style-jumper]');
+const routeOn = (id) => page.evaluate((id) => document.querySelector(`[data-testid=jumper-route-${id}]`).className.includes('border-blue-500'), id);
+check('new jumpers default to Free Curve', await routeOn('curve'));
+check('jumper drawing mode selector in the wire menu (Quick connect selected)', (await page.locator('[data-testid=jumper-mode-quick]').count()) === 1 && (await page.evaluate(() => window.__schematic.getState().jumperMode)) === 'quick');
+await page.click('[data-testid=jumper-mode-continuous]');
+await key('Escape');
+// Legs exactly where clicked (15° angle snap is covered by v093).
+await page.evaluate(() => window.__schematic.getState().setAngleSnap(false));
+check('Continuous selected', (await page.evaluate(() => window.__schematic.getState().jumperMode)) === 'continuous');
+await look(150, 0, 1.8);
+const cb = await place('bb-half-400', 0, 0);
+const ch = await pins(cb);
+const topY = Math.min(...Object.values(ch).map((p) => p.y));
+const cr = await place('resistor_us', ch.A20.x, topY - 120);
+const crp = Object.values(await pins(cr));
+// A schematic wire between the resistor and the board.
+const schY = topY - 50;
+await page.evaluate((y) => {
+  const s = window.__schematic.getState();
+  s.commit({ ...s.doc, wires: [...s.doc.wires, { id: 'sch-test', a: { x: -60, y }, b: { x: 360, y } }] });
+}, schY);
+const schBefore = JSON.stringify((await state()).doc.wires.find((w) => w.id === 'sch-test'));
+const n0c = (await state()).doc.wires.length;
+const start = ch.J3;
+await move(start.x, start.y);
+await key('w');
+await clickAt(start.x, start.y);
+check('status bar shows the continuous instruction', ((await page.textContent('[data-testid=continuous-hint]')) ?? '').includes('Click to add bends. Double-click or Enter to finish. Esc to cancel.'));
+// Move across many holes: nothing completes.
+for (const h of ['J5', 'I8', 'F10', 'E12', 'A14']) await move(ch[h].x, ch[h].y, 3);
+check('moving across holes never completes', (await state()).doc.wires.length === n0c && (await state()).tool.points.length === 1);
+await clickAt(ch.F10.x, ch.F10.y);
+check('clicking a hole adds a bend (no connection, no finish)', (await state()).tool.points.length === 2 && (await state()).doc.wires.length === n0c);
+await clickAt(ch.A20.x - 30, schY);
+check('clicking on an existing wire adds a bend (no split)', (await state()).tool.points.length === 3 && (await state()).doc.wires.length === n0c);
+await clickAt(ch.A20.x - 60, topY - 90);
+await move(crp[0].x, crp[0].y);
+check('overlay: start, bends and the candidate end on a pin',
+  (await page.locator('[data-testid=jumper-start]').count()) === 1 &&
+  (await page.locator('[data-testid=jumper-bend-point]').count()) === 3 &&
+  (await page.locator('[data-testid=jumper-end-candidate]').count()) === 1);
+check('bend counter', ((await page.textContent('[data-testid=continuous-bends]')) ?? '').includes('3 / 32'));
+await shot('continuous-1-drawing.png');
+await key('Backspace');
+check('Backspace removes the most recent bend (deletes nothing)', (await state()).tool.points.length === 3 && (await state()).doc.wires.length === n0c);
+await clickAt(ch.A20.x - 60, topY - 90);
+// Double-click on the resistor pin: finishes there, no duplicate bend.
+{
+  const p = await scr(crp[0].x, crp[0].y);
+  await page.mouse.dblclick(p.x, p.y);
+}
+let cdoc = (await state()).doc;
+const cw = cdoc.wires.filter((w) => w.style === 'jumper');
+check('one jumper wire object', cw.length === 1 && cdoc.wires.length === n0c + 1, JSON.stringify(cw));
+check('Free Curve with the clicked bends, no duplicate', cw[0]?.route === 'curve' && cw[0].via?.length === 3, JSON.stringify(cw[0]?.via));
+check('connected only at the confirmed ends (hole and pin)', same(cw[0]?.a, start) && same(cw[0]?.b, crp[0]));
+check('crossed schematic wire unchanged (no split, no junction)', JSON.stringify(cdoc.wires.find((w) => w.id === 'sch-test')) === schBefore && cdoc.junctions.length === 0);
+await key('Escape');
+await key('Escape');
+await shot('continuous-2-finished.png');
+// Bend handles edit it like any flexible jumper.
+await page.evaluate((id) => window.__schematic.getState().setSelection([id]), cw[0].id);
+await sleep(100);
+check('bend handles on the finished wire', (await page.locator('[data-testid=bend-handle]').count()) === 3);
+{
+  const hb = await page.locator('[data-testid=bend-handle]').first().boundingBox();
+  await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(hb.x + hb.width / 2 + 40, hb.y + hb.height / 2 + 20, { steps: 6 });
+  await page.mouse.up();
+}
+const moved = (await state()).doc.wires.find((w) => w.id === cw[0].id);
+check('dragging a bend handle edits the wire; ends stay', !same(moved.via[0], cw[0].via[0]) && same(moved.a, cw[0].a) && same(moved.b, cw[0].b));
+// Connector and angle on the end: data of the same wire, drawn turned.
+await page.evaluate((id) => {
+  const s = window.__schematic.getState();
+  s.commit({ ...s.doc, wires: s.doc.wires.map((w) => (w.id === id ? { ...w, capA: 'male', angleA: 90 } : w)) });
+}, cw[0].id);
+check('connector angle on the continuously drawn wire renders', (await page.locator('[data-testid=canvas]').innerHTML()).includes('rotate(-90'));
+await page.evaluate(() => window.__schematic.getState().setSelection([]));
+// Undo / redo.
+await key('Control+z');
+await key('Control+z');
+await key('Control+z');
+check('undo removes the wire in one step (after its two edits)', (await state()).doc.wires.length === n0c);
+await key('Control+y');
+check('redo restores it', (await state()).doc.wires.some((w) => w.id === cw[0].id));
+await key('Control+y');
+await key('Control+y');
+// Save / reopen.
+const savedC = (await state()).doc;
+{
+  const [dl] = await Promise.all([page.waitForEvent('download'), key('Control+s')]);
+  const file = path.join(OUT, 'continuous.schematic.json');
+  await dl.saveAs(file);
+  await clear();
+  const [fc] = await Promise.all([page.waitForEvent('filechooser'), key('Control+o')]);
+  await fc.setFiles(file);
+  await page.waitForFunction((n) => window.__schematic.getState().doc.wires.length === n, savedC.wires.length);
+}
+const jOf = (d) => JSON.stringify(d.wires.filter((w) => w.style === 'jumper').map((w) => [w.route, w.a, w.b, w.via, w.capA ?? null, w.angleA ?? null]));
+check('save / reopen keeps the wire exactly', jOf((await state()).doc) === jOf(savedC));
+// Export: SVG (curve path), PNG, region.
+const exportC = async (fmt, name, region = false) => {
+  await key('Control+e');
+  await page.waitForSelector('[data-testid=export-go]');
+  if (region) {
+    await page.click('[data-testid=export-area-region]');
+    if ((await page.locator('[data-testid=export-region-change]').count()) && !(await page.evaluate(() => window.__schematic.getState().tool.kind === 'region'))) await page.click('[data-testid=export-region-change]');
+    if (await page.evaluate(() => window.__schematic.getState().tool.kind === 'region')) {
+      const p = await scr(ch.A3.x - 40, topY - 160);
+      const q = await scr(ch.J30.x + 20, ch.J30.y + 20);
+      await page.mouse.move(p.x, p.y);
+      await page.mouse.down();
+      await page.mouse.move(q.x, q.y, { steps: 8 });
+      await page.mouse.up();
+      await key('Enter');
+    }
+    await page.waitForSelector('[data-testid=export-region-info]');
+  } else if (await page.locator('[data-testid=export-area-drawing]').count()) await page.click('[data-testid=export-area-drawing]');
+  await page.click(`button:text-is("${fmt}")`);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-testid=export-go]')]);
+  await dl.saveAs(path.join(OUT, name));
+  return path.join(OUT, name);
+};
+const csvg = fs.readFileSync(await exportC('SVG', 'continuous.svg'), 'utf8');
+check('SVG export: the curve as a vector path, no editor markers', /d="M[^"]*C/.test(csvg) && !csvg.includes('jumper-bend-point') && !csvg.includes('jumper-start'));
+check('PNG export written', fs.statSync(await exportC('PNG', 'continuous.png')).size > 2000);
+const crsvg = fs.readFileSync(await exportC('SVG', 'continuous-region.svg', true), 'utf8');
+check('region SVG export keeps the curve', crsvg.includes('id="eim-export-region"') && /d="M[^"]*C/.test(crsvg));
+await key('Escape');
+// Esc cancels; Enter finishes at the cursor.
+let nn = (await state()).doc.wires.length;
+await move(ch.J25.x, ch.J25.y);
+await key('w');
+await clickAt(ch.J25.x, ch.J25.y);
+await clickAt(ch.J25.x + 30, ch.J25.y + 40);
+await key('Escape');
+check('Esc cancels the wire being drawn', (await state()).doc.wires.length === nn && (await state()).tool.kind === 'wire' && (await state()).tool.points.length === 0);
+await clickAt(ch.J25.x, ch.J25.y);
+await clickAt(ch.J25.x + 30, ch.J25.y + 40);
+await move(ch.J28.x + 10, ch.J28.y + 60);
+await key('Enter');
+cdoc = (await state()).doc;
+const ent = cdoc.wires[cdoc.wires.length - 1];
+{ const cur = (await state()).cursor; check('Enter finishes at the cursor', cdoc.wires.length === nn + 1 && ent.via?.length === 1 && same(ent.b, cur), JSON.stringify({ n: cdoc.wires.length - nn, b: ent.b, cur })); }
+await key('Escape');
+await key('Escape');
+// Angled and Orthogonal routing with continuous drawing.
+for (const route of ['angled', 'orthogonal']) {
+  await page.click('[data-testid=wire-color-btn]');
+  await page.click(`[data-testid=jumper-route-${route}]`);
+  await key('Escape');
+  nn = (await state()).doc.wires.length;
+  const s0 = route === 'angled' ? ch.A25 : ch.A28;
+  await move(s0.x, s0.y);
+  await key('w');
+  await clickAt(s0.x, s0.y);
+  await clickAt(s0.x + 20, schY - 20); // a corner on the far side of the schematic wire
+  await clickAt(s0.x + 40, schY); // a corner ON the schematic wire
+  const e = crp[1];
+  const p = await scr(e.x, e.y);
+  await page.mouse.dblclick(p.x, p.y);
+  cdoc = (await state()).doc;
+  const added = cdoc.wires.slice(nn);
+  if (route === 'angled') check('Angled continuous: one wire with the bends', added.length === 1 && added[0].route === 'angled' && added[0].via?.length === 2, JSON.stringify(added));
+  else check('Orthogonal continuous: segments, the schematic wire is not split at the corners', added.length >= 3 && added.every((w) => w.style === 'jumper' && !w.route) && JSON.stringify(cdoc.wires.find((w) => w.id === 'sch-test')) === schBefore, JSON.stringify(added));
+  await key('Escape');
+  await key('Escape');
+}
+await shot('continuous-3-routes.png');
+// Quick connect is unchanged: clicking a hole finishes.
+await page.click('[data-testid=wire-color-btn]');
+await page.click('[data-testid=jumper-route-curve]');
+await page.click('[data-testid=jumper-mode-quick]');
+await key('Escape');
+nn = (await state()).doc.wires.length;
+// W over a hole starts the wire there; clicking another hole finishes it.
+await move(ch.J10.x, ch.J10.y);
+await key('w');
+await clickAt(ch.J14.x, ch.J14.y);
+{ const q = await state(); check('Quick connect: clicking a hole finishes the wire', q.doc.wires.length === nn + 1 && q.tool.points.length === 0, JSON.stringify({ n: q.doc.wires.length - nn, tool: q.tool, mode: await page.evaluate(() => window.__schematic.getState().jumperMode) })); }
+await key('Escape');
+// Schematic wires: unchanged (finish on a pin), mode ignored.
+await page.click('[data-testid=wire-color-btn]');
+await page.click('[data-testid=jumper-mode-continuous]');
+await page.click('[data-testid=wire-style-schematic]');
+await key('Escape');
+nn = (await state()).doc.wires.length;
+await move(crp[1].x + 60, crp[1].y - 40);
+await key('w');
+await clickAt(crp[1].x + 60, crp[1].y - 40);
+await clickAt(crp[1].x, crp[1].y);
+const sw = (await state()).doc.wires.slice(nn);
+check('schematic wire still finishes on a pin (Quick connect, orthogonal, no style)', sw.length === 2 && sw.every((w) => !w.style && !w.route) && (await state()).tool.points.length === 0, JSON.stringify(sw));
+await key('Escape');
+await key('Escape');
+// Preferences are remembered (reload).
+await page.click('[data-testid=wire-color-btn]');
+await page.click('[data-testid=wire-style-jumper]');
+await page.click('[data-testid=jumper-route-angled]');
+await key('Escape');
+await sleep(1200);
+await page.reload();
+await page.waitForFunction(() => !!window.__schematic);
+await sleep(600);
+const prefs = await page.evaluate(() => { const s = window.__schematic.getState(); return [s.jumperRoute, s.jumperMode]; });
+check('routing style and drawing mode remembered after reload', prefs[0] === 'angled' && prefs[1] === 'continuous', JSON.stringify(prefs));
+await page.evaluate(() => { const s = window.__schematic.getState(); s.setJumperRoute('curve'); s.setJumperMode('quick'); });
+await sleep(1200);
 
 // ════════════ Summary ════════════
 check('no page errors', errors.length === 0, errors.join(' | '));
