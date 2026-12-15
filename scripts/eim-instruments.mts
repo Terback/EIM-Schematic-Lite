@@ -196,18 +196,23 @@ if (want('vego')) {
   let dc: string;
   [drawing] = take(drawing, /<g aria-label="V" fill="#544f4d"[^>]*>.*?<\/g>/, 'screen unit V');
   [drawing, dc] = take(drawing, /<g aria-label="DC" fill="#544f4d"[^>]*>.*?<\/g>/, 'screen DC');
-  // Pointer angles from the printed dial (ticks every 30°, clockwise from up: OFF 265°, V 295°,
-  // mV 325°, Ω 355°, °C 25°, NCV 55°, A 85°, mA 115°). The pointer's narrow end points west
-  // before rotation, so it turns by (marking − 270°); V is the artwork's own 24°. The shadow
+  // Pointer angles (v0.9.4 calibration). The dial's ticks are every 30° (−5°, 25°, … clockwise
+  // from up), but its printed markings are closer together (about 27° apart), so pointing at the
+  // ticks drifted away from the labels towards A and mA. The pointer now aims at the centre of
+  // each printed marking, measured from the glyph boxes in VEGO.svg about the knob centre
+  // (962, 615), clockwise from up: V 291°, Ω 345°, °C/°F 19°, A 71°, mA 94°. The mode
+  // references VEGO_volts / _Ohm / _Temp / _Amp / _mA.svg agree within 5° (297°, 348°, 13°, 66°,
+  // 90°). The narrow end points west before rotation, so it turns by (marking − 270°); V keeps
+  // the artwork's own 24° (294°, 3° from its label's centre). The shadow
   // turns with it, keeping its offset (−1, 4.5) from the bar (the light stays where it was).
   // The bar is nearly symmetric (20 vs 39 tall at its ends), so modes 180° apart would look
   // alike: a light index line along its narrow end marks the tip, as on the real knob.
   const modes: [string, number, boolean][] = [
     ['v', 24, true],
-    ['ohm', 84, false],
-    ['temp', 114, false],
-    ['a', 174, true],
-    ['ma', 204, true],
+    ['ohm', 75, false],
+    ['temp', 109, false],
+    ['a', 161, true],
+    ['ma', 184, true],
   ];
   const layers: Record<string, string> = {};
   for (const [key, angle, isDc] of modes) {

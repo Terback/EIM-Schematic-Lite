@@ -21,8 +21,15 @@ export const MEASUREMENT_MODES: MeasurementMode[] = ['A', 'mA', 'V', 'Ω', '°C'
 /** VEGO artwork layer (selector position, DC indicator) of each measurement mode. */
 export const VEGO_LAYERS: Record<MeasurementMode, string> = { A: 'a', mA: 'ma', V: 'v', 'Ω': 'ohm', '°C': 'temp' };
 export const FREQUENCY_UNITS: FrequencyUnit[] = ['Hz', 'kHz', 'MHz'];
-/** Illustrative quick presets for MEGO (not hardware limits). */
-export const VOLTAGE_PRESETS = [1.8, 3.3, 5, 6, 9, 12];
+/** MEGO's output voltage range (v0.9.4): 3 V to 24 V, both ends included. */
+export const MEGO_MIN_V = 3;
+export const MEGO_MAX_V = 24;
+export const MEGO_RANGE_ERROR = 'MEGO output voltage range is 3–24 V.';
+/** Quick presets for MEGO, all inside its output range. */
+export const VOLTAGE_PRESETS = [3.3, 5, 6, 9, 12, 24];
+/** Is `v` a MEGO output voltage (3–24 V, decimals allowed)? */
+export const megoVoltageInRange = (v: unknown): v is number =>
+  typeof v === 'number' && Number.isFinite(v) && v >= MEGO_MIN_V && v <= MEGO_MAX_V;
 
 /** Settings with every default filled in. */
 export interface ResolvedConfig {
@@ -147,12 +154,17 @@ export function validNumberText(s: string, opts: { negative?: boolean; maxDigits
 /** Illustration opacity in percent: a number from 0 to 100. */
 export const validOpacity = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100;
 
-/** Problems with a draft configuration for this instrument (empty = valid). */
-export function configErrors(type: InstrumentType, cfg: ResolvedConfig): string[] {
+/**
+ * Problems with a draft configuration for this instrument (empty = valid). `original` = the
+ * instance's current settings: a MEGO voltage saved before v0.9.4 outside 3–24 V stays valid as
+ * long as it is not edited (old projects open and keep their display).
+ */
+export function configErrors(type: InstrumentType, cfg: ResolvedConfig, original?: ResolvedConfig): string[] {
   const e: string[] = [];
   if (!validOpacity(cfg.opacity)) e.push('Opacity must be a number from 0 to 100 %.');
-  if (type === 'mego' && formatVoltage(cfg.outputVoltage) === null) {
-    e.push('Output voltage must be a number from 0 to 999 V.');
+  if (type === 'mego') {
+    const kept = original !== undefined && cfg.outputVoltage === original.outputVoltage && formatVoltage(cfg.outputVoltage) !== null;
+    if (!kept && !megoVoltageInRange(cfg.outputVoltage)) e.push(MEGO_RANGE_ERROR);
   }
   if (type === 'mego-dual') {
     if (formatDualVoltage(cfg.positiveVoltage, 'positive') === null) e.push(`Positive voltage must be a number from 0 to ${DUAL_MAX} V.`);
@@ -163,8 +175,17 @@ export function configErrors(type: InstrumentType, cfg: ResolvedConfig): string[
     if (!validNumberText(cfg.frequency)) e.push('Frequency must be a positive number (up to 6 digits).');
     if (!validNumberText(cfg.dcOffset, { negative: true })) e.push('DC offset must be a number (up to 6 digits).');
   }
-  if (type === 'vego' && cfg.showReading && !validNumberText(cfg.displayReading, { negative: true })) {
-    e.push('Reading must be a number (up to 6 digits).');
+  if (type === 'vego' && cfg.showReading) {
+    const v = parseVegoReading(cfg.displayReading, cfg.measurementMode);
+    if (v === null) {
+      e.push(
+        cfg.measurementMode === 'Ω'
+          ? 'Resistance must be a number in ohms, optionally with k or M (e.g. 470, 4.7k, 2.2M).'
+          : 'Reading must be a number.',
+      );
+    } else if (vegoReading(v, cfg.measurementMode) === 'over') {
+      e.push(`The reading does not fit VEGO's four-digit display (largest: 9999${cfg.measurementMode === 'Ω' ? ' MΩ' : ''}).`);
+    }
   }
   return e;
 }
@@ -199,12 +220,15 @@ function typeConfig(type: InstrumentType, cfg: ResolvedConfig): InstrumentConfig
         dcOffset: t(cfg.dcOffset),
         showValues: cfg.showValues,
       };
-    case 'vego':
+    case 'vego': {
+      // Readings are stored in the mode's base unit (ohms in Ω mode: "2.2k" → "2200").
+      const r = parseVegoReading(cfg.displayReading, cfg.measurementMode) ?? t(cfg.displayReading);
       return {
         measurementMode: cfg.measurementMode,
         showReading: cfg.showReading,
-        ...(t(cfg.displayReading) ? { displayReading: t(cfg.displayReading) } : {}),
+        ...(r ? { displayReading: r } : {}),
       };
+    }
   }
 }
 
@@ -223,7 +247,7 @@ export function parseInstrumentConfig(v: unknown): InstrumentConfig | undefined 
   if (typeof v.showValues === 'boolean') out.showValues = v.showValues;
   if ((MEASUREMENT_MODES as unknown[]).includes(v.measurementMode)) out.measurementMode = v.measurementMode as MeasurementMode;
   if (typeof v.showReading === 'boolean') out.showReading = v.showReading;
-  if (typeof v.displayReading === 'string' && validNumberText(v.displayReading, { negative: true })) out.displayReading = v.displayReading.trim();
+  if (typeof v.displayReading === 'string' && validReadingText(v.displayReading)) out.displayReading = v.displayReading.trim();
   if (typeof v.positiveVoltage === 'number' && formatDualVoltage(v.positiveVoltage, 'positive') !== null) out.positiveVoltage = v.positiveVoltage;
   if (typeof v.negativeVoltage === 'number' && formatDualVoltage(v.negativeVoltage, 'negative') !== null) out.negativeVoltage = v.negativeVoltage;
   if (typeof v.showPinNames === 'boolean') out.showPinNames = v.showPinNames;
@@ -258,4 +282,134 @@ export function instrumentLayer(c: ComponentInstance, sym: SymbolDef): string | 
   const mode = sym.instrument?.type === 'vego' ? VEGO_LAYERS[cfg.measurementMode] : cfg.instrumentMode;
   if (mode !== undefined && layers[mode] !== undefined) return mode;
   return Object.keys(layers)[0] ?? null;
+}
+
+// ── VEGO reading (v0.9.4): four digit cells, Ω / kΩ / MΩ ──
+// Illustrative display content only: the rounding below fits a number into the four digit cells
+// of the drawing; it does not model the meter's resolution or accuracy.
+
+/** Numeric digit cells on VEGO's LCD (the decimal point and the minus sign take no cell). */
+export const VEGO_DIGITS = 4;
+/** Unit prefix shown beside Ω. */
+export type VegoPrefix = '' | 'k' | 'M';
+/** What the LCD shows: unsigned digits (with an optional point), sign and prefix; or over range. */
+export type VegoShown = { digits: string; negative: boolean; prefix: VegoPrefix } | 'over';
+
+/** A stored reading: a plain decimal number in the base unit, sign allowed, 1–15 digits. */
+export function validReadingText(s: string): boolean {
+  const t = s.trim();
+  return NUMBER.test(t) && digitCount(t) >= 1 && digitCount(t) <= 15;
+}
+
+/** Canonical decimal text: no leading zeros (one before the point), no trailing fraction zeros. */
+function canonical(neg: boolean, int: string, frac: string): string {
+  const i = int.replace(/^0+(?=\d)/, '') || '0';
+  const f = frac.replace(/0+$/, '');
+  const body = f ? `${i}.${f}` : i;
+  return neg && /[1-9]/.test(body) ? `-${body}` : body;
+}
+
+/** Move the decimal point of int.frac by `n` places (n > 0: to the right), exactly. */
+function shiftPoint(int: string, frac: string, n: number): [string, string] {
+  const digits = int + frac;
+  const at = int.length + n;
+  if (at <= 0) return ['0', '0'.repeat(-at) + digits];
+  if (at >= digits.length) return [digits + '0'.repeat(at - digits.length), ''];
+  return [digits.slice(0, at), digits.slice(at)];
+}
+
+const READING = /^(-?)(\d+(?:\.\d*)?|\.\d+)$/;
+const OHMS = /^(-?)(\d+(?:\.\d*)?|\.\d+)\s*([kKM]?)\s*(?:Ω|ohms?)?$/;
+
+/**
+ * A typed VEGO reading as a canonical decimal string in the mode's base unit, or null.
+ * Ω mode also takes k / K (kilo) or M (mega) and an optional trailing Ω: "4.7k" → "4700",
+ * "2.2M" → "2200000". Lower-case m is refused there (milli or mega would be a guess).
+ */
+export function parseVegoReading(s: string, mode: MeasurementMode): string | null {
+  const m = (mode === 'Ω' ? OHMS : READING).exec(s.trim());
+  if (!m) return null;
+  const prefix = m[3] ?? '';
+  const [int, frac = ''] = m[2].split('.');
+  const [i, f] = shiftPoint(int, frac, prefix === 'M' ? 6 : prefix ? 3 : 0);
+  const out = canonical(m[1] === '-', i, f);
+  return validReadingText(out) ? out : null;
+}
+
+/** Round int.frac half up to `decimals` places (exact decimal arithmetic). */
+function roundDecimal(int: string, frac: string, decimals: number): [string, string] {
+  if (frac.length <= decimals) return [int, frac];
+  const keep = (int + frac.slice(0, decimals)).split('').map(Number);
+  if (Number(frac[decimals]) >= 5) {
+    let k = keep.length - 1;
+    while (k >= 0 && keep[k] === 9) keep[k--] = 0;
+    if (k < 0) keep.unshift(1);
+    else keep[k]++;
+  }
+  const all = keep.join('');
+  const intLen = all.length - decimals;
+  return [all.slice(0, intLen), all.slice(intLen)];
+}
+
+/**
+ * Fit an unsigned decimal into the digit cells: the integer part keeps all its digits (more than
+ * the cells cannot be shown: null), the fraction is rounded to the cells that remain. `trim`
+ * drops trailing fraction zeros (Ω readings: "2.2", not "2.200"); otherwise typed decimals that
+ * fit are kept ("5.00").
+ */
+export function fitDigits(abs: string, trim: boolean, cells = VEGO_DIGITS): string | null {
+  let [int, frac = ''] = abs.split('.');
+  int = int.replace(/^0+(?=\d)/, '') || '0';
+  for (;;) {
+    if (int.length > cells) return null;
+    const [i, f] = roundDecimal(int, frac, cells - int.length);
+    if (i.length !== int.length) {
+      // Rounding carried into a new integer digit (99.996 → 100.00): fit again.
+      [int, frac] = [i, f];
+      continue;
+    }
+    const ff = trim ? f.replace(/0+$/, '') : f;
+    return ff ? `${i}.${ff}` : i;
+  }
+}
+
+/**
+ * What VEGO's LCD shows for a stored reading (base unit) in a mode, or null when the text is not
+ * a number. Ω picks Ω / kΩ / MΩ after rounding, so 999.96 Ω shows 1 kΩ and 999 999.9 Ω 1 MΩ.
+ * More than four integer digits (in MΩ for Ω) is 'over' (drawn as the LCD's OL).
+ */
+export function vegoReading(text: string, mode: MeasurementMode): VegoShown | null {
+  const t = text.trim();
+  if (!READING.test(t)) return null;
+  const sign = t.startsWith('-');
+  const [int, frac = ''] = t.replace(/^-/, '').split('.');
+  const shown = (digits: string, prefix: VegoPrefix): VegoShown => ({ digits, negative: sign && /[1-9]/.test(digits), prefix });
+  if (mode !== 'Ω') {
+    const digits = fitDigits(frac ? `${int}.${frac}` : int, false);
+    return digits === null ? 'over' : shown(digits, '');
+  }
+  const prefixes: [VegoPrefix, number][] = [['', 0], ['k', 3], ['M', 6]];
+  const intDigits = (int.replace(/^0+/, '') || '0').length;
+  for (let p = intDigits > 6 ? 2 : intDigits > 3 ? 1 : 0; p < prefixes.length; p++) {
+    const [i, f] = shiftPoint(int, frac, -prefixes[p][1]);
+    const digits = fitDigits(f ? `${i}.${f}` : i, true);
+    const last = p === prefixes.length - 1;
+    if (digits === null) {
+      if (last) return 'over';
+      continue;
+    }
+    // A rounded value of 1000 or more belongs to the next prefix (999.96 Ω → 1 kΩ).
+    if (!last && digits.split('.')[0].length > 3) continue;
+    return shown(digits, prefixes[p][0]);
+  }
+  return 'over';
+}
+
+/** Short text of what the LCD shows, for the Properties dialog ("2.2 kΩ", "OL"). */
+export function vegoReadingLabel(text: string, mode: MeasurementMode): string {
+  const v = parseVegoReading(text, mode);
+  const r = v === null ? null : vegoReading(v, mode);
+  if (r === null) return '—';
+  if (r === 'over') return 'OL';
+  return `${r.negative ? '−' : ''}${r.digits} ${r.prefix}${mode}`;
 }
