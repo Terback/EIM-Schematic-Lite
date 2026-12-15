@@ -132,9 +132,15 @@ await page.screenshot({ path: path.join(OUT, 'align.png') });
 // ════════════ Graphics & Icons Library ════════════
 await setDoc([]);
 await look(150, 100, 1.5);
-check('Graphics & Icons group in the sidebar with 68 templates', (await page.locator('[data-testid^=gfx-]').count()) >= 22 && (await page.locator('[data-testid=lib-graphics]').count()) === 1);
+const gallery = async () => { if (!(await page.locator('[data-testid=graphics-popup]').count())) await page.click('[data-testid=graphics-btn]'); await page.waitForSelector('[data-testid=gfx-gallery]'); };
+await gallery();
+check('toolbar gallery with all 68 templates; nothing in the sidebar', (await page.locator('[data-testid=gfx-gallery] [data-testid^=gfx-]').count()) === 68 && (await page.locator('[data-testid=sidebar] [data-testid^=gfx-]').count()) === 0);
+await page.click('[data-testid=gfx-tab-Arrows]');
+check('category tab filters the gallery', (await page.locator('[data-testid=gfx-gallery] [data-testid^=gfx-]').count()) === 14);
+await page.click('[data-testid=gfx-tab-All]');
 await page.click('[data-testid=step-reset]');
 await page.click('[data-testid=gfx-step-circle]');
+check('picking a graphic closes the gallery and starts placement', (await page.locator('[data-testid=graphics-popup]').count()) === 0 && (await state()).tool.kind === 'graphic');
 for (const [x, y] of [[0, 0], [60, 0], [120, 0]]) {
   const p = await scr(x, y);
   await page.mouse.move(p.x, p.y, { steps: 2 });
@@ -148,22 +154,21 @@ for (const [x, y] of [[0, 0], [60, 0], [120, 0]]) {
 await key('Escape');
 let gs = (await state()).doc.shapes;
 check('three step markers numbered 1, 2, 3', JSON.stringify(gs.map((s) => s.graphic?.text)) === '["1","2","3"]', JSON.stringify(gs.map((s) => s.graphic?.text)));
+await gallery();
 check('cancelled placement keeps the next number', (await page.inputValue('[data-testid=step-next]')) === '4');
 // Search finds graphics.
-await page.fill('[data-testid=sidebar-search]', 'warning');
-check('search finds the warning icon', (await page.locator('[data-testid=gfx-search-results] [data-testid=gfx-icon-warning]').count()) === 1);
-await page.click('[data-testid=gfx-search-results] [data-testid=gfx-icon-warning]');
+await page.fill('[data-testid=gfx-search]', 'warning');
+check('search finds the warning icon', (await page.locator('[data-testid=gfx-gallery] [data-testid=gfx-icon-warning]').count()) === 1);
+await page.click('[data-testid=gfx-gallery] [data-testid=gfx-icon-warning]');
 {
   const p = await scr(60, 80);
   await page.mouse.move(p.x, p.y, { steps: 2 });
   await page.mouse.click(p.x, p.y);
 }
 await key('Escape');
-await page.fill('[data-testid=sidebar-search]', '');
-// Categories other than Step Markers / Arrows start collapsed.
-for (const c of ['Callouts', 'Highlights']) await page.click(`[data-testid="gfxcat-${c}"] > button`);
 for (const [id, x, y] of [['arrow-block', 60, 160], ['callout-round', 220, 80], ['hl-rect', 60, 0]]) {
-  await page.click(`[data-testid=gfx-${id}]`);
+  await gallery();
+  await page.click(`[data-testid=gfx-gallery] [data-testid=gfx-${id}]`);
   const p = await scr(x, y);
   await page.mouse.move(p.x, p.y, { steps: 2 });
   await page.mouse.click(p.x, p.y);

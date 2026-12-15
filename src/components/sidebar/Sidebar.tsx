@@ -14,8 +14,6 @@ import { deleteCustomSymbol } from '../../library/custom/storage';
 import type { SymbolDef } from '../../types';
 import { IMAGE_ACCEPT } from '../../editor/images/loadImage';
 import { insertImageFile } from '../../editor/images/imageActions';
-import { GRAPHIC_GROUPS, GraphicResults, GraphicTile, StepNumbering } from './GraphicsLibrary';
-import { searchGraphics } from '../../editor/graphics/templates';
 
 export const DRAG_MIME = 'application/x-schematic-symbol';
 
@@ -317,9 +315,9 @@ export function Sidebar() {
                 ))}
 
               </div>
-            ) : null}
-            <GraphicResults q={q} />
-            {!results.length && !searchGraphics(q).length && <p className="px-1 py-4 text-center text-slate-400">No matches</p>}
+            ) : (
+              <p className="px-1 py-4 text-center text-slate-400">No matches</p>
+            )}
           </div>
         ) : (
           <>
@@ -385,17 +383,6 @@ export function Sidebar() {
                 </Section>
               ))}
               {!eim.length && <p className="px-3 py-2 text-[11.5px] leading-snug text-slate-400">No EIM products loaded.</p>}
-            </LibraryGroup>
-
-            <LibraryGroup title="Graphics & Icons" testId="lib-graphics">
-              <StepNumbering />
-              {GRAPHIC_GROUPS.map(([cat, list]) => (
-                <Section key={cat} title={`${cat} (${list.length})`} testId={`gfxcat-${cat}`} defaultOpen={cat === 'Step Markers' || cat === 'Arrows'}>
-                  {list.map((t) => (
-                    <GraphicTile key={t.id} tpl={t} />
-                  ))}
-                </Section>
-              ))}
             </LibraryGroup>
 
             <LibraryGroup

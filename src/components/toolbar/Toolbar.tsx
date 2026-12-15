@@ -8,6 +8,7 @@ import type { ThemeId } from '../../types';
 import { ColorPicker, WIRE_COLORS } from '../ColorPicker';
 import { SHAPE_PRESETS, type ShapePreset } from '../../editor/geometry/shapes';
 import { openLtspiceImport } from '../dialogs/LtspiceImportDialog';
+import { GraphicsGallery } from './GraphicsGallery';
 
 function ToolButton({
   title,
@@ -232,6 +233,17 @@ function FxIcon() {
 }
 
 /** Shapes dropdown: pick a shape, then drag on the canvas to draw it. */
+/** Toolbar icon of the Graphics & Icons gallery: a numbered marker beside a star. */
+function GraphicsIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round">
+      <circle cx="5" cy="5.5" r="3.6" />
+      <path d="M4.3 4.4 5.3 3.8V7.3" strokeLinecap="round" />
+      <path d="m11.5 7.8 1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.3 1.3.4-2.6-1.9-1.8 2.6-.4z" />
+    </svg>
+  );
+}
+
 function ShapesMenu() {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -427,6 +439,13 @@ export function Toolbar() {
         <Icon.Text />
       </ToolButton>
       <ShapesMenu />
+      <GraphicsGallery
+        button={({ open, toggle }) => (
+          <ToolButton title="Graphics & Icons (step markers, arrows, highlights, callouts, icons)" active={open || tool.kind === 'graphic'} onClick={toggle} testId="graphics-btn">
+            <GraphicsIcon />
+          </ToolButton>
+        )}
+      />
       <ToolButton title="Add component" shortcut="A" onClick={() => setDialog({ type: 'add' })}>
         <Icon.Plus />
       </ToolButton>
