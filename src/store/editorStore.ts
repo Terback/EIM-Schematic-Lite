@@ -52,6 +52,8 @@ export type ToolState =
   | { kind: 'resize'; id: string; handle: ShapeHandle; orig: SchematicDoc }
   /** v0.9.5: turning library graphic `id` with its rotation handle (mouse only; commits on release). */
   | { kind: 'rotate'; id: string; orig: SchematicDoc }
+  /** v0.9.6: dragging the edge after column `col` of table `id` (mouse only; commits on release). */
+  | { kind: 'tableCol'; id: string; col: number; orig: SchematicDoc }
   /** Choosing the rectangle for Selected Region export (never changes the document). */
   | { kind: 'region'; rect: Rect | null }
   /**
@@ -89,6 +91,12 @@ export type Dialog =
   | { type: 'equation'; id?: string }
   /** Image properties (opacity, aspect lock, rotation, crop). */
   | { type: 'image'; id: string }
+  /** v0.9.6 Component List / BOM preview (selection or entire drawing). */
+  | { type: 'bom'; scope: 'selection' | 'drawing' }
+  /** v0.9.6 table editor (cells, column widths, style, Refresh BOM). */
+  | { type: 'table'; id: string }
+  /** Refresh BOM would replace cells edited by hand: ask first. */
+  | { type: 'bom-refresh'; id: string; conflicts: number }
   /** LTspice import summary: the chosen file's bytes, or why it could not be read. */
   | { type: 'import-ltspice'; fileName: string; bytes?: Uint8Array; error?: string }
   | { type: 'help' };
@@ -103,6 +111,15 @@ export interface ContextMenu {
   attach?: boolean;
   /** Right-click on a selected flexible jumper wire: add a bend point at `at` / remove `index`. */
   bend?: { wire: string; at: Point; index?: number };
+  /** Right-click on a cell of the one selected table (row -1 = header). */
+  cell?: TableCell;
+}
+
+/** A table cell (v0.9.6): table shape id, row (-1 = header) and column. */
+export interface TableCell {
+  id: string;
+  row: number;
+  col: number;
 }
 
 const HISTORY_LIMIT = 200;
@@ -128,6 +145,8 @@ export interface EditorState {
   tool: ToolState;
   dialog: Dialog;
   contextMenu: ContextMenu | null;
+  /** The table cell being edited in place (session only, never saved). */
+  tableEdit: TableCell | null;
   toast: { text: string; id: number } | null;
   sidebarOpen: boolean;
 
@@ -191,6 +210,7 @@ export interface EditorState {
   setTool: (t: ToolState) => void;
   setDialog: (d: Dialog) => void;
   setContextMenu: (m: ContextMenu | null) => void;
+  setTableEdit: (c: TableCell | null) => void;
   showToast: (text: string) => void;
   toggleSidebar: () => void;
 
@@ -239,6 +259,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   tool: { kind: 'select' },
   dialog: null,
   contextMenu: null,
+  tableEdit: null,
   toast: null,
   sidebarOpen: true,
 
@@ -339,6 +360,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   setTool: (tool) => set(tool.kind === 'wire' ? { tool } : { tool, guides: [] }),
   setDialog: (dialog) => set({ dialog, contextMenu: null }),
   setContextMenu: (contextMenu) => set({ contextMenu }),
+  setTableEdit: (tableEdit) => set({ tableEdit }),
   showToast: (text) => set({ toast: { text, id: ++toastId } }),
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
 

@@ -1,5 +1,9 @@
 import type {
   ShapeGraphic,
+  ShapeTable,
+  TableColumn,
+  TableRow,
+  BomColumnKey,
   ComponentInstance,
   IcSpec,
   InstrumentDef,
@@ -285,7 +289,7 @@ const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const hex = (v: unknown): string | undefined => (typeof v === 'string' && HEX_COLOR.test(v) ? v.toLowerCase() : undefined);
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const align = (v: unknown): TextAlign => (v === 'center' || v === 'right' ? v : 'left');
-const SHAPE_TYPES = new Set(['rect', 'ellipse', 'line', 'textbox', 'equation', 'image', 'graphic']);
+const SHAPE_TYPES = new Set(['rect', 'ellipse', 'line', 'textbox', 'equation', 'image', 'graphic', 'table']);
 const GRAPHIC_ID = /^[a-z0-9][a-z0-9-]{0,47}$/;
 const IMAGE_KEY = /^img-(png|svg)-[0-9a-f]{16}-[0-9a-z]{1,12}$/;
 
@@ -354,6 +358,77 @@ function parseShapeText(v: unknown): ShapeText {
 }
 
 /** One annotation shape from untrusted JSON, or null when it cannot be used. */
+const BOM_KEYS = new Set<BomColumnKey>(['ref', 'name', 'value', 'model', 'qty', 'package']);
+const cellStr = (v: unknown) => str(v).slice(0, 500);
+
+/** v0.9.6 table data from an untrusted file (limits: 20 columns, 2000 rows, 500 characters a cell). */
+export function parseTable(v: unknown): ShapeTable | null {
+  if (!isObj(v) || !Array.isArray(v.columns) || !Array.isArray(v.rows)) return null;
+  const columns: TableColumn[] = v.columns
+    .filter(isObj)
+    .slice(0, 40)
+    .map((c) => {
+      const key = str(c.key) as BomColumnKey;
+      const align = c.align === 'center' || c.align === 'right' ? c.align : null;
+      return {
+        title: cellStr(c.title),
+        width: clamp(num(c.width, 60), 0.01, 1e5),
+        ...(BOM_KEYS.has(key) ? { key } : {}),
+        ...(align ? { align } : {}),
+      };
+    });
+  if (!columns.length) return null;
+  const rows: TableRow[] = v.rows
+    .filter(isObj)
+    .slice(0, 2000)
+    .map((r) => {
+      const cells = Array.isArray(r.cells) ? r.cells.slice(0, columns.length).map(cellStr) : [];
+      while (cells.length < columns.length) cells.push('');
+      const src = Array.isArray(r.src) ? r.src.filter((x): x is string => typeof x === 'string' && SAFE_ID.test(x)).slice(0, 5000) : [];
+      // Generated values (Refresh BOM tells hand edits from them) and the view of a section heading.
+      const gen: Partial<Record<BomColumnKey, string>> = {};
+      if (isObj(r.gen)) for (const k of BOM_KEYS) if (typeof r.gen[k] === 'string') gen[k as BomColumnKey] = cellStr(r.gen[k]);
+      const view = r.section === true && (r.view === 'schematic' || r.view === 'physical') ? r.view : null;
+      return {
+        cells,
+        ...(r.section === true ? { section: true } : {}),
+        ...(view ? { view } : {}),
+        ...(src.length ? { src } : {}),
+        ...(src.length && Object.keys(gen).length ? { gen } : {}),
+      };
+    });
+  const st = isObj(v.style) ? v.style : {};
+  const font = st.font === 'sans' || st.font === 'serif' || st.font === 'mono' ? (st.font as 'sans' | 'serif' | 'mono') : null;
+  const style = {
+    fontSize: clamp(num(st.fontSize, 10), 4, 72),
+    color: hex(st.color) ?? '#1f2937',
+    headerBg: st.headerBg === null ? null : (hex(st.headerBg) ?? '#eef2f7'),
+    headerColor: hex(st.headerColor) ?? '#111827',
+    stripe: hex(st.stripe) ?? null,
+    ...(font ? { font } : {}),
+    ...(typeof st.padding === 'number' && Number.isFinite(st.padding) ? { padding: clamp(st.padding, 0, 40) } : {}),
+  };
+  const out: ShapeTable = { columns, rows, style };
+  const b = isObj(v.bom) ? v.bom : null;
+  if (b && isObj(b.options)) {
+    const o = b.options;
+    const filter = o.filter === 'schematic' || o.filter === 'physical' || o.filter === 'separate' ? o.filter : 'all';
+    out.bom = {
+      scope: b.scope === 'selection' ? 'selection' : 'drawing',
+      ids: Array.isArray(b.ids) ? b.ids.filter((x): x is string => typeof x === 'string' && SAFE_ID.test(x)).slice(0, 5000) : [],
+      options: {
+        filter,
+        mode: o.mode === 'detailed' ? 'detailed' : 'grouped',
+        boards: bool(o.boards, true),
+        instruments: bool(o.instruments, true),
+        breadboards: bool(o.breadboards, true),
+        jumpers: bool(o.jumpers, false),
+      },
+    };
+  }
+  return out;
+}
+
 export function parseShape(v: unknown): Shape | null {
   if (!isObj(v) || !SHAPE_TYPES.has(str(v.type))) return null;
   const type = v.type as Shape['type'];
@@ -362,6 +437,8 @@ export function parseShape(v: unknown): Shape | null {
   if (type === 'equation' && !equation) return null;
   const image = type === 'image' ? parseShapeImage(v.image) : null;
   if (type === 'image' && !image) return null;
+  const table = type === 'table' ? parseTable(v.table) : null;
+  if (type === 'table' && !table) return null;
   const gv = isObj(v.graphic) ? v.graphic : null;
   if (type === 'graphic' && !(gv && typeof gv.template === 'string' && GRAPHIC_ID.test(gv.template))) return null;
   const graphic = type === 'graphic' && gv ? cleanGraphic(gv as unknown as ShapeGraphic) : null;
@@ -388,6 +465,7 @@ export function parseShape(v: unknown): Shape | null {
     ...(line && v.arrowEnd === true ? { arrowEnd: true } : {}),
     ...(type === 'textbox' || (graphic && isObj(v.label)) ? { label: parseShapeText(v.label) } : {}),
     ...(graphic ? { graphic } : {}),
+    ...(table ? { table } : {}),
     ...(equation ? { equation, stroke: null, fill: null } : {}),
     layer: v.layer === 'back' ? 'back' : 'front',
     ...(typeof v.mount === 'string' && SAFE_ID.test(v.mount) ? { mount: v.mount } : {}),

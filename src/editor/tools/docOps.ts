@@ -923,10 +923,21 @@ export function pasteClipboard(
   const noConnects = (clip.noConnects ?? [])
     .filter((m) => newIds.has(m.component))
     .map((m) => ({ id: newId('n'), component: newIds.get(m.component)!, pin: m.pin }));
-  const wires = clip.wires.map((w) => ({ ...mapWire(w, (p) => add(p, offset)), id: newId('w') }));
+  const wires = clip.wires.map((w) => {
+    const id = newId('w');
+    newIds.set(w.id, id);
+    return { ...mapWire(w, (p) => add(p, offset)), id };
+  });
   const junctions = clip.junctions.map((j) => ({ ...j, id: newId('j'), x: j.x + offset.x, y: j.y + offset.y }));
   const texts = clip.texts.map((t) => remount({ ...t, id: newId('t'), x: t.x + offset.x, y: t.y + offset.y }));
-  const shapes = (clip.shapes ?? []).map((s) => remount({ ...translateShape(s, offset), id: newId('s') }));
+  // v0.9.6: a BOM table pasted with its source parts refers to the pasted copies (others stay).
+  const reSource = (s: Shape): Shape => {
+    const b = s.table?.bom;
+    if (!b) return s;
+    const map = (i: string) => newIds.get(i) ?? i;
+    return { ...s, table: { ...s.table!, bom: { ...b, ids: b.ids.map(map) }, rows: s.table!.rows.map((r) => (r.src ? { ...r, src: r.src.map(map) } : r)) } };
+  };
+  const shapes = (clip.shapes ?? []).map((s) => remount(reSource({ ...translateShape(s, offset), id: newId('s') })));
   return {
     doc: {
       components: [...doc.components, ...components],

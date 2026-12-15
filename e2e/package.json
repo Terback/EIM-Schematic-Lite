@@ -20,6 +20,7 @@
     "review-v093": "node review-v093.mjs http://localhost:4317/ ../review/v0.9.3",
     "v094": "node v094.mjs http://localhost:4317/ output/v094",
     "v095": "node v095.mjs http://localhost:4317/ output/v095",
+    "v096": "node v096.mjs http://localhost:4317/ output/v096 output/v096/review",
     "review-v094": "node review-v094.mjs http://localhost:4317/ ../review/v0.9.4",
     "examples": "node examples.mjs http://localhost:4317/ output/examples"
   },

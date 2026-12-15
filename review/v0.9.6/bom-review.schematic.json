@@ -1,0 +1,1396 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-15T20:02:30.875Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "s-u1",
+      "symbolId": "ne555",
+      "name": "NE555 Timer",
+      "ref": "U1",
+      "value": "NE555",
+      "x": 300,
+      "y": 150,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true,
+      "valuePos": {
+        "x": 40,
+        "y": 82
+      }
+    },
+    {
+      "id": "pw12",
+      "symbolId": "vcc",
+      "name": "VCC",
+      "ref": "#PWR01",
+      "value": "VCC",
+      "x": 290,
+      "y": 60,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": true
+    },
+    {
+      "id": "pw14",
+      "symbolId": "vcc",
+      "name": "VCC",
+      "ref": "#PWR02",
+      "value": "VCC",
+      "x": 310,
+      "y": 60,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": true
+    },
+    {
+      "id": "pw16",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR03",
+      "value": "GND",
+      "x": 300,
+      "y": 240,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": true
+    },
+    {
+      "id": "s-r1",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R1",
+      "value": "1k",
+      "x": 60,
+      "y": 60,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s-r2",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R2",
+      "value": "10k",
+      "x": 60,
+      "y": 140,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s-c1",
+      "symbolId": "capacitor_pol",
+      "name": "Polarized Capacitor",
+      "ref": "C1",
+      "value": "10µF",
+      "x": 60,
+      "y": 220,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s-c2",
+      "symbolId": "capacitor",
+      "name": "Capacitor",
+      "ref": "C2",
+      "value": "10nF",
+      "x": 60,
+      "y": 290,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s-r3",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R3",
+      "value": "330Ω",
+      "x": 520,
+      "y": 120,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s-d1",
+      "symbolId": "led",
+      "name": "LED",
+      "ref": "D1",
+      "value": "Red",
+      "x": 520,
+      "y": 200,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "p-bb1",
+      "symbolId": "bb-half-400",
+      "name": "Half-size Breadboard (400 holes)",
+      "ref": "BB1",
+      "value": "400 holes",
+      "x": 160,
+      "y": 520,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "p-u1",
+      "symbolId": "bb-dip-8",
+      "name": "Generic DIP IC (physical)",
+      "ref": "U1",
+      "value": "NE555",
+      "x": 130,
+      "y": 540,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true,
+      "mount": {
+        "board": "p-bb1",
+        "hole": "E12"
+      }
+    },
+    {
+      "id": "p-r1",
+      "symbolId": "bb-resistor",
+      "name": "Axial Resistor (physical)",
+      "ref": "R1",
+      "value": "1kΩ",
+      "x": 60,
+      "y": 490,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true,
+      "mount": {
+        "board": "p-bb1",
+        "hole": "H3"
+      }
+    },
+    {
+      "id": "p-r2",
+      "symbolId": "bb-resistor",
+      "name": "Axial Resistor (physical)",
+      "ref": "R2",
+      "value": "10kΩ",
+      "x": 60,
+      "y": 560,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true,
+      "mount": {
+        "board": "p-bb1",
+        "hole": "C3"
+      }
+    },
+    {
+      "id": "p-c2",
+      "symbolId": "bb-cap-ceramic",
+      "name": "Ceramic Capacitor (physical)",
+      "ref": "C2",
+      "value": "10nF",
+      "x": 210,
+      "y": 560,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true,
+      "mount": {
+        "board": "p-bb1",
+        "hole": "C19"
+      }
+    },
+    {
+      "id": "p-r3",
+      "symbolId": "bb-resistor",
+      "name": "Axial Resistor (physical)",
+      "ref": "R3",
+      "value": "220Ω",
+      "x": 210,
+      "y": 490,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true,
+      "mount": {
+        "board": "p-bb1",
+        "hole": "H18"
+      }
+    },
+    {
+      "id": "p-c1",
+      "symbolId": "bb-cap-electrolytic",
+      "name": "Electrolytic Capacitor (physical)",
+      "ref": "C1",
+      "value": "10µF",
+      "x": 260,
+      "y": 560,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true,
+      "mount": {
+        "board": "p-bb1",
+        "hole": "C25"
+      }
+    },
+    {
+      "id": "p-d1",
+      "symbolId": "bb-led",
+      "name": "LED 5 mm (physical)",
+      "ref": "D1",
+      "value": "Red",
+      "x": 270,
+      "y": 480,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true,
+      "color": "#e53935",
+      "mount": {
+        "board": "p-bb1",
+        "hole": "I26"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "a": {
+        "x": 240,
+        "y": 130
+      },
+      "b": {
+        "x": 220,
+        "y": 130
+      },
+      "attach": {
+        "a": {
+          "component": "s-u1",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w3",
+      "a": {
+        "x": 240,
+        "y": 150
+      },
+      "b": {
+        "x": 220,
+        "y": 150
+      },
+      "attach": {
+        "a": {
+          "component": "s-u1",
+          "pin": "6"
+        }
+      }
+    },
+    {
+      "id": "w5",
+      "a": {
+        "x": 240,
+        "y": 170
+      },
+      "b": {
+        "x": 220,
+        "y": 170
+      },
+      "attach": {
+        "a": {
+          "component": "s-u1",
+          "pin": "5"
+        }
+      }
+    },
+    {
+      "id": "w7",
+      "a": {
+        "x": 360,
+        "y": 140
+      },
+      "b": {
+        "x": 380,
+        "y": 140
+      },
+      "attach": {
+        "a": {
+          "component": "s-u1",
+          "pin": "3"
+        }
+      }
+    },
+    {
+      "id": "w9",
+      "a": {
+        "x": 360,
+        "y": 160
+      },
+      "b": {
+        "x": 380,
+        "y": 160
+      },
+      "attach": {
+        "a": {
+          "component": "s-u1",
+          "pin": "7"
+        }
+      }
+    },
+    {
+      "id": "w11",
+      "a": {
+        "x": 290,
+        "y": 80
+      },
+      "b": {
+        "x": 290,
+        "y": 60
+      },
+      "attach": {
+        "a": {
+          "component": "s-u1",
+          "pin": "8"
+        },
+        "b": {
+          "component": "pw12",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w13",
+      "a": {
+        "x": 310,
+        "y": 80
+      },
+      "b": {
+        "x": 310,
+        "y": 60
+      },
+      "attach": {
+        "a": {
+          "component": "s-u1",
+          "pin": "4"
+        },
+        "b": {
+          "component": "pw14",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w15",
+      "a": {
+        "x": 300,
+        "y": 220
+      },
+      "b": {
+        "x": 300,
+        "y": 240
+      },
+      "attach": {
+        "a": {
+          "component": "s-u1",
+          "pin": "1"
+        },
+        "b": {
+          "component": "pw16",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w17",
+      "a": {
+        "x": 30,
+        "y": 60
+      },
+      "b": {
+        "x": 10,
+        "y": 60
+      },
+      "attach": {
+        "a": {
+          "component": "s-r1",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w19",
+      "a": {
+        "x": 90,
+        "y": 60
+      },
+      "b": {
+        "x": 110,
+        "y": 60
+      },
+      "attach": {
+        "a": {
+          "component": "s-r1",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w21",
+      "a": {
+        "x": 30,
+        "y": 140
+      },
+      "b": {
+        "x": 10,
+        "y": 140
+      },
+      "attach": {
+        "a": {
+          "component": "s-r2",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w23",
+      "a": {
+        "x": 90,
+        "y": 140
+      },
+      "b": {
+        "x": 110,
+        "y": 140
+      },
+      "attach": {
+        "a": {
+          "component": "s-r2",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w25",
+      "a": {
+        "x": 30,
+        "y": 220
+      },
+      "b": {
+        "x": 10,
+        "y": 220
+      },
+      "attach": {
+        "a": {
+          "component": "s-c1",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w27",
+      "a": {
+        "x": 90,
+        "y": 220
+      },
+      "b": {
+        "x": 110,
+        "y": 220
+      },
+      "attach": {
+        "a": {
+          "component": "s-c1",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w29",
+      "a": {
+        "x": 30,
+        "y": 290
+      },
+      "b": {
+        "x": 10,
+        "y": 290
+      },
+      "attach": {
+        "a": {
+          "component": "s-c2",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w31",
+      "a": {
+        "x": 90,
+        "y": 290
+      },
+      "b": {
+        "x": 110,
+        "y": 290
+      },
+      "attach": {
+        "a": {
+          "component": "s-c2",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w33",
+      "a": {
+        "x": 490,
+        "y": 120
+      },
+      "b": {
+        "x": 470,
+        "y": 120
+      },
+      "attach": {
+        "a": {
+          "component": "s-r3",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w35",
+      "a": {
+        "x": 550,
+        "y": 120
+      },
+      "b": {
+        "x": 570,
+        "y": 120
+      },
+      "attach": {
+        "a": {
+          "component": "s-r3",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w37",
+      "a": {
+        "x": 490,
+        "y": 200
+      },
+      "b": {
+        "x": 470,
+        "y": 200
+      },
+      "attach": {
+        "a": {
+          "component": "s-d1",
+          "pin": "A"
+        }
+      }
+    },
+    {
+      "id": "w39",
+      "a": {
+        "x": 550,
+        "y": 200
+      },
+      "b": {
+        "x": 570,
+        "y": 200
+      },
+      "attach": {
+        "a": {
+          "component": "s-d1",
+          "pin": "K"
+        }
+      }
+    },
+    {
+      "id": "p-j1",
+      "a": {
+        "x": 130,
+        "y": 440
+      },
+      "b": {
+        "x": 130,
+        "y": 470
+      },
+      "color": "#e53935",
+      "style": "jumper",
+      "capA": "male",
+      "capB": "male",
+      "attach": {
+        "a": {
+          "component": "p-bb1",
+          "pin": "TP12"
+        },
+        "b": {
+          "component": "p-bb1",
+          "pin": "J12"
+        }
+      }
+    },
+    {
+      "id": "p-j2",
+      "a": {
+        "x": 130,
+        "y": 580
+      },
+      "b": {
+        "x": 130,
+        "y": 610
+      },
+      "color": "#000000",
+      "style": "jumper",
+      "capA": "male",
+      "capB": "male",
+      "attach": {
+        "a": {
+          "component": "p-bb1",
+          "pin": "A12"
+        },
+        "b": {
+          "component": "p-bb1",
+          "pin": "BN12"
+        }
+      }
+    },
+    {
+      "id": "p-j3",
+      "a": {
+        "x": 160,
+        "y": 580
+      },
+      "b": {
+        "x": 160,
+        "y": 620
+      },
+      "color": "#e53935",
+      "style": "jumper",
+      "capA": "male",
+      "capB": "male",
+      "attach": {
+        "a": {
+          "component": "p-bb1",
+          "pin": "A15"
+        },
+        "b": {
+          "component": "p-bb1",
+          "pin": "BP15"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [
+    {
+      "id": "t2",
+      "kind": "label",
+      "x": 220,
+      "y": 130,
+      "text": "THR",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t4",
+      "kind": "label",
+      "x": 220,
+      "y": 150,
+      "text": "THR",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t6",
+      "kind": "label",
+      "x": 220,
+      "y": 170,
+      "text": "CV",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t8",
+      "kind": "label",
+      "x": 380,
+      "y": 140,
+      "text": "OUT",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t10",
+      "kind": "label",
+      "x": 380,
+      "y": 160,
+      "text": "DIS",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t18",
+      "kind": "label",
+      "x": 10,
+      "y": 60,
+      "text": "VCC",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t20",
+      "kind": "label",
+      "x": 110,
+      "y": 60,
+      "text": "DIS",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t22",
+      "kind": "label",
+      "x": 10,
+      "y": 140,
+      "text": "DIS",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t24",
+      "kind": "label",
+      "x": 110,
+      "y": 140,
+      "text": "THR",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t26",
+      "kind": "label",
+      "x": 10,
+      "y": 220,
+      "text": "THR",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t28",
+      "kind": "label",
+      "x": 110,
+      "y": 220,
+      "text": "GND",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t30",
+      "kind": "label",
+      "x": 10,
+      "y": 290,
+      "text": "CV",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t32",
+      "kind": "label",
+      "x": 110,
+      "y": 290,
+      "text": "GND",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t34",
+      "kind": "label",
+      "x": 470,
+      "y": 120,
+      "text": "OUT",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t36",
+      "kind": "label",
+      "x": 570,
+      "y": 120,
+      "text": "LED",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t38",
+      "kind": "label",
+      "x": 470,
+      "y": 200,
+      "text": "LED",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t40",
+      "kind": "label",
+      "x": 570,
+      "y": 200,
+      "text": "GND",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t-title",
+      "kind": "text",
+      "x": 280,
+      "y": 20,
+      "text": "555 LED flasher — schematic",
+      "size": 12,
+      "rotation": 0
+    },
+    {
+      "id": "t-bb",
+      "kind": "text",
+      "x": 10,
+      "y": 650,
+      "text": "Breadboard view: the same parts as physical objects (power jumpers shown; signal wiring omitted)",
+      "size": 10,
+      "rotation": 0
+    }
+  ],
+  "shapes": [
+    {
+      "id": "s_mxp4ogsh3om8p6",
+      "type": "table",
+      "x": 630,
+      "y": 10,
+      "w": 489,
+      "h": 420,
+      "rotation": 0,
+      "stroke": "#64748b",
+      "strokeWidth": 1,
+      "dash": "solid",
+      "fill": "#ffffff",
+      "fillOpacity": 1,
+      "table": {
+        "columns": [
+          {
+            "title": "Reference",
+            "width": 61,
+            "key": "ref"
+          },
+          {
+            "title": "Component",
+            "width": 160,
+            "key": "name"
+          },
+          {
+            "title": "Value",
+            "width": 56,
+            "key": "value"
+          },
+          {
+            "title": "Qty",
+            "width": 30,
+            "key": "qty",
+            "align": "center"
+          },
+          {
+            "title": "Package",
+            "width": 62,
+            "key": "package"
+          },
+          {
+            "title": "Notes",
+            "width": 120
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "Schematic view",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "section": true,
+            "view": "schematic"
+          },
+          {
+            "cells": [
+              "C1",
+              "Polarized Capacitor",
+              "10µF",
+              "1",
+              "",
+              "sets the blink rate"
+            ],
+            "src": [
+              "s-c1"
+            ],
+            "gen": {
+              "ref": "C1",
+              "name": "Polarized Capacitor",
+              "value": "10µF",
+              "qty": "1",
+              "package": ""
+            }
+          },
+          {
+            "cells": [
+              "C2",
+              "Capacitor",
+              "10nF",
+              "1",
+              "",
+              ""
+            ],
+            "src": [
+              "s-c2"
+            ],
+            "gen": {
+              "ref": "C2",
+              "name": "Capacitor",
+              "value": "10nF",
+              "qty": "1",
+              "package": ""
+            }
+          },
+          {
+            "cells": [
+              "D1",
+              "LED",
+              "Red",
+              "1",
+              "",
+              ""
+            ],
+            "src": [
+              "s-d1"
+            ],
+            "gen": {
+              "ref": "D1",
+              "name": "LED",
+              "value": "Red",
+              "qty": "1",
+              "package": ""
+            }
+          },
+          {
+            "cells": [
+              "R1",
+              "Resistor (US)",
+              "1k",
+              "1",
+              "",
+              ""
+            ],
+            "src": [
+              "s-r1"
+            ],
+            "gen": {
+              "ref": "R1",
+              "name": "Resistor (US)",
+              "value": "1k",
+              "qty": "1",
+              "package": ""
+            }
+          },
+          {
+            "cells": [
+              "R2",
+              "Resistor (US)",
+              "10k",
+              "1",
+              "",
+              ""
+            ],
+            "src": [
+              "s-r2"
+            ],
+            "gen": {
+              "ref": "R2",
+              "name": "Resistor (US)",
+              "value": "10k",
+              "qty": "1",
+              "package": ""
+            }
+          },
+          {
+            "cells": [
+              "R3",
+              "Resistor (US)",
+              "330Ω",
+              "1",
+              "",
+              ""
+            ],
+            "src": [
+              "s-r3"
+            ],
+            "gen": {
+              "ref": "R3",
+              "name": "Resistor (US)",
+              "value": "330Ω",
+              "qty": "1",
+              "package": ""
+            }
+          },
+          {
+            "cells": [
+              "U1",
+              "NE555 Timer",
+              "NE555",
+              "1",
+              "",
+              ""
+            ],
+            "src": [
+              "s-u1"
+            ],
+            "gen": {
+              "ref": "U1",
+              "name": "NE555 Timer",
+              "value": "NE555",
+              "qty": "1",
+              "package": ""
+            }
+          },
+          {
+            "cells": [
+              "Physical / breadboard view",
+              "",
+              "",
+              "",
+              "",
+              ""
+            ],
+            "section": true,
+            "view": "physical"
+          },
+          {
+            "cells": [
+              "BB1",
+              "Half-size Breadboard (400 holes)",
+              "400 holes",
+              "1",
+              "",
+              ""
+            ],
+            "src": [
+              "p-bb1"
+            ],
+            "gen": {
+              "ref": "BB1",
+              "name": "Half-size Breadboard (400 holes)",
+              "value": "400 holes",
+              "qty": "1",
+              "package": ""
+            }
+          },
+          {
+            "cells": [
+              "C1",
+              "Electrolytic Capacitor (physical)",
+              "10µF",
+              "1",
+              "",
+              ""
+            ],
+            "src": [
+              "p-c1"
+            ],
+            "gen": {
+              "ref": "C1",
+              "name": "Electrolytic Capacitor (physical)",
+              "value": "10µF",
+              "qty": "1",
+              "package": ""
+            }
+          },
+          {
+            "cells": [
+              "C2",
+              "Ceramic Capacitor (physical)",
+              "10nF",
+              "1",
+              "",
+              ""
+            ],
+            "src": [
+              "p-c2"
+            ],
+            "gen": {
+              "ref": "C2",
+              "name": "Ceramic Capacitor (physical)",
+              "value": "10nF",
+              "qty": "1",
+              "package": ""
+            }
+          },
+          {
+            "cells": [
+              "D1",
+              "LED 5 mm (physical)",
+              "Red",
+              "1",
+              "5 mm",
+              ""
+            ],
+            "src": [
+              "p-d1"
+            ],
+            "gen": {
+              "ref": "D1",
+              "name": "LED 5 mm (physical)",
+              "value": "Red",
+              "qty": "1",
+              "package": "5 mm"
+            }
+          },
+          {
+            "cells": [
+              "R1",
+              "Axial Resistor (physical)",
+              "1kΩ",
+              "1",
+              "Axial",
+              ""
+            ],
+            "src": [
+              "p-r1"
+            ],
+            "gen": {
+              "ref": "R1",
+              "name": "Axial Resistor (physical)",
+              "value": "1kΩ",
+              "qty": "1",
+              "package": "Axial"
+            }
+          },
+          {
+            "cells": [
+              "R2",
+              "Axial Resistor (physical)",
+              "10kΩ",
+              "1",
+              "Axial",
+              ""
+            ],
+            "src": [
+              "p-r2"
+            ],
+            "gen": {
+              "ref": "R2",
+              "name": "Axial Resistor (physical)",
+              "value": "10kΩ",
+              "qty": "1",
+              "package": "Axial"
+            }
+          },
+          {
+            "cells": [
+              "R3",
+              "Axial Resistor (physical)",
+              "220Ω",
+              "1",
+              "Axial",
+              "LED current"
+            ],
+            "src": [
+              "p-r3"
+            ],
+            "gen": {
+              "ref": "R3",
+              "name": "Axial Resistor (physical)",
+              "value": "220Ω",
+              "qty": "1",
+              "package": "Axial"
+            }
+          },
+          {
+            "cells": [
+              "U1",
+              "Generic DIP IC (physical)",
+              "NE555",
+              "1",
+              "DIP-8",
+              ""
+            ],
+            "src": [
+              "p-u1"
+            ],
+            "gen": {
+              "ref": "U1",
+              "name": "Generic DIP IC (physical)",
+              "value": "NE555",
+              "qty": "1",
+              "package": "DIP-8"
+            }
+          },
+          {
+            "cells": [
+              "",
+              "Jumper wire",
+              "Black",
+              "1",
+              "male–male",
+              ""
+            ],
+            "src": [
+              "p-j2"
+            ],
+            "gen": {
+              "ref": "",
+              "name": "Jumper wire",
+              "value": "Black",
+              "qty": "1",
+              "package": "male–male"
+            }
+          },
+          {
+            "cells": [
+              "",
+              "Jumper wire",
+              "Red",
+              "2",
+              "male–male",
+              ""
+            ],
+            "src": [
+              "p-j1",
+              "p-j3"
+            ],
+            "gen": {
+              "ref": "",
+              "name": "Jumper wire",
+              "value": "Red",
+              "qty": "2",
+              "package": "male–male"
+            }
+          },
+          {
+            "cells": [
+              "",
+              "Hookup wire kit",
+              "",
+              "1",
+              "",
+              "added by hand"
+            ]
+          }
+        ],
+        "style": {
+          "fontSize": 10,
+          "color": "#1f2937",
+          "headerBg": "#eef2f7",
+          "headerColor": "#111827",
+          "stripe": null
+        },
+        "bom": {
+          "scope": "drawing",
+          "ids": [],
+          "options": {
+            "filter": "separate",
+            "mode": "grouped",
+            "boards": true,
+            "instruments": true,
+            "breadboards": true,
+            "jumpers": true
+          }
+        }
+      },
+      "layer": "front"
+    },
+    {
+      "id": "s_mxp4ondpswv5w6",
+      "type": "table",
+      "x": 630,
+      "y": 470,
+      "w": 410,
+      "h": 80,
+      "rotation": 0,
+      "stroke": "#64748b",
+      "strokeWidth": 1,
+      "dash": "solid",
+      "fill": "#ffffff",
+      "fillOpacity": 1,
+      "layer": "front",
+      "table": {
+        "columns": [
+          {
+            "title": "Step",
+            "width": 40,
+            "align": "center"
+          },
+          {
+            "title": "Build step",
+            "width": 230
+          },
+          {
+            "title": "Check",
+            "width": 140
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              "1",
+              "Seat U1 across the centre gap",
+              "pin 1 top left"
+            ]
+          },
+          {
+            "cells": [
+              "2",
+              "Place R1, R2, C1, C2 next to U1",
+              "values match the BOM"
+            ]
+          },
+          {
+            "cells": [
+              "3",
+              "Add R3 and D1, then the jumpers",
+              "LED blinks"
+            ]
+          }
+        ],
+        "style": {
+          "fontSize": 10,
+          "color": "#1f2937",
+          "headerBg": "#eef2f7",
+          "headerColor": "#111827",
+          "stripe": null
+        }
+      }
+    }
+  ]
+}

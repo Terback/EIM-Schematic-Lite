@@ -3,6 +3,42 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [0.9.6] - 2026-12-15
+
+Component List & BOM generator and an editable Table Object.
+
+### Component List (BOM)
+- Right-click a selection → **Generate Component List (BOM)**, or More → **Component List (BOM)…**
+  for the whole drawing. Reads the parts' own data (reference, name, value, model, package where
+  stated); nothing is guessed. Power symbols, wires, junctions, labels and annotations are left out.
+- Filters: All / Schematic only / Physical / breadboard only / Separate by view; optional
+  development boards & modules, instruments, breadboards and jumper wires (grouped by colour and
+  connector ends). Parts are never merged by matching references.
+- Grouped BOM (default; same name, value, model and package → one row with all references and the
+  total) or Detailed list (one row per part); references sort naturally (R1, R2, R10).
+- Preview with Insert Table to Canvas, Export CSV, Copy Table and Cancel; previewing never changes
+  the drawing.
+
+### Table Object
+- One editable, reusable table for blank tables and Component Lists. Toolbar **Insert Table**
+  (pick columns × rows on a grid or type them) places a blank table at the view centre.
+- **Double-click** a cell or header to edit it in place (Enter = down, Tab / Shift+Tab = next /
+  previous cell, Esc = cancel). Right-click a cell → **Table**: insert / delete / move rows and
+  columns, sort by that column (natural order; sections sort separately), Export CSV, Copy.
+- **E** (Table Properties): search / filter rows, sort, add / delete / reorder rows and columns,
+  rename headers, column widths and alignment, cell padding, font and size, text / header colours,
+  header background, border colour and width, background, alternating rows, CSV and Copy.
+- Drag the handles on the top edge to set column widths. Move, resize, Layer Order, Align, copy /
+  paste, duplicate, undo, save / autosave and full / region PNG / SVG export work as for other
+  shapes; SVG keeps tables as vector text.
+
+### Refresh BOM
+- Re-reads the source parts by id and updates the generated cells in place. Manual rows, custom
+  columns and their cells, row order, column titles, widths and styling are kept; new parts are
+  inserted next to their neighbours, rows of deleted parts removed (and reported).
+- A cell edited by hand stays while its source value is unchanged. When the source changed too,
+  Refresh asks first: **Replace edits** or **Keep my edits**. A table never updates by itself.
+
 ## [0.9.5] - 2026-12-15
 
 Graphics rotation and resize fix.

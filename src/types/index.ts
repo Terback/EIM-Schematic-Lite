@@ -393,7 +393,7 @@ export interface TextItem {
 // Purely graphical objects (PowerPoint-style). They never take part in wire connectivity,
 // junctions or pin snapping.
 
-export type ShapeType = 'rect' | 'ellipse' | 'line' | 'textbox' | 'equation' | 'image' | 'graphic';
+export type ShapeType = 'rect' | 'ellipse' | 'line' | 'textbox' | 'equation' | 'image' | 'graphic' | 'table';
 
 /**
  * v0.9.4 library graphic (Graphics & Icons): a parameterised template drawn in the shape's box
@@ -480,6 +480,75 @@ export interface ShapeEquation {
   svg: string;
 }
 
+
+// ── v0.9.6 tables (one Table Object: blank tables and Component Lists / BOMs) ──
+
+/** What a generated BOM column shows (refresh refills cells by key). */
+export type BomColumnKey = 'ref' | 'name' | 'value' | 'model' | 'qty' | 'package';
+
+export interface TableColumn {
+  title: string;
+  /** Relative width (the columns share the table width in proportion). */
+  width: number;
+  key?: BomColumnKey;
+  align?: TextAlign;
+}
+
+export interface TableRow {
+  cells: string[];
+  /** A full-width section heading (cells[0]), e.g. "Schematic view". */
+  section?: boolean;
+  /** Ids of the source objects this row was generated from (components, jumper wires). */
+  src?: string[];
+  /** Generated BOM rows: the generated value of each keyed column at the last generate / refresh
+   *  (a cell that differs from it was edited by hand). */
+  gen?: Partial<Record<BomColumnKey, string>>;
+  /** Generated BOM section rows: which view the heading stands for. */
+  view?: 'schematic' | 'physical';
+}
+
+/** Text and fill styling of a table; border = shape stroke, background = shape fill. */
+export interface TableStyle {
+  fontSize: number;
+  color: string;
+  headerBg: string | null;
+  headerColor: string;
+  /** Alternate data row background, or null for none. */
+  stripe: string | null;
+  font?: TextFontFamily;
+  /** Left / right cell padding in world units (absent = from the font size). */
+  padding?: number;
+}
+
+/** Which views a BOM lists: both, one of them, or both in separate sections. */
+export type BomFilter = 'all' | 'schematic' | 'physical' | 'separate';
+
+export interface BomOptions {
+  filter: BomFilter;
+  mode: 'grouped' | 'detailed';
+  /** Optional categories (ordinary parts are always listed). */
+  boards: boolean;
+  instruments: boolean;
+  breadboards: boolean;
+  jumpers: boolean;
+}
+
+/** Where a BOM table came from, so Refresh BOM can re-read it (by object id, never by label). */
+export interface BomSource {
+  scope: 'selection' | 'drawing';
+  /** Selection scope: the source object ids. */
+  ids: string[];
+  options: BomOptions;
+}
+
+export interface ShapeTable {
+  columns: TableColumn[];
+  rows: TableRow[];
+  style: TableStyle;
+  /** Present on tables generated as a Component List / BOM. */
+  bom?: BomSource;
+}
+
 export interface Shape {
   id: string;
   type: ShapeType;
@@ -515,6 +584,8 @@ export interface Shape {
   image?: ShapeImage;
   /** Library graphics only (callouts also use `label`). */
   graphic?: ShapeGraphic;
+  /** v0.9.6 tables only (Component List / BOM). */
+  table?: ShapeTable;
   layer: ShapeLayer;
   /** Attached to a breadboard (board component id): moves with its assembly (v0.9+). */
   mount?: string;

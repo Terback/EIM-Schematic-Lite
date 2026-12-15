@@ -31,7 +31,7 @@ const FONTS: { id: TextFontFamily | ''; label: string }[] = [
 ];
 const segBtn = (on: boolean) => `px-2 py-1 text-[12px] ${on ? 'bg-blue-600 text-white' : 'bg-white text-slate-700 hover:bg-slate-50'}`;
 
-const TYPE_NAMES = { rect: 'Rectangle', ellipse: 'Ellipse', line: 'Line', textbox: 'Text box', equation: 'Equation', image: 'Image', graphic: 'Graphic' };
+const TYPE_NAMES = { rect: 'Rectangle', ellipse: 'Ellipse', line: 'Line', textbox: 'Text box', equation: 'Equation', image: 'Image', graphic: 'Graphic', table: 'Table' };
 
 /**
  * E / double-click / right-click → Edit on annotation shapes. Every change previews live on the
