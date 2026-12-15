@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useEditor } from '../../store/editorStore';
 import { searchSymbols } from '../../library/search';
@@ -17,7 +17,7 @@ import { insertImageFile } from '../../editor/images/imageActions';
 
 // v0.9.7 resizable sidebar: width in CSS px, remembered per browser (never in projects).
 const WIDTH_KEY = 'schematic-lite:sidebar-width';
-export const SIDEBAR_DEFAULT_W = 272;
+export const SIDEBAR_DEFAULT_W = 300;
 export const SIDEBAR_MIN_W = 200;
 export const SIDEBAR_MAX_W = 520;
 /** Clamp a width; the canvas always keeps at least 360 px (and half the window). */
@@ -40,6 +40,86 @@ function saveWidth(w: number) {
   } catch {
     /* storage unavailable: the width just isn't remembered */
   }
+}
+
+// v0.9.8 Library Display Size: tile icon / name size, remembered per browser (never in projects).
+const SIZE_KEY = 'schematic-lite:library-size';
+export type LibrarySize = 'compact' | 'standard' | 'large';
+/** icon px, name px, grid column minimum px (Standard and Large give 3 columns at 300 px). */
+export const LIBRARY_SIZES: Record<LibrarySize, { label: string; icon: number; name: number; col: number }> = {
+  compact: { label: 'Compact', icon: 44, name: 10, col: 60 },
+  standard: { label: 'Standard', icon: 60, name: 13, col: 80 },
+  large: { label: 'Large', icon: 72, name: 15, col: 86 },
+};
+function readSize(): LibrarySize {
+  try {
+    const v = localStorage.getItem(SIZE_KEY);
+    return v === 'compact' || v === 'large' ? v : 'standard';
+  } catch {
+    return 'standard';
+  }
+}
+function saveSize(s: LibrarySize) {
+  try {
+    if (s === 'standard') localStorage.removeItem(SIZE_KEY);
+    else localStorage.setItem(SIZE_KEY, s);
+  } catch {
+    /* storage unavailable */
+  }
+}
+const SizeContext = createContext<LibrarySize>('standard');
+function useTileGrid(): { className: string; style: CSSProperties } {
+  const { col } = LIBRARY_SIZES[useContext(SizeContext)];
+  return { className: 'grid gap-0.5', style: { gridTemplateColumns: `repeat(auto-fill, minmax(${col}px, 1fr))` } };
+}
+
+/** Compact Library Display Size control (popover with three options). */
+function LibrarySizeControl({ size, onSize }: { size: LibrarySize; onSize: (s: LibrarySize) => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    window.addEventListener('pointerdown', close);
+    return () => window.removeEventListener('pointerdown', close);
+  }, [open]);
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        className={`rounded p-1.5 text-slate-500 hover:bg-slate-100 ${open ? 'bg-slate-100' : ''}`}
+        onClick={() => setOpen((o) => !o)}
+        title="Library display size"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        data-testid="lib-size-btn"
+      >
+        <Icon.Grid />
+      </button>
+      {open && (
+        <div className="absolute right-0 top-[calc(100%+4px)] z-30 w-36 rounded-md border border-slate-200 bg-white p-1 shadow-lg" role="menu">
+          <div className="px-2 pb-1 pt-0.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Display size</div>
+          {(Object.keys(LIBRARY_SIZES) as LibrarySize[]).map((k) => (
+            <button
+              key={k}
+              role="menuitemradio"
+              aria-checked={size === k}
+              className={`flex w-full items-center justify-between rounded px-2 py-1 text-left text-[13px] hover:bg-slate-100 ${size === k ? 'font-semibold text-blue-700' : 'text-slate-700'}`}
+              onClick={() => {
+                onSize(k);
+                setOpen(false);
+              }}
+              data-testid={`lib-size-${k}`}
+            >
+              {LIBRARY_SIZES[k].label}
+              {size === k && <span aria-hidden>✓</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 /**
@@ -95,7 +175,6 @@ function SidebarResizer({ width, onWidth }: { width: number; onWidth: (w: number
 }
 
 /** Tiles reflow: as many ~80 px columns as the sidebar width allows. */
-const TILE_GRID = 'grid grid-cols-[repeat(auto-fill,minmax(80px,1fr))] gap-0.5';
 
 export const DRAG_MIME = 'application/x-schematic-symbol';
 
@@ -206,6 +285,7 @@ function SymbolTile({ sym, showCategory = false }: { sym: SymbolDef; showCategor
   const [menu, setMenu] = useState<MenuAnchor | null>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
   const closeMenu = useCallback(() => setMenu(null), []);
+  const ts = LIBRARY_SIZES[useContext(SizeContext)];
   return (
     <div
       className="group relative"
@@ -223,14 +303,20 @@ function SymbolTile({ sym, showCategory = false }: { sym: SymbolDef; showCategor
         onClick={() => A.startPlace(sym.id)}
         title={tooltip(sym)}
         data-testid={`sym-${sym.id}`}
-        className={`flex w-full flex-col items-center gap-0.5 rounded-md border px-1 pb-1 pt-1.5 transition-colors ${
+        className={`flex h-full w-full flex-col items-center gap-0.5 rounded-md border px-0.5 pb-1 pt-1 transition-colors ${
           activeId === sym.id ? 'border-blue-400 bg-blue-50' : 'border-transparent hover:border-slate-200 hover:bg-slate-50'
         }`}
       >
-        <SymbolPreview sym={sym} size={44} />
-        <span className="w-full truncate text-center text-[11.5px] leading-tight text-slate-600">{sym.name}</span>
+        <SymbolPreview sym={sym} size={ts.icon} className="shrink-0" />
+        <span
+          className="line-clamp-2 w-full break-words text-center leading-tight text-slate-600"
+          style={{ fontSize: ts.name }}
+          data-testid="sym-name"
+        >
+          {sym.name}
+        </span>
         {showCategory && (
-          <span className="w-full truncate text-center text-[10.5px] leading-tight text-slate-400">
+          <span className="w-full truncate text-center leading-tight text-slate-400" style={{ fontSize: Math.max(10, ts.name - 2) }}>
             {sym.library === 'eim' ? `EIM · ${sym.category}` : sym.category}
           </span>
         )}
@@ -255,10 +341,11 @@ function SymbolTile({ sym, showCategory = false }: { sym: SymbolDef; showCategor
 
 function Section({ title, children, defaultOpen = true, grid = true, testId }: { title: string; children: ReactNode; defaultOpen?: boolean; grid?: boolean; testId?: string }) {
   const [open, setOpen] = useState(defaultOpen);
+  const tg = useTileGrid();
   return (
     <div className="px-2 py-0.5" data-testid={testId}>
       <button
-        className="flex w-full items-center justify-between px-1 py-1 text-[12px] font-semibold uppercase tracking-wide text-slate-500 hover:text-slate-800"
+        className="flex w-full items-center justify-between px-1 py-1 text-[14px] font-semibold uppercase tracking-wide text-slate-500 hover:text-slate-800"
         onClick={() => setOpen((o) => !o)}
       >
         {title}
@@ -266,7 +353,7 @@ function Section({ title, children, defaultOpen = true, grid = true, testId }: {
           <Icon.ChevronRight />
         </span>
       </button>
-      {open && (grid ? <div className={`${TILE_GRID} pb-1 pt-0.5`}>{children}</div> : children)}
+      {open && (grid ? <div className={`${tg.className} pb-1 pt-0.5`} style={tg.style}>{children}</div> : children)}
     </div>
   );
 }
@@ -278,7 +365,7 @@ function LibraryGroup({ title, actions, children, testId }: { title: string; act
     <>
       <div className="sticky top-0 z-10 flex items-center justify-between border-y border-slate-200 bg-slate-50 px-1.5 py-1" data-testid={testId}>
         <button
-          className="flex flex-1 items-center gap-1 rounded px-1 py-0.5 text-left text-[13px] font-semibold text-slate-700 hover:bg-slate-100"
+          className="flex flex-1 items-center gap-1 rounded px-1 py-0.5 text-left text-[15px] font-semibold text-slate-700 hover:bg-slate-100"
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
           data-testid={testId && `${testId}-toggle`}
@@ -304,7 +391,7 @@ function InsertImageButton() {
   return (
     <>
       <button
-        className="btn col-span-2 gap-1 whitespace-nowrap px-1.5 text-[12px]"
+        className="btn col-span-2 gap-1 whitespace-nowrap px-1.5 text-[14px]"
         onClick={() => input.current?.click()}
         title="Insert a PNG or SVG picture into the drawing (it is stored in the project file)"
         data-testid="insert-image"
@@ -338,6 +425,12 @@ export function Sidebar() {
   const [showWarnings, setShowWarnings] = useState(false);
   const { standard, breadboard, eim, mine, all } = useLibraryLists();
   const [width, setWidth] = useState(readWidth);
+  const [size, setSize] = useState(readSize);
+  const onSize = useCallback((s: LibrarySize) => {
+    setSize(s);
+    saveSize(s);
+  }, []);
+  const tg = LIBRARY_SIZES[size];
   const onWidth = useCallback((w: number, save: boolean) => {
     setWidth(w);
     if (save) saveWidth(w);
@@ -369,156 +462,159 @@ export function Sidebar() {
   const smallBtn = 'rounded px-1.5 py-0.5 text-[11px] text-blue-700 hover:bg-blue-50';
 
   return (
-    <aside className="relative flex shrink-0 flex-col border-r border-slate-200 bg-white" style={{ width }} data-testid="sidebar">
-      <SidebarResizer width={width} onWidth={onWidth} />
-      <div className="flex items-center gap-1 border-b border-slate-200 p-2">
-        <div className="relative flex-1">
-          <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-slate-400">
-            <Icon.Search />
-          </span>
-          <input
-            className="input pl-7"
-            placeholder="Search components"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                setQ('');
-                (e.target as HTMLInputElement).blur();
-              }
-              if (e.key === 'Enter' && results?.[0]) {
-                A.startPlace(results[0].id);
-                (e.target as HTMLInputElement).blur();
-              }
-            }}
-            data-testid="sidebar-search"
-          />
-        </div>
-        <button className="rounded p-1.5 text-slate-500 hover:bg-slate-100" onClick={toggle} title="Hide library">
-          <Icon.ChevronLeft />
-        </button>
-      </div>
-
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        {results ? (
-          <div className="p-2" data-testid="search-results">
-            {results.length ? (
-              <div className={TILE_GRID}>
-                {results.map((s) => (
-                  <SymbolTile key={s.id} sym={s} showCategory />
-                ))}
-
-              </div>
-            ) : (
-              <p className="px-1 py-4 text-center text-slate-400">No matches</p>
-            )}
+    <SizeContext.Provider value={size}>
+      <aside className="relative flex shrink-0 flex-col border-r border-slate-200 bg-white" style={{ width }} data-testid="sidebar" data-library-size={size}>
+        <SidebarResizer width={width} onWidth={onWidth} />
+        <div className="flex items-center gap-1 border-b border-slate-200 p-2">
+          <div className="relative flex-1">
+            <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-slate-400">
+              <Icon.Search />
+            </span>
+            <input
+              className="input pl-7 text-[14px]"
+              placeholder="Search components"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  setQ('');
+                  (e.target as HTMLInputElement).blur();
+                }
+                if (e.key === 'Enter' && results?.[0]) {
+                  A.startPlace(results[0].id);
+                  (e.target as HTMLInputElement).blur();
+                }
+              }}
+              data-testid="sidebar-search"
+            />
           </div>
-        ) : (
-          <>
-            {recentSyms.length > 0 && (
-              <Section title="Recent">
-                {recentSyms.slice(0, 6).map((s) => (
-                  <SymbolTile key={s.id} sym={getSym(s.id)} />
-                ))}
-              </Section>
-            )}
+          <LibrarySizeControl size={size} onSize={onSize} />
+          <button className="rounded p-1.5 text-slate-500 hover:bg-slate-100" onClick={toggle} title="Hide library">
+            <Icon.ChevronLeft />
+          </button>
+        </div>
 
-            <LibraryGroup
-              title="Standard Library"
-              testId="lib-standard"
-              actions={
-                warnings.length > 0 && (
-                  <button
-                    className="rounded px-1 text-[11px] text-amber-700 hover:bg-amber-50"
-                    title="Some library symbols could not be loaded"
-                    onClick={() => setShowWarnings((v) => !v)}
-                    data-testid="lib-warnings-btn"
-                  >
-                    ⚠ {warnings.length}
-                  </button>
-                )
-              }
-            >
-              {showWarnings && warnings.length > 0 && (
-                <div className="mx-2 my-1 rounded-md bg-amber-50 p-2 text-[11px] leading-snug text-amber-900" data-testid="lib-warnings">
-                  <p className="mb-1 font-medium">Not loaded (the rest of the app works normally):</p>
-                  <ul className="list-disc space-y-0.5 pl-4">
-                    {warnings.slice(0, 20).map((w, i) => (
-                      <li key={i}>{w}</li>
-                    ))}
-                  </ul>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {results ? (
+            <div className="p-2" data-testid="search-results">
+              {results.length ? (
+                <div className="grid gap-0.5" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${tg.col}px, 1fr))` }}>
+                  {results.map((s) => (
+                    <SymbolTile key={s.id} sym={s} showCategory />
+                  ))}
+
                 </div>
+              ) : (
+                <p className="px-1 py-4 text-center text-slate-400">No matches</p>
               )}
-              {standardGroups.map(([cat, syms]) => (
-                <Section key={cat} title={cat} testId={`cat-${cat}`}>
-                  {syms.map((s) => (
-                    <SymbolTile key={s.id} sym={s} />
+            </div>
+          ) : (
+            <>
+              {recentSyms.length > 0 && (
+                <Section title="Recent" testId="recent">
+                  {recentSyms.slice(0, 6).map((s) => (
+                    <SymbolTile key={s.id} sym={getSym(s.id)} />
                   ))}
                 </Section>
-              ))}
-            </LibraryGroup>
-
-            <LibraryGroup title="Breadboard Library" testId="lib-breadboard">
-              {breadboardGroups.map(([cat, syms]) => (
-                <Section key={cat} title={cat} testId={`bbcat-${cat}`}>
-                  {syms.map((s) => (
-                    <SymbolTile key={s.id} sym={s} />
-                  ))}
-                </Section>
-              ))}
-            </LibraryGroup>
-
-            <LibraryGroup title="EIM Library" testId="lib-eim">
-              {eimGroups.map(([cat, syms]) => (
-                <Section key={cat} title={cat} testId={`eimcat-${cat}`}>
-                  {syms.map((s) => (
-                    <SymbolTile key={s.id} sym={s} />
-                  ))}
-                </Section>
-              ))}
-              {!eim.length && <p className="px-3 py-2 text-[11.5px] leading-snug text-slate-400">No EIM products loaded.</p>}
-            </LibraryGroup>
-
-            <LibraryGroup
-              title="My Library"
-              testId="lib-mine"
-              actions={
-                <>
-                  <button className={smallBtn} onClick={() => setDialog({ type: 'library-import' })} data-testid="lib-import" title="Import .symbol.json or .library.json">
-                    Import…
-                  </button>
-                  <button className={smallBtn} onClick={() => setDialog({ type: 'library-export' })} data-testid="lib-export" disabled={!mine.length} title="Export as .library.json">
-                    Export…
-                  </button>
-                </>
-              }
-            >
-              {myGroups.map(([cat, syms]) => (
-                <Section key={cat} title={cat} testId={`mycat-${cat}`}>
-                  {syms.map((s) => (
-                    <SymbolTile key={s.id} sym={s} />
-                  ))}
-                </Section>
-              ))}
-              {!mine.length && (
-                <p className="px-3 py-2 text-[11.5px] leading-snug text-slate-400">
-                  No symbols yet. Import an SVG, build an IC, duplicate a library symbol, or import a library file.
-                </p>
               )}
-            </LibraryGroup>
-          </>
-        )}
-      </div>
 
-      <div className="grid grid-cols-2 gap-1.5 border-t border-slate-200 p-2">
-        <button className="btn gap-1 whitespace-nowrap px-1.5 text-[12px]" onClick={() => setDialog({ type: 'import-svg' })}>
-          <Icon.Upload /> Import SVG
-        </button>
-        <button className="btn gap-1 whitespace-nowrap px-1.5 text-[12px]" onClick={() => setDialog({ type: 'ic' })}>
-          <Icon.Chip /> IC Builder
-        </button>
-        <InsertImageButton />
-      </div>
-    </aside>
+              <LibraryGroup
+                title="Standard Library"
+                testId="lib-standard"
+                actions={
+                  warnings.length > 0 && (
+                    <button
+                      className="rounded px-1 text-[11px] text-amber-700 hover:bg-amber-50"
+                      title="Some library symbols could not be loaded"
+                      onClick={() => setShowWarnings((v) => !v)}
+                      data-testid="lib-warnings-btn"
+                    >
+                      ⚠ {warnings.length}
+                    </button>
+                  )
+                }
+              >
+                {showWarnings && warnings.length > 0 && (
+                  <div className="mx-2 my-1 rounded-md bg-amber-50 p-2 text-[11px] leading-snug text-amber-900" data-testid="lib-warnings">
+                    <p className="mb-1 font-medium">Not loaded (the rest of the app works normally):</p>
+                    <ul className="list-disc space-y-0.5 pl-4">
+                      {warnings.slice(0, 20).map((w, i) => (
+                        <li key={i}>{w}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {standardGroups.map(([cat, syms]) => (
+                  <Section key={cat} title={cat} testId={`cat-${cat}`}>
+                    {syms.map((s) => (
+                      <SymbolTile key={s.id} sym={s} />
+                    ))}
+                  </Section>
+                ))}
+              </LibraryGroup>
+
+              <LibraryGroup title="Breadboard Library" testId="lib-breadboard">
+                {breadboardGroups.map(([cat, syms]) => (
+                  <Section key={cat} title={cat} testId={`bbcat-${cat}`}>
+                    {syms.map((s) => (
+                      <SymbolTile key={s.id} sym={s} />
+                    ))}
+                  </Section>
+                ))}
+              </LibraryGroup>
+
+              <LibraryGroup title="EIM Library" testId="lib-eim">
+                {eimGroups.map(([cat, syms]) => (
+                  <Section key={cat} title={cat} testId={`eimcat-${cat}`}>
+                    {syms.map((s) => (
+                      <SymbolTile key={s.id} sym={s} />
+                    ))}
+                  </Section>
+                ))}
+                {!eim.length && <p className="px-3 py-2 text-[11.5px] leading-snug text-slate-400">No EIM products loaded.</p>}
+              </LibraryGroup>
+
+              <LibraryGroup
+                title="My Library"
+                testId="lib-mine"
+                actions={
+                  <>
+                    <button className={smallBtn} onClick={() => setDialog({ type: 'library-import' })} data-testid="lib-import" title="Import .symbol.json or .library.json">
+                      Import…
+                    </button>
+                    <button className={smallBtn} onClick={() => setDialog({ type: 'library-export' })} data-testid="lib-export" disabled={!mine.length} title="Export as .library.json">
+                      Export…
+                    </button>
+                  </>
+                }
+              >
+                {myGroups.map(([cat, syms]) => (
+                  <Section key={cat} title={cat} testId={`mycat-${cat}`}>
+                    {syms.map((s) => (
+                      <SymbolTile key={s.id} sym={s} />
+                    ))}
+                  </Section>
+                ))}
+                {!mine.length && (
+                  <p className="px-3 py-2 text-[11.5px] leading-snug text-slate-400">
+                    No symbols yet. Import an SVG, build an IC, duplicate a library symbol, or import a library file.
+                  </p>
+                )}
+              </LibraryGroup>
+            </>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 gap-1.5 border-t border-slate-200 p-2">
+          <button className="btn gap-1 whitespace-nowrap px-1.5 text-[14px]" onClick={() => setDialog({ type: 'import-svg' })}>
+            <Icon.Upload /> Import SVG
+          </button>
+          <button className="btn gap-1 whitespace-nowrap px-1.5 text-[14px]" onClick={() => setDialog({ type: 'ic' })}>
+            <Icon.Chip /> IC Builder
+          </button>
+          <InsertImageButton />
+        </div>
+      </aside>
+    </SizeContext.Provider>
   );
 }

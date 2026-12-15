@@ -331,8 +331,11 @@ Key separations:
   `parseTable`.
 - Layout (v0.9.7): toolbar 52 px / buttons 38 px from 1000 px window width (compact below), status
   bar 32 px. The library width is a browser preference (`schematic-lite:sidebar-width`, 200–520 px,
-  default 272), never stored in projects; the canvas size comes only from its ResizeObserver, so
-  resizing the library never changes the view or the drawing.
+  default 300 since v0.9.8), never stored in projects; the canvas size comes only from its
+  ResizeObserver, so resizing the library never changes the view or the drawing. Library Display
+  Size (v0.9.8, `LIBRARY_SIZES` in `Sidebar.tsx`, key `schematic-lite:library-size`, absent =
+  standard): icon / name px and grid column minimum; Standard and Large give 3 columns at 300 px.
+  Tile size is sidebar-only: never touch canvas, symbol or export geometry for it.
 - Keep dependencies minimal: React, Zustand, Tailwind, and MathJax (loaded lazily, equations only). No backend.
 
 ## Interaction rules (do not break)

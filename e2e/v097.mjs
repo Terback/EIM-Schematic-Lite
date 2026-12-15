@@ -47,11 +47,11 @@ const perRow = () =>
   const sb = await rect('[data-testid=sidebar]');
   check('toolbar 52 px high, buttons 38 px (was 44 / 32)', Math.round(h.height) === 52 && Math.round(b.width) === 38 && Math.round(b.height) === 38, `${h.height} / ${b.width}×${b.height}`);
   check('status bar 32 px high (was 28)', Math.round(f.height) === 32, String(f.height));
-  check('sidebar default width 272 px (was 240)', Math.round(sb.width) === 272, String(sb.width));
+  check('sidebar default width 300 px (v0.9.8)', Math.round(sb.width) === 300, String(sb.width));
   const kbd = await page.$eval('footer .kbd', (e) => parseFloat(getComputedStyle(e).fontSize));
   check('status bar shortcut keys larger (11.5 px)', kbd === 11.5, String(kbd));
   const icon = await page.$eval('[data-testid=sym-resistor_us] svg', (e) => e.getBoundingClientRect().width);
-  check('component icons larger (44 px)', Math.round(icon) === 44, String(icon));
+  check('component icons 60 px (v0.9.8 Standard)', Math.round(icon) === 60, String(icon));
   await page.screenshot({ path: path.join(OUT, 'layout-1500.png') });
 }
 
@@ -74,7 +74,7 @@ const perRow = () =>
   const c1 = await rect('[data-testid=canvas]');
   const after = await st();
   const cols1 = await perRow();
-  check('dragging the divider widens the sidebar', Math.round(sb.width) === 432, String(sb.width));
+  check('dragging the divider widens the sidebar', Math.round(sb.width) === 460, String(sb.width));
   check('component grid reflows to more columns', cols1 > cols0, `${cols0} → ${cols1}`);
   check('canvas follows (narrower by the same amount), viewport updated', Math.round(c0.width - c1.width) === 160 && Math.round(after.viewport.width) === Math.round(c1.width), `${c0.width} → ${c1.width}, viewport ${after.viewport.width}`);
   check('zoom, view offset and drawing unchanged', JSON.stringify(after.view) === JSON.stringify(before.view) && JSON.stringify(after.doc) === JSON.stringify(before.doc));
@@ -109,10 +109,10 @@ const perRow = () =>
   check('expand restores the chosen width', Math.round((await rect('[data-testid=sidebar]')).width) === w);
   await page.dblclick('[data-testid=sidebar-resizer]');
   await sleep(100);
-  check('double-click the divider resets to 272 px', Math.round((await rect('[data-testid=sidebar]')).width) === 272);
+  check('double-click the divider resets to 300 px', Math.round((await rect('[data-testid=sidebar]')).width) === 300);
   await page.focus('[data-testid=sidebar-resizer]');
   await page.keyboard.press('ArrowRight');
-  check('arrow keys resize the focused divider', Math.round((await rect('[data-testid=sidebar]')).width) === 288);
+  check('arrow keys resize the focused divider', Math.round((await rect('[data-testid=sidebar]')).width) === 316);
 }
 
 // ── Placing still lands where clicked after a resize ──

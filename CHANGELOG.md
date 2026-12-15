@@ -3,6 +3,21 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [0.9.8] - 2026-12-15
+
+Library readability.
+
+### Library
+- Larger, easier to read library: 60 px component previews (was 44), 13 px names, 14 px category
+  headers, 15 px library headers, 14 px search box and bottom buttons. Default library width
+  300 px (was 272) with three columns; the grid reflows as the library is resized.
+- Tiles use less padding; names wrap to two lines instead of being cut off. Previews keep their
+  aspect ratio. Same tiles in Recent, search results, Standard, Breadboard, EIM and My Library.
+- New Library Display Size setting (grid button next to the search box): Compact (44 px icons,
+  10 px names), Standard (default) and Large (72 px, 15 px), remembered in the browser.
+- A library width saved by v0.9.7 is kept; resizing, double-click reset and collapse unchanged.
+  No change to the canvas, drawings, exports, toolbar or status bar.
+
 ## [0.9.7] - 2026-12-15
 
 Interface sizing and resizable library.
