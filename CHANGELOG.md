@@ -3,7 +3,7 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased] - v0.9.6
+## [0.9.6] - 2026-12-15
 
 Component List & BOM generator and an editable Table Object.
 
