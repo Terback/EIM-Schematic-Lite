@@ -423,14 +423,28 @@ export type LineDash = 'solid' | 'dashed' | 'dotted';
 /** 'back' = drawn behind the circuit, 'front' = above it. Array order stacks within a layer. */
 export type ShapeLayer = 'back' | 'front';
 
+/** v0.9.4 text box layout: wrap to the box, shrink to fit it, or the stored lines as typed. */
+export type TextBoxLayout = 'wrap' | 'fit' | 'manual';
+export type TextVAlign = 'top' | 'middle' | 'bottom';
+export type TextFontFamily = 'sans' | 'serif' | 'mono';
+
 export interface ShapeText {
   text: string;
+  /** Font size; with layout 'fit' the largest size used. */
   size: number;
   /** #rrggbb */
   color: string;
   bold?: boolean;
   italic?: boolean;
   align: TextAlign;
+  /** Absent = 'manual' (text boxes from before v0.9.4 keep their look); new boxes: 'wrap'. */
+  layout?: TextBoxLayout;
+  /** Absent = 'middle' (as before). */
+  valign?: TextVAlign;
+  /** Inner padding in world units; absent = 4 (as before). */
+  padding?: number;
+  /** Absent = the theme font. */
+  font?: TextFontFamily;
 }
 
 /**

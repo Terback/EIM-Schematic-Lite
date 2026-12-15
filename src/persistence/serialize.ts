@@ -343,6 +343,10 @@ function parseShapeText(v: unknown): ShapeText {
     ...(t.bold === true ? { bold: true } : {}),
     ...(t.italic === true ? { italic: true } : {}),
     align: align(t.align),
+    ...(t.layout === 'wrap' || t.layout === 'fit' || t.layout === 'manual' ? { layout: t.layout } : {}),
+    ...(t.valign === 'top' || t.valign === 'middle' || t.valign === 'bottom' ? { valign: t.valign } : {}),
+    ...(typeof t.padding === 'number' && Number.isFinite(t.padding) ? { padding: clamp(Math.round(t.padding * 100) / 100, 0, 100) } : {}),
+    ...(t.font === 'sans' || t.font === 'serif' || t.font === 'mono' ? { font: t.font } : {}),
   };
 }
 

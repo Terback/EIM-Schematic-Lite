@@ -2,6 +2,7 @@ import type { ImageAsset, Point, Shape, TextAlign } from '../../types';
 import { arrowSize, isLine, lineEnds, shapeCenter } from '../geometry/shapes';
 import { scopeSvgIds } from '../../library/svgIds';
 import { cropOf } from '../images/images';
+import { layoutTextBox } from '../text/textLayout';
 
 const fmt = (v: number) => String(Math.round(v * 100) / 100);
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -66,6 +67,9 @@ function renderLine(s: Shape, data: string): string {
     `<g${data}><line x1="${fmt(a.x)}" y1="${fmt(a.y)}" x2="${fmt(b.x)}" y2="${fmt(b.y)}"${strokeAttrs(s)} fill="none"/>` + heads + '</g>'
   );
 }
+
+/** The box a text box label is laid out in (outline width only when it has an outline). */
+export const textBoxGeometry = (s: Shape) => ({ x: s.x, y: s.y, w: s.w, h: s.h, stroke: s.stroke ? s.strokeWidth : 0 });
 
 const anchorFor = (a: TextAlign) => (a === 'center' ? 'middle' : a === 'right' ? 'end' : 'start');
 
@@ -157,10 +161,11 @@ export function renderShape(
     body = `<rect x="${fmt(s.x)}" y="${fmt(s.y)}" width="${fmt(s.w)}" height="${fmt(s.h)}"${rr}${fillAttrs(s)}${strokeAttrs(s)}/>`;
   }
   if (s.type === 'textbox' && s.label && s.label.text) {
+    // Shared layout (editor/text/textLayout.ts): the same lines and size in the editor and every
+    // export. Manual boxes with default settings draw exactly as before v0.9.4.
     const L = s.label;
-    const pad = 4 + (s.stroke ? s.strokeWidth / 2 : 0);
-    const x = L.align === 'center' ? c.x : L.align === 'right' ? s.x + s.w - pad : s.x + pad;
-    body += textBlock(x, c.y, L.text, L.size, L.align, color(L.color) ?? '#1f2937', font, L.bold, L.italic);
+    const t = layoutTextBox(L, textBoxGeometry(s), font);
+    body += textBlock(t.x, t.cy, t.lines.join('\n'), t.size, L.align, color(L.color) ?? '#1f2937', t.font, L.bold, L.italic);
   }
   return `<g${data}${rot}>${body}</g>`;
 }

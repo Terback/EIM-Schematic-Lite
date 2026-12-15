@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { LineDash, SchematicDoc } from '../../types';
+import type { LineDash, SchematicDoc, TextBoxLayout, TextFontFamily, TextVAlign } from '../../types';
 import { useEditor } from '../../store/editorStore';
 import { applyShapeStyle, isLine, styleShapes, type ShapeStyle } from '../../editor/geometry/shapes';
 import { ANNOTATION_COLORS, ColorPicker } from '../ColorPicker';
@@ -12,6 +12,24 @@ const DASHES: { id: LineDash; label: string }[] = [
   { id: 'dashed', label: 'Dashed' },
   { id: 'dotted', label: 'Dotted' },
 ];
+const LAYOUTS: { id: TextBoxLayout; label: string; title: string }[] = [
+  { id: 'wrap', label: 'Auto wrap', title: 'Wrap lines to the box width at the chosen size' },
+  { id: 'fit', label: 'Fit to box', title: 'Wrap, and make the text smaller (never larger) until it fits the box' },
+  { id: 'manual', label: 'Manual', title: 'Lines exactly as typed' },
+];
+const VALIGNS: { id: TextVAlign; label: string }[] = [
+  { id: 'top', label: 'Top' },
+  { id: 'middle', label: 'Middle' },
+  { id: 'bottom', label: 'Bottom' },
+];
+const FONTS: { id: TextFontFamily | ''; label: string }[] = [
+  { id: '', label: 'Theme' },
+  { id: 'sans', label: 'Sans-serif' },
+  { id: 'serif', label: 'Serif' },
+  { id: 'mono', label: 'Monospace' },
+];
+const segBtn = (on: boolean) => `px-2 py-1 text-[12px] ${on ? 'bg-blue-600 text-white' : 'bg-white text-slate-700 hover:bg-slate-50'}`;
+
 const TYPE_NAMES = { rect: 'Rectangle', ellipse: 'Ellipse', line: 'Line', textbox: 'Text box', equation: 'Equation', image: 'Image' };
 
 /**
@@ -103,6 +121,65 @@ export function ShapeDialog({ ids, base }: { ids: string[]; base?: SchematicDoc 
                 noneLabel="Dark gray"
                 testId="shape-text-style"
               />
+            </div>
+            <div className="mt-2 grid grid-cols-[88px_1fr] items-center gap-x-2 gap-y-2">
+              <span className="text-[12px] text-slate-600">Layout</span>
+              <div className="flex w-fit overflow-hidden rounded border border-slate-300" role="group" aria-label="Text layout">
+                {LAYOUTS.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    title={m.title}
+                    className={segBtn((textbox.label?.layout ?? 'manual') === m.id)}
+                    onClick={() => update({ label: { layout: m.id } })}
+                    data-testid={`shape-layout-${m.id}`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+              <span className="text-[12px] text-slate-600">Vertical</span>
+              <div className="flex items-center gap-3">
+                <div className="flex w-fit overflow-hidden rounded border border-slate-300" role="group" aria-label="Vertical alignment">
+                  {VALIGNS.map((v) => (
+                    <button
+                      key={v.id}
+                      type="button"
+                      className={segBtn((textbox.label?.valign ?? 'middle') === v.id)}
+                      onClick={() => update({ label: { valign: v.id } })}
+                      data-testid={`shape-valign-${v.id}`}
+                    >
+                      {v.label}
+                    </button>
+                  ))}
+                </div>
+                <label className="flex items-center gap-1.5 text-[12px] text-slate-600">
+                  Padding
+                  <input
+                    type="number"
+                    className="input w-16 py-1"
+                    min={0}
+                    max={100}
+                    step={1}
+                    value={textbox.label?.padding ?? 4}
+                    onChange={(e) => e.target.value !== '' && update({ label: { padding: Number(e.target.value) } })}
+                    data-testid="shape-padding"
+                  />
+                </label>
+              </div>
+              <span className="text-[12px] text-slate-600">Font</span>
+              <select
+                className="input w-40 py-1"
+                value={textbox.label?.font ?? ''}
+                onChange={(e) => update({ label: { font: (e.target.value || undefined) as TextFontFamily | undefined } })}
+                data-testid="shape-font"
+              >
+                {FONTS.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {f.label}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
         )}

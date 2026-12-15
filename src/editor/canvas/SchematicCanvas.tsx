@@ -14,7 +14,8 @@ import type { ComponentInstance, Point, Rect, SchematicDoc, Shape, SymbolDef } f
 import { bendHandles, drawRoute, leadDropPoint, leadHandles, shapeDraft, wirePreview } from '../actions';
 import { isFlexible, jumperShape, wireCenterline, wirePoints } from '../geometry/jumperPath';
 import { boxCorners, isLine, lineEnds, shapeHandles } from '../geometry/shapes';
-import { renderShape } from '../renderer/shapeRender';
+import { renderShape, textBoxGeometry } from '../renderer/shapeRender';
+import { layoutTextBox } from '../text/textLayout';
 import { allAnchors } from '../geometry/hitTest';
 import { samePoint } from '../geometry/snap';
 import { danglingEnds, onAnyWire } from '../geometry/junctions';
@@ -341,6 +342,23 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
       const s = 3.5;
       out.push(<rect key="snapw" x={cursor.x - s} y={cursor.y - s} width={s * 2} height={s * 2} fill="none" stroke="#16a34a" strokeWidth={1.5 / z} transform={`rotate(45 ${cursor.x} ${cursor.y})`} />);
     }
+  }
+
+  // v0.9.4: a text box whose text needs more height than the box shows a small red marker at
+  // its lower edge (editor only; the text itself is never cut off).
+  for (const sh of doc.shapes ?? []) {
+    if (sh.type !== 'textbox' || !sh.label?.text) continue;
+    const t = layoutTextBox(sh.label, textBoxGeometry(sh), theme.font);
+    if (!t.overflow) continue;
+    const c = { x: sh.x + sh.w / 2, y: sh.y + sh.h / 2 };
+    const m = 5 / z;
+    out.push(
+      <g key={`ovf${sh.id}`} transform={sh.rotation ? `rotate(${sh.rotation} ${c.x} ${c.y})` : undefined} data-testid="textbox-overflow" pointerEvents="none">
+        <title>Text does not fit: enlarge the box, use Fit Text to Box or a smaller size</title>
+        <rect x={sh.x + sh.w / 2 - m * 1.6} y={sh.y + sh.h - m} width={m * 3.2} height={m * 2} rx={m / 2} fill="#dc2626" />
+        <text x={sh.x + sh.w / 2} y={sh.y + sh.h + m * 0.35} fontSize={m * 1.6} fill="#ffffff" textAnchor="middle" fontFamily="Arial, sans-serif">…</text>
+      </g>,
+    );
   }
 
   // Unconnected wire ends (e.g. left behind when an IC pin was deleted): small open squares.

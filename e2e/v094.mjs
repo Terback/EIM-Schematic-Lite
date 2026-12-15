@@ -346,6 +346,131 @@ const fills = await page.evaluate(() => {
 });
 check('every Block Diagram in the libraries has a white body', fills.length >= 11 && fills.every(([, f]) => f), JSON.stringify(fills.filter(([, f]) => !f)));
 
+// ════════════ Text boxes: Auto Wrap, Fit Text to Box, Manual ════════════
+await clear();
+await look(150, 60, 2);
+const dragBox = async (a, b) => {
+  const pa = await scr(a[0], a[1]);
+  const pb = await scr(b[0], b[1]);
+  await page.mouse.move(pa.x, pa.y);
+  await page.mouse.down();
+  await page.mouse.move((pa.x + pb.x) / 2, (pa.y + pb.y) / 2, { steps: 4 });
+  await page.mouse.move(pb.x, pb.y, { steps: 4 });
+  await page.mouse.up();
+};
+const PARA = 'Auto wrap keeps the chosen size and wraps the paragraph to the width of the box. 中文段落也会自动换行，无需手动插入换行符。 https://terback.github.io/EIM-Schematic-Lite/';
+await page.click('[data-testid=shapes-menu]');
+await page.click('[data-testid=shape-textbox]');
+await dragBox([0, 0], [160, 120]);
+await page.waitForSelector('[data-testid=shape-text]');
+check('new text box defaults to Auto wrap', (await page.getAttribute('[data-testid=shape-layout-wrap]', 'class')).includes('bg-blue-600'));
+await page.fill('[data-testid=shape-text]', PARA);
+await page.click('[data-testid=shape-ok]');
+let tb = (await state()).doc.shapes.at(-1);
+check('text stored unchanged (no visual line breaks)', tb.label.text === PARA && tb.label.layout === 'wrap');
+const lineInfo = () =>
+  page.evaluate((id) => {
+    const g = document.querySelector(`[data-testid=canvas] g[data-id="${id}"]`);
+    const r = g.querySelector('rect').getBoundingClientRect();
+    const spans = [...g.querySelectorAll('tspan')];
+    return { box: { l: r.left, r: r.right, t: r.top, b: r.bottom }, n: spans.length, maxR: Math.max(...spans.map((s) => s.getBoundingClientRect().right)), minL: Math.min(...spans.map((s) => s.getBoundingClientRect().left)), bottom: Math.max(...spans.map((s) => s.getBoundingClientRect().bottom)), size: g.querySelector('text').getAttribute('font-size') };
+  }, tb.id);
+let li = await lineInfo();
+check('Auto wrap: several lines, none wider than the box (real browser metrics)', li.n >= 4 && li.maxR <= li.box.r + 0.5 && li.minL >= li.box.l - 0.5, JSON.stringify(li));
+await shot('textbox-wrap.png');
+// Resize the box through the store (as a handle drag does): the text reflows.
+await page.evaluate((id) => {
+  const s = window.__schematic.getState();
+  s.commit({ ...s.doc, shapes: s.doc.shapes.map((x) => (x.id === id ? { ...x, w: 300 } : x)) });
+}, tb.id);
+const li2 = await lineInfo();
+check('wider box: the text reflows to fewer lines', li2.n < li.n, `${li.n} → ${li2.n}`);
+// Narrow and short: overflow is flagged, nothing is cut.
+await page.evaluate((id) => {
+  const s = window.__schematic.getState();
+  s.commit({ ...s.doc, shapes: s.doc.shapes.map((x) => (x.id === id ? { ...x, w: 120, h: 40 } : x)) });
+}, tb.id);
+check('overflowing text shows the overflow marker', (await page.locator('[data-testid=textbox-overflow]').count()) === 1);
+await shot('textbox-overflow.png');
+// Fit Text to Box: smaller font, fits, marker gone.
+await page.evaluate((id) => window.__schematic.getState().setSelection([id]), tb.id);
+await key('e');
+await page.waitForSelector('[data-testid=shape-layout-fit]');
+await page.click('[data-testid=shape-layout-fit]');
+await page.click('[data-testid=shape-ok]');
+li = await lineInfo();
+check('Fit to box: smaller font, all lines inside the box', Number(li.size) < 12 && li.bottom <= li.box.b + 0.5 && li.maxR <= li.box.r + 0.5, JSON.stringify(li));
+check('Fit to box: no overflow marker', (await page.locator('[data-testid=textbox-overflow]').count()) === 0);
+await shot('textbox-fit.png');
+// Undo goes back to Auto wrap.
+await key('Control+z');
+check('undo restores the previous mode', (await state()).doc.shapes.at(-1).label.layout === 'wrap');
+await key('Control+y');
+check('redo re-applies Fit to box', (await state()).doc.shapes.at(-1).label.layout === 'fit');
+// Manual keeps lines as typed; an old box without a mode is Manual.
+const old = { ...(await state()).doc.shapes.at(-1), id: 'oldbox', x: 200, y: 0, w: 80, h: 40, label: { text: 'Old box\nas typed in v0.9.3', size: 12, color: '#1f2937', align: 'left' } };
+await page.evaluate((o) => {
+  const s = window.__schematic.getState();
+  s.commit({ ...s.doc, shapes: [...s.doc.shapes, o] });
+}, old);
+const oldSpans = await page.evaluate(() => [...document.querySelectorAll('[data-testid=canvas] g[data-id="oldbox"] tspan')].map((t) => t.textContent));
+check('old text box (no mode) keeps its lines as typed', JSON.stringify(oldSpans) === JSON.stringify(['Old box', 'as typed in v0.9.3']));
+// Copy / paste keeps the mode.
+await page.evaluate((id) => window.__schematic.getState().setSelection([id]), tb.id);
+await key('Control+c');
+await key('Control+v');
+await move(260, 160);
+await clickAt(260, 160);
+const pasted = (await state()).doc.shapes.filter((x) => x.label?.text === PARA);
+check('copy / paste keeps the text layout settings', pasted.length === 2 && pasted.every((x) => x.label.layout === 'fit'));
+// Exported SVG wraps identically (same lines, same size) to the canvas.
+const editorLines = await page.evaluate((id) => [...document.querySelectorAll(`[data-testid=canvas] g[data-id="${id}"] tspan`)].map((t) => t.textContent), tb.id);
+const exported = await page.evaluate(async (id) => {
+  const s = window.__schematic.getState();
+  const mod = await import('/src/export/exporters.ts').catch(() => null);
+  if (!mod) return null;
+  const { THEMES } = await import('/src/editor/renderer/themes.ts');
+  const r = mod.buildExportSvg(s.doc, { theme: THEMES[s.settings.theme], getSym: s.getSym, background: 'transparent', padding: 10, includeRefImage: false, refImage: null });
+  const d = new DOMParser().parseFromString(r.svg, 'image/svg+xml');
+  return [...d.querySelectorAll('tspan')].map((t) => t.textContent);
+}, tb.id);
+if (exported) check('SVG export has the same wrapped lines as the canvas', editorLines.every((l) => exported.includes(l)) && editorLines.length > 1, `${editorLines.length} lines`);
+else console.log('(export module not importable on this server: checked by the unit tests)');
+
+// ════════════ MEGO 3–24 V and VEGO display in the dialog ════════════
+await clear();
+await look(0, 0, 1.5);
+const mego = await place('eim-mego', 0, 0);
+await page.evaluate((id) => window.__schematic.getState().setSelection([id]), mego);
+await key('e');
+await page.waitForSelector('[data-testid=inst-voltage]');
+for (const [v, ok] of [['3', true], ['24', true], ['12.5', true], ['2.9', false], ['24.1', false]]) {
+  await page.fill('[data-testid=inst-voltage]', v);
+  await page.locator('[data-testid=inst-voltage]').blur();
+  const disabled = await page.isDisabled('[data-testid=props-ok]');
+  const msg = (await page.locator('[data-testid=inst-errors]').count()) ? await page.textContent('[data-testid=inst-errors]') : '';
+  check(`MEGO ${v} V ${ok ? 'accepted' : 'rejected with the range message'}`, ok ? !disabled : disabled && msg.includes('MEGO output voltage range is 3–24 V.'), msg);
+}
+await page.fill('[data-testid=inst-voltage]', '');
+const emptyV = (await comp(mego)).config?.outputVoltage;
+check('empty voltage while typing keeps a valid value (the one the dialog opened with)', emptyV === undefined || (emptyV >= 3 && emptyV <= 24), String(emptyV));
+await page.fill('[data-testid=inst-voltage]', '30');
+check('an invalid value is never applied (no clamping)', (await comp(mego)).config?.outputVoltage !== 30 && (await comp(mego)).config?.outputVoltage !== 24);
+await page.click('[role=dialog] button:text-is("Cancel")');
+const vego = await place('eim-vego', 300, 0);
+await page.evaluate((id) => window.__schematic.getState().setSelection([id]), vego);
+await key('e');
+await page.waitForSelector('[data-testid=inst-measure-Ω]');
+await page.click('[data-testid=inst-measure-Ω]');
+if (!(await page.isChecked('[data-testid=inst-show-reading]'))) await page.click('[data-testid=inst-show-reading]');
+for (const [inp, want] of [['2.2k', '2.2 kΩ'], ['1M', '1 MΩ'], ['999.95', '1 kΩ'], ['47', '47 Ω'], ['12345', '12.35 kΩ']]) {
+  await page.fill('[data-testid=inst-reading]', inp);
+  const shown = await page.textContent('[data-testid=inst-reading-display]');
+  check(`VEGO ${inp} → ${want}`, shown.replace(/\s+/g, ' ').trim() === want, shown);
+}
+await page.click('[data-testid=props-ok]');
+await shot('vego-1M-dialog.png');
+
 // ════════════ Summary ════════════
 check('no page errors', errors.length === 0, errors.join(' | '));
 await browser.close();

@@ -1,6 +1,6 @@
 import type { ComponentInstance, Point, Rect, SchematicDoc, SymbolDef, SymbolText, TextAnchor, TextItem } from '../../types';
 import { labelAnchorFor, localToWorld, orientPoint, orientRect, readableText } from './orientation';
-import { shapeBounds } from './shapes';
+import { shapeBounds, textOverflowRect } from './shapes';
 import { wireRect } from './jumperPath';
 import { pinLabelsShown } from '../instruments';
 import { customLeadPoints, instancePins } from './leads';
@@ -237,6 +237,10 @@ export function docBounds(doc: SchematicDoc, getSym: (id: string) => SymbolDef):
   }
   for (const j of doc.junctions) r = unionRect(r, { x: j.x - JUNCTION_R, y: j.y - JUNCTION_R, w: JUNCTION_R * 2, h: JUNCTION_R * 2 });
   for (const t of doc.texts) r = unionRect(r, textItemLayout(t).rect);
-  for (const s of doc.shapes ?? []) r = unionRect(r, shapeBounds(s));
+  for (const s of doc.shapes ?? []) {
+    r = unionRect(r, shapeBounds(s));
+    const o = textOverflowRect(s);
+    if (o) r = unionRect(r, o);
+  }
   return r;
 }

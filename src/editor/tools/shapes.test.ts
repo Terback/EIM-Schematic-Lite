@@ -102,7 +102,8 @@ describe('shape editing', () => {
   it('edits text box text and style; corner radius is clamped', () => {
     const tb = createShape('textbox', { x: 0, y: 0 }, { x: 100, y: 40 }, 't');
     const s = applyShapeStyle(tb, { label: { text: 'Line 1\nLine 2', size: 14, bold: true, align: 'center', color: '#e53935' }, radius: 500 });
-    expect(s.label).toEqual({ text: 'Line 1\nLine 2', size: 14, bold: true, color: '#e53935', align: 'center' });
+    // v0.9.4: new text boxes default to Auto Wrap, text from the top (spec: new boxes Auto Wrap).
+    expect(s.label).toEqual({ text: 'Line 1\nLine 2', size: 14, bold: true, color: '#e53935', align: 'center', layout: 'wrap', valign: 'top' });
     expect(s.radius).toBe(20);
     const svg = renderShape(s, 'Arial', false);
     expect(svg).toContain('font-weight="bold"');

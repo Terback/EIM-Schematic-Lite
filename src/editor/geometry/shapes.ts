@@ -3,6 +3,7 @@
 
 import type { Point, Rect, SchematicDoc, Shape, ShapeText, ShapeType } from '../../types';
 import { distToSegment } from './snap';
+import { FONT_FAMILIES, layoutMode, layoutTextBox } from '../text/textLayout';
 
 export const MIN_SHAPE = 4;
 const rad = (deg: number) => (deg * Math.PI) / 180;
@@ -67,6 +68,36 @@ export function shapeBounds(s: Shape): Rect {
   const x = Math.min(...xs) - pad;
   const y = Math.min(...ys) - pad;
   return { x, y, w: Math.max(...xs) + pad - x, h: Math.max(...ys) + pad - y };
+}
+
+/**
+ * v0.9.4: an Auto Wrap / Fit text box whose text is taller than the box draws the extra lines
+ * outside it (never cut off): their world bounds, so exports keep them. Null when the text fits
+ * (and always for Manual boxes, whose bounds stay as before).
+ */
+export function textOverflowRect(s: Shape): Rect | null {
+  const l = s.label;
+  if (s.type !== 'textbox' || !l?.text || layoutMode(l) === 'manual') return null;
+  const t = layoutTextBox(l, { x: s.x, y: s.y, w: s.w, h: s.h, stroke: s.stroke ? s.strokeWidth : 0 }, FONT_FAMILIES.sans);
+  if (!t.overflow) return null;
+  const c = shapeCenter(s);
+  const top = t.cy - t.blockH / 2;
+  const a = ((s.rotation || 0) * Math.PI) / 180;
+  const pts = [
+    { x: s.x, y: top },
+    { x: s.x + s.w, y: top },
+    { x: s.x + s.w, y: top + t.blockH },
+    { x: s.x, y: top + t.blockH },
+  ].map((p) => {
+    const dx = p.x - c.x;
+    const dy = p.y - c.y;
+    return { x: c.x + dx * Math.cos(a) - dy * Math.sin(a), y: c.y + dx * Math.sin(a) + dy * Math.cos(a) };
+  });
+  const xs = pts.map((p) => p.x);
+  const ys = pts.map((p) => p.y);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
 }
 
 /** Does a click inside the shape (not just on its outline) select it? */
@@ -278,7 +309,8 @@ export function createShape(preset: ShapePreset, a: Point, b: Point, id: string)
     shape.stroke = null;
     shape.fill = null;
     shape.radius = 4;
-    shape.label = { text: '', size: 12, color: '#1f2937', align: 'left' };
+    // v0.9.4: new text boxes wrap to their width, text from the top (older boxes: manual).
+    shape.label = { text: '', size: 12, color: '#1f2937', align: 'left', layout: 'wrap', valign: 'top' };
   }
   return shape;
 }
@@ -378,6 +410,8 @@ export function applyShapeStyle(s: Shape, p: ShapeStyle): Shape {
     const l: ShapeText = { ...base, ...p.label };
     if (!l.bold) delete l.bold;
     if (!l.italic) delete l.italic;
+    if (!l.font) delete l.font;
+    if (l.padding !== undefined) l.padding = Math.min(100, Math.max(0, Number.isFinite(l.padding) ? l.padding : 4));
     out.label = l;
   }
   return out;

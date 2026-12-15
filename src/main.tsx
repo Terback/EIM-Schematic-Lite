@@ -7,6 +7,10 @@ import { restoreSession, startAutosave } from './persistence/autosave';
 import { initCustomLibrary } from './library/custom/storage';
 import { initOfficialLibrary } from './library/official';
 import { fitAll } from './editor/actions';
+import { installCanvasMeasurer } from './editor/text/textLayout';
+
+// Text boxes wrap with real font metrics (the canvas and every export share them).
+installCanvasMeasurer();
 
 async function boot() {
   // Custom symbols must be available before a recovered document is rendered. The Standard
