@@ -30,7 +30,7 @@ function scene(): { doc: SchematicDoc; pin: Point; pin2: Point; hole: (id: strin
 function begin(route: 'curve' | 'angled' | 'orthogonal', mode: 'quick' | 'continuous' = 'continuous') {
   const sc = scene();
   s().loadDocument(sc.doc);
-  useEditor.setState({ jumperWires: true, jumperRoute: route, jumperMode: mode, angleSnap: false, wireColor: undefined });
+  useEditor.setState({ wireType: 'jumper', jumperWires: true, jumperRoute: route, jumperMode: mode, angleSnap: false, wireColor: undefined });
   s().setTool({ kind: 'wire', points: [], horizontalFirst: null });
   return sc;
 }
@@ -178,7 +178,7 @@ describe('continuous jumper drawing', () => {
 
   it('schematic wires ignore the jumper mode (Quick connect always)', () => {
     const { pin } = begin('curve', 'continuous');
-    useEditor.setState({ jumperWires: false });
+    useEditor.setState({ wireType: 'schematic', jumperWires: false });
     expect(A.continuousJumper()).toBe(false);
     A.wireClick({ x: -100, y: 0 }, false);
     A.wireClick(pin, true);
@@ -197,5 +197,66 @@ describe('continuous jumper drawing', () => {
     expect(jumpers()[0].via).toHaveLength(MAX_BEND_POINTS);
     expect(jumpers()[0].b).toEqual({ x: 500, y: -500 });
     expect(s().toast?.text).toMatch(String(MAX_BEND_POINTS));
+  });
+});
+
+describe('Automatic wire type (v0.9.4)', () => {
+  const startAuto = () => {
+    const sc = scene();
+    s().loadDocument(sc.doc);
+    useEditor.setState({ wireType: 'auto', jumperWires: false, jumperMode: 'quick', jumperRoute: 'curve', angleSnap: false });
+    s().setTool({ kind: 'wire', points: [], horizontalFirst: null });
+    return sc;
+  };
+
+  it('a breadboard hole starts a jumper wire; the type stays locked until the wire ends', () => {
+    const { hole, pin } = startAuto();
+    A.wireClick(hole('A5'), true);
+    expect(s().jumperWires).toBe(true);
+    A.wireClick(pin, true); // ends on a schematic symbol: still a jumper
+    expect(jumpers()).toHaveLength(1);
+  });
+
+  it('a schematic symbol pin, a schematic wire or empty canvas starts a schematic wire', () => {
+    const { pin } = startAuto();
+    useEditor.setState({ jumperWires: true });
+    A.wireClick(pin, true);
+    expect(s().jumperWires).toBe(false);
+    A.escape();
+    A.wireClick({ x: 50, y: 100 }, false); // on the schematic wire
+    expect(s().jumperWires).toBe(false);
+    A.escape();
+    A.wireClick({ x: -300, y: -300 }, false); // nothing there
+    expect(s().jumperWires).toBe(false);
+  });
+
+  it('a physical part pin and a jumper wire start a jumper wire; Block Diagrams a schematic wire', () => {
+    startAuto();
+    let doc = s().doc;
+    const part = createComponent(doc, getSym('bb-resistor'), { x: 400, y: 0 });
+    doc = addComponent(doc, part, getSym('bb-resistor'));
+    s().loadDocument(doc);
+    s().setTool({ kind: 'wire', points: [], horizontalFirst: null });
+    const [pp] = pinWorldPositions(part, getSym('bb-resistor'));
+    A.wireClick(pp, true);
+    expect(s().jumperWires).toBe(true);
+    A.wireClick({ x: 500, y: 60 }, false);
+    A.wireClick({ x: 500, y: 60 }, false, true);
+    expect(jumpers().length).toBeGreaterThan(0);
+    s().setTool({ kind: 'wire', points: [], horizontalFirst: null });
+    useEditor.setState({ jumperWires: false });
+    A.wireClick({ x: 500, y: 60 }, false); // end of the new jumper
+    expect(s().jumperWires).toBe(true);
+  });
+
+  it('manual choices override Auto', () => {
+    const { hole } = startAuto();
+    s().setWireType('schematic');
+    A.wireClick(hole('A5'), true);
+    expect(s().jumperWires).toBe(false);
+    A.escape();
+    s().setWireType('jumper');
+    A.wireClick({ x: -300, y: -300 }, false);
+    expect(s().jumperWires).toBe(true);
   });
 });

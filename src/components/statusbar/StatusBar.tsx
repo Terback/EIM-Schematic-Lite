@@ -69,8 +69,19 @@ export function StatusBar() {
     return !!w && isFlexible(w);
   });
   // v0.9.4: continuous jumper drawing (bends anywhere, finish with double-click or Enter).
-  const continuous = useEditor((s) => s.jumperWires && s.jumperMode === 'continuous');
-  const drawing = continuous && tool.kind === 'wire' && tool.points.length > 0;
+  const wireType = useEditor((s) => s.wireType);
+  const jumperWires = useEditor((s) => s.jumperWires);
+  const started = tool.kind === 'wire' && tool.points.length > 0;
+  // Auto wire type: the type is known only once a wire has started (from its starting anchor).
+  const continuous = useEditor((s) => s.jumperMode === 'continuous') && jumperWires && (started || wireType === 'jumper');
+  const drawing = continuous && started;
+  const wireLabel = (): string => {
+    const auto = wireType === 'auto' ? ' · auto' : '';
+    if (started) return `${jumperWires ? 'Jumper' : 'Wire'} (${continuous ? 'continuous' : 'drawing'}${auto})`;
+    if (wireType === 'auto') return 'Wire (auto type)';
+    if (wireType === 'jumper') return continuous ? 'Wire (continuous jumper)' : 'Wire (jumper)';
+    return 'Wire';
+  };
   const bends = tool.kind === 'wire' ? (tool.steps ?? []).length : 0;
   const flexible = useEditor((s) => s.jumperRoute !== 'orthogonal');
 
@@ -80,7 +91,7 @@ export function StatusBar() {
   return (
     <footer className="flex h-7 shrink-0 items-center gap-4 border-t border-slate-200 bg-white px-3 text-[11.5px] text-slate-600">
       <span className={`rounded px-2 py-0.5 font-semibold ${toolColor}`} data-testid="tool-indicator">
-        {continuous && tool.kind === 'wire' ? (drawing ? 'Jumper (continuous)' : 'Wire (continuous jumper)') : toolLabel(tool)}
+        {tool.kind === 'wire' ? wireLabel() : toolLabel(tool)}
       </span>
       {drawing && (
         <span className="text-blue-700" data-testid="continuous-hint">

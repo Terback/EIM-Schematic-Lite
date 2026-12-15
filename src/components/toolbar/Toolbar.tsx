@@ -52,7 +52,8 @@ function WireColorControl() {
   const wireColor = useEditor((s) => s.wireColor);
   const setWireColor = useEditor((s) => s.setWireColor);
   const jumper = useEditor((s) => s.jumperWires);
-  const setJumper = useEditor((s) => s.setJumperWires);
+  const wireType = useEditor((s) => s.wireType);
+  const setWireType = useEditor((s) => s.setWireType);
   const route = useEditor((s) => s.jumperRoute);
   const setRoute = useEditor((s) => s.setJumperRoute);
   const angleSnap = useEditor((s) => s.angleSnap);
@@ -77,7 +78,7 @@ function WireColorControl() {
   return (
     <div className="relative" ref={ref}>
       <button
-        title={`New wires: ${jumper ? `jumper wire (${route === 'curve' ? 'free curve' : route}, ${mode === 'continuous' ? 'continuous drawing' : 'quick connect'})` : 'schematic wire'}, ${label}`}
+        title={`New wires: ${wireType === 'auto' ? 'automatic type (jumper from breadboard objects, schematic otherwise); ' : ''}${jumper ? `jumper wire (${route === 'curve' ? 'free curve' : route}, ${mode === 'continuous' ? 'continuous drawing' : 'quick connect'})` : 'schematic wire'}, ${label}`}
         aria-label="New wire colour"
         data-testid="wire-color-btn"
         onClick={() => setOpen((o) => !o)}
@@ -94,19 +95,33 @@ function WireColorControl() {
       {open && (
         <div className="absolute left-0 top-9 z-40 w-[300px] rounded-lg border border-slate-200 bg-white p-2.5 shadow-xl" data-testid="wire-color-menu">
           <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">New wire style</div>
-          <div className="mb-2.5 grid grid-cols-2 gap-1" data-testid="wire-style">
-            {([['Schematic wire', false], ['Jumper wire', true]] as const).map(([name, on]) => (
+          <div className="mb-1 grid grid-cols-3 gap-1" data-testid="wire-style">
+            {(
+              [
+                ['auto', 'Auto', 'Jumper wire from breadboard holes, physical parts, Board Views, modules and instrument terminals; schematic wire from symbols, Block Diagrams, wires and junctions'],
+                ['schematic', 'Schematic', 'Always schematic wires'],
+                ['jumper', 'Jumper', 'Always jumper wires'],
+              ] as const
+            ).map(([id, name, tip]) => (
               <button
-                key={name}
-                className={`rounded-md border px-2 py-1 text-[12px] ${jumper === on ? 'border-blue-500 bg-blue-50 text-blue-800' : 'border-slate-200 hover:bg-slate-50'}`}
-                onClick={() => setJumper(on)}
-                data-testid={on ? 'wire-style-jumper' : 'wire-style-schematic'}
+                key={id}
+                title={tip}
+                className={`rounded-md border px-2 py-1 text-[12px] ${wireType === id ? 'border-blue-500 bg-blue-50 text-blue-800' : 'border-slate-200 hover:bg-slate-50'}`}
+                onClick={() => setWireType(id)}
+                data-testid={`wire-style-${id}`}
               >
                 {name}
               </button>
             ))}
           </div>
-          {jumper && (
+          <p className="mb-2.5 text-[11px] leading-snug text-slate-500" data-testid="wire-style-note">
+            {wireType === 'auto'
+              ? 'Auto: decided by where the wire starts (breadboard objects → jumper wire; symbols, Block Diagrams → schematic wire).'
+              : wireType === 'jumper'
+                ? 'Every new wire is a jumper wire.'
+                : 'Every new wire is a schematic wire.'}
+          </p>
+          {wireType !== 'schematic' && (
             <div className="mb-2.5" data-testid="jumper-route">
               <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Jumper routing</div>
               <div className="grid grid-cols-3 gap-1">

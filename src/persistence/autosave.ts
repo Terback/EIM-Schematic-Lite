@@ -17,6 +17,8 @@ interface Prefs {
   jumperRoute?: string;
   jumperMode?: string;
   angleSnap?: boolean;
+  /** v0.9.4: 'auto' | 'schematic' | 'jumper'. */
+  wireType?: string;
 }
 
 /** Restore UI preferences and the last autosaved document. Returns true if work was recovered. */
@@ -34,6 +36,7 @@ export function restoreSession(): boolean {
       if (prefs.jumperRoute === 'orthogonal' || prefs.jumperRoute === 'angled' || prefs.jumperRoute === 'curve') s.setJumperRoute(prefs.jumperRoute);
       if (prefs.jumperMode === 'quick' || prefs.jumperMode === 'continuous') s.setJumperMode(prefs.jumperMode);
       if (typeof prefs.angleSnap === 'boolean') s.setAngleSnap(prefs.angleSnap);
+      if (prefs.wireType === 'auto' || prefs.wireType === 'schematic' || prefs.wireType === 'jumper') s.setWireType(prefs.wireType);
     }
   } catch {
     /* ignore corrupt prefs */
@@ -90,6 +93,7 @@ export function startAutosave(): () => void {
           jumperRoute: s.jumperRoute,
           jumperMode: s.jumperMode,
           angleSnap: s.angleSnap,
+          wireType: s.wireType,
         } satisfies Prefs),
       );
     } catch {
@@ -108,6 +112,7 @@ export function startAutosave(): () => void {
       s.jumperRoute === prev.jumperRoute &&
       s.jumperMode === prev.jumperMode &&
       s.angleSnap === prev.angleSnap &&
+      s.wireType === prev.wireType &&
       s.tool === prev.tool
     )
       return;

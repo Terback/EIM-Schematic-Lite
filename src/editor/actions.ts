@@ -44,6 +44,7 @@ import { cancelCrop } from './images/imageActions';
 import { createShape, isLine, resizeShape, shapeHandles, type ShapeHandle, type ShapePreset, type StackOp } from './geometry/shapes';
 import { newId } from '../utils/id';
 import { toggleNoConnect } from './tools/noConnect';
+import { autoIsJumper } from './tools/wireType';
 import { dragRegion, regionFromPoints, regionGripAt, validRegion, type RegionGrip } from './tools/region';
 import { attachAnnotations, attachParts, boardFit, detachParts, hasBoard, holeUnder, settleMounts, withAssemblies } from './tools/breadboard';
 import { isAttachable, isBreadboard, isMountable } from '../library/breadboard';
@@ -550,7 +551,19 @@ export function startWireTool() {
   // KiCad: W starts drawing immediately at the cursor (locked onto a nearby pin / wire if any).
   const start = wireSnap(s.cursor).p;
   s.setCursor(start);
+  beginWireType(start);
   s.setTool({ kind: 'wire', points: [start], horizontalFirst: null });
+}
+
+/**
+ * v0.9.4 Automatic Wire Type: decide schematic / jumper once, from the anchor the wire starts
+ * on; it stays locked until the wire is finished. Manual choices are left alone.
+ */
+function beginWireType(start: Point) {
+  const s = st();
+  if (s.wireType !== 'auto') return;
+  const jumper = autoIsJumper(s.doc, start, s.getSym);
+  if (jumper !== s.jumperWires) s.setJumperWires(jumper);
 }
 
 /** Route of newly drawn wires: angled / curve only for jumper wires. */
@@ -665,6 +678,7 @@ export function wireClick(p: Point, isAnchor: boolean, finish = false) {
   const t = s.tool;
   if (t.kind !== 'wire') return;
   if (!t.points.length) {
+    beginWireType(p);
     s.setTool({ ...t, points: [p], horizontalFirst: null });
     return;
   }

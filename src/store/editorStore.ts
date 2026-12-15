@@ -17,6 +17,8 @@ import type { JumperRoute } from '../editor/geometry/jumperPath';
 import type { SnapGuide } from '../editor/geometry/smartSnap';
 
 export type JumperMode = 'quick' | 'continuous';
+export type { WireType } from '../editor/tools/wireType';
+import type { WireType } from '../editor/tools/wireType';
 import { resolveSymbol } from '../library/registry';
 import { GRID } from '../editor/geometry/snap';
 import { pruneNoConnects } from '../editor/tools/noConnect';
@@ -135,8 +137,13 @@ export interface EditorState {
   refImage: ReferenceImage | null;
   /** Colour applied to newly drawn wires; undefined = theme default. */
   wireColor: string | undefined;
-  /** Newly drawn wires are jumper wires (breadboard style) instead of schematic wires. */
+  /**
+   * The wire being drawn (or the next one) is a jumper wire. With `wireType` 'auto' it is set
+   * when a wire starts, from its starting anchor, and stays until the wire is finished.
+   */
   jumperWires: boolean;
+  /** v0.9.4: new wire type: 'auto' (from the starting anchor, default), or a manual choice. */
+  wireType: WireType;
   /** Routing of newly drawn jumper wires (v0.9.3; v0.9.4: Free Curve by default, remembered). */
   jumperRoute: JumperRoute;
   /**
@@ -187,6 +194,7 @@ export interface EditorState {
   setRefImage: (r: ReferenceImage | null) => void;
   setWireColor: (c: string | undefined) => void;
   setJumperWires: (on: boolean) => void;
+  setWireType: (t: WireType) => void;
   setJumperRoute: (r: JumperRoute) => void;
   setAngleSnap: (on: boolean) => void;
   setJumperMode: (m: JumperMode) => void;
@@ -233,6 +241,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   refImage: null,
   wireColor: undefined,
   jumperWires: false,
+  wireType: 'auto',
   jumperRoute: 'curve',
   jumperMode: 'quick',
   angleSnap: true,
@@ -329,6 +338,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   setRefImage: (refImage) => set({ refImage, dirty: true }),
   setWireColor: (wireColor) => set({ wireColor }),
   setJumperWires: (jumperWires) => set({ jumperWires }),
+  setWireType: (wireType) => set(wireType === 'auto' ? { wireType } : { wireType, jumperWires: wireType === 'jumper' }),
   setJumperRoute: (jumperRoute) => set({ jumperRoute }),
   setAngleSnap: (angleSnap) => set({ angleSnap }),
   setJumperMode: (jumperMode) => set({ jumperMode }),
