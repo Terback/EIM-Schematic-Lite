@@ -11,6 +11,10 @@ import { MEGO_RANGE_ERROR, MEGO_MAX_V, configErrors, hasPhysicalConfig, physical
 import type { InstrumentConfig } from '../../types';
 import { hasCustomLeads, hasLeads } from '../../editor/geometry/leads';
 import { resetLeadsOf, toggleLeadEdit } from '../../editor/actions';
+import { HeaderFields, type HeaderDraft } from './HeaderFields';
+import { headerShape, headerSymbolId, headerValue, parsePinNames, removedHeaderPins } from '../../library/builtin/pinHeader';
+import { pinWorldPositions } from '../../editor/geometry/bounds';
+import { samePoint } from '../../editor/geometry/snap';
 
 /** E / double-click: compact component property editor. */
 export function PropertiesDialog({ id }: { id: string }) {
@@ -36,6 +40,12 @@ export function PropertiesDialog({ id }: { id: string }) {
   const [voltageReveal, setVoltageReveal] = useState(false);
   const [dipPins, setDipPinsState] = useState<number | undefined>(() => (c ? getSym(c.symbolId).physical?.dipPins : undefined));
   const [attachTo, setAttachTo] = useState('');
+  // v0.9.9 Pin Header / Connector settings (also offered on the old Connector / Pin Header 1x4).
+  const [hdr, setHdrState] = useState<HeaderDraft | null>(() => {
+    const hs = c ? getSym(c.symbolId) : undefined;
+    const shape = hs && headerShape(hs);
+    return shape ? { ...shape, names: c?.config?.pinNames ?? [], numbers: hs.header ? (c?.config?.showPinNumbers ?? true) : false } : null;
+  });
   if (!c) return null;
   const sym = getSym(c.symbolId);
   // Breadboards and parts inserted into one keep their physical size (holes and pins must align).
@@ -63,10 +73,28 @@ export function PropertiesDialog({ id }: { id: string }) {
   /** The instance settings to store, or undefined while the draft is invalid / has no settings. */
   const configFor = (d: ResolvedConfig): InstrumentConfig | undefined =>
     inst ? (!configErrors(inst, d, original).length ? storedConfig(inst, d) : undefined) : physCfg ? physicalConfig(sym, d) : undefined;
+  /** The header variant to switch to, or null to keep the current symbol. */
+  const headerTarget = (h: HeaderDraft): string | null => {
+    const shape = headerShape(sym)!;
+    const changed = h.rows !== shape.rows || h.perRow !== shape.perRow;
+    if (sym.header) return changed ? headerSymbolId(h.rows, h.perRow) : null;
+    // Old Connector / Pin Header: becomes the configurable header once anything is changed.
+    return changed || h.numbers || !!parsePinNames(h.names) ? headerSymbolId(h.rows, h.perRow) : null;
+  };
+  /** The header settings to store (pin names, hidden pin numbers). */
+  const headerConfig = (h: HeaderDraft): InstrumentConfig | undefined => {
+    if (!sym.header && !headerTarget(h)) return c.config;
+    const names = parsePinNames(h.names);
+    const out: InstrumentConfig = { ...(h.numbers ? {} : { showPinNumbers: false }), ...(names ? { pinNames: names } : {}) };
+    return Object.keys(out).length ? out : undefined;
+  };
   /** Base document with the dialog's size applied (wires follow the moved pins). */
-  const sized = (pct: number, pins = dipPins) => {
+  const sized = (pct: number, pins = dipPins, h = hdr) => {
     // Generic DIP: another pin count is another variant of the same package (pins keep their ids).
-    const d = pins && pins !== sym.physical?.dipPins ? swapSymbol(doc, [id], getSym(dipSymbolId(pins)), getSym) : doc;
+    let d = pins && pins !== sym.physical?.dipPins ? swapSymbol(doc, [id], getSym(dipSymbolId(pins)), getSym) : doc;
+    // Pin Header / Connector: pin ids are the pin numbers, so retained pins keep their wires.
+    const hid = h && headerTarget(h);
+    if (hid) d = swapSymbol(d, [id], getSym(hid), getSym);
     return normScale(pct / 100) === normScale(c.scale ?? 1) ? d : scaleComponents(d, [id], pct / 100, getSym);
   };
   const setDipPins = (pins: number) => {
@@ -74,6 +102,28 @@ export function PropertiesDialog({ id }: { id: string }) {
     let next = sized(Number.isFinite(sizePct) && sizePct > 0 ? sizePct : Math.round((c.scale ?? 1) * 100), pins);
     if (sym.colorBody && color !== c.color) next = updateComponent(next, id, { color });
     setDocTransient(next);
+  };
+  const setHdr = (h: HeaderDraft) => {
+    if (hdr && value === headerValue(hdr.rows, hdr.perRow)) setValue(headerValue(h.rows, h.perRow));
+    setHdrState(h);
+    let next = sized(Number.isFinite(sizePct) && sizePct > 0 ? sizePct : Math.round((c.scale ?? 1) * 100), dipPins, h);
+    next = updateComponent(next, id, { config: headerConfig(h) });
+    setDocTransient(next);
+  };
+  /** Pins that would disappear although something is attached to them. */
+  const connectedRemoved = (h: HeaderDraft): string[] => {
+    const hid = headerTarget(h);
+    if (!hid) return [];
+    const pos = pinWorldPositions(c, sym);
+    return removedHeaderPins(sym, getSym(hid)).filter((pid) => {
+      const p = pos[sym.pins.findIndex((q) => q.id === pid)];
+      if (!p) return false;
+      return (
+        doc.wires.some((w) => samePoint(w.a, p) || samePoint(w.b, p)) ||
+        doc.texts.some((t) => t.kind === 'label' && samePoint(t, p)) ||
+        doc.components.some((o) => o.id !== id && pinWorldPositions(o, getSym(o.symbolId)).some((q) => samePoint(q, p)))
+      );
+    });
   };
   const restore = () => {
     if (useEditor.getState().doc !== doc) setDocTransient(doc);
@@ -88,6 +138,7 @@ export function PropertiesDialog({ id }: { id: string }) {
     // Instrument settings preview live; an invalid draft shows the last valid state.
     const conf = configFor(d);
     if (conf || physCfg) next = updateComponent(next, id, { config: conf });
+    if (hdr) next = updateComponent(next, id, { config: headerConfig(hdr) });
     setDocTransient(next);
   };
   const setColor = (v: string | undefined) => {
@@ -130,6 +181,7 @@ export function PropertiesDialog({ id }: { id: string }) {
     showProduct: showProduct || undefined,
     ...(sym.colorBody ? { color } : {}),
     ...(inst || physCfg ? { config: unchangedConfig() ? c.config : configFor(cfg) } : {}),
+    ...(hdr ? { config: headerConfig(hdr) } : {}),
     ...(resetLabels ? { refPos: undefined, valuePos: undefined, productPos: undefined } : {}),
   });
 
@@ -157,6 +209,8 @@ export function PropertiesDialog({ id }: { id: string }) {
       setVoltageReveal(true);
       return;
     }
+    const lost = hdr ? connectedRemoved(hdr) : [];
+    if (lost.length && !window.confirm(`Pin${lost.length > 1 ? 's' : ''} ${lost.join(', ')} ${lost.length > 1 ? 'are' : 'is'} connected and will be removed.\nWires stay in place but will no longer end on a pin. Continue?`)) return;
     commitPatch(buildPatch());
     setDialog(null);
   };
@@ -231,6 +285,7 @@ export function PropertiesDialog({ id }: { id: string }) {
             <span className="text-[11.5px] text-slate-500">2.54 mm pitch, 7.62 mm rows. Pin 1 is next to the notch.</span>
           </div>
         )}
+        {hdr && <HeaderFields draft={hdr} onChange={setHdr} />}
         {sym.physical?.slider && (
           <div className="col-span-2 flex items-center gap-3 text-[12px] text-slate-600" data-testid="props-switch">
             <span className="label mb-0">Switch position</span>

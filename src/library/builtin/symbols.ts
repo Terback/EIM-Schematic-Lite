@@ -2,6 +2,7 @@ import type { PinDef, Point, Rect, SymbolDef, SymbolText } from '../../types';
 import { arrow, arrowHead, circle, line, minus, path, plus, poly, rect } from '../../symbols/draw';
 import { generateIcSymbol } from '../custom/icGenerator';
 import { BREADBOARD_SYMBOLS, DIP_VARIANTS } from '../breadboard/parts';
+import { HEADER_DEFAULT_ID, HEADER_VARIANTS } from './pinHeader';
 
 /**
  * Standard Library categories, in display order. Built-in and official (repository) symbols
@@ -143,7 +144,7 @@ const genericIc = generateIcSymbol({
   ],
 });
 
-export const BUILTIN_SYMBOLS: SymbolDef[] = [
+const BEFORE_CONNECTORS: SymbolDef[] = [
   // ───────────── Passive ─────────────
   def({
     id: 'resistor_us', name: 'Resistor (US)', category: 'Passive Components', refPrefix: 'R', defaultValue: '10k',
@@ -294,6 +295,14 @@ export const BUILTIN_SYMBOLS: SymbolDef[] = [
     bounds: { x: -30, y: -12, w: 60, h: 24 }, refPos: { x: 0, y: -19 }, valuePos: { x: 0, y: 19 },
     keywords: ['spdt', 'switch', 'changeover', 'toggle'],
   }),
+  HEADER_VARIANTS.find((s) => s.id === HEADER_DEFAULT_ID)!,
+];
+
+/**
+ * v0.9.9: Connector (2-pin) and Pin Header (1x4) are replaced in the library by the configurable
+ * Pin Header / Connector; they stay resolvable for saved projects (never listed).
+ */
+export const LEGACY_SYMBOLS: SymbolDef[] = [
   def({
     id: 'conn_2', name: 'Connector (2-pin)', category: 'Switches & Connectors', refPrefix: 'J', defaultValue: 'Conn_01x02',
     body: rect(-10, -18, 14, 36) + line(-30, -10, -10, -10) + line(-30, 10, -10, 10) + circle(-3, -10, 2.5) + circle(-3, 10, 2.5),
@@ -309,6 +318,9 @@ export const BUILTIN_SYMBOLS: SymbolDef[] = [
     bounds: { x: -30, y: -38, w: 34, h: 76 }, refPos: { x: -3, y: -45 }, valuePos: { x: -3, y: 45 },
     keywords: ['header', 'pin header', 'connector', 'jumper'],
   }),
+];
+
+const AFTER_CONNECTORS: SymbolDef[] = [
 
   // ───────────── Power & Sources ─────────────
   def({
@@ -370,7 +382,9 @@ export const BUILTIN_SYMBOLS: SymbolDef[] = [
   }),
 ];
 
+export const BUILTIN_SYMBOLS: SymbolDef[] = [...BEFORE_CONNECTORS, ...AFTER_CONNECTORS];
+
 /** Built-in lookup: Standard Library built-ins plus the Breadboard Library (listed separately). */
 export const BUILTIN_BY_ID: Record<string, SymbolDef> = Object.fromEntries(
-  [...BUILTIN_SYMBOLS, ...BREADBOARD_SYMBOLS, ...DIP_VARIANTS].map((s) => [s.id, s]),
+  [...BUILTIN_SYMBOLS, ...LEGACY_SYMBOLS, ...HEADER_VARIANTS.filter((s) => s.id !== HEADER_DEFAULT_ID), ...BREADBOARD_SYMBOLS, ...DIP_VARIANTS].map((s) => [s.id, s]),
 );

@@ -3,6 +3,35 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [0.9.9] - 2026-12-15
+
+Pin alignment and a configurable connector.
+
+### Pin-based Smart Guides
+- Schematic symbols and Block Diagrams now align by their connection points (pins, after rotation,
+  mirror and size), not by their artwork boxes: dashed horizontal / vertical guides show where a
+  pin lines up with another schematic pin, across any gap, also between different part types.
+- Works while placing a new part (it showed no guides before: placement never looked for
+  alignment), moving (M), dragging (G / mouse) and duplicating.
+- Grid Snap off: parts move freely and snap to a pin row / column within 6 screen pixels (same at
+  every zoom), held until the pins move clearly away, so they do not jump between nearby pins.
+  Grid Snap on: the grid always wins; guides show exact pin alignment. Alt: no guides.
+- Alignment never connects anything. Graphics, images, text, tables and breadboard parts keep
+  their box alignment; breadboard seating is unchanged.
+
+### Pin Header / Connector
+- Connector (2-pin) and Pin Header (1x4) are replaced in the Standard Library by one
+  configurable Pin Header / Connector (default 1x4). In Properties (E): single or double row,
+  presets 1x2–1x6 and 2x2–2x6, custom 1–20 pins per row, optional pin numbers and pin names.
+- Pin ids are the pin numbers, so wires on retained pins follow when the count changes; removing
+  a connected pin asks first. Value (Conn_01x04 …) and the component list follow the configuration.
+- Old projects keep their Connector (2-pin) / Pin Header (1x4) parts unchanged (same pins); they
+  become the configurable header only when changed in Properties.
+
+### Tests
+- The library tile name test id is now `tile-name` (it matched `sym-*` selectors); two browser
+  suites use a wider window since the v0.9.8 library width.
+
 ## [0.9.8] - 2026-12-15
 
 Library readability.

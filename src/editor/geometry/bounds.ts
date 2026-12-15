@@ -187,12 +187,15 @@ export function componentBodyTexts(c: ComponentInstance, sym: SymbolDef): BodyTe
   const o = componentOrientation(c);
   const shown = pinLabelsShown(c, sym);
   const visible = (role: SymbolText['role']) => (role === 'pin-name' ? shown.names : role === 'pin-number' ? shown.numbers : true);
-  return (sym.texts ?? []).filter((t) => visible(t.role)).map((t) => {
+  const names = sym.header ? c.config?.pinNames : undefined;
+  // v0.9.9 per-instance pin names (Pin Header / Connector); an empty name draws nothing.
+  const textOf = (t: SymbolText) => (t.pin && names ? (names[Number(t.pin) - 1] ?? '').trim() : t.text);
+  return (sym.texts ?? []).filter((t) => visible(t.role) && textOf(t) !== '').map((t) => {
     // A pin label alone (its partner hidden) may sit closer to the pin.
     const alone = t.solo && !visible(t.role === 'pin-name' ? 'pin-number' : 'pin-name');
     const p = localToWorld(alone ? t.solo! : t, o);
     const r = readableText(!!t.vertical, t.anchor, o);
-    return { x: p.x, y: p.y, text: t.text, size: t.size * (c.scale ?? 1), anchor: r.anchor, angle: r.angle };
+    return { x: p.x, y: p.y, text: textOf(t), size: t.size * (c.scale ?? 1), anchor: r.anchor, angle: r.angle };
   });
 }
 
