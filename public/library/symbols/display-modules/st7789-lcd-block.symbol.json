@@ -8,7 +8,7 @@
     "category": "Display Modules",
     "refPrefix": "DS",
     "defaultValue": "ST7789 LCD",
-    "body": "<rect x=\"-30\" y=\"-50\" width=\"60\" height=\"100\"/>",
+    "body": "<rect fill=\"#ffffff\" x=\"-30\" y=\"-50\" width=\"60\" height=\"100\"/>",
     "pins": [
       {
         "id": "vcc",
@@ -220,7 +220,8 @@
           "name": "CS",
           "side": "right"
         }
-      ]
+      ],
+      "fill": true
     },
     "description": "ST7789 colour LCD display module as a block diagram: the same eight contacts and anchors as the module illustration.",
     "manufacturer": "Generic",

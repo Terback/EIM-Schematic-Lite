@@ -11,10 +11,11 @@ import {
   textItemLayout,
 } from '../geometry/bounds';
 import type { ComponentInstance, Point, Rect, SchematicDoc, Shape, SymbolDef } from '../../types';
-import { bendHandles, drawRoute, shapeDraft, wirePreview } from '../actions';
+import { bendHandles, drawRoute, graphicDraft, leadDropPoint, leadHandles, shapeDraft, wirePreview } from '../actions';
 import { isFlexible, jumperShape, wireCenterline, wirePoints } from '../geometry/jumperPath';
 import { boxCorners, isLine, lineEnds, shapeHandles } from '../geometry/shapes';
-import { renderShape } from '../renderer/shapeRender';
+import { renderShape, textBoxGeometry } from '../renderer/shapeRender';
+import { layoutTextBox } from '../text/textLayout';
 import { allAnchors } from '../geometry/hitTest';
 import { samePoint } from '../geometry/snap';
 import { danglingEnds, onAnyWire } from '../geometry/junctions';
@@ -25,6 +26,9 @@ import { cropCorners, cropHandles, imageShape } from '../images/imageActions';
 import { pngObjectUrl, releaseImageUrls } from '../images/imageUrls';
 import { holeUnder, mountPinPositions, seatedOn } from '../tools/breadboard';
 import { isMountable } from '../../library/breadboard';
+
+/** Smart alignment guide colour (editor overlay only). */
+const GUIDE_COLOR = '#c026d3';
 
 function Grid() {
   const view = useEditor((s) => s.view);
@@ -114,9 +118,11 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
   const hover = useEditor((s) => s.hover);
   const tool = useEditor((s) => s.tool);
   const cursor = useEditor((s) => s.cursor);
+  const guides = useEditor((s) => s.guides);
   const theme = THEMES[useEditor((s) => s.settings.theme)];
   const wireColor = useEditor((s) => s.wireColor);
   const jumperWires = useEditor((s) => s.jumperWires);
+  const continuous = useEditor((s) => s.jumperWires && s.jumperMode === 'continuous');
   // Subscribed so the preview re-renders when the routing changes.
   useEditor((s) => s.jumperRoute);
   const getSym = useEditor((s) => s.getSym);
@@ -229,6 +235,29 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
       );
     }
   }
+  // Lead editing (v0.9.4, overlay only): a square handle on each lead tip of the part; filled
+  // when that lead is stretched. The dragged tip shows a green ring when it sits in a hole.
+  for (const h of leadHandles()) {
+    const dragging = tool.kind === 'leads' && tool.drag?.pin === h.pin;
+    const r = 3.5 / z;
+    if (dragging && leadDropPoint(h.p, h.p, true).hole) {
+      out.push(<circle key={`lh-ring${h.pin}`} cx={h.p.x} cy={h.p.y} r={7 / z} fill="none" stroke="#16a34a" strokeWidth={1.6 / z} data-testid="lead-hole-target" />);
+    }
+    out.push(
+      <rect
+        key={`lh${h.pin}`}
+        x={h.p.x - r}
+        y={h.p.y - r}
+        width={2 * r}
+        height={2 * r}
+        fill={h.custom || dragging ? SELECTION_COLOR : '#ffffff'}
+        stroke={SELECTION_COLOR}
+        strokeWidth={1.2 / z}
+        data-testid="lead-handle"
+        data-pin={h.pin}
+      />,
+    );
+  }
   for (const t of doc.texts) {
     if (sel.has(t.id)) out.push(<g key={`s${t.id}`}>{rectEl(inflate(textItemLayout(t).rect, 2), z, SELECTION_COLOR)}</g>);
   }
@@ -298,13 +327,56 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
         />,
       );
     }
+    // v0.9.4 smart alignment guides: dashed, visual only (green marks stay the connection targets).
+    for (const [i, g] of guides.entries()) {
+      out.push(
+        <g key={`guide${i}`} data-testid="snap-guide" data-axis={g.axis} pointerEvents="none">
+          <line x1={g.from.x} y1={g.from.y} x2={g.to.x} y2={g.to.y} stroke={GUIDE_COLOR} strokeWidth={1 / z} strokeDasharray={`${4 / z} ${3 / z}`} />
+          <path d={`M${g.from.x - 3 / z},${g.from.y - 3 / z}l${6 / z},${6 / z}m0,${-6 / z}l${-6 / z},${6 / z}`} stroke={GUIDE_COLOR} strokeWidth={1.2 / z} />
+        </g>,
+      );
+    }
     const onAnchor = anchors.some((a) => samePoint(a, cursor));
-    if (onAnchor) out.push(<circle key="snap" cx={cursor.x} cy={cursor.y} r={4} fill="none" stroke="#16a34a" strokeWidth={1.5 / z} />);
+    if (continuous && tool.points.length) {
+      // v0.9.4 continuous jumper drawing: start (filled), placed bends (hollow), and the cursor
+      // as a candidate final point (dashed ring) when it is on a pin, hole or wire.
+      const r = 3.5 / z + 0.6;
+      const [start, ...rest] = tool.points;
+      const steps = tool.steps ?? [];
+      const bendAt = new Set(steps.slice(1).map((n) => n - 1).concat(steps.length ? [tool.points.length - 1] : []));
+      for (const [i, p] of rest.entries()) {
+        if (!bendAt.has(i + 1)) continue;
+        out.push(<circle key={`jb${i}`} cx={p.x} cy={p.y} r={r} fill="#ffffff" stroke="#2563eb" strokeWidth={1.4 / z} data-testid="jumper-bend-point" />);
+      }
+      out.push(<circle key="js" cx={start.x} cy={start.y} r={r + 0.5} fill="#16a34a" stroke="#ffffff" strokeWidth={1 / z} data-testid="jumper-start" />);
+      if (onAnchor || onAnyWire(doc, cursor)) {
+        out.push(
+          <circle key="jc" cx={cursor.x} cy={cursor.y} r={6 / z + 2} fill="none" stroke="#16a34a" strokeWidth={1.5 / z} strokeDasharray={`${3 / z} ${2 / z}`} data-testid="jumper-end-candidate" />,
+        );
+      }
+    } else if (onAnchor) out.push(<circle key="snap" cx={cursor.x} cy={cursor.y} r={4} fill="none" stroke="#16a34a" strokeWidth={1.5 / z} />);
     else if (onAnyWire(doc, cursor)) {
       // Will connect to this wire (splitting it if the point is mid-segment).
       const s = 3.5;
       out.push(<rect key="snapw" x={cursor.x - s} y={cursor.y - s} width={s * 2} height={s * 2} fill="none" stroke="#16a34a" strokeWidth={1.5 / z} transform={`rotate(45 ${cursor.x} ${cursor.y})`} />);
     }
+  }
+
+  // v0.9.4: a text box whose text needs more height than the box shows a small red marker at
+  // its lower edge (editor only; the text itself is never cut off).
+  for (const sh of doc.shapes ?? []) {
+    if (sh.type !== 'textbox' || !sh.label?.text) continue;
+    const t = layoutTextBox(sh.label, textBoxGeometry(sh), theme.font);
+    if (!t.overflow) continue;
+    const c = { x: sh.x + sh.w / 2, y: sh.y + sh.h / 2 };
+    const m = 5 / z;
+    out.push(
+      <g key={`ovf${sh.id}`} transform={sh.rotation ? `rotate(${sh.rotation} ${c.x} ${c.y})` : undefined} data-testid="textbox-overflow" pointerEvents="none">
+        <title>Text does not fit: enlarge the box, use Fit Text to Box or a smaller size</title>
+        <rect x={sh.x + sh.w / 2 - m * 1.6} y={sh.y + sh.h - m} width={m * 3.2} height={m * 2} rx={m / 2} fill="#dc2626" />
+        <text x={sh.x + sh.w / 2} y={sh.y + sh.h + m * 0.35} fontSize={m * 1.6} fill="#ffffff" textAnchor="middle" fontFamily="Arial, sans-serif">…</text>
+      </g>,
+    );
   }
 
   // Unconnected wire ends (e.g. left behind when an IC pin was deleted): small open squares.
@@ -429,6 +501,33 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
     }
   }
 
+  // v0.9.4 Smart Guides while moving / resizing: dashed alignment lines; equal spacing / size
+  // marks in magenta with end ticks. Overlay only: never saved or exported.
+  if (tool.kind === 'move' || tool.kind === 'resize') {
+    for (const [i, g] of guides.entries()) {
+      if (!g.kind) {
+        out.push(
+          <line key={`og${i}`} x1={g.from.x} y1={g.from.y} x2={g.to.x} y2={g.to.y} stroke={GUIDE_COLOR} strokeWidth={1 / z} strokeDasharray={`${4 / z} ${3 / z}`} data-testid="object-guide" data-kind="align" />,
+        );
+        continue;
+      }
+      const vert = Math.abs(g.to.x - g.from.x) < Math.abs(g.to.y - g.from.y);
+      const t = 4 / z;
+      const tick = (p: Point) => (vert ? `M${p.x - t},${p.y}h${2 * t}` : `M${p.x},${p.y - t}v${2 * t}`);
+      out.push(
+        <path
+          key={`og${i}`}
+          d={`M${g.from.x},${g.from.y}L${g.to.x},${g.to.y}${tick(g.from)}${tick(g.to)}`}
+          stroke="#db2777"
+          strokeWidth={1.2 / z}
+          fill="none"
+          data-testid="object-guide"
+          data-kind={g.kind}
+        />,
+      );
+    }
+  }
+
   // Breadboard seat preview: the holes a moved / placed part's pins will sit in.
   if (tool.kind === 'move' || tool.kind === 'place') {
     const parts: ComponentInstance[] = [];
@@ -450,8 +549,14 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
     }
   }
 
+  // Library graphic about to be placed (ghost; the next step number is shown, not consumed).
+  if (tool.kind === 'graphic') {
+    const g = graphicDraft(cursor);
+    if (g) out.push(<g key="graphic-ghost" opacity={0.6} data-testid="graphic-ghost" dangerouslySetInnerHTML={{ __html: renderShape(g, theme.font, false) }} />);
+  }
+
   // Crosshair cursor marker for precise tools.
-  if (tool.kind === 'wire' || tool.kind === 'place' || tool.kind === 'move' || tool.kind === 'text' || tool.kind === 'shape') {
+  if (tool.kind === 'graphic' || tool.kind === 'wire' || tool.kind === 'place' || tool.kind === 'move' || tool.kind === 'text' || tool.kind === 'shape') {
     const s = 6 / z;
     out.push(
       <g key="cross" stroke="#64748b" strokeWidth={1 / z} opacity={0.8}>
@@ -565,7 +670,7 @@ export function SchematicCanvas() {
   }, [ix.onWheel]);
 
   const cursorStyle =
-    tool.kind === 'select' ? 'default' : tool.kind === 'move' || tool.kind === 'resize' || tool.kind === 'bend' || tool.kind === 'crop' ? 'move' : 'crosshair';
+    tool.kind === 'select' || tool.kind === 'leads' ? 'default' : tool.kind === 'move' || tool.kind === 'resize' || tool.kind === 'bend' || tool.kind === 'crop' ? 'move' : 'crosshair';
 
   return (
     <svg

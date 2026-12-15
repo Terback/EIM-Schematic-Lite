@@ -8,7 +8,7 @@ import {
 } from '../geometry/bounds';
 import { orientTransform } from '../geometry/orientation';
 import type { GetSym } from '../tools/docOps';
-import { junctionDots } from '../geometry/junctions';
+import { junctionDotsWithWires } from '../geometry/junctions';
 import { scopeSvgIds } from '../../library/svgIds';
 import { renderShape, type ImageHref } from './shapeRender';
 import { shapesInLayer } from '../geometry/shapes';
@@ -16,8 +16,9 @@ import { instrumentDisplay } from './instrumentRender';
 import { componentConfig, instrumentLayer, validOpacity } from '../instruments';
 import { renderNoConnects } from '../tools/noConnect';
 import { physicalOverlay } from './physicalRender';
+import { leadsMarkup } from '../geometry/leads';
 import { isJumper, jumperRuns, renderJumperRun } from './jumperRender';
-import { compareKeys, componentKey, textKey, wireKey, type LayerKey } from '../geometry/layerOrder';
+import { compareKeys, componentKey, dotLayerKey, textKey, wireKey, type LayerKey } from '../geometry/layerOrder';
 
 export const SYMBOL_STROKE = 1.5;
 export const WIRE_STROKE = 1.5;
@@ -134,6 +135,8 @@ export function renderComponent(c: ComponentInstance, sym: SymbolDef, o: SceneOp
   const data = o.editor ? ` data-id="${c.id}"` : '';
   let s = `<g${data}>`;
   let art = `<use href="#${defId(sym, instanceColor(c, sym))}" transform="${orientTransform(c)}" color="${color}"/>`;
+  // Stretchable leads (v0.9.4): per instance, below the body.
+  if (sym.physical?.leads) art = `<g transform="${orientTransform(c)}">${leadsMarkup(c, sym)}</g>` + art;
   if (sym.instrument) {
     // Mode artwork and the instance's display content, in symbol-local coordinates.
     const layer = instrumentLayer(c, sym);
@@ -205,7 +208,7 @@ export function renderScene(doc: SchematicDoc, o: SceneOptions): string {
 
   // The layer band (editor/geometry/layerOrder.ts): parts, wires and texts sorted by their layer
   // key. Default: parts, then wires (schematic and jumper), then texts.
-  type Item = { key: LayerKey; wire?: string; html: string };
+  type Item = { key: LayerKey; wire?: string; dot?: boolean; html: string };
   const items: Item[] = [];
   doc.components.forEach((c, i) => {
     if (!isBoard(c)) items.push({ key: componentKey(c, i), html: renderComponent(c, used.get(c.symbolId)!, o, hl.has(c.id)) });
@@ -228,27 +231,35 @@ export function renderScene(doc: SchematicDoc, o: SceneOptions): string {
     items.push({ key, html: renderJumperRun(run, { editor: !!o.editor, highlight: hl, highlightColor: o.highlightColor }) });
   }
   doc.texts.forEach((tx, i) => items.push({ key: textKey(tx, i), html: renderTextItem(tx, o, hl.has(tx.id)) }));
+  // Junction dots (explicit J junctions plus automatic dots wherever ≥ 3 branches meet, never
+  // doubled) sit in the band at the layer of their highest wire (v0.9.4), so they are occluded
+  // like their wires, identically in the editor and every export.
+  for (const { dot, wires } of junctionDotsWithWires(doc, o.getSym)) {
+    const { p, id, color } = dot;
+    const fill =
+      id && hl.has(id) ? ` fill="${o.highlightColor}"` : color && HEX.test(color) ? ` fill="${color}"` : '';
+    items.push({
+      key: dotLayerKey(wires, (w) => wireIdx.get(w.id) ?? 0),
+      dot: true,
+      html: `<circle cx="${fmt(p.x)}" cy="${fmt(p.y)}" r="${JUNCTION_R}"${fill}/>`,
+    });
+  }
+  // Stable sort: dots sharing a key keep the order junctionDots gives them.
   items.sort((a, b) => compareKeys(a.key, b.key));
-  // Consecutive schematic wires share one styled group.
+  // Consecutive schematic wires share one styled group; consecutive dots another.
   const wireGroup = `<g stroke="${t.wire}" stroke-width="${WIRE_STROKE}" stroke-linecap="round" fill="none">`;
-  let inWires = false;
+  const dotGroup = `<g fill="${t.junction}" stroke="none">`;
+  let group: 'wire' | 'dot' | null = null;
   for (const it of items) {
-    if (!!it.wire !== inWires) {
-      s += inWires ? '</g>' : wireGroup;
-      inWires = !inWires;
+    const g = it.wire ? 'wire' : it.dot ? 'dot' : null;
+    if (g !== group) {
+      if (group) s += '</g>';
+      if (g) s += g === 'wire' ? wireGroup : dotGroup;
+      group = g;
     }
     s += it.html;
   }
-  if (inWires) s += '</g>';
-
-  s += `<g fill="${t.junction}" stroke="none">`;
-  // Explicit (J) junctions plus automatic dots wherever ≥ 3 branches meet, never doubled.
-  for (const { p, id, color } of junctionDots(doc, o.getSym)) {
-    const fill =
-      id && hl.has(id) ? ` fill="${o.highlightColor}"` : color && HEX.test(color) ? ` fill="${color}"` : '';
-    s += `<circle cx="${fmt(p.x)}" cy="${fmt(p.y)}" r="${JUNCTION_R}"${fill}/>`;
-  }
-  s += '</g>';
+  if (group) s += '</g>';
 
   // No Connect markers on their pins (graphics only).
   s += renderNoConnects(doc, o.getSym, !!o.editor, hl, o.highlightColor);

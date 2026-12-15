@@ -9,8 +9,11 @@ repository.
 
 Generated families are not edited by hand: the EIM products come from `scripts/eim-*.mts`, and
 the Standard Library development boards and display modules (`symbols/development-boards/`,
-`symbols/display-modules/`) from `scripts/std-boards.mts` with the pin map in
-`src/library/devboards/pinmaps.ts` and the artwork in `symbols/other/`. Change the pin map or the
+`symbols/display-modules/`, and since v0.9.4 the MicroSD / ESP-01S modules in `symbols/sensors-modules/`)
+from `scripts/std-boards.mts` with the pin map in `src/library/devboards/pinmaps.ts` and the
+artwork in `symbols/other/` (or the product's `artDir`). Block Diagrams get a solid white body
+from the generator (`IcSpec.fill`); a hand-written block symbol should give its body rectangle
+`fill="#ffffff"` too. Change the pin map or the
 artwork, run `node scripts/std-boards.mts`, then `npm run library:sync` (step 4).
 
 ## 1. Create the symbol in the app

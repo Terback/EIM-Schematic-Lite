@@ -1,0 +1,324 @@
+{
+  "format": "schematic-lite-symbol",
+  "schemaVersion": 1,
+  "app": "EIM Schematic Lite",
+  "symbol": {
+    "id": "esp-01s-block",
+    "name": "ESP-01S Wi-Fi Module (ESP8266) — Block Diagram",
+    "category": "Sensors & Modules",
+    "refPrefix": "U",
+    "defaultValue": "ESP-01S Wi-Fi Module (ESP8266)",
+    "body": "<rect fill=\"#ffffff\" x=\"-40\" y=\"-40\" width=\"80\" height=\"80\"/>",
+    "pins": [
+      {
+        "id": "vcc",
+        "x": -60,
+        "y": -30,
+        "name": "VCC",
+        "number": "8",
+        "alt": "3.3 V supply only (5 V damages the module)"
+      },
+      {
+        "id": "gnd",
+        "x": -60,
+        "y": -10,
+        "name": "GND",
+        "number": "1"
+      },
+      {
+        "id": "en",
+        "x": -60,
+        "y": 10,
+        "name": "EN",
+        "number": "6",
+        "alt": "chip enable (CH_PD), active high"
+      },
+      {
+        "id": "rst",
+        "x": -60,
+        "y": 30,
+        "name": "RST",
+        "number": "7",
+        "alt": "reset, active low"
+      },
+      {
+        "id": "txd",
+        "x": 60,
+        "y": -30,
+        "name": "TXD",
+        "number": "5",
+        "alt": "UART0 TX (GPIO1)"
+      },
+      {
+        "id": "rxd",
+        "x": 60,
+        "y": -10,
+        "name": "RXD",
+        "number": "4",
+        "alt": "UART0 RX (GPIO3)"
+      },
+      {
+        "id": "gpio0",
+        "x": 60,
+        "y": 10,
+        "name": "GPIO0",
+        "number": "3",
+        "alt": "GPIO0; low at boot = flash (programming) mode"
+      },
+      {
+        "id": "gpio2",
+        "x": 60,
+        "y": 30,
+        "name": "GPIO2",
+        "number": "2",
+        "alt": "GPIO2, UART1 TX; must be high at boot"
+      }
+    ],
+    "texts": [
+      {
+        "x": -36,
+        "y": -30,
+        "text": "VCC",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": -34,
+        "text": "8",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": -10,
+        "text": "GND",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": -14,
+        "text": "1",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": 10,
+        "text": "EN",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": 6,
+        "text": "6",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": 30,
+        "text": "RST",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": 26,
+        "text": "7",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": -30,
+        "text": "TXD",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": -34,
+        "text": "5",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": -10,
+        "text": "RXD",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": -14,
+        "text": "4",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": 10,
+        "text": "GPIO0",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": 6,
+        "text": "3",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": 30,
+        "text": "GPIO2",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": 26,
+        "text": "2",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "text": "ESP8266",
+        "size": 9,
+        "anchor": "middle",
+        "vertical": true
+      }
+    ],
+    "bounds": {
+      "x": -60,
+      "y": -40,
+      "w": 120,
+      "h": 80
+    },
+    "refPos": {
+      "x": 0,
+      "y": -48
+    },
+    "valuePos": {
+      "x": 0,
+      "y": 48
+    },
+    "kind": "ic",
+    "keywords": [
+      "ESP-01",
+      "ESP-01S",
+      "ESP8266",
+      "ESP8266-01",
+      "Wi-Fi",
+      "WiFi",
+      "wireless",
+      "Ai-Thinker",
+      "UART",
+      "module",
+      "block diagram"
+    ],
+    "ic": {
+      "id": "esp-01s-block",
+      "name": "ESP-01S Wi-Fi Module (ESP8266) — Block Diagram",
+      "refPrefix": "U",
+      "category": "Sensors & Modules",
+      "defaultValue": "ESP-01S Wi-Fi Module (ESP8266)",
+      "pins": [
+        {
+          "id": "vcc",
+          "number": "8",
+          "name": "VCC",
+          "side": "left"
+        },
+        {
+          "id": "gnd",
+          "number": "1",
+          "name": "GND",
+          "side": "left"
+        },
+        {
+          "id": "en",
+          "number": "6",
+          "name": "EN",
+          "side": "left"
+        },
+        {
+          "id": "rst",
+          "number": "7",
+          "name": "RST",
+          "side": "left"
+        },
+        {
+          "id": "txd",
+          "number": "5",
+          "name": "TXD",
+          "side": "right"
+        },
+        {
+          "id": "rxd",
+          "number": "4",
+          "name": "RXD",
+          "side": "right"
+        },
+        {
+          "id": "gpio0",
+          "number": "3",
+          "name": "GPIO0",
+          "side": "right"
+        },
+        {
+          "id": "gpio2",
+          "number": "2",
+          "name": "GPIO2",
+          "side": "right"
+        }
+      ],
+      "fill": true
+    },
+    "description": "ESP-01S Wi-Fi module (ESP8266) as a block diagram: the same eight contacts, names and anchors as the module illustration.",
+    "manufacturer": "Ai-Thinker (ESP-01S form factor)",
+    "product": "ESP-01S Wi-Fi Module (ESP8266)",
+    "family": "Sensors & Modules",
+    "version": "1.0",
+    "hideValue": true,
+    "showProduct": true,
+    "representation": "block",
+    "instrument": {
+      "type": "board",
+      "display": {
+        "x": -40,
+        "y": -40,
+        "w": 80,
+        "h": 80
+      },
+      "terminals": "<g stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"><line x1=\"-60\" y1=\"-30\" x2=\"-40\" y2=\"-30\"/><line x1=\"-60\" y1=\"-10\" x2=\"-40\" y2=\"-10\"/><line x1=\"-60\" y1=\"10\" x2=\"-40\" y2=\"10\"/><line x1=\"-60\" y1=\"30\" x2=\"-40\" y2=\"30\"/><line x1=\"60\" y1=\"-30\" x2=\"40\" y2=\"-30\"/><line x1=\"60\" y1=\"-10\" x2=\"40\" y2=\"-10\"/><line x1=\"60\" y1=\"10\" x2=\"40\" y2=\"10\"/><line x1=\"60\" y1=\"30\" x2=\"40\" y2=\"30\"/></g>",
+      "pinLabels": {
+        "names": true,
+        "numbers": true
+      }
+    }
+  }
+}

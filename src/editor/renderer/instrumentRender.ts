@@ -4,7 +4,7 @@
 // embedded: numbers are seven-segment geometry; letters use common system sans-serif fonts.
 
 import type { ComponentInstance, InstrumentField, Rect, SymbolDef } from '../../types';
-import { componentConfig, dualDisplayText, formatVoltage } from '../instruments';
+import { VEGO_DIGITS, componentConfig, dualDisplayText, formatVoltage, vegoReading, type VegoShown } from '../instruments';
 
 const f2 = (v: number) => String(Math.round(v * 100) / 100);
 const DISPLAY_FONT = "'Segoe UI', Arial, Helvetica, sans-serif";
@@ -21,6 +21,10 @@ const SEGMENTS: Record<string, string> = {
   '8': 'abcdefg',
   '9': 'abcdfg',
   '-': 'g',
+  // VEGO's over-range indication (OL) and blank cells.
+  O: 'abcdef',
+  L: 'def',
+  ' ': '',
 };
 
 interface Cell {
@@ -108,6 +112,56 @@ export function sevenSegment(text: string, box: Rect, color: string, ghost?: str
   );
 }
 
+/**
+ * VEGO's LCD (v0.9.4): exactly `cells` digit cells, right-aligned, plus a narrow sign position
+ * on their left, so the digit size never depends on the reading and nothing overflows the box.
+ * The decimal point sits between cells and takes none; the minus sign has its own position and
+ * never covers a digit. Unlit segments (`ghost`) are drawn for every cell and the sign.
+ */
+export function lcdDigits(shown: VegoShown | string, box: Rect, color: string, ghost?: string, aspect = 1.9, cells = VEGO_DIGITS): string {
+  const text = shown === 'over' ? ' OL ' : typeof shown === 'string' ? shown : shown.digits;
+  const negative = typeof shown === 'object' && shown.negative;
+  const cs = segmentCells(text).slice(-cells);
+  while (cs.length < cells) cs.unshift({ ch: ' ', dp: false });
+  const gapR = 0.42;
+  const SIGN = 0.5; // sign position width, in digit widths
+  const SIGN_GAP = 0.2;
+  const units = SIGN + SIGN_GAP + cells + (cells - 1) * gapR + gapR / 2;
+  const w = Math.min(box.w / units, box.h / aspect);
+  const h = w * aspect;
+  const t = w * 0.2;
+  const x0 = box.x + box.w - units * w;
+  const y0 = box.y + (box.h - h) / 2;
+  const cell0 = x0 + (SIGN + SIGN_GAP) * w;
+  let lit = '';
+  let dim = '';
+  const minus = `<polygon points="${hexH(x0, x0 + SIGN * w, y0 + h / 2, t)}"/>`;
+  if (negative) lit += minus;
+  else if (ghost) dim += minus;
+  cs.forEach((cell, i) => {
+    const x = cell0 + i * w * (1 + gapR);
+    const segs = digitSegments(x, y0, w, h, t);
+    const on = SEGMENTS[cell.ch] ?? '';
+    for (const k of 'abcdefg') {
+      const poly = `<polygon points="${segs[k]}"/>`;
+      if (on.includes(k)) lit += poly;
+      else if (ghost) dim += poly;
+    }
+    if (i === cs.length - 1) return; // no point after the last cell
+    const dp = `<circle cx="${f2(x + w + (gapR * w) / 2)}" cy="${f2(y0 + h - t / 2)}" r="${f2(t * 0.62)}"/>`;
+    if (cell.dp) lit += dp;
+    else if (ghost) dim += dp;
+  });
+  const base = y0 + h;
+  const slant = `translate(${f2(base * 0.08)} 0) skewX(-4.6)`;
+  return (
+    `<g transform="${slant}" stroke="none">` +
+    (dim ? `<g fill="${ghost}">${dim}</g>` : '') +
+    (lit ? `<g fill="${color}">${lit}</g>` : '') +
+    '</g>'
+  );
+}
+
 /** Text in the product's display font (fixed colour, never themed). */
 function text(x: number, y: number, s: string, size: number, fill: string, anchor: 'start' | 'middle' | 'end', bold = false): string {
   const esc = s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]!);
@@ -164,34 +218,42 @@ function vegoDisplay(c: ComponentInstance, sym: SymbolDef): string {
   const f = sym.instrument!.fields;
   const cfg = componentConfig(c);
   const mode = cfg.measurementMode;
-  const reading = cfg.showReading ? cfg.displayReading.trim() : '';
+  // The reading as the four-digit LCD shows it (Ω: with its k / M prefix); null = none shown.
+  const shown = cfg.showReading ? vegoReading(cfg.displayReading, mode) : null;
+  const prefix = shown && shown !== 'over' ? shown.prefix : '';
   if (f?.unit && f.reading) {
     const u = f.unit;
     const size = Math.min(u.size, u.maxWidth / ([...mode].length * 0.66));
-    let out = unmirror(text(u.x, u.y, mode, size, VEGO_INK, 'middle', true), u.x, c.mirror);
+    // The unit stays where the artwork prints it (lower right); a k / M prefix goes on its left,
+    // in the same type, size and baseline (kΩ, MΩ).
+    let unit = text(u.x, u.y, mode, size, VEGO_INK, 'middle', true);
+    if (prefix) unit += text(u.x - [...mode].length * size * 0.38 - size * 0.06, u.y, prefix, size, VEGO_INK, 'end', true);
+    let out = unmirror(unit, u.x, c.mirror);
     const r = f.reading;
     const box = { x: r.x - r.maxWidth / 2, y: r.y - r.size, w: r.maxWidth, h: r.size };
     // A reading: lit digits over faint unlit segments, like the meter's LCD. No reading: the
     // meter's idle dashes in a lighter ink, so the unit and the selector still read as a mode.
-    out += reading
-      ? unmirror(sevenSegment(reading, box, VEGO_INK, VEGO_GHOST, 1.9, 'end'), r.x, c.mirror)
-      : unmirror(sevenSegment(VEGO_IDLE, box, VEGO_IDLE_INK, undefined, 1.9, 'end'), r.x, c.mirror);
+    out += shown
+      ? unmirror(lcdDigits(shown, box, VEGO_INK, VEGO_GHOST), r.x, c.mirror)
+      : unmirror(lcdDigits(VEGO_IDLE, box, VEGO_IDLE_INK), r.x, c.mirror);
     return out;
   }
+  const reading = !shown ? '' : shown === 'over' ? 'OL' : `${shown.negative ? '-' : ''}${shown.digits}`;
+  const unitText = prefix + mode;
   let s: string;
   if (!reading) {
     // Mode only: large and centred.
     const size = d.h * 0.56;
-    s = text(d.x + d.w / 2, d.y + d.h / 2 + size * 0.36, mode, size, LCD_INK, 'middle', true);
+    s = text(d.x + d.w / 2, d.y + d.h / 2 + size * 0.36, unitText, size, LCD_INK, 'middle', true);
   } else {
     // Reading (seven-segment, right-aligned like a meter) followed by the unit (= the mode).
     const unitSize = d.h * 0.32;
     const right = d.x + d.w * 0.95;
-    const unitW = mode.length * unitSize * 0.7;
+    const unitW = unitText.length * unitSize * 0.7;
     const top = d.y + d.h * 0.18;
     const h = d.h * 0.64;
     const box = { x: d.x + d.w * 0.05, y: top, w: right - unitW - d.w * 0.05 - (d.x + d.w * 0.05), h };
-    s = sevenSegment(reading, box, LCD_INK, undefined, 1.9, 'end') + text(right, top + h, mode, unitSize, LCD_INK, 'end', true);
+    s = sevenSegment(reading, box, LCD_INK, undefined, 1.9, 'end') + text(right, top + h, unitText, unitSize, LCD_INK, 'end', true);
   }
   return unmirror(s, d.x + d.w / 2, c.mirror);
 }

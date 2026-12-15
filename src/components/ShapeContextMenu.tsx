@@ -4,6 +4,22 @@ import * as A from '../editor/actions';
 import { cropOf, isFullCrop } from '../editor/images/images';
 import { imageShape, resetCrop, startCrop } from '../editor/images/imageActions';
 import type { StackOp } from '../editor/geometry/shapes';
+import type { AlignOp } from '../editor/tools/align';
+import { hasLeads } from '../editor/geometry/leads';
+
+const ALIGN: { op: AlignOp; label: string; sep?: boolean }[] = [
+  { op: 'left', label: 'Align Left' },
+  { op: 'center', label: 'Align Center' },
+  { op: 'right', label: 'Align Right' },
+  { op: 'top', label: 'Align Top', sep: true },
+  { op: 'middle', label: 'Align Middle' },
+  { op: 'bottom', label: 'Align Bottom' },
+  { op: 'dist-h', label: 'Distribute Horizontally', sep: true },
+  { op: 'dist-v', label: 'Distribute Vertically' },
+  { op: 'match-w', label: 'Match Width', sep: true },
+  { op: 'match-h', label: 'Match Height' },
+  { op: 'match-size', label: 'Match Size' },
+];
 
 const STACK: { op: StackOp; label: string }[] = [
   { op: 'front', label: 'Bring to Front' },
@@ -24,6 +40,7 @@ export function ShapeContextMenu() {
   const setMenu = useEditor((s) => s.setContextMenu);
   const ref = useRef<HTMLDivElement>(null);
   const [layerOpen, setLayerOpen] = useState(false);
+  const [alignOpen, setAlignOpen] = useState(false);
 
   useEffect(() => {
     if (!menu) return;
@@ -34,12 +51,16 @@ export function ShapeContextMenu() {
     return () => window.removeEventListener('pointerdown', close, true);
   }, [menu, setMenu]);
 
-  useEffect(() => setLayerOpen(false), [menu]);
+  useEffect(() => {
+    setLayerOpen(false);
+    setAlignOpen(false);
+  }, [menu]);
 
   if (!menu) return null;
   const att = A.attachState();
   const shapes = A.stackTargets();
   const layered = shapes.length + A.layerTargets().length > 0;
+  const aligned = A.alignCount();
   const run = (fn: () => void) => () => {
     setMenu(null);
     fn();
@@ -49,6 +70,8 @@ export function ShapeContextMenu() {
   // One product illustration: attach to a breadboard / change board / detach.
   const comp = menu.component ? useEditor.getState().doc.components.find((c) => c.id === menu.component) : undefined;
   const choices = comp ? A.attachChoices(comp.id) : [];
+  // One part with stretchable leads (v0.9.4): edit / reset its leads.
+  const leadsOk = !!comp && hasLeads(useEditor.getState().getSym(comp.symbolId));
   // One image: crop it / undo its crop.
   const image = shapes.length === 1 ? imageShape(useEditor.getState().doc, shapes[0]) : null;
   return (
@@ -81,6 +104,28 @@ export function ShapeContextMenu() {
           </button>
           <div className="my-1 border-t border-slate-200" />
         </>
+      )}
+      {aligned >= 2 && !bend && (
+        <div className="relative" onMouseEnter={() => setAlignOpen(true)} onMouseLeave={() => setAlignOpen(false)}>
+          <button role="menuitem" aria-haspopup="menu" aria-expanded={alignOpen} className={item} onClick={() => setAlignOpen((v) => !v)} data-testid="menu-align">
+            Align<span className="float-right text-slate-400">▸</span>
+          </button>
+          {alignOpen && (
+            <div role="menu" className="absolute left-full top-0 -mt-1 min-w-[12rem] rounded border border-slate-300 bg-white py-1 shadow-lg" data-testid="align-menu">
+              {ALIGN.map((a) => {
+                const off = (a.op.startsWith('dist') && aligned < 3) || (a.op.startsWith('match') && shapes.length < 2);
+                return (
+                  <div key={a.op}>
+                    {a.sep && <div className="my-1 border-t border-slate-200" />}
+                    <button role="menuitem" disabled={off} className={`${item} disabled:text-slate-300 disabled:hover:bg-transparent`} onClick={run(() => A.alignSelection(a.op))} data-testid={`align-${a.op}`}>
+                      {a.label}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       )}
       {layered && (
         <>
@@ -121,6 +166,18 @@ export function ShapeContextMenu() {
         >
           Edit…<span className="float-right text-slate-400">E</span>
         </button>
+      )}
+      {!menu.attach && leadsOk && comp && (
+        <>
+          <button role="menuitem" className={item} onClick={run(() => A.toggleLeadEdit(comp.id))} data-testid="menu-edit-leads">
+            Edit Leads<span className="float-right text-slate-400">B</span>
+          </button>
+          {A.hasStretchedLeads([comp.id]) && (
+            <button role="menuitem" className={item} onClick={run(() => A.resetLeadsOf([comp.id]))} data-testid="menu-reset-leads">
+              Reset Leads
+            </button>
+          )}
+        </>
       )}
       {!menu.attach && image && (
         <>

@@ -246,6 +246,12 @@ Key separations:
   Splits keep `capA` on the first piece and `capB` on the last; merges need `sameWireStyle`.
   No junction dots where a jumper is involved. Style edits go through `editor/tools/wireStyle.ts`
   (whole drawn path).
+- Continuous jumper drawing (v0.9.4, `continuousJumper` in `actions.ts`): `jumperMode`
+  'quick' | 'continuous' (prefs, with `jumperRoute` default 'curve' and `angleSnap`) applies to
+  jumper wires only. Continuous: clicks only add points (`tool.steps` records each click for
+  Backspace), double-click (`onDoubleClick`) / Enter finish, Esc discards. Orthogonal continuous
+  jumpers commit with `commitContinuousOrtho` (split other wires at the two outer ends only).
+  Schematic wires and Quick connect keep `wireClick`'s original path unchanged.
 - Flexible jumpers (v0.9.3, `editor/geometry/jumperPath.ts`): `route` 'angled' | 'curve' (absent =
   orthogonal, as before) makes a jumper ONE wire from `a` through `via` (≤ `MAX_BEND_POINTS`) to `b`;
   a curve is Catmull-Rom through the points, drawn as cubic Béziers. They connect only at their two
@@ -257,6 +263,51 @@ Key separations:
   Auto) turn the connector about its contact; they travel with `capA` / `capB` on splits and
   merges. Hit testing, bounds, box select and region export use `wireCenterline` / `wireRect`.
   Bend handles (tool `bend`) exist only in the overlay, for one selected flexible wire.
+- Stretchable leads (v0.9.4, `editor/geometry/leads.ts`, `editor/tools/leads.ts`): parts with
+  `physical.leads` (resistor, diode, ceramic / electrolytic capacitor, LED, TO-92 only; never DIP,
+  boards, headers, modules, instruments or schematic symbols) draw their leads from that data,
+  not from `body`. `ComponentInstance.leads` = moved tips in symbol-local coordinates, stored only
+  when not the default. Pin positions always go through `instancePins` / `pinWorldPositions`
+  (never `sym.pins` for world positions). `setLeadTips` rubber-bands wires (a wire end on a
+  board hole stays), then `settleMounts`. The body never stretches. Tool `leads` (B) is
+  overlay-only; tips snap to `holeUnder` holes, else the grid (Alt: free).
+- Smart snap (v0.9.4, `editor/geometry/smartSnap.ts`) for ordinary wire drawing only: pins →
+  wire ends / junctions → point on a wire → H/V alignment → grid → free, radii in screen px.
+  Alignment is visual (dashed `guides` in the store, overlay only, never saved or exported)
+  and never connects. `routePosture` (threshold + hysteresis) sets the elbow; `cleanWirePath`
+  cleans only a freshly drawn path and is used only if the touched pins / ends / junctions are
+  unchanged. Flexible jumpers: never aligned, cleaned or re-postured.
+- Junction dots are drawn inside the layer band at `dotLayerKey` (highest wire key, after
+  everything with that z and rank), so they are occluded with their wires; a dot without wires
+  stays on top. `junctionDots` output is unchanged (`junctionDotsWithWires` adds the wires).
+- Block Diagram bodies are filled white (`IcSpec.fill` → `BLOCK_FILL` on the generator's body
+  rect; generic modules carry it in their JSON). Never fill ordinary ICs, schematic symbols or
+  Board Views; regenerate with `scripts/std-boards.mts` / `scripts/eim-boards.mts`.
+- Text box layout (v0.9.4, `editor/text/textLayout.ts`): `ShapeText.layout` 'wrap' | 'fit' |
+  'manual' (absent = manual = the pre-v0.9.4 drawing, byte for byte), `valign` (absent =
+  middle), `padding` (absent = 4), `font`. `layoutTextBox` is the one layout for the canvas and
+  exports; visual line breaks are never stored. Width comes from `measureText`: the app installs
+  a canvas measurer at start-up, tests use the deterministic `approxMeasure`. Fit only shrinks.
+  Overflowing wrap / fit text is never clipped: editor marker + `textOverflowRect` in bounds.
+- MEGO output voltage is 3–24 V (`MEGO_MIN_V` / `MEGO_MAX_V`): out-of-range input is an error,
+  never applied or clamped; an unchanged out-of-range value from an old project stays valid.
+  VEGO readings are four digits (`vegoReading`): sign and point take no cell, Ω picks Ω / kΩ / MΩ
+  after rounding, 'over' → OL. Do not change MEGO artwork, terminals or placement.
+- Auto wire type (v0.9.4, `editor/tools/wireType.ts`): store `wireType` 'auto' | 'schematic' |
+  'jumper'; Auto classifies the start anchor (`startKind`: hole / physical / product → jumper;
+  symbol / block / label / junction / empty → schematic) once per wire and locks it.
+- Align & Distribute (`editor/tools/align.ts`, `alignDoc`): units = shapes, plain texts, unmounted
+  components, breadboards with their assemblies; mounted items and labels are skipped. Uses the
+  geometric `shapeBox` (not stroke-inflated `shapeBounds`). Never resizes components.
+- Smart Guides (`editor/geometry/objectGuides.ts`): overlay-only `guides` (kind align / gap /
+  size); circuit items snap to them only with grid snap off; Alt bypasses. Never exported.
+- Graphics & Icons (`editor/graphics/`): box shapes `type: 'graphic'` with `graphic.template`
+  (id from `GRAPHIC_BY_ID`); artwork is original and parameterised, rendered by `shapeRender`.
+  Gallery is a toolbar popup (`components/toolbar/GraphicsGallery.tsx`), not the sidebar. Step
+  numbers (`stepAuto` / `stepNext`) advance only on a committed marker placement.
+- Sensors & Modules (v0.9.4): MicroSD Card Module (SPI, 6-pin row, `seat: true`) and ESP-01S
+  (ESP8266, 2 × 4, attach only) are dev-board products in `devboards/pinmaps.ts` (`artDir`
+  'sensors-modules'); source SVGs in `public/library/symbols/sensors-modules/` are never edited.
 - Keep dependencies minimal: React, Zustand, Tailwind, and MathJax (loaded lazily, equations only). No backend.
 
 ## Interaction rules (do not break)

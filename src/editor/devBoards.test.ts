@@ -31,11 +31,12 @@ const RAW = Object.fromEntries(
   ),
 );
 const ART = Object.fromEntries(
-  Object.entries(import.meta.glob('/public/library/symbols/other/*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>).map(
-    ([k, v]) => [k.replace(/^.*\//, ''), v],
+  Object.entries(import.meta.glob(['/public/library/symbols/other/*.svg', '/public/library/symbols/sensors-modules/*.svg'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>).map(
+    ([k, v]) => [k.replace(/^\/public\/library\/symbols\//, ''), v],
   ),
 );
-const folder = (p: DevProduct) => (p.category === 'Display Modules' ? 'display-modules' : 'development-boards');
+const artOf = (p: DevProduct) => ART[`${p.artDir ?? 'other'}/${p.art}`];
+const folder = (p: DevProduct) => ({ 'Display Modules': 'display-modules', 'Development Boards': 'development-boards', 'Sensors & Modules': 'sensors-modules' })[p.category];
 const path = (p: DevProduct, kind: 'board' | 'block') => `symbols/${folder(p)}/${p.key}-${kind}.symbol.json`;
 const load = (p: DevProduct, kind: 'board' | 'block'): SymbolDef => parseSymbolFile(RAW[path(p, kind)]);
 const manifest = JSON.parse(RAW['manifest.json']) as { symbols: { id: string; path: string; category: string }[] };
@@ -51,7 +52,7 @@ function drawnContacts(svg: string): { x: number; y: number }[] {
 describe('pin maps and artwork', () => {
   for (const p of DEV_PRODUCTS) {
     it(`${p.product}: every contact is a contact drawn in the supplied artwork`, () => {
-      const svg = ART[p.art];
+      const svg = artOf(p);
       expect(svg, p.art).toBeTruthy();
       const drawn = drawnContacts(svg);
       for (const ct of p.contacts) expect(drawn.some((d) => Math.abs(d.x - ct.at.x) < 1e-6 && Math.abs(d.y - ct.at.y) < 1e-6), `${ct.id} at ${ct.at.x}, ${ct.at.y}`).toBe(true);
@@ -130,9 +131,11 @@ describe('published symbols', () => {
       }
       // The body is the artwork as authored (one scale + translate), never redrawn.
       expect(sym.body).toMatch(new RegExp(`matrix\\(${k.toFixed(6).replace(/0+$/, '')}[\\d]* 0 0 `));
-      expect(sym.instrument?.mountPins).toBeUndefined();
+      // v0.9.4: a single straight header row (microSD module) is its insertion footprint; every
+      // other product (two-row or irregular headers, ESP-01S included) only attaches explicitly.
+      expect(sym.instrument?.mountPins).toEqual(p.seat ? p.contacts.map((ct) => ct.id) : undefined);
       expect(isAttachable(sym)).toBe(true);
-      expect(isMountable(sym)).toBe(false);
+      expect(isMountable(sym)).toBe(!!p.seat);
     });
 
     it(`${p.product}: Block Diagram has the same contacts, on the grid, labels shown`, () => {
@@ -153,7 +156,8 @@ describe('published symbols', () => {
     });
   }
 
-  it('listed in the Standard Library under Development Boards / Display Modules (not EIM)', () => {
+  it('listed in the Standard Library under Development Boards / Display Modules / Sensors & Modules (not EIM)', () => {
+    expect(CATEGORIES).toContain('Sensors & Modules');
     expect(CATEGORIES).toContain('Development Boards');
     expect(CATEGORIES).toContain('Display Modules');
     for (const p of DEV_PRODUCTS) {

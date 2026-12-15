@@ -5,8 +5,12 @@ import {
   MEASUREMENT_MODES,
   VOLTAGE_PRESETS,
   ZOOLARK_MODES,
+  MEGO_MAX_V,
+  MEGO_MIN_V,
   dualDisplayText,
   formatVoltage,
+  megoVoltageInRange,
+  vegoReadingLabel,
   type ResolvedConfig,
 } from '../../editor/instruments';
 
@@ -22,6 +26,7 @@ export function InstrumentFields({
   cfg,
   voltageText,
   onVoltageText,
+  onVoltageBlur,
   onChange,
 }: {
   type: InstrumentType;
@@ -29,6 +34,8 @@ export function InstrumentFields({
   /** MEGO voltage as typed (kept separately so partial input like "3." is not lost). */
   voltageText: string;
   onVoltageText: (s: string) => void;
+  /** The voltage field lost focus (the range message may show from now on). */
+  onVoltageBlur?: () => void;
   onChange: (patch: Partial<ResolvedConfig>) => void;
 }) {
   if (type === 'mego') {
@@ -39,14 +46,19 @@ export function InstrumentFields({
           <input
             type="number"
             className="input w-28"
-            min={0}
+            min={MEGO_MIN_V}
+            max={MEGO_MAX_V}
             step={0.01}
             value={voltageText}
             onChange={(e) => onVoltageText(e.target.value)}
+            onBlur={onVoltageBlur}
             data-testid="inst-voltage"
           />
           <span className="text-[12px] text-slate-500">
-            Display: <b className="font-mono text-red-600" data-testid="inst-voltage-display">{formatVoltage(Number(voltageText)) ?? '—'}</b>
+            Display:{' '}
+            <b className="font-mono text-red-600" data-testid="inst-voltage-display">
+              {voltageText.trim() !== '' && megoVoltageInRange(Number(voltageText)) ? formatVoltage(Number(voltageText)) : '—'}
+            </b>
           </span>
         </div>
         <div className="mt-2 flex flex-wrap gap-1">
@@ -62,7 +74,9 @@ export function InstrumentFields({
             </button>
           ))}
         </div>
-        <p className="mt-1.5 text-[11px] text-slate-400">Illustrative value shown on the display; not a hardware limit.</p>
+        <p className="mt-1.5 text-[11px] text-slate-400">
+          Output range {MEGO_MIN_V}–{MEGO_MAX_V} V (decimals allowed). An out-of-range value is not applied; the previous voltage is kept.
+        </p>
       </div>
     );
   }
@@ -135,14 +149,20 @@ export function InstrumentFields({
           <input
             className="input w-28"
             value={cfg.displayReading}
-            placeholder="e.g. 5.00"
+            placeholder={cfg.measurementMode === 'Ω' ? 'e.g. 4.7k' : 'e.g. 5.00'}
             onChange={(e) => onChange({ displayReading: e.target.value })}
             data-testid="inst-reading"
           />
           <span>{cfg.measurementMode}</span>
+          <span className="ml-auto">
+            Display: <b className="font-mono" data-testid="inst-reading-display">{vegoReadingLabel(cfg.displayReading, cfg.measurementMode)}</b>
+          </span>
         </div>
       )}
-      <p className="mt-1.5 text-[11px] text-slate-400">Illustrative only; no measurement is simulated.</p>
+      <p className="mt-1.5 text-[11px] text-slate-400">
+        {cfg.showReading && cfg.measurementMode === 'Ω' ? 'Ohms, or with k / M (2.2k, 1M); shown as Ω, kΩ or MΩ. ' : ''}
+        Four-digit display; illustrative only, no measurement is simulated.
+      </p>
     </div>
   );
 }

@@ -1,8 +1,9 @@
 // Pure geometry for annotation shapes (rectangles, ellipses, lines/arrows, text boxes).
 // Shapes are graphics only: nothing here touches wires, pins or junctions.
 
-import type { Point, Rect, SchematicDoc, Shape, ShapeText, ShapeType } from '../../types';
+import type { Point, Rect, SchematicDoc, Shape, ShapeGraphic, ShapeText, ShapeType } from '../../types';
 import { distToSegment } from './snap';
+import { FONT_FAMILIES, layoutMode, layoutTextBox } from '../text/textLayout';
 
 export const MIN_SHAPE = 4;
 const rad = (deg: number) => (deg * Math.PI) / 180;
@@ -69,9 +70,50 @@ export function shapeBounds(s: Shape): Rect {
   return { x, y, w: Math.max(...xs) + pad - x, h: Math.max(...ys) + pad - y };
 }
 
+/** v0.9.4 layout box for alignment and guides: the geometric box (no stroke) when unrotated. */
+export function shapeBox(s: Shape): Rect {
+  if (isLine(s) || s.rotation) {
+    const pts = isLine(s) ? lineEnds(s) : boxCorners(s);
+    const xs = pts.map((p) => p.x);
+    const ys = pts.map((p) => p.y);
+    return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+  }
+  return { x: s.x, y: s.y, w: s.w, h: s.h };
+}
+
+/**
+ * v0.9.4: an Auto Wrap / Fit text box whose text is taller than the box draws the extra lines
+ * outside it (never cut off): their world bounds, so exports keep them. Null when the text fits
+ * (and always for Manual boxes, whose bounds stay as before).
+ */
+export function textOverflowRect(s: Shape): Rect | null {
+  const l = s.label;
+  if (s.type !== 'textbox' || !l?.text || layoutMode(l) === 'manual') return null;
+  const t = layoutTextBox(l, { x: s.x, y: s.y, w: s.w, h: s.h, stroke: s.stroke ? s.strokeWidth : 0 }, FONT_FAMILIES.sans);
+  if (!t.overflow) return null;
+  const c = shapeCenter(s);
+  const top = t.cy - t.blockH / 2;
+  const a = ((s.rotation || 0) * Math.PI) / 180;
+  const pts = [
+    { x: s.x, y: top },
+    { x: s.x + s.w, y: top },
+    { x: s.x + s.w, y: top + t.blockH },
+    { x: s.x, y: top + t.blockH },
+  ].map((p) => {
+    const dx = p.x - c.x;
+    const dy = p.y - c.y;
+    return { x: c.x + dx * Math.cos(a) - dy * Math.sin(a), y: c.y + dx * Math.sin(a) + dy * Math.cos(a) };
+  });
+  const xs = pts.map((p) => p.x);
+  const ys = pts.map((p) => p.y);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+}
+
 /** Does a click inside the shape (not just on its outline) select it? */
 export function solidInside(s: Shape): boolean {
-  return s.type === 'textbox' || s.type === 'equation' || s.type === 'image' || (!!s.fill && s.fillOpacity > 0.02);
+  return s.type === 'textbox' || s.type === 'equation' || s.type === 'image' || s.type === 'graphic' || (!!s.fill && s.fillOpacity > 0.02);
 }
 
 /** Hit test in world units. Unfilled shapes are picked on their outline only. */
@@ -278,7 +320,8 @@ export function createShape(preset: ShapePreset, a: Point, b: Point, id: string)
     shape.stroke = null;
     shape.fill = null;
     shape.radius = 4;
-    shape.label = { text: '', size: 12, color: '#1f2937', align: 'left' };
+    // v0.9.4: new text boxes wrap to their width, text from the top (older boxes: manual).
+    shape.label = { text: '', size: 12, color: '#1f2937', align: 'left', layout: 'wrap', valign: 'top' };
   }
   return shape;
 }
@@ -344,6 +387,10 @@ export interface ShapeStyle {
   arrowStart?: boolean;
   arrowEnd?: boolean;
   label?: Partial<ShapeText>;
+  graphic?: Partial<ShapeGraphic>;
+  /** Box size (top-left kept); box shapes only. */
+  w?: number;
+  h?: number;
 }
 
 /**
@@ -373,13 +420,29 @@ export function applyShapeStyle(s: Shape, p: ShapeStyle): Shape {
     if (p.arrowStart !== undefined) setFlag(out, 'arrowStart', p.arrowStart);
     if (p.arrowEnd !== undefined) setFlag(out, 'arrowEnd', p.arrowEnd);
   }
-  if (p.label && s.type === 'textbox') {
+  if (p.graphic && s.graphic) out.graphic = cleanGraphic({ ...s.graphic, ...p.graphic });
+  if (!line && p.w !== undefined && Number.isFinite(p.w)) out.w = Math.min(1e5, Math.max(MIN_SHAPE, p.w));
+  if (!line && p.h !== undefined && Number.isFinite(p.h)) out.h = Math.min(1e5, Math.max(MIN_SHAPE, p.h));
+  if (p.label && (s.type === 'textbox' || s.type === 'graphic')) {
     const base = s.label ?? { text: '', size: 12, color: '#1f2937', align: 'left' as const };
     const l: ShapeText = { ...base, ...p.label };
     if (!l.bold) delete l.bold;
     if (!l.italic) delete l.italic;
+    if (!l.font) delete l.font;
+    if (l.padding !== undefined) l.padding = Math.min(100, Math.max(0, Number.isFinite(l.padding) ? l.padding : 4));
     out.label = l;
   }
+  return out;
+}
+
+/** Graphic data clamped to its limits (also used for untrusted files). */
+export function cleanGraphic(g: ShapeGraphic): ShapeGraphic {
+  const out: ShapeGraphic = { template: g.template };
+  if (typeof g.text === 'string' && g.text) out.text = g.text.slice(0, 12);
+  if (g.textColor && /^#[0-9a-f]{6}$/i.test(g.textColor)) out.textColor = g.textColor.toLowerCase();
+  if (typeof g.opacity === 'number' && Number.isFinite(g.opacity) && g.opacity < 1) out.opacity = Math.max(0.05, g.opacity);
+  if (typeof g.shaft === 'number' && Number.isFinite(g.shaft)) out.shaft = Math.min(200, Math.max(0.5, g.shaft));
+  if (typeof g.head === 'number' && Number.isFinite(g.head)) out.head = Math.min(400, Math.max(1, g.head));
   return out;
 }
 

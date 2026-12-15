@@ -203,6 +203,18 @@ by GitHub Actions; see the deployment section in [CLAUDE.md](CLAUDE.md)).
 - [x] `jumperPath.test.ts`, `moduleMounts.test.ts`, `images.test.ts`, `devBoards.test.ts`,
       `e2e/v093.mjs`, `e2e/review-v093.mjs` (examples in `review/v0.9.3/`)
 
+### V0.9.4: usability and visual refinement
+- [x] MEGO 3–24 V validation (no clamping); VEGO four-digit LCD with Ω / kΩ / MΩ and suffix input;
+      selector pointer recalibrated
+- [x] 2.5D microphone / buzzer; MicroSD Card Module and ESP-01S (Sensors & Modules, one pin map)
+- [x] Stretchable leads (`physical.leads`, `ComponentInstance.leads`, tool `leads` / B)
+- [x] White Block Diagram bodies (`IcSpec.fill`), smart snap and alignment guides
+      (`smartSnap.ts`), elbow hysteresis, drawn-path cleanup, junction dots in the layer band
+- [x] Text box layouts (`editor/text/textLayout.ts`: wrap / fit / manual, canvas measurer)
+- [x] Continuous jumper drawing (Quick connect / Continuous, Free Curve default, remembered)
+- [x] `leads.test.ts`, `smartSnap.test.ts`, `v094Drawing.test.ts`, `textLayout.test.ts`,
+      `v094Modules.test.ts`, `jumperDrawing.test.ts`, `e2e/v094.mjs`, `e2e/review-v094.mjs` (examples in `review/v0.9.4/`)
+
 ## Testing
 
 Run unit tests with `npm test` (it goes through `scripts/test.mjs`). On Windows a bare `npx vitest`
@@ -300,6 +312,12 @@ Vitest from the canonical path instead.
   boards / displays (listing, off-grid contacts, pin names, attach).
   [`e2e/review-v093.mjs`](e2e/review-v093.mjs) (`npm run review-v093` in `e2e/`) rebuilds the
   review examples A–D in `review/v0.9.3/` (projects, PNG / SVG exports, editor screenshots).
+  [`e2e/v094.mjs`](e2e/v094.mjs) (`npm run v094` in `e2e/`) checks stretchable leads (handles,
+  hole snapping, wires, unseating, undo, round trip, reset), smart snap (off-grid pins with Snap on
+  and off, guides, hysteresis, zoom), stable elbows, junction layers, white Block Diagrams, text box
+  layouts (wrap, reflow, overflow marker, fit, undo / redo, clipboard, export lines), the MEGO /
+  VEGO dialog and continuous jumper drawing (bends over holes / wires, double-click / Enter,
+  Backspace, Esc, bend handles, undo, save / reopen, exports, Quick connect, schematic wires). [`e2e/review-v094.mjs`](e2e/review-v094.mjs) rebuilds `review/v0.9.4/`.
 - **LTspice import (unit)**: `src/import/ltspice/*.test.ts` compare the nets of every imported
   fixture with hand-written expected nets (tokens such as `R1.2`, `@label`, `GND`), check that
   wires have no zero-length, duplicate or overlapping segments, and inject faults (a removed wire,

@@ -8,7 +8,7 @@
     "category": "Development Boards",
     "refPrefix": "U",
     "defaultValue": "STEPico",
-    "body": "<rect x=\"-40\" y=\"-200\" width=\"80\" height=\"400\"/>",
+    "body": "<rect fill=\"#ffffff\" x=\"-40\" y=\"-200\" width=\"80\" height=\"400\"/>",
     "pins": [
       {
         "id": "pin-1",
@@ -1213,7 +1213,8 @@
           "name": "GP16",
           "side": "right"
         }
-      ]
+      ],
+      "fill": true
     },
     "description": "EIM STEPico development board as a block diagram (RP2040): the same 40 pins, numbers and names as the Board View.",
     "manufacturer": "EIM Technology",

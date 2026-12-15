@@ -190,6 +190,8 @@ const memberIds = st.doc.components.filter((c) => c.mount?.board === board.id).m
 // An internal jumper on the board and an external one to the loose resistor.
 await page.click('[data-testid=wire-color-btn]');
 await page.click('[data-testid=wire-style-jumper]');
+// v0.9.4: new jumpers default to Free Curve; this suite tests orthogonal jumper runs.
+await page.click('[data-testid=jumper-route-orthogonal]');
 await key('Escape');
 check('toolbar switches new wires to jumper style', (await page.getAttribute('[data-testid=wire-color-swatch]', 'data-jumper')) !== null);
 await wire({ x: -130, y: -50 }, { x: -130, y: -80 });

@@ -22,9 +22,15 @@ import { pinWorldPositions } from './geometry/bounds';
 import { renderScene } from './renderer/scene';
 import { THEMES } from './renderer/themes';
 import { buildExportSvg } from '../export/exporters';
-import { VEGO_IDLE_INK, VEGO_INK, instrumentDisplay, segmentCells } from './renderer/instrumentRender';
+import { VEGO_GHOST, VEGO_IDLE_INK, VEGO_INK, instrumentDisplay, segmentCells } from './renderer/instrumentRender';
 import {
   MEASUREMENT_MODES,
+  MEGO_RANGE_ERROR,
+  VEGO_DIGITS,
+  VOLTAGE_PRESETS,
+  megoVoltageInRange,
+  parseVegoReading,
+  vegoReading,
   VEGO_LAYERS,
   configErrors,
   formatVoltage,
@@ -347,6 +353,163 @@ describe('MEGO voltage display', () => {
   });
 });
 
+describe('MEGO output range 3–24 V (v0.9.4)', () => {
+  const errs = (v: number, original?: number) =>
+    configErrors('mego', resolveConfig({ outputVoltage: v }), original === undefined ? undefined : resolveConfig({ outputVoltage: original }));
+  it('accepts both limits and decimals inside the range', () => {
+    for (const v of [3, 3.3, 5, 9.99, 12.5, 23.95, 24]) expect(errs(v), String(v)).toEqual([]);
+  });
+  it('rejects values outside the range with the one message', () => {
+    for (const v of [2.99, 0, -2, 24.01, 30, 120, NaN]) expect(errs(v), String(v)).toEqual([MEGO_RANGE_ERROR]);
+    expect(MEGO_RANGE_ERROR).toBe('MEGO output voltage range is 3–24 V.');
+  });
+  it('an invalid value is never stored: the instance keeps its previous voltage', () => {
+    // The dialog stores settings only when configErrors is empty (configFor in PropertiesDialog).
+    expect(errs(30, 12).length).toBe(1);
+    expect(storedConfig('mego', resolveConfig({ outputVoltage: 12 }))).toEqual({ outputVoltage: 12 });
+  });
+  it('older projects: a saved voltage outside the range still loads and stays valid while unchanged', () => {
+    expect(parseInstrumentConfig({ outputVoltage: 1.8 })).toEqual({ outputVoltage: 1.8 });
+    expect(errs(1.8, 1.8)).toEqual([]);
+    expect(errs(2, 1.8)).toEqual([MEGO_RANGE_ERROR]);
+  });
+  it('presets are all inside the range', () => {
+    for (const v of VOLTAGE_PRESETS) expect(megoVoltageInRange(v), String(v)).toBe(true);
+  });
+});
+
+describe('VEGO four-digit reading and Ω / kΩ / MΩ (v0.9.4)', () => {
+  const ohms = (s: string) => {
+    const v = parseVegoReading(s, 'Ω');
+    const r = v === null ? null : vegoReading(v, 'Ω');
+    return r === null || r === 'over' ? r : `${r.digits} ${r.prefix}Ω`;
+  };
+  it('the resistance table', () => {
+    const table: [string, string][] = [
+      ['220', '220 Ω'],
+      ['470', '470 Ω'],
+      ['1000', '1 kΩ'],
+      ['2200', '2.2 kΩ'],
+      ['4700', '4.7 kΩ'],
+      ['10000', '10 kΩ'],
+      ['47000', '47 kΩ'],
+      ['999000', '999 kΩ'],
+      ['1000000', '1 MΩ'],
+      ['2200000', '2.2 MΩ'],
+    ];
+    for (const [i, o] of table) expect(ohms(i), i).toBe(o);
+  });
+  it('typed precision is kept when no k / M conversion is involved (5.00 V shows 5.00)', () => {
+    expect(parseVegoReading('5.00', 'V')).toBe('5.00');
+    expect(parseVegoReading('007.50', 'mA')).toBe('7.50');
+    expect(vegoReading('5.00', 'V')).toMatchObject({ digits: '5.00' });
+    expect(parseVegoReading('2.20k', 'Ω')).toBe('2200');
+  });
+  it('suffix input is stored in ohms', () => {
+    const table: [string, string][] = [['2.2k', '2200'], ['4.7k', '4700'], ['100k', '100000'], ['1M', '1000000'], ['2.2M', '2200000'], ['4.7K', '4700'], ['470 Ω', '470'], ['0.5', '0.5'], ['1.50k', '1500']];
+    for (const [i, o] of table) expect(parseVegoReading(i, 'Ω'), i).toBe(o);
+    for (const bad of ['2.2m', 'k', '1MM', '1e3', 'abc', '']) expect(parseVegoReading(bad, 'Ω'), bad).toBeNull();
+    // Suffixes are for resistance only.
+    expect(parseVegoReading('2.2k', 'V')).toBeNull();
+    const stored = storedConfig('vego', resolveConfig({ measurementMode: 'Ω', showReading: true, displayReading: '4.7k' }));
+    expect(stored.displayReading).toBe('4700');
+  });
+  it('rounding at the unit transitions', () => {
+    expect(ohms('999.4')).toBe('999.4 Ω');
+    expect(ohms('999.96')).toBe('1 kΩ');
+    expect(ohms('9999')).toBe('9.999 kΩ');
+    expect(ohms('99999')).toBe('100 kΩ'); // 99.999 kΩ has five digits
+    expect(ohms('99990')).toBe('99.99 kΩ');
+    expect(ohms('999949')).toBe('999.9 kΩ');
+    expect(ohms('999950')).toBe('1 MΩ');
+    expect(ohms('1234567')).toBe('1.235 MΩ');
+    expect(ohms('9999000000')).toBe('9999 MΩ');
+    expect(ohms('9999500000')).toBe('over');
+  });
+  it('never more than four digit cells, in every mode', () => {
+    const v = (s: string, mode: MeasurementMode = 'V') => {
+      const r = vegoReading(s, mode);
+      return r === null || r === 'over' ? r : `${r.negative ? '-' : ''}${r.digits}`;
+    };
+    expect(v('12.34')).toBe('12.34');
+    expect(v('123.4')).toBe('123.4');
+    expect(v('1234')).toBe('1234');
+    expect(v('5.00')).toBe('5.00');
+    expect(v('12.345')).toBe('12.35');
+    expect(v('0.12345')).toBe('0.123');
+    expect(v('99.996')).toBe('100.0');
+    expect(v('9999.6')).toBe('over');
+    expect(v('12345')).toBe('over');
+    expect(v('-12.345')).toBe('-12.35');
+    expect(v('-0.0001')).toBe('0.000'); // rounds to zero: no minus sign
+    expect(v('15.43', 'mA')).toBe('15.43');
+    expect(v('24.56', '°C')).toBe('24.56');
+    for (const mode of MEASUREMENT_MODES) {
+      for (const s of ['1', '12.3456', '0.000012', '-9.87654', '999.99', '1234567']) {
+        const r = vegoReading(s, mode);
+        if (r && r !== 'over') expect(r.digits.replace(/\D/g, '').length, `${mode} ${s}`).toBeLessThanOrEqual(VEGO_DIGITS);
+      }
+    }
+  });
+  it('validation: unreadable or over-range readings are reported, not drawn', () => {
+    const e = (mode: MeasurementMode, s: string) => configErrors('vego', resolveConfig({ measurementMode: mode, showReading: true, displayReading: s }));
+    expect(e('Ω', '2.2M')).toEqual([]);
+    expect(e('Ω', '2.2m').length).toBe(1);
+    expect(e('V', '12345').length).toBe(1);
+    expect(e('V', '-12.34')).toEqual([]);
+    // A hidden reading is not checked.
+    expect(configErrors('vego', resolveConfig({ showReading: false, displayReading: 'x' }))).toEqual([]);
+    // Large stored ohm values survive the file parser.
+    expect(parseInstrumentConfig({ displayReading: '2200000' })).toEqual({ displayReading: '2200000' });
+  });
+  it('kΩ / MΩ: the prefix sits left of Ω at the unit position (lower right), same type', () => {
+    const f = VEGO.instrument!.fields!;
+    const { c } = place(emptyDoc(), VEGO, 0, 0);
+    const show = (s: string) => instrumentDisplay({ ...c, config: { measurementMode: 'Ω', showReading: true, displayReading: s } }, VEGO);
+    const texts = (m: string) => [...m.matchAll(/<text x="([-\d.]+)" y="([-\d.]+)" font-size="([\d.]+)"[^>]*text-anchor="(\w+)"[^>]*>([^<]*)<\/text>/g)].map((t) => ({ x: +t[1], y: +t[2], size: +t[3], anchor: t[4], s: t[5] }));
+    const k = texts(show('4700'));
+    const unit = k.find((t) => t.s === 'Ω')!;
+    const pre = k.find((t) => t.s === 'k')!;
+    expect(unit.x).toBeCloseTo(f.unit.x, 1);
+    expect(pre.y).toBe(unit.y);
+    expect(pre.size).toBe(unit.size);
+    expect(pre.anchor).toBe('end');
+    expect(pre.x).toBeLessThan(unit.x);
+    // Lower right of the LCD: right half, below the reading.
+    const d = VEGO.instrument!.display;
+    expect(pre.x - unit.size).toBeGreaterThan(d.x + d.w / 2);
+    expect(pre.y).toBeGreaterThan(f.reading.y);
+    expect(texts(show('2200000')).some((t) => t.s === 'M')).toBe(true);
+    expect(texts(show('470')).map((t) => t.s)).toEqual(['Ω']);
+    // A hidden reading shows no prefix.
+    expect(texts(instrumentDisplay({ ...c, config: { measurementMode: 'Ω', showReading: false, displayReading: '4700' } }, VEGO)).map((t) => t.s)).toEqual(['Ω']);
+  });
+  it('the LCD always has four digit cells plus the sign position; nothing leaves the reading box', () => {
+    const f = VEGO.instrument!.fields!;
+    const { c } = place(emptyDoc(), VEGO, 0, 0);
+    const box = { x: f.reading.x - f.reading.maxWidth / 2, w: f.reading.maxWidth };
+    const ghostCount = (m: string) => segmentsIn(m, VEGO_GHOST.replace(/[().]/g, '\\$&'));
+    for (const s of ['1', '-1.234', '1234', '12345']) {
+      const out = instrumentDisplay({ ...c, config: { measurementMode: 'V', showReading: true, displayReading: s } }, VEGO);
+      // 4 cells × 7 segments + 1 minus, lit or unlit.
+      expect(segmentsIn(out, VEGO_INK) + ghostCount(out), s).toBe(29);
+      const xs = [...out.matchAll(/points="([^"]+)"/g)].flatMap((m) => m[1].split(' ').map((q) => Number(q.split(',')[0])));
+      // Unslanted x inside the box (the slant shifts by at most 8 % of the baseline height).
+      for (const x of xs) {
+        expect(x, s).toBeGreaterThanOrEqual(box.x - 0.01);
+        expect(x, s).toBeLessThanOrEqual(box.x + box.w + 0.01);
+      }
+    }
+    // Over range: OL (O = 6, L = 3 segments) instead of digits.
+    const over = instrumentDisplay({ ...c, config: { measurementMode: 'V', showReading: true, displayReading: '12345' } }, VEGO);
+    expect(segmentsIn(over, VEGO_INK)).toBe(9);
+    // Minus: its own position, lit only for a negative reading.
+    const neg = instrumentDisplay({ ...c, config: { measurementMode: 'V', showReading: true, displayReading: '-1' } }, VEGO);
+    const pos = instrumentDisplay({ ...c, config: { measurementMode: 'V', showReading: true, displayReading: '1' } }, VEGO);
+    expect(segmentsIn(neg, VEGO_INK) - segmentsIn(pos, VEGO_INK)).toBe(1);
+  });
+});
+
 describe('Zoolark', () => {
   it('mode switching changes only the screen: same pins, wires stay attached', () => {
     let { doc, c } = place(emptyDoc(), ZOOLARK, 100, 50);
@@ -410,8 +573,11 @@ describe('VEGO', () => {
   it('five modes: the selector turns to the printed marking; DC shows in V, mA and A only', () => {
     const layers = VEGO.instrument!.layers!;
     expect(Object.keys(layers).sort()).toEqual(['a', 'ma', 'ohm', 'temp', 'v']);
-    // Pointer rotation per mode (24° + 30° per dial step from V: Ω 2, °C 3, A 5, mA 6 steps).
-    const angle: Record<string, number> = { V: 24, 'Ω': 84, '°C': 114, A: 174, mA: 204 };
+    // Pointer rotation per mode. v0.9.4 (requested recalibration): the pointer aims at the centre
+    // of each printed marking (V 291°, Ω 345°, °C 19°, A 71°, mA 94° clockwise from up, rotation =
+    // marking − 270°; V keeps the artwork's 24°), no longer at the evenly spaced ticks, which
+    // drifted up to 20° away from the A and mA labels.
+    const angle: Record<string, number> = { V: 24, 'Ω': 75, '°C': 109, A: 161, mA: 184 };
     const { c } = place(emptyDoc(), VEGO, 0, 0);
     for (const mode of MEASUREMENT_MODES) {
       const key = instrumentLayer({ ...c, config: { measurementMode: mode } }, VEGO)!;

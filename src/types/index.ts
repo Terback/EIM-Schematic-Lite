@@ -149,6 +149,11 @@ export interface IcSpec {
   defaultValue?: string;
   /** Display order within each side = array order. */
   pins: IcPinSpec[];
+  /**
+   * v0.9.4: solid white body (Block Diagrams of boards and modules), so the box hides what is
+   * behind it in the editor and in every export. Absent = unfilled (ordinary ICs, as before).
+   */
+  fill?: boolean;
 }
 
 /** A reusable symbol definition. Everything in local coordinates around (0,0). */
@@ -241,6 +246,22 @@ export interface PhysicalDef {
   pinLabels?: { x: number; y: number; text: string }[];
   /** Style of the pin letters. */
   pinLabelStyle?: { size: number; color: string };
+  /**
+   * Stretchable leads (v0.9.4): the part's metal leads, drawn per instance below the body (not in
+   * `body`). `path` is the default lead from where it leaves the body (`path[0]`) to its tip
+   * (last point = the pin). An instance may move each tip (`ComponentInstance.leads`).
+   */
+  leads?: LeadDef[];
+}
+
+/** One stretchable lead of a physical part, in symbol-local coordinates. */
+export interface LeadDef {
+  /** Pin id whose anchor is this lead's tip. */
+  pin: string;
+  /** Default lead: from the body (first point) to the tip (last point, = the pin position). */
+  path: Point[];
+  /** Stroke width (default 1.3). */
+  width?: number;
 }
 
 export interface ComponentInstance {
@@ -273,6 +294,12 @@ export interface ComponentInstance {
    * first pin sits in. Kept only while every pin of the part sits on a hole of that board.
    */
   mount?: Mount;
+  /**
+   * Stretched leads (v0.9.4, physical parts with `physical.leads`): pin id → tip position in
+   * symbol-local coordinates (before orientation, like PinDef x / y). The pin's anchor is the tip;
+   * missing pins keep their default lead. Absent = every lead as designed.
+   */
+  leads?: Record<string, Point>;
   /** Layer order in the circuit band (editor/geometry/layerOrder.ts); undefined = default. Graphics only. */
   z?: number;
 }
@@ -366,7 +393,25 @@ export interface TextItem {
 // Purely graphical objects (PowerPoint-style). They never take part in wire connectivity,
 // junctions or pin snapping.
 
-export type ShapeType = 'rect' | 'ellipse' | 'line' | 'textbox' | 'equation' | 'image';
+export type ShapeType = 'rect' | 'ellipse' | 'line' | 'textbox' | 'equation' | 'image' | 'graphic';
+
+/**
+ * v0.9.4 library graphic (Graphics & Icons): a parameterised template drawn in the shape's box
+ * with the shape's fill / outline. Graphics only: never connection points.
+ */
+export interface ShapeGraphic {
+  /** Template id (editor/graphics/templates.ts). */
+  template: string;
+  /** Step markers: the number / letter shown. */
+  text?: string;
+  /** Step markers: text colour #rrggbb. */
+  textColor?: string;
+  /** Whole graphic, 0–1; absent = 1. */
+  opacity?: number;
+  /** Arrows: shaft thickness and head size (world units). */
+  shaft?: number;
+  head?: number;
+}
 
 /**
  * An inserted picture (v0.9.3), stored once per document in `SchematicDoc.images` under a
@@ -396,14 +441,28 @@ export type LineDash = 'solid' | 'dashed' | 'dotted';
 /** 'back' = drawn behind the circuit, 'front' = above it. Array order stacks within a layer. */
 export type ShapeLayer = 'back' | 'front';
 
+/** v0.9.4 text box layout: wrap to the box, shrink to fit it, or the stored lines as typed. */
+export type TextBoxLayout = 'wrap' | 'fit' | 'manual';
+export type TextVAlign = 'top' | 'middle' | 'bottom';
+export type TextFontFamily = 'sans' | 'serif' | 'mono';
+
 export interface ShapeText {
   text: string;
+  /** Font size; with layout 'fit' the largest size used. */
   size: number;
   /** #rrggbb */
   color: string;
   bold?: boolean;
   italic?: boolean;
   align: TextAlign;
+  /** Absent = 'manual' (text boxes from before v0.9.4 keep their look); new boxes: 'wrap'. */
+  layout?: TextBoxLayout;
+  /** Absent = 'middle' (as before). */
+  valign?: TextVAlign;
+  /** Inner padding in world units; absent = 4 (as before). */
+  padding?: number;
+  /** Absent = the theme font. */
+  font?: TextFontFamily;
 }
 
 /**
@@ -454,6 +513,8 @@ export interface Shape {
   equation?: ShapeEquation;
   /** Images only. The box shows `image.crop` scaled to w × h. */
   image?: ShapeImage;
+  /** Library graphics only (callouts also use `label`). */
+  graphic?: ShapeGraphic;
   layer: ShapeLayer;
   /** Attached to a breadboard (board component id): moves with its assembly (v0.9+). */
   mount?: string;

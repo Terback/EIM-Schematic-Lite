@@ -14,6 +14,11 @@ import { emptyDoc, type GetSym } from '../editor/tools/docOps';
 import type { Hit } from '../editor/geometry/hitTest';
 import type { ShapeHandle, ShapePreset } from '../editor/geometry/shapes';
 import type { JumperRoute } from '../editor/geometry/jumperPath';
+import type { SnapGuide } from '../editor/geometry/smartSnap';
+
+export type JumperMode = 'quick' | 'continuous';
+export type { WireType } from '../editor/tools/wireType';
+import type { WireType } from '../editor/tools/wireType';
 import { resolveSymbol } from '../library/registry';
 import { GRID } from '../editor/geometry/snap';
 import { pruneNoConnects } from '../editor/tools/noConnect';
@@ -24,7 +29,8 @@ export type ToolState =
   | { kind: 'select' }
   | { kind: 'place'; symbolId: string; rotation: Rotation; mirror: boolean }
   /** points = committed polyline (start + corners); empty until the first click. */
-  | { kind: 'wire'; points: Point[]; horizontalFirst: boolean | null }
+  /** `steps`: continuous jumper drawing only, the length of `points` before each click (Backspace). */
+  | { kind: 'wire'; points: Point[]; horizontalFirst: boolean | null; steps?: number[] }
   | {
       kind: 'move';
       ids: string[];
@@ -40,6 +46,8 @@ export type ToolState =
   | { kind: 'text'; textKind: 'text' | 'label' }
   /** Draw an annotation shape by dragging from `draft.a` to `draft.b`. */
   | { kind: 'shape'; preset: ShapePreset; draft?: { a: Point; b: Point } }
+  /** v0.9.4: place library graphic `template` with each click (Esc ends). */
+  | { kind: 'graphic'; template: string }
   /** Dragging a resize handle of one shape (mouse only; commits on release). */
   | { kind: 'resize'; id: string; handle: ShapeHandle; orig: SchematicDoc }
   /** Choosing the rectangle for Selected Region export (never changes the document). */
@@ -50,7 +58,12 @@ export type ToolState =
    */
   | { kind: 'bend'; id: string; index: number; insert: boolean; orig: SchematicDoc }
   /** Cropping image `id`: `crop` in image units; the doc shows the whole image meanwhile. */
-  | { kind: 'crop'; id: string; crop: Rect; orig: SchematicDoc };
+  | { kind: 'crop'; id: string; crop: Rect; orig: SchematicDoc }
+  /**
+   * Editing the stretchable leads of part `id` (v0.9.4): its lead tips show handles. `drag`: a
+   * tip is being dragged (mouse only; commits on release, `orig` = the document before).
+   */
+  | { kind: 'leads'; id: string; drag?: { pin: string; orig: SchematicDoc } };
 
 export type Dialog =
   | null
@@ -108,6 +121,8 @@ export interface EditorState {
   cursor: Point;
   /** Pointer in world coordinates (not snapped): picks pins for No Connect markers. */
   pointer: Point;
+  /** v0.9.4: temporary smart alignment guides (editor overlay only, never saved or exported). */
+  guides: SnapGuide[];
   tool: ToolState;
   dialog: Dialog;
   contextMenu: ContextMenu | null;
@@ -124,10 +139,24 @@ export interface EditorState {
   refImage: ReferenceImage | null;
   /** Colour applied to newly drawn wires; undefined = theme default. */
   wireColor: string | undefined;
-  /** Newly drawn wires are jumper wires (breadboard style) instead of schematic wires. */
+  /**
+   * The wire being drawn (or the next one) is a jumper wire. With `wireType` 'auto' it is set
+   * when a wire starts, from its starting anchor, and stays until the wire is finished.
+   */
   jumperWires: boolean;
-  /** Routing of newly drawn jumper wires (v0.9.3). */
+  /** v0.9.4: new wire type: 'auto' (from the starting anchor, default), or a manual choice. */
+  wireType: WireType;
+  /** v0.9.4 step markers: Auto Increment, and the number the next marker shows. */
+  stepAuto: boolean;
+  stepNext: number;
+  /** Routing of newly drawn jumper wires (v0.9.3; v0.9.4: Free Curve by default, remembered). */
   jumperRoute: JumperRoute;
+  /**
+   * v0.9.4 creation mode of new jumper wires: 'quick' (Quick Connect: a click on a pin, hole or
+   * wire finishes, as before) or 'continuous' (clicks only add bend points; double-click / Enter
+   * finishes, Backspace removes the last bend). Never used for schematic wires.
+   */
+  jumperMode: JumperMode;
   /** Angled / curve jumper legs snap to 15° steps while drawing (off = free angles). */
   angleSnap: boolean;
   /** Last region chosen for Selected Region export (world units; session only, not saved). */
@@ -156,6 +185,7 @@ export interface EditorState {
   setHover: (h: Hit | null) => void;
   setCursor: (p: Point) => void;
   setPointer: (p: Point) => void;
+  setGuides: (g: SnapGuide[]) => void;
   setTool: (t: ToolState) => void;
   setDialog: (d: Dialog) => void;
   setContextMenu: (m: ContextMenu | null) => void;
@@ -169,8 +199,12 @@ export interface EditorState {
   setRefImage: (r: ReferenceImage | null) => void;
   setWireColor: (c: string | undefined) => void;
   setJumperWires: (on: boolean) => void;
+  setWireType: (t: WireType) => void;
+  setStepAuto: (on: boolean) => void;
+  setStepNext: (n: number) => void;
   setJumperRoute: (r: JumperRoute) => void;
   setAngleSnap: (on: boolean) => void;
+  setJumperMode: (m: JumperMode) => void;
   setExportRegion: (r: Rect | null) => void;
 }
 
@@ -199,6 +233,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   hover: null,
   cursor: { x: 0, y: 0 },
   pointer: { x: 0, y: 0 },
+  guides: [],
   tool: { kind: 'select' },
   dialog: null,
   contextMenu: null,
@@ -213,7 +248,11 @@ export const useEditor = create<EditorState>((set, get) => ({
   refImage: null,
   wireColor: undefined,
   jumperWires: false,
-  jumperRoute: 'orthogonal',
+  wireType: 'auto',
+  stepAuto: true,
+  stepNext: 1,
+  jumperRoute: 'curve',
+  jumperMode: 'quick',
   angleSnap: true,
   exportRegion: null,
 
@@ -288,7 +327,14 @@ export const useEditor = create<EditorState>((set, get) => ({
     if (c.x !== cursor.x || c.y !== cursor.y) set({ cursor });
   },
   setPointer: (pointer) => set({ pointer }),
-  setTool: (tool) => set({ tool }),
+  setGuides: (guides) => {
+    const g = get().guides;
+    if (!g.length && !guides.length) return;
+    if (g.length === guides.length && g.every((a, i) => a.axis === guides[i].axis && a.value === guides[i].value && a.from.x === guides[i].from.x && a.from.y === guides[i].from.y && a.to.x === guides[i].to.x && a.to.y === guides[i].to.y && a.kind === guides[i].kind)) return;
+    set({ guides });
+  },
+  // Guides belong to the wire tool: any tool change clears them.
+  setTool: (tool) => set(tool.kind === 'wire' ? { tool } : { tool, guides: [] }),
   setDialog: (dialog) => set({ dialog, contextMenu: null }),
   setContextMenu: (contextMenu) => set({ contextMenu }),
   showToast: (text) => set({ toast: { text, id: ++toastId } }),
@@ -301,8 +347,12 @@ export const useEditor = create<EditorState>((set, get) => ({
   setRefImage: (refImage) => set({ refImage, dirty: true }),
   setWireColor: (wireColor) => set({ wireColor }),
   setJumperWires: (jumperWires) => set({ jumperWires }),
+  setStepAuto: (stepAuto) => set({ stepAuto }),
+  setStepNext: (n) => set({ stepNext: Math.min(9999, Math.max(1, Math.floor(Number.isFinite(n) ? n : 1))) }),
+  setWireType: (wireType) => set(wireType === 'auto' ? { wireType } : { wireType, jumperWires: wireType === 'jumper' }),
   setJumperRoute: (jumperRoute) => set({ jumperRoute }),
   setAngleSnap: (angleSnap) => set({ angleSnap }),
+  setJumperMode: (jumperMode) => set({ jumperMode }),
   setExportRegion: (exportRegion) => set({ exportRegion }),
 }));
 

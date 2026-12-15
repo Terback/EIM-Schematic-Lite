@@ -1,0 +1,242 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-15T05:28:36.662Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [],
+  "wires": [],
+  "junctions": [],
+  "texts": [
+    {
+      "id": "t1",
+      "kind": "text",
+      "x": 0,
+      "y": -40,
+      "text": "Example C — Text boxes (v0.9.4)",
+      "size": 16,
+      "rotation": 0,
+      "bold": true
+    },
+    {
+      "id": "t2",
+      "kind": "text",
+      "x": 0,
+      "y": -24,
+      "text": "Auto wrap (top) · Fit to box (shrinks only as needed) · Manual (as typed) · Chinese · URL / long word (monospace) · alignment and padding.",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t3",
+      "kind": "text",
+      "x": 0,
+      "y": 380,
+      "text": "Bottom left: Auto wrap text taller than its box continues below it (the editor shows a red marker); bottom middle: the same text with Fit to box.",
+      "size": 10,
+      "rotation": 0
+    }
+  ],
+  "shapes": [
+    {
+      "id": "wrap",
+      "type": "textbox",
+      "x": 0,
+      "y": 0,
+      "w": 200,
+      "h": 110,
+      "rotation": 0,
+      "stroke": "#64748b",
+      "strokeWidth": 1,
+      "dash": "solid",
+      "fill": "#f8fafc",
+      "fillOpacity": 1,
+      "layer": "front",
+      "radius": 4,
+      "label": {
+        "size": 12,
+        "color": "#1f2937",
+        "align": "left",
+        "text": "A text box wraps its paragraph to the width you draw. Resize the box and the lines reflow; the stored text keeps only the line breaks you typed.",
+        "layout": "wrap",
+        "valign": "top"
+      }
+    },
+    {
+      "id": "fit",
+      "type": "textbox",
+      "x": 230,
+      "y": 0,
+      "w": 200,
+      "h": 70,
+      "rotation": 0,
+      "stroke": "#64748b",
+      "strokeWidth": 1,
+      "dash": "solid",
+      "fill": "#f8fafc",
+      "fillOpacity": 1,
+      "layer": "front",
+      "radius": 4,
+      "label": {
+        "size": 12,
+        "color": "#1f2937",
+        "align": "left",
+        "text": "A text box wraps its paragraph to the width you draw. Resize the box and the lines reflow; the stored text keeps only the line breaks you typed.",
+        "layout": "fit",
+        "valign": "middle"
+      }
+    },
+    {
+      "id": "manual",
+      "type": "textbox",
+      "x": 460,
+      "y": 0,
+      "w": 200,
+      "h": 110,
+      "rotation": 0,
+      "stroke": "#64748b",
+      "strokeWidth": 1,
+      "dash": "solid",
+      "fill": "#f8fafc",
+      "fillOpacity": 1,
+      "layer": "front",
+      "radius": 4,
+      "label": {
+        "size": 12,
+        "color": "#1f2937",
+        "align": "left",
+        "text": "Manual keeps the lines\nexactly as typed,\nlike text boxes from v0.9.3."
+      }
+    },
+    {
+      "id": "zh",
+      "type": "textbox",
+      "x": 0,
+      "y": 140,
+      "w": 200,
+      "h": 90,
+      "rotation": 0,
+      "stroke": "#64748b",
+      "strokeWidth": 1,
+      "dash": "solid",
+      "fill": "#f8fafc",
+      "fillOpacity": 1,
+      "layer": "front",
+      "radius": 4,
+      "label": {
+        "size": 12,
+        "color": "#1f2937",
+        "align": "left",
+        "text": "中文段落会按字符自动换行，标点不会出现在行首。混合 English 文本也可以。",
+        "layout": "wrap",
+        "valign": "top"
+      }
+    },
+    {
+      "id": "url",
+      "type": "textbox",
+      "x": 230,
+      "y": 140,
+      "w": 200,
+      "h": 90,
+      "rotation": 0,
+      "stroke": "#64748b",
+      "strokeWidth": 1,
+      "dash": "solid",
+      "fill": "#f8fafc",
+      "fillOpacity": 1,
+      "layer": "front",
+      "radius": 4,
+      "label": {
+        "size": 10,
+        "color": "#1f2937",
+        "align": "left",
+        "text": "Online: https://terback.github.io/EIM-Schematic-Lite/ and a verylongwordwithoutanyspacesatall",
+        "layout": "wrap",
+        "valign": "top",
+        "font": "mono"
+      }
+    },
+    {
+      "id": "align",
+      "type": "textbox",
+      "x": 460,
+      "y": 140,
+      "w": 200,
+      "h": 90,
+      "rotation": 0,
+      "stroke": "#64748b",
+      "strokeWidth": 1,
+      "dash": "solid",
+      "fill": "#f8fafc",
+      "fillOpacity": 1,
+      "layer": "front",
+      "radius": 4,
+      "label": {
+        "size": 12,
+        "color": "#1f2937",
+        "align": "center",
+        "text": "Centred, bottom, 12 px padding",
+        "layout": "wrap",
+        "valign": "bottom",
+        "padding": 12,
+        "bold": true
+      }
+    },
+    {
+      "id": "over",
+      "type": "textbox",
+      "x": 0,
+      "y": 260,
+      "w": 200,
+      "h": 40,
+      "rotation": 0,
+      "stroke": "#64748b",
+      "strokeWidth": 1,
+      "dash": "solid",
+      "fill": "#f8fafc",
+      "fillOpacity": 1,
+      "layer": "front",
+      "radius": 4,
+      "label": {
+        "size": 12,
+        "color": "#1f2937",
+        "align": "left",
+        "text": "A text box wraps its paragraph to the width you draw. Resize the box and the lines reflow; the stored text keeps only the line breaks you typed.",
+        "layout": "wrap",
+        "valign": "top"
+      }
+    },
+    {
+      "id": "fit2",
+      "type": "textbox",
+      "x": 230,
+      "y": 260,
+      "w": 200,
+      "h": 40,
+      "rotation": 0,
+      "stroke": "#64748b",
+      "strokeWidth": 1,
+      "dash": "solid",
+      "fill": "#f8fafc",
+      "fillOpacity": 1,
+      "layer": "front",
+      "radius": 4,
+      "label": {
+        "size": 14,
+        "color": "#1f2937",
+        "align": "left",
+        "text": "A text box wraps its paragraph to the width you draw. Resize the box and the lines reflow; the stored text keeps only the line breaks you typed.",
+        "layout": "fit"
+      }
+    }
+  ]
+}

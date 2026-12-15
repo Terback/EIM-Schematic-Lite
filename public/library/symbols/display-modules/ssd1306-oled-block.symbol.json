@@ -8,7 +8,7 @@
     "category": "Display Modules",
     "refPrefix": "DS",
     "defaultValue": "SSD1306 OLED",
-    "body": "<rect x=\"-30\" y=\"-20\" width=\"60\" height=\"40\"/>",
+    "body": "<rect fill=\"#ffffff\" x=\"-30\" y=\"-20\" width=\"60\" height=\"40\"/>",
     "pins": [
       {
         "id": "vcc",
@@ -135,7 +135,8 @@
           "name": "SDA",
           "side": "right"
         }
-      ]
+      ],
+      "fill": true
     },
     "description": "SSD1306 OLED display module as a block diagram: GND, VCC, SCL and SDA, the same anchors as the module illustration.",
     "manufacturer": "Generic",

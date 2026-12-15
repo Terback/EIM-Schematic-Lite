@@ -51,9 +51,10 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
       let p: Point;
       let anchor = false;
       if (s.tool.kind === 'wire') {
-        const w = A.wireSnap(raw);
+        const w = A.wireSnap(raw, A.drawRoute() === 'orthogonal');
         p = w.p;
         anchor = w.anchor;
+        A.wireTrack(raw);
       } else if (s.tool.kind === 'place') {
         p = A.placeSnap(raw);
       } else {
@@ -114,12 +115,26 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
           s.setDialog({ type: 'text', at: p, textKind: s.tool.textKind });
           s.setTool({ kind: 'select' });
           return;
+        case 'graphic':
+          A.placeGraphic(p);
+          return;
         case 'shape':
           A.shapeDown(p);
           return;
         case 'resize':
         case 'bend':
           return;
+        case 'leads': {
+          // Lead editing: a tip handle starts a drag; a click anywhere else leaves the mode and
+          // is handled as an ordinary click below.
+          const pin = A.leadHandleAt(raw, (HANDLE_PX + 2) / s.view.zoom);
+          if (pin) {
+            A.startLeadDrag(pin);
+            return;
+          }
+          A.exitLeadEdit();
+          break;
+        }
         case 'crop':
           // Crop mode: only the crop rectangle is edited (handles / drag inside).
           IA.cropDown(raw, (HANDLE_PX + 2) / s.view.zoom);
@@ -179,7 +194,8 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
       const { raw, p } = track(sp);
 
       if (s.tool.kind === 'move') {
-        A.updateMove(p);
+        // Alt: no smart guides (temporary bypass).
+        A.updateMove(p, e.altKey);
         return;
       }
       if (s.tool.kind === 'shape') {
@@ -187,12 +203,17 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
         return;
       }
       if (s.tool.kind === 'resize') {
-        A.updateResize(p);
+        A.updateResize(p, e.altKey);
         return;
       }
       if (s.tool.kind === 'bend') {
         // Grid-snapped unless Alt is held (free placement).
         A.updateBend(e.altKey ? raw : p);
+        return;
+      }
+      if (s.tool.kind === 'leads' && s.tool.drag) {
+        // Snaps to a breadboard hole under the cursor, else the grid (Alt: free).
+        A.updateLeadDrag(raw, e.altKey);
         return;
       }
       if (s.tool.kind === 'crop') {
@@ -276,6 +297,7 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
       else if (s.tool.kind === 'shape') A.shapeUp();
       else if (s.tool.kind === 'resize') A.finishResize();
       else if (s.tool.kind === 'bend') A.finishBend();
+      else if (s.tool.kind === 'leads') A.finishLeadDrag();
       else if (s.tool.kind === 'crop') IA.cropUp();
       else if (s.tool.kind === 'region') A.regionUp();
     },
@@ -287,6 +309,11 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
       const s = st();
       if (s.tool.kind === 'crop') {
         IA.applyCrop();
+        return;
+      }
+      // Continuous jumper drawing: a double-click finishes at its (already placed) point.
+      if (s.tool.kind === 'wire' && A.continuousJumper()) {
+        if (s.tool.points.length >= 2) A.wireClick(s.cursor, false, true);
         return;
       }
       if (s.tool.kind !== 'select') return;

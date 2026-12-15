@@ -1,5 +1,6 @@
 import type { NoConnect, Point, SchematicDoc } from '../../types';
 import { localToWorld } from '../geometry/orientation';
+import { instancePins } from '../geometry/leads';
 import { samePoint } from '../geometry/snap';
 import { newId } from '../../utils/id';
 import type { GetSym } from './docOps';
@@ -21,7 +22,7 @@ export const noConnectsOf = (doc: SchematicDoc): NoConnect[] => doc.noConnects ?
 export function noConnectPos(doc: SchematicDoc, m: NoConnect, getSym: GetSym): Point | null {
   const c = doc.components.find((x) => x.id === m.component);
   if (!c) return null;
-  const pin = getSym(c.symbolId).pins.find((p) => p.id === m.pin);
+  const pin = instancePins(c, getSym(c.symbolId)).find((p) => p.id === m.pin);
   return pin ? localToWorld(pin, c) : null;
 }
 
@@ -42,7 +43,7 @@ export function pinNear(doc: SchematicDoc, p: Point, tol: number, getSym: GetSym
     const sym = getSym(c.symbolId);
     // Breadboard holes are insertion points, not pins: no markers on them.
     if (sym.physical?.kind === 'breadboard') continue;
-    for (const pin of sym.pins) {
+    for (const pin of instancePins(c, sym)) {
       const at = localToWorld(pin, c);
       const d = Math.hypot(at.x - p.x, at.y - p.y);
       if (d <= tol && (!best || d < best.d)) best = { component: c.id, pin: pin.id, at, d };
@@ -63,7 +64,7 @@ export function pinAttached(doc: SchematicDoc, component: string, at: Point, get
     const sym = getSym(c.symbolId);
     // A pin inserted into a breadboard hole is not "connected" for No Connect purposes.
     if (sym.physical?.kind === 'breadboard') continue;
-    if (sym.pins.some((pin) => samePoint(localToWorld(pin, c), at))) return true;
+    if (instancePins(c, sym).some((pin) => samePoint(localToWorld(pin, c), at))) return true;
   }
   return false;
 }
@@ -99,7 +100,7 @@ export function pruneNoConnects(doc: SchematicDoc, getSym: GetSym): SchematicDoc
     if (!c) return false;
     const sym = getSym(c.symbolId);
     if (!sym.pins.length) return true;
-    const pin = sym.pins.find((x) => x.id === m.pin);
+    const pin = instancePins(c, sym).find((x) => x.id === m.pin);
     if (!pin) return false;
     return !pinAttached(doc, c.id, localToWorld(pin, c), getSym);
   });

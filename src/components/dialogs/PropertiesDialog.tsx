@@ -7,8 +7,10 @@ import { isIcSymbol } from '../../library/custom/icGenerator';
 import { Modal } from './Modal';
 import { ColorPicker, LED_COLORS } from '../ColorPicker';
 import { InstrumentFields } from './InstrumentFields';
-import { configErrors, hasPhysicalConfig, physicalConfig, resolveConfig, storedConfig, type ResolvedConfig } from '../../editor/instruments';
+import { MEGO_RANGE_ERROR, MEGO_MAX_V, configErrors, hasPhysicalConfig, physicalConfig, resolveConfig, storedConfig, type ResolvedConfig } from '../../editor/instruments';
 import type { InstrumentConfig } from '../../types';
+import { hasCustomLeads, hasLeads } from '../../editor/geometry/leads';
+import { resetLeadsOf, toggleLeadEdit } from '../../editor/actions';
 
 /** E / double-click: compact component property editor. */
 export function PropertiesDialog({ id }: { id: string }) {
@@ -30,6 +32,8 @@ export function PropertiesDialog({ id }: { id: string }) {
   const [sizePct, setSizePct] = useState(Math.round((c?.scale ?? 1) * 100));
   const [cfg, setCfgState] = useState<ResolvedConfig>(() => resolveConfig(c?.config, c ? getSym(c.symbolId) : undefined));
   const [voltageText, setVoltageText] = useState(() => String(resolveConfig(c?.config).outputVoltage));
+  /** MEGO: the range message shows once the field is left or OK is tried (not while typing "1" of "12"). */
+  const [voltageReveal, setVoltageReveal] = useState(false);
   const [dipPins, setDipPinsState] = useState<number | undefined>(() => (c ? getSym(c.symbolId).physical?.dipPins : undefined));
   const [attachTo, setAttachTo] = useState('');
   if (!c) return null;
@@ -49,12 +53,16 @@ export function PropertiesDialog({ id }: { id: string }) {
   const firstMountPin = sym.pins[mountPinIndices(sym)[0]];
   const firstMountName = sym.instrument?.mountPins?.length ? firstMountPin?.name || firstMountPin?.id || 'pin 1' : 'pin 1';
   const inst = sym.instrument?.type ?? null;
-  const errors = inst ? configErrors(inst, cfg) : [];
+  const original = resolveConfig(c.config, sym);
+  const errors = inst ? configErrors(inst, cfg, original) : [];
+  // Above the maximum or below zero, more typing cannot make the value valid: that message shows
+  // at once. Below 3 V it waits ("1" may become "12") until the field is left or OK is tried.
+  const shownErrors = errors.filter((e) => e !== MEGO_RANGE_ERROR || voltageReveal || cfg.outputVoltage > MEGO_MAX_V || cfg.outputVoltage < 0);
   /** Breadboard parts with settings: slide switch knob, MOSFET pin letters. */
   const physCfg = !inst && hasPhysicalConfig(sym);
   /** The instance settings to store, or undefined while the draft is invalid / has no settings. */
   const configFor = (d: ResolvedConfig): InstrumentConfig | undefined =>
-    inst ? (!configErrors(inst, d).length ? storedConfig(inst, d) : undefined) : physCfg ? physicalConfig(sym, d) : undefined;
+    inst ? (!configErrors(inst, d, original).length ? storedConfig(inst, d) : undefined) : physCfg ? physicalConfig(sym, d) : undefined;
   /** Base document with the dialog's size applied (wires follow the moved pins). */
   const sized = (pct: number, pins = dipPins) => {
     // Generic DIP: another pin count is another variant of the same package (pins keep their ids).
@@ -97,7 +105,9 @@ export function PropertiesDialog({ id }: { id: string }) {
   };
   const onVoltageText = (s: string) => {
     setVoltageText(s);
-    setCfg({ outputVoltage: s.trim() === '' ? NaN : Number(s) });
+    // An empty field (being retyped) keeps the last voltage; nothing is reported for it.
+    if (s.trim() === '') setCfg({ outputVoltage: original.outputVoltage });
+    else setCfg({ outputVoltage: Number(s) });
   };
   const commitPatch = (patch: Partial<typeof c>) => {
     const base = Number.isFinite(sizePct) && sizePct > 0 ? sized(sizePct) : doc;
@@ -123,6 +133,19 @@ export function PropertiesDialog({ id }: { id: string }) {
     ...(resetLabels ? { refPos: undefined, valuePos: undefined, productPos: undefined } : {}),
   });
 
+  /** Apply pending field edits, then edit the stretchable leads on the canvas / reset them. */
+  const editLeads = () => {
+    commitPatch(buildPatch());
+    setDialog(null);
+    toggleLeadEdit(id);
+  };
+  const resetAllLeads = () => {
+    commitPatch(buildPatch());
+    setDialog(null);
+    resetLeadsOf([id]);
+  };
+  const stretched = hasCustomLeads(c, sym) ? Object.keys(c.leads ?? {}).length : 0;
+
   /** Apply pending field edits, then open the pin editor for this IC. */
   const editPins = () => {
     commitPatch(buildPatch());
@@ -130,7 +153,10 @@ export function PropertiesDialog({ id }: { id: string }) {
   };
 
   const apply = () => {
-    if (errors.length) return;
+    if (errors.length) {
+      setVoltageReveal(true);
+      return;
+    }
     commitPatch(buildPatch());
     setDialog(null);
   };
@@ -147,7 +173,7 @@ export function PropertiesDialog({ id }: { id: string }) {
           <button className="btn" onClick={close}>
             Cancel
           </button>
-          <button className="btn-primary" onClick={apply} disabled={errors.length > 0} data-testid="props-ok">
+          <button className="btn-primary" onClick={apply} disabled={shownErrors.length > 0} data-testid="props-ok">
             OK
           </button>
         </>
@@ -369,11 +395,18 @@ export function PropertiesDialog({ id }: { id: string }) {
           </div>
         )}
         {inst && inst !== 'board' && inst !== 'module' && (
-          <InstrumentFields type={inst} cfg={cfg} voltageText={voltageText} onVoltageText={onVoltageText} onChange={setCfg} />
+          <InstrumentFields
+            type={inst}
+            cfg={cfg}
+            voltageText={voltageText}
+            onVoltageText={onVoltageText}
+            onVoltageBlur={() => setVoltageReveal(true)}
+            onChange={setCfg}
+          />
         )}
-        {errors.length > 0 && (
+        {shownErrors.length > 0 && (
           <ul className="col-span-2 -mt-1 list-disc pl-4 text-[11.5px] text-red-600" data-testid="inst-errors">
-            {errors.map((e) => (
+            {shownErrors.map((e) => (
               <li key={e}>{e}</li>
             ))}
           </ul>
@@ -390,6 +423,21 @@ export function PropertiesDialog({ id }: { id: string }) {
             <button type="button" className="btn" onClick={editPins} data-testid="props-edit-pins">
               Edit pins…
             </button>
+          </div>
+        )}
+        {hasLeads(sym) && (
+          <div className="col-span-2 flex items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2 text-[12px] text-slate-600" data-testid="props-leads">
+            <span>{stretched ? `Leads: ${stretched} stretched` : 'Leads: as designed'}</span>
+            <span className="flex gap-1.5">
+              {stretched > 0 && (
+                <button type="button" className="btn" onClick={resetAllLeads} data-testid="props-reset-leads">
+                  Reset leads
+                </button>
+              )}
+              <button type="button" className="btn" onClick={editLeads} data-testid="props-edit-leads" title="Drag the lead tips on the canvas (B)">
+                Edit leads
+              </button>
+            </span>
           </div>
         )}
         {duplicateRef &&<p className="col-span-2 -mt-1 text-[11.5px] text-amber-700">Another component already uses {ref.trim()}.</p>}

@@ -83,6 +83,9 @@ export function isIcSymbol(sym: SymbolDef): boolean {
   return !!sym.ic || sym.kind === 'ic';
 }
 
+/** Block Diagram body fill (fixed white, independent of the theme and the export background). */
+export const BLOCK_FILL = '#ffffff';
+
 const PITCH = 20;
 const PIN_LEN = 20;
 const NAME_SIZE = 7;
@@ -127,6 +130,7 @@ export function generateIcSymbol(input: IcSpec): SymbolDef {
   );
 
   let body = rect(-halfW, -halfH, halfW * 2, halfH * 2);
+  if (spec.fill) body = body.replace('<rect ', `<rect fill="${BLOCK_FILL}" `);
   const pins: PinDef[] = [];
   const texts: SymbolText[] = [];
 

@@ -8,7 +8,7 @@
     "category": "Development Boards",
     "refPrefix": "U",
     "defaultValue": "ESP32-S3-DevKitC-1",
-    "body": "<rect x=\"-40\" y=\"-220\" width=\"80\" height=\"440\"/>",
+    "body": "<rect fill=\"#ffffff\" x=\"-40\" y=\"-220\" width=\"80\" height=\"440\"/>",
     "pins": [
       {
         "id": "j1-1",
@@ -1364,7 +1364,8 @@
           "name": "GND",
           "side": "right"
         }
-      ]
+      ],
+      "fill": true
     },
     "description": "Espressif ESP32-S3-DevKitC-1 v1.1 as a block diagram: J1 on the left, J3 on the right, the same contacts and anchors as the Board View.",
     "manufacturer": "Espressif",

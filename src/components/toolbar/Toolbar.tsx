@@ -8,6 +8,7 @@ import type { ThemeId } from '../../types';
 import { ColorPicker, WIRE_COLORS } from '../ColorPicker';
 import { SHAPE_PRESETS, type ShapePreset } from '../../editor/geometry/shapes';
 import { openLtspiceImport } from '../dialogs/LtspiceImportDialog';
+import { GraphicsGallery } from './GraphicsGallery';
 
 function ToolButton({
   title,
@@ -52,11 +53,14 @@ function WireColorControl() {
   const wireColor = useEditor((s) => s.wireColor);
   const setWireColor = useEditor((s) => s.setWireColor);
   const jumper = useEditor((s) => s.jumperWires);
-  const setJumper = useEditor((s) => s.setJumperWires);
+  const wireType = useEditor((s) => s.wireType);
+  const setWireType = useEditor((s) => s.setWireType);
   const route = useEditor((s) => s.jumperRoute);
   const setRoute = useEditor((s) => s.setJumperRoute);
   const angleSnap = useEditor((s) => s.angleSnap);
   const setAngleSnap = useEditor((s) => s.setAngleSnap);
+  const mode = useEditor((s) => s.jumperMode);
+  const setMode = useEditor((s) => s.setJumperMode);
   const themeWire = THEMES[useEditor((s) => s.settings.theme)].wire;
 
   useEffect(() => {
@@ -75,7 +79,7 @@ function WireColorControl() {
   return (
     <div className="relative" ref={ref}>
       <button
-        title={`New wires: ${jumper ? `jumper wire (${route === 'curve' ? 'free curve' : route})` : 'schematic wire'}, ${label}`}
+        title={`New wires: ${wireType === 'auto' ? 'automatic type (jumper from breadboard objects, schematic otherwise); ' : ''}${jumper ? `jumper wire (${route === 'curve' ? 'free curve' : route}, ${mode === 'continuous' ? 'continuous drawing' : 'quick connect'})` : 'schematic wire'}, ${label}`}
         aria-label="New wire colour"
         data-testid="wire-color-btn"
         onClick={() => setOpen((o) => !o)}
@@ -92,19 +96,33 @@ function WireColorControl() {
       {open && (
         <div className="absolute left-0 top-9 z-40 w-[300px] rounded-lg border border-slate-200 bg-white p-2.5 shadow-xl" data-testid="wire-color-menu">
           <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">New wire style</div>
-          <div className="mb-2.5 grid grid-cols-2 gap-1" data-testid="wire-style">
-            {([['Schematic wire', false], ['Jumper wire', true]] as const).map(([name, on]) => (
+          <div className="mb-1 grid grid-cols-3 gap-1" data-testid="wire-style">
+            {(
+              [
+                ['auto', 'Auto', 'Jumper wire from breadboard holes, physical parts, Board Views, modules and instrument terminals; schematic wire from symbols, Block Diagrams, wires and junctions'],
+                ['schematic', 'Schematic', 'Always schematic wires'],
+                ['jumper', 'Jumper', 'Always jumper wires'],
+              ] as const
+            ).map(([id, name, tip]) => (
               <button
-                key={name}
-                className={`rounded-md border px-2 py-1 text-[12px] ${jumper === on ? 'border-blue-500 bg-blue-50 text-blue-800' : 'border-slate-200 hover:bg-slate-50'}`}
-                onClick={() => setJumper(on)}
-                data-testid={on ? 'wire-style-jumper' : 'wire-style-schematic'}
+                key={id}
+                title={tip}
+                className={`rounded-md border px-2 py-1 text-[12px] ${wireType === id ? 'border-blue-500 bg-blue-50 text-blue-800' : 'border-slate-200 hover:bg-slate-50'}`}
+                onClick={() => setWireType(id)}
+                data-testid={`wire-style-${id}`}
               >
                 {name}
               </button>
             ))}
           </div>
-          {jumper && (
+          <p className="mb-2.5 text-[11px] leading-snug text-slate-500" data-testid="wire-style-note">
+            {wireType === 'auto'
+              ? 'Auto: decided by where the wire starts (breadboard objects → jumper wire; symbols, Block Diagrams → schematic wire).'
+              : wireType === 'jumper'
+                ? 'Every new wire is a jumper wire.'
+                : 'Every new wire is a schematic wire.'}
+          </p>
+          {wireType !== 'schematic' && (
             <div className="mb-2.5" data-testid="jumper-route">
               <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Jumper routing</div>
               <div className="grid grid-cols-3 gap-1">
@@ -125,6 +143,20 @@ function WireColorControl() {
                   Snap legs to 15° steps (30°, 45°, 60° …)
                 </label>
               )}
+              <div className="mb-1 mt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Drawing</div>
+              <div className="grid grid-cols-2 gap-1" data-testid="jumper-mode">
+                {([['quick', 'Quick connect', 'Clicking a pin, hole or wire finishes the wire'], ['continuous', 'Continuous', 'Click to add bends anywhere; double-click or Enter to finish']] as const).map(([id, name, tip]) => (
+                  <button
+                    key={id}
+                    title={tip}
+                    className={`rounded-md border px-1.5 py-1 text-[12px] ${mode === id ? 'border-blue-500 bg-blue-50 text-blue-800' : 'border-slate-200 hover:bg-slate-50'}`}
+                    onClick={() => setMode(id)}
+                    data-testid={`jumper-mode-${id}`}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
           <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">New wire colour</div>
@@ -201,6 +233,17 @@ function FxIcon() {
 }
 
 /** Shapes dropdown: pick a shape, then drag on the canvas to draw it. */
+/** Toolbar icon of the Graphics & Icons gallery: a numbered marker beside a star. */
+function GraphicsIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round">
+      <circle cx="5" cy="5.5" r="3.6" />
+      <path d="M4.3 4.4 5.3 3.8V7.3" strokeLinecap="round" />
+      <path d="m11.5 7.8 1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.3 1.3.4-2.6-1.9-1.8 2.6-.4z" />
+    </svg>
+  );
+}
+
 function ShapesMenu() {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -396,6 +439,13 @@ export function Toolbar() {
         <Icon.Text />
       </ToolButton>
       <ShapesMenu />
+      <GraphicsGallery
+        button={({ open, toggle }) => (
+          <ToolButton title="Graphics & Icons (step markers, arrows, highlights, callouts, icons)" active={open || tool.kind === 'graphic'} onClick={toggle} testId="graphics-btn">
+            <GraphicsIcon />
+          </ToolButton>
+        )}
+      />
       <ToolButton title="Add component" shortcut="A" onClick={() => setDialog({ type: 'add' })}>
         <Icon.Plus />
       </ToolButton>

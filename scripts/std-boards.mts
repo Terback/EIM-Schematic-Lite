@@ -5,9 +5,12 @@
 //
 // Sources (never modified): public/library/symbols/other/
 //                             Arduino Uno.svg, ESP32S3.svg, ESP32S3 Xiao.svg, ssd1306.svg, st7789.svg
+//                           public/library/symbols/sensors-modules/ (v0.9.4)
+//                             SD Card Module.svg, ESP32 WiFi Module.svg (the latter is an ESP-01S)
 // Pin map:                  src/library/devboards/pinmaps.ts (one source for both representations)
 // Output:                   public/library/symbols/development-boards/<key>-{board,block}.symbol.json
 //                           public/library/symbols/display-modules/<key>-{board,block}.symbol.json
+//                           public/library/symbols/sensors-modules/<key>-{board,block}.symbol.json
 //
 // Board View: the artwork as authored (no turn, no distortion), scaled so the header pitch
 // (25.4 artwork units = 2.54 mm) is one grid step, and shifted by whole grid steps so the first
@@ -15,7 +18,8 @@
 // header row at the 2.54 mm pitch land on the grid; others (the second row, the Uno's offset
 // header) keep their exact off-grid positions, so each dot is drawn on its contact. Dots use the
 // EIM terminal colours over the fade-able body; pin names are optional labels (hidden by default).
-// No insertion footprint: the header rows are not a whole number of pitches apart in the artwork.
+// No insertion footprint, except for products marked `seat` (v0.9.4): one straight header row at
+// the 2.54 mm pitch (checked here), whose contacts become instrument.mountPins.
 //
 // Block Diagram: the Generic IC generator's symbol for the same contacts (anchors on the grid,
 // pin lines moved into the terminals so opacity fades only the body), names and numbers shown.
@@ -26,17 +30,21 @@ import { generateIcSymbol } from '../src/library/custom/icGenerator.ts';
 import { CONTACT_COLORS, DEV_PRODUCTS, blockId, boardViewId, type DevProduct } from '../src/library/devboards/pinmaps.ts';
 
 const ROOT = fileURLToPath(new URL('../public/library/symbols/', import.meta.url));
-const ART = ROOT + 'other/';
+
 const GRID = 10;
 const NAME_SIZE = 7;
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 type Pt = { x: number; y: number };
 
-const FOLDER: Record<DevProduct['category'], string> = { 'Development Boards': 'development-boards', 'Display Modules': 'display-modules' };
+const FOLDER: Record<DevProduct['category'], string> = {
+  'Development Boards': 'development-boards',
+  'Display Modules': 'display-modules',
+  'Sensors & Modules': 'sensors-modules',
+};
 
 /** The drawing of a plain SVG file: everything inside <svg>. */
-function drawing(file: string): { markup: string; w: number; h: number } {
-  const text = readFileSync(ART + file, 'utf8').replace(/\r\n/g, '\n');
+function drawing(file: string, dir = 'other'): { markup: string; w: number; h: number } {
+  const text = readFileSync(ROOT + dir + '/' + file, 'utf8').replace(/\r\n/g, '\n');
   const open = /<svg\b[^>]*>/.exec(text);
   const end = text.lastIndexOf('</svg>');
   if (!open || end < 0) throw new Error(`${file}: <svg> element not found`);
@@ -56,7 +64,7 @@ const common = (p: DevProduct) => ({
   category: p.category,
   manufacturer: p.manufacturer,
   product: p.product,
-  family: p.category === 'Display Modules' ? 'Display Modules' : 'Development Boards',
+  family: p.category,
   version: '1.0',
   refPrefix: p.category === 'Display Modules' ? 'DS' : 'U',
   hideValue: true,
@@ -65,7 +73,7 @@ const common = (p: DevProduct) => ({
 });
 
 function boardView(p: DevProduct) {
-  const art = drawing(p.art);
+  const art = drawing(p.art, p.artDir);
   const s = GRID / p.pitch;
   const o = p.contacts[0].at;
   // local = s·(src − o) − shift; the shift (whole grid steps) centres the artwork.
@@ -81,6 +89,11 @@ function boardView(p: DevProduct) {
     return { id: ct.id, x: exact(q.x), y: exact(q.y), name: ct.name, ...(ct.number ? { number: ct.number } : {}), ...(ct.alt ? { alt: ct.alt } : {}) };
   });
   if (new Set(pins.map((q) => `${q.x},${q.y}`)).size !== pins.length) throw new Error(`${p.key}: two contacts share an anchor`);
+  if (p.seat) {
+    // One straight row, consecutive contacts exactly one grid step apart, on the grid.
+    const straight = pins.every((q, i) => q.y === pins[0].y && q.x % GRID === 0 && q.y % GRID === 0 && (i === 0 || q.x - pins[i - 1].x === GRID));
+    if (!straight) throw new Error(`${p.key}: seat needs one straight header row at the 2.54 mm pitch`);
+  }
   const k = Math.round(s * 1e6) / 1e6;
   const tx = r3(-s * o.x - sx);
   const ty = r3(-s * o.y - sy);
@@ -128,7 +141,13 @@ function boardView(p: DevProduct) {
     // Above the (optional) top-header names, so the reference never covers them.
     refPos: { x: r3(bounds.x + bounds.w / 2), y: r3(bounds.y - 10 - labelRoom('top')) },
     valuePos: { x: r3(bounds.x + bounds.w / 2), y: r3(bounds.y + bounds.h + 10 + labelRoom('bottom')) },
-    instrument: { type: 'board', display: bounds, terminals, pinLabels: { names: false, numbers: false } },
+    instrument: {
+      type: 'board',
+      display: bounds,
+      terminals,
+      pinLabels: { names: false, numbers: false },
+      ...(p.seat ? { mountPins: pins.map((q) => q.id) } : {}),
+    },
   };
 }
 
@@ -150,6 +169,7 @@ function blockDiagram(p: DevProduct) {
     category: p.category,
     defaultValue: p.product,
     pins: [...side(p.block.left, 'left'), ...side(p.block.right, 'right')],
+    fill: true,
   });
   const lines = sym.body.match(/<line\b[^>]*\/>/g) ?? [];
   if (lines.length !== p.contacts.length) throw new Error(`${p.key}: expected ${p.contacts.length} pin lines, got ${lines.length}`);

@@ -8,7 +8,7 @@
     "category": "Development Boards",
     "refPrefix": "U",
     "defaultValue": "STEPFPGA",
-    "body": "<rect x=\"-50\" y=\"-200\" width=\"100\" height=\"400\"/>",
+    "body": "<rect fill=\"#ffffff\" x=\"-50\" y=\"-200\" width=\"100\" height=\"400\"/>",
     "pins": [
       {
         "id": "pin-1",
@@ -1210,7 +1210,8 @@
           "name": "GND",
           "side": "right"
         }
-      ]
+      ],
+      "fill": true
     },
     "description": "EIM STEPFPGA development board as a block diagram: the same 40 pins, numbers and names as the Board View. I2C and SPI pins are also GPIO-capable.",
     "manufacturer": "EIM Technology",

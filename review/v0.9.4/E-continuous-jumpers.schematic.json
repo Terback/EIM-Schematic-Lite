@@ -1,0 +1,375 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-15T06:16:50.433Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "bbhalf400-1",
+      "symbolId": "bb-half-400",
+      "name": "",
+      "ref": "BB1",
+      "value": "",
+      "x": 0,
+      "y": 0,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": false
+    },
+    {
+      "id": "bbresistor-2",
+      "symbolId": "bb-resistor",
+      "name": "",
+      "ref": "R1",
+      "value": "220Ω",
+      "x": -30,
+      "y": 30,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": false,
+      "mount": {
+        "board": "bbhalf400-1",
+        "hole": "D10"
+      }
+    },
+    {
+      "id": "bbled-3",
+      "symbolId": "bb-led",
+      "name": "",
+      "ref": "D1",
+      "value": "Red",
+      "x": 70,
+      "y": 20,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": false,
+      "color": "#e5322d",
+      "mount": {
+        "board": "bbhalf400-1",
+        "hole": "E22"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "j4",
+      "a": {
+        "x": -90,
+        "y": -10
+      },
+      "b": {
+        "x": -90,
+        "y": -50
+      },
+      "style": "jumper",
+      "color": "#f59e0b",
+      "capA": "male",
+      "capB": "male",
+      "attach": {
+        "a": {
+          "component": "bbhalf400-1",
+          "pin": "F6"
+        },
+        "b": {
+          "component": "bbhalf400-1",
+          "pin": "J6"
+        }
+      }
+    },
+    {
+      "id": "j5",
+      "a": {
+        "x": 10,
+        "y": 60
+      },
+      "b": {
+        "x": 40,
+        "y": 60
+      },
+      "style": "jumper",
+      "color": "#f59e0b",
+      "capA": "male",
+      "capB": "male",
+      "attach": {
+        "a": {
+          "component": "bbhalf400-1",
+          "pin": "A16"
+        },
+        "b": {
+          "component": "bbhalf400-1",
+          "pin": "A19"
+        }
+      }
+    },
+    {
+      "id": "w_mxob6tng3m8996",
+      "a": {
+        "x": -120,
+        "y": -80
+      },
+      "b": {
+        "x": 80,
+        "y": -50
+      },
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": -110,
+          "y": -50
+        },
+        {
+          "x": -70,
+          "y": -10
+        },
+        {
+          "x": -10,
+          "y": -30
+        },
+        {
+          "x": 10,
+          "y": -90
+        },
+        {
+          "x": 80,
+          "y": -90
+        },
+        {
+          "x": 90,
+          "y": -60
+        }
+      ],
+      "color": "#16a34a",
+      "attach": {
+        "a": {
+          "component": "bbhalf400-1",
+          "pin": "TP3"
+        },
+        "b": {
+          "component": "bbhalf400-1",
+          "pin": "J23"
+        }
+      }
+    },
+    {
+      "id": "w_mxob6tt2uyzs17",
+      "a": {
+        "x": 90,
+        "y": 60
+      },
+      "b": {
+        "x": 130,
+        "y": 20
+      },
+      "style": "jumper",
+      "route": "angled",
+      "via": [
+        {
+          "x": 120,
+          "y": 40
+        },
+        {
+          "x": 140,
+          "y": 60
+        },
+        {
+          "x": 150,
+          "y": 10
+        }
+      ],
+      "color": "#2563eb",
+      "attach": {
+        "a": {
+          "component": "bbhalf400-1",
+          "pin": "A24"
+        },
+        "b": {
+          "component": "bbhalf400-1",
+          "pin": "E28"
+        }
+      }
+    },
+    {
+      "id": "w_mxob6ty69ui1i8",
+      "a": {
+        "x": -100,
+        "y": 90
+      },
+      "b": {
+        "x": -60,
+        "y": 90
+      },
+      "color": "#7c3aed",
+      "style": "jumper",
+      "attach": {
+        "a": {
+          "component": "bbhalf400-1",
+          "pin": "BN5"
+        },
+        "b": {
+          "component": "bbhalf400-1",
+          "pin": "BN9"
+        }
+      }
+    },
+    {
+      "id": "w_mxob6ty6csqcd9",
+      "a": {
+        "x": -60,
+        "y": 90
+      },
+      "b": {
+        "x": -60,
+        "y": 50
+      },
+      "color": "#7c3aed",
+      "style": "jumper",
+      "attach": {
+        "a": {
+          "component": "bbhalf400-1",
+          "pin": "BN9"
+        },
+        "b": {
+          "component": "bbhalf400-1",
+          "pin": "B9"
+        }
+      }
+    },
+    {
+      "id": "w_mxob6ty6s5b2da",
+      "a": {
+        "x": -60,
+        "y": 50
+      },
+      "b": {
+        "x": 20,
+        "y": 50
+      },
+      "color": "#7c3aed",
+      "style": "jumper",
+      "attach": {
+        "a": {
+          "component": "bbhalf400-1",
+          "pin": "B9"
+        },
+        "b": {
+          "component": "bbhalf400-1",
+          "pin": "B17"
+        }
+      }
+    },
+    {
+      "id": "w_mxob6ty6yktb8b",
+      "a": {
+        "x": 20,
+        "y": 50
+      },
+      "b": {
+        "x": 20,
+        "y": 60
+      },
+      "color": "#7c3aed",
+      "style": "jumper",
+      "attach": {
+        "a": {
+          "component": "bbhalf400-1",
+          "pin": "B17"
+        },
+        "b": {
+          "component": "bbhalf400-1",
+          "pin": "A17"
+        }
+      }
+    },
+    {
+      "id": "w_mxob6ty64k96xc",
+      "a": {
+        "x": 20,
+        "y": 60
+      },
+      "b": {
+        "x": 60,
+        "y": 60
+      },
+      "color": "#7c3aed",
+      "style": "jumper",
+      "attach": {
+        "a": {
+          "component": "bbhalf400-1",
+          "pin": "A17"
+        },
+        "b": {
+          "component": "bbhalf400-1",
+          "pin": "A21"
+        }
+      }
+    },
+    {
+      "id": "w_mxob6ty62u8cld",
+      "a": {
+        "x": 60,
+        "y": 60
+      },
+      "b": {
+        "x": 60,
+        "y": 40
+      },
+      "color": "#7c3aed",
+      "style": "jumper",
+      "attach": {
+        "a": {
+          "component": "bbhalf400-1",
+          "pin": "A21"
+        },
+        "b": {
+          "component": "bbhalf400-1",
+          "pin": "C21"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [
+    {
+      "id": "t6",
+      "kind": "text",
+      "x": -160,
+      "y": -150,
+      "text": "Example E — Continuous jumper drawing (v0.9.4)",
+      "size": 16,
+      "rotation": 0,
+      "bold": true
+    },
+    {
+      "id": "t7",
+      "kind": "text",
+      "x": -160,
+      "y": -132,
+      "text": "Drawn with Continuous mode: every click over holes, pins and other wires is a bend; double-click or Enter finishes. Each wire is ONE jumper connected only at its two ends.",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t8",
+      "kind": "text",
+      "x": -160,
+      "y": -118,
+      "text": "Green: Free Curve (6 bends). Blue: Angled (3 bends, Enter). Purple: Orthogonal (corners on another jumper split nothing).",
+      "size": 10,
+      "rotation": 0
+    }
+  ],
+  "shapes": []
+}

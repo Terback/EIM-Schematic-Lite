@@ -158,7 +158,7 @@ function boardView(board: BoardSpec, m: Measured, id: string, description: strin
 /** Block Diagram: the IC generator's symbol for the same pin map. */
 function blockDiagram(board: BoardSpec, id: string, description: string, keywords: string[], centre?: string) {
   const name = `${board.product} — Block Diagram`;
-  const sym = generateIcSymbol(boardIcSpec(board, id, name, CATEGORY));
+  const sym = generateIcSymbol({ ...boardIcSpec(board, id, name, CATEGORY), fill: true });
   // The generator draws the body rectangle first, then one <line> per pin. The pin lines become
   // the terminals (never faded); the rectangle stays the body.
   const lines = sym.body.match(/<line\b[^>]*\/>/g) ?? [];

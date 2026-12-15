@@ -1,6 +1,7 @@
 import type { Point, Rect, SchematicDoc, Shape, TextAlign } from '../types';
 import { useEditor, type ToolState } from '../store/editorStore';
 import {
+  cleanWires,
   commitFlexibleWire,
   addComponent,
   addShape,
@@ -12,6 +13,8 @@ import {
   deleteItems,
   dragItems,
   extractClipboard,
+  addWirePath,
+  splitWiresAt,
   isEmptyDoc,
   mirrorItems,
   normalizeAfterEdit,
@@ -26,19 +29,30 @@ import {
   updateText,
 } from './tools/docOps';
 import { allAnchors, wireAt, wireEndpoints } from './geometry/hitTest';
-import { docBounds, pinWorldPositions } from './geometry/bounds';
+import { componentOrientation, docBounds, pinWorldPositions } from './geometry/bounds';
+import { hasCustomLeads, hasLeads } from './geometry/leads';
+import { resetLeads, setLeadTip } from './tools/leads';
 import { fitRect, zoomAt } from './geometry/view';
-import { mirrorX, mirrorY, rotateCCW } from './geometry/orientation';
+import { mirrorX, mirrorY, rotateCCW, worldToLocal } from './geometry/orientation';
 import { distToSegment, nearestPoint, orthoRoute, pointKey, samePoint, snapPoint } from './geometry/snap';
 import { projectOnSegment, wireIntersections } from './geometry/junctions';
+import { ALIGN_PX, CONNECT_PX, cleanWirePath, routePosture, smartSnap, type AlignLock } from './geometry/smartSnap';
+import { visibleWorldRect } from './geometry/view';
 import { layerTargetIds, reorderLayers } from './geometry/layerOrder';
 import { MAX_BEND_POINTS, bendInsertIndex, isFlexible, snapAngle, wireCenterline, wirePoints, type JumperRoute } from './geometry/jumperPath';
 import { cancelCrop } from './images/imageActions';
-import { createShape, isLine, resizeShape, shapeHandles, type ShapeHandle, type ShapePreset, type StackOp } from './geometry/shapes';
+import { createShape, isLine, resizeShape, shapeBox, shapeHandles, type ShapeHandle, type ShapePreset, type StackOp } from './geometry/shapes';
 import { newId } from '../utils/id';
 import { toggleNoConnect } from './tools/noConnect';
+import { autoIsJumper } from './tools/wireType';
+import { alignDoc, alignUnits, type AlignOp } from './tools/align';
+import { createGraphic } from './graphics/create';
+import { GRAPHIC_BY_ID } from './graphics/templates';
+import { moveGuides, resizeSnap, sizeGuides } from './geometry/objectGuides';
+import { componentBodyRect, textItemLayout, unionRect } from './geometry/bounds';
+import type { SnapGuide } from './geometry/smartSnap';
 import { dragRegion, regionFromPoints, regionGripAt, validRegion, type RegionGrip } from './tools/region';
-import { attachAnnotations, attachParts, boardFit, detachParts, hasBoard, settleMounts, withAssemblies } from './tools/breadboard';
+import { attachAnnotations, attachParts, boardFit, detachParts, hasBoard, holeUnder, settleMounts, withAssemblies } from './tools/breadboard';
 import { isAttachable, isBreadboard, isMountable } from '../library/breadboard';
 import { PITCH } from '../library/breadboard/geometry';
 
@@ -87,6 +101,12 @@ export function escape() {
     finishBend(true);
     return;
   }
+  if (t.kind === 'leads') {
+    // Esc while dragging a tip cancels that drag; otherwise it leaves lead editing.
+    if (t.drag) finishLeadDrag(true);
+    else exitLeadEdit();
+    return;
+  }
   if (t.kind === 'crop') {
     cancelCrop();
     return;
@@ -96,6 +116,11 @@ export function escape() {
     return;
   }
   if (t.kind === 'wire') {
+    if (t.points.length && continuousJumper()) {
+      // Continuous jumper drawing: Esc cancels the whole wire being drawn (nothing is added).
+      s.setTool({ kind: 'wire', points: [], horizontalFirst: null });
+      return;
+    }
     if (t.points.length >= 2) {
       // Keep the clicked part, discard the live preview.
       s.commit(commitDrawnWire(s.doc, t.points));
@@ -272,15 +297,17 @@ export function startMove(keepWires: boolean, viaMouse = false, targets = target
   });
 }
 
-export function updateMove(p: Point) {
+export function updateMove(p: Point, free = false) {
   const s = st();
   const t = s.tool;
   if (t.kind !== 'move') return;
   let d = { x: p.x - t.origin.x, y: p.y - t.origin.y };
   const ids = new Set(t.ids);
+  const d0 = d;
   // Without grid snap, still let pins / wire ends lock onto nearby connection points.
   if (!s.settings.snap) d = snapDeltaToAnchors(movingAnchors(t.orig, ids), staticAnchors(t.orig, ids), d);
   d = seatDelta(t.orig, ids, d);
+  d = guideDelta(t.orig, ids, d, free, d.x !== d0.x || d.y !== d0.y);
   s.setDocTransient(t.keepWires ? dragItems(t.orig, ids, d, s.getSym) : translateItems(t.orig, ids, d));
 }
 
@@ -293,6 +320,64 @@ export function finishMove() {
   const doc = settleMounts(normalizeAfterEdit(t.historyBase, s.doc), t.ids, s.getSym);
   s.commit(doc, t.historyBase);
   s.setSelection(s.selection.filter((id) => allIds(doc).includes(id)));
+}
+
+// ───────────────────────── Smart Guides (v0.9.4) ─────────────────────────
+
+/** Screen pixels within which a moved / resized object snaps to a guide. */
+export const GUIDE_PX = 6;
+let guideLock: { x?: number; y?: number } = {};
+let guideCache: { orig: SchematicDoc; key: string; base: Rect | null; others: Rect[] } | null = null;
+
+/** Bounds of the other objects worth aligning to: shapes, components and texts near the view. */
+function guideTargets(doc: SchematicDoc, ids: Set<string>): Rect[] {
+  const s = st();
+  const vr = visibleWorldRect(s.view, s.viewport.width, s.viewport.height);
+  const m = 200 / s.view.zoom;
+  const near = (r: Rect) => r.x < vr.x + vr.w + m && r.x + r.w > vr.x - m && r.y < vr.y + vr.h + m && r.y + r.h > vr.y - m;
+  const out: Rect[] = [];
+  for (const r of objectRects(doc, (id) => !ids.has(id))) out.push(r);
+  return out.filter(near).slice(0, 400);
+}
+
+/** Layout boxes of shapes, components and texts passing `keep` (what guides align). */
+function objectRects(doc: SchematicDoc, keep: (id: string) => boolean): Rect[] {
+  const s = st();
+  const out: Rect[] = [];
+  for (const sh of doc.shapes ?? []) if (keep(sh.id)) out.push(shapeBox(sh));
+  for (const c of doc.components) if (keep(c.id)) out.push(componentBodyRect(c, s.getSym(c.symbolId)));
+  for (const t of doc.texts) if (keep(t.id)) out.push(textItemLayout(t).rect);
+  return out;
+}
+
+/**
+ * Smart Guides while moving: dashed edge / centre / equal-spacing guides (overlay only). Moves of
+ * annotations snap gently to them (also with Grid Snap off); moves of circuit objects (parts,
+ * wires, labels) snap only with Grid Snap off and when no pin / seat snap is active, so pins
+ * stay on the grid; otherwise guides show only exact alignment. `free` (Alt): no guides.
+ */
+function guideDelta(orig: SchematicDoc, ids: Set<string>, d: Point, free: boolean, pinned: boolean): Point {
+  const s = st();
+  if (free) {
+    guideLock = {};
+    s.setGuides([]);
+    return d;
+  }
+  const key = [...ids].join(',');
+  if (!guideCache || guideCache.orig !== orig || guideCache.key !== key) {
+    const own = objectRects(orig, (id) => ids.has(id)).reduce<Rect | null>((a, r) => unionRect(a, r), null);
+    guideCache = { orig, key, base: own ?? selectionRect(orig, ids, s.getSym), others: guideTargets(orig, ids) };
+    guideLock = {};
+  }
+  const base = guideCache.base;
+  if (!base) return d;
+  const circuit =
+    orig.components.some((c) => ids.has(c.id)) || orig.wires.some((w) => ids.has(w.id)) || orig.junctions.some((j) => ids.has(j.id)) || orig.texts.some((t) => ids.has(t.id) && t.kind === 'label');
+  const snap = !circuit || (!s.settings.snap && !pinned);
+  const r = moveGuides({ ...base, x: base.x + d.x, y: base.y + d.y }, guideCache.others, snap ? GUIDE_PX / s.view.zoom : 0.01, snap ? guideLock : {});
+  guideLock = snap ? r.lock : {};
+  s.setGuides(r.guides);
+  return snap ? { x: d.x + r.d.x, y: d.y + r.d.y } : d;
 }
 
 /** Connection points carried by the moving items. */
@@ -455,27 +540,47 @@ const ANCHOR_SNAP_PX = 10;
 /** Grab tolerance of bend handles, in screen pixels (as the canvas uses for shape handles). */
 export const HANDLE_TOL_PX = 6;
 
+/** Alignment held from the previous pointer move (smart guide hysteresis). */
+let alignLock: AlignLock = {};
+
 /**
- * Cursor position for wire drawing: pin anchors win, then wire ends, then a point on a nearby
- * wire segment (so T-connections work with or without the grid), then the grid.
- * These connection snaps stay active when grid snap is off.
+ * Cursor position for wire drawing (v0.9.4 smart snap, `geometry/smartSnap.ts`): pin anchors
+ * win, then wire ends / junctions, then a point on a nearby wire (T-connections), then
+ * horizontal / vertical alignment with pins, wire ends, junctions, straight wires and the wire
+ * being drawn (dashed guides, visual only), then the grid (Snap On), else the free cursor.
+ * Connection snaps stay active when grid snap is off and use the true (possibly off-grid)
+ * coordinate. Tolerances are in screen pixels, so they behave the same at every zoom.
  */
-export function wireSnap(raw: Point): { p: Point; anchor: boolean } {
+export function wireSnap(raw: Point, guides = true): { p: Point; anchor: boolean } {
   const s = st();
-  const r = ANCHOR_SNAP_PX / s.view.zoom;
-  const a = nearestPoint(raw, allAnchors(s.doc, s.getSym), r);
-  if (a) return { p: a, anchor: true };
-  const e = nearestPoint(raw, wireEndpoints(s.doc), r);
-  if (e) return { p: e, anchor: false };
-  const grid = snapPoint(raw, s.settings.gridSize, s.settings.snap);
-  const w = nearestWire(raw, r);
-  if (w) {
-    // Keep the grid coordinate along the wire when it falls on it; otherwise use the raw projection.
-    const onGrid = projectOnSegment(grid, w.a, w.b);
-    const p = distToSegment(onGrid, w.a, w.b) < 0.01 && Math.hypot(onGrid.x - raw.x, onGrid.y - raw.y) <= r * 1.5 ? onGrid : projectOnSegment(raw, w.a, w.b);
-    return { p: { x: round2(p.x), y: round2(p.y) }, anchor: false };
-  }
-  return { p: grid, anchor: false };
+  const z = s.view.zoom;
+  const ordinary = s.doc.wires.filter((w) => !isFlexible(w));
+  // Alignment targets: on screen (plus a margin), never breadboard holes (all on one lattice).
+  const vr = visibleWorldRect(s.view, s.viewport.width, s.viewport.height);
+  const m = 40 / z;
+  const visible = (p: Point) => p.x >= vr.x - m && p.x <= vr.x + vr.w + m && p.y >= vr.y - m && p.y <= vr.y + vr.h + m;
+  const holes = new Set(s.doc.components.filter((c) => isBreadboard(s.getSym(c.symbolId))).map((c) => c.id));
+  const t = s.tool;
+  const drawn = t.kind === 'wire' ? t.points : [];
+  const alignPoints = guides
+    ? [...allAnchors(s.doc, s.getSym, holes), ...wireEndpoints(s.doc), ...s.doc.junctions, ...drawn].filter(visible)
+    : [];
+  const r = smartSnap({
+    raw,
+    connectR: CONNECT_PX / z,
+    alignR: ALIGN_PX / z,
+    pins: allAnchors(s.doc, s.getSym),
+    ends: [...wireEndpoints(s.doc), ...s.doc.junctions],
+    wires: ordinary,
+    alignPoints,
+    alignSegments: guides ? ordinary.filter((w) => visible(w.a) || visible(w.b)) : [],
+    grid: s.settings.gridSize,
+    gridOn: s.settings.snap,
+    lock: alignLock,
+  });
+  alignLock = r.lock;
+  s.setGuides(r.guides);
+  return { p: r.p, anchor: r.kind === 'pin' };
 }
 
 const round2 = (v: number) => Math.round(v * 100) / 100;
@@ -512,7 +617,19 @@ export function startWireTool() {
   // KiCad: W starts drawing immediately at the cursor (locked onto a nearby pin / wire if any).
   const start = wireSnap(s.cursor).p;
   s.setCursor(start);
+  beginWireType(start);
   s.setTool({ kind: 'wire', points: [start], horizontalFirst: null });
+}
+
+/**
+ * v0.9.4 Automatic Wire Type: decide schematic / jumper once, from the anchor the wire starts
+ * on; it stays locked until the wire is finished. Manual choices are left alone.
+ */
+function beginWireType(start: Point) {
+  const s = st();
+  if (s.wireType !== 'auto') return;
+  const jumper = autoIsJumper(s.doc, start, s.getSym);
+  if (jumper !== s.jumperWires) s.setJumperWires(jumper);
 }
 
 /** Route of newly drawn wires: angled / curve only for jumper wires. */
@@ -521,11 +638,55 @@ export function drawRoute(): JumperRoute {
   return s.jumperWires ? s.jumperRoute : 'orthogonal';
 }
 
+/** Screen pixels: a jog shorter than this inside a freshly drawn path is treated as accidental. */
+const TINY_JOG_PX = 4;
+
+/**
+ * v0.9.4: clean a freshly drawn orthogonal path (duplicate points, zero-length and back-tracking
+ * segments, redundant collinear corners, tiny accidental jogs). Ends never move. The cleaned
+ * path is used only if it touches exactly the same pins, wire ends and junctions as the drawn
+ * one, so cleanup can never change what the wire connects to.
+ */
+function cleanDrawnPath(doc: SchematicDoc, pts: Point[]): Point[] {
+  const s = st();
+  const clean = cleanWirePath(pts, TINY_JOG_PX / s.view.zoom);
+  const targets = [...allAnchors(doc, s.getSym), ...wireEndpoints(doc), ...doc.junctions];
+  const touched = (path: Point[]) =>
+    targets
+      .filter((q) => path.some((a, i) => i > 0 && distToSegment(q, path[i - 1], a) < 0.01))
+      .map(pointKey)
+      .sort()
+      .join(';');
+  return touched(clean) === touched(pts) ? clean : pts;
+}
+
+/**
+ * Continuous jumper drawing (v0.9.4): clicks add bend points and never finish the wire; it
+ * connects only at its confirmed start and end. Schematic wires always use Quick connect.
+ */
+export function continuousJumper(): boolean {
+  const s = st();
+  return s.jumperWires && s.jumperMode === 'continuous';
+}
+
+/**
+ * Commit a continuously drawn orthogonal jumper: its segments connect ONLY at the two outer
+ * ends (another segment split where an end lands inside it). Corners never split other wires,
+ * and other wires' ends never split the new path.
+ */
+function commitContinuousOrtho(doc: SchematicDoc, pts: Point[], color?: string): SchematicDoc {
+  const others = new Set(doc.wires.map((w) => w.id));
+  const r = addWirePath(doc, pts, color, true);
+  if (!r.ids.length) return doc;
+  return cleanWires(splitWiresAt(r.doc, [pts[0], pts[pts.length - 1]], others));
+}
+
 /** Commit a drawn polyline as the current wire style (orthogonal segments or one flexible jumper). */
 function commitDrawnWire(doc: SchematicDoc, pts: Point[]): SchematicDoc {
   const s = st();
   const route = drawRoute();
-  if (route === 'orthogonal') return commitWirePath(doc, pts, s.wireColor, s.jumperWires).doc;
+  if (route === 'orthogonal' && continuousJumper()) return commitContinuousOrtho(doc, cleanDrawnPath(doc, pts), s.wireColor);
+  if (route === 'orthogonal') return commitWirePath(doc, cleanDrawnPath(doc, pts), s.wireColor, s.jumperWires).doc;
   return commitFlexibleWire(doc, pts, route, s.wireColor).doc;
 }
 
@@ -551,19 +712,21 @@ export function wirePreview(cursor: Point): Point[] {
   return orthoRoute(last, cursor, hf);
 }
 
-/** Track the first axis the cursor moves along after each corner (sets the elbow posture). */
-export function wireTrack(cursor: Point) {
+/** Screen pixels the pointer must travel from a corner before the elbow posture is decided. */
+export const POSTURE_PX = 8;
+
+/**
+ * Track the elbow posture of the leg being drawn (v0.9.4): decided by the first clear movement
+ * after each corner and then held (direction hysteresis), so small hand movements near the
+ * diagonal no longer flip the elbow. Uses the unsnapped pointer and a screen-space threshold.
+ */
+export function wireTrack(pointer: Point) {
   const s = st();
   const t = s.tool;
-  if (t.kind !== 'wire' || !t.points.length) return;
+  if (t.kind !== 'wire' || !t.points.length || drawRoute() !== 'orthogonal') return;
   const last = t.points[t.points.length - 1];
-  const dx = Math.abs(cursor.x - last.x);
-  const dy = Math.abs(cursor.y - last.y);
-  if (dx === 0 && dy === 0) {
-    if (t.horizontalFirst !== null) s.setTool({ ...t, horizontalFirst: null });
-  } else if (t.horizontalFirst === null) {
-    s.setTool({ ...t, horizontalFirst: dx >= dy });
-  }
+  const next = routePosture(last, pointer, t.horizontalFirst, POSTURE_PX / s.view.zoom);
+  if (next !== t.horizontalFirst) s.setTool({ ...t, horizontalFirst: next });
 }
 
 export function toggleWirePosture() {
@@ -581,7 +744,12 @@ export function wireClick(p: Point, isAnchor: boolean, finish = false) {
   const t = s.tool;
   if (t.kind !== 'wire') return;
   if (!t.points.length) {
+    beginWireType(p);
     s.setTool({ ...t, points: [p], horizontalFirst: null });
+    return;
+  }
+  if (continuousJumper()) {
+    continuousClick(p, finish);
     return;
   }
   const last = t.points[t.points.length - 1];
@@ -600,6 +768,59 @@ export function wireClick(p: Point, isAnchor: boolean, finish = false) {
     return;
   }
   s.setTool({ ...t, points: pts, horizontalFirst: null });
+}
+
+/** Screen pixels: a double-click second press this close to the last point finishes there. */
+const DOUBLE_CLICK_PX = 4;
+
+/**
+ * A click (or Enter / double-click when `finish`) while drawing a continuous jumper. Single clicks
+ * add bend points, wherever they land (holes, pins, wires): nothing auto-completes. Finishing
+ * uses the last placed point when the finishing press is on it (no duplicate bend from a
+ * double-click), else the given point becomes the end.
+ */
+function continuousClick(p: Point, finish: boolean) {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'wire') return;
+  const last = t.points[t.points.length - 1];
+  const steps = t.steps ?? [];
+  const near = Math.hypot(p.x - last.x, p.y - last.y) <= (finish ? DOUBLE_CLICK_PX / s.view.zoom : 0.01);
+  const done = (pts: Point[]) => {
+    if (pts.length >= 2) s.commit(commitDrawnWire(s.doc, pts));
+    s.setTool({ kind: 'wire', points: [], horizontalFirst: null });
+  };
+  if (near) {
+    // Same spot again: a double-click's second press (or Enter on the last point) finishes.
+    if (finish && t.points.length >= 2) done(t.points);
+    return;
+  }
+  const pts = [...t.points, ...wirePreview(p).slice(1)];
+  if (finish) return done(pts);
+  const full = drawRoute() !== 'orthogonal' && pts.length - 2 >= MAX_BEND_POINTS;
+  if (full) {
+    s.showToast(`A jumper wire can have at most ${MAX_BEND_POINTS} bend points: finished at the last click.`);
+    return done(pts);
+  }
+  s.setTool({ ...t, points: pts, horizontalFirst: null, steps: [...steps, t.points.length] });
+}
+
+/** Backspace while drawing a continuous jumper: remove the most recent bend point. */
+export function wireBackspace(): boolean {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'wire' || !continuousJumper() || !t.points.length) return false;
+  const steps = t.steps ?? [];
+  if (!steps.length) return true; // only the start: nothing to remove (Esc cancels)
+  const keep = steps[steps.length - 1];
+  s.setTool({ ...t, points: t.points.slice(0, keep), horizontalFirst: null, steps: steps.slice(0, -1) });
+  return true;
+}
+
+/** Bend points placed so far in the jumper being drawn (continuous drawing status). */
+export function drawnBendCount(): number {
+  const t = st().tool;
+  return t.kind === 'wire' ? (t.steps ?? []).length : 0;
 }
 
 // ───────────────────────── Junction / text / edit ─────────────────────────
@@ -866,13 +1087,45 @@ export function startResize(id: string, handle: ShapeHandle) {
   s.setTool({ kind: 'resize', id, handle, orig: s.doc });
 }
 
-export function updateResize(p: Point) {
+export function updateResize(p: Point, free = false) {
   const s = st();
   const t = s.tool;
   if (t.kind !== 'resize') return;
   const orig = (t.orig.shapes ?? []).find((x) => x.id === t.id);
   if (!orig) return;
-  const next = resizeShape(orig, t.handle, p);
+  let q = p;
+  const guides: SnapGuide[] = [];
+  const h = t.handle;
+  // Smart Guides on unrotated boxes: the moved edge snaps to other edges / centres / sizes.
+  if (!free && h.kind === 'box' && !orig.rotation) {
+    const others = guideTargets(t.orig, new Set([t.id]));
+    const tol = GUIDE_PX / s.view.zoom;
+    const sized: [Rect, 'x' | 'y'][] = [];
+    if (h.hx) {
+      const r = resizeSnap(p.x, h.hx > 0 ? orig.x : orig.x + orig.w, 'x', others, tol);
+      q = { ...q, x: r.v };
+      if (r.size) sized.push([r.size, 'x']);
+    }
+    if (h.hy) {
+      const r = resizeSnap(p.y, h.hy > 0 ? orig.y : orig.y + orig.h, 'y', others, tol);
+      q = { ...q, y: r.v };
+      if (r.size) sized.push([r.size, 'y']);
+    }
+    const nb = shapeBox(resizeShape(orig, h, q));
+    for (const [o, a] of sized) guides.push(...sizeGuides(nb, o, a));
+    const edge = (v: number, a: 'x' | 'y') =>
+      others.filter((o) => [a === 'x' ? o.x : o.y, a === 'x' ? o.x + o.w / 2 : o.y + o.h / 2, a === 'x' ? o.x + o.w : o.y + o.h].some((l) => Math.abs(l - v) < 0.01));
+    if (h.hx) {
+      const hits = edge(q.x, 'x');
+      if (hits.length) guides.push({ axis: 'x', value: q.x, from: { x: q.x, y: Math.min(nb.y, ...hits.map((o) => o.y)) }, to: { x: q.x, y: Math.max(nb.y + nb.h, ...hits.map((o) => o.y + o.h)) } });
+    }
+    if (h.hy) {
+      const hits = edge(q.y, 'y');
+      if (hits.length) guides.push({ axis: 'y', value: q.y, from: { x: Math.min(nb.x, ...hits.map((o) => o.x)), y: q.y }, to: { x: Math.max(nb.x + nb.w, ...hits.map((o) => o.x + o.w)), y: q.y } });
+    }
+  }
+  s.setGuides(guides);
+  const next = resizeShape(orig, t.handle, q);
   s.setDocTransient({ ...t.orig, shapes: (t.orig.shapes ?? []).map((x) => (x.id === t.id ? next : x)) });
 }
 
@@ -979,7 +1232,57 @@ export function openContextMenu(screen: Point, hitId: string | null, world?: Poi
       return;
     }
   }
-  s.setContextMenu(layerTargets().length ? { x: screen.x, y: screen.y } : null);
+  s.setContextMenu(layerTargets().length || alignCount() >= 2 ? { x: screen.x, y: screen.y } : null);
+}
+
+// ───────────────────────── Graphics & Icons (v0.9.4) ─────────────────────────
+
+/** Start placing library graphic `template` (each click places one; Esc ends). */
+export function startGraphic(template: string) {
+  const s = st();
+  if (!GRAPHIC_BY_ID[template]) return;
+  if (s.tool.kind === 'move') cancelMove();
+  s.setSelection([]);
+  s.setTool({ kind: 'graphic', template });
+}
+
+/** The graphic the next click would place at `at` (ghost preview; nothing is consumed). */
+export function graphicDraft(at: Point, id = '__ghost__'): Shape | null {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'graphic') return null;
+  const tpl = GRAPHIC_BY_ID[t.template];
+  return tpl ? createGraphic(tpl, at, id, s.stepNext) : null;
+}
+
+/**
+ * Place the current graphic centred at `p` (one undo step). Step markers use the next number;
+ * with Auto Increment on, the sequence advances only when a marker is actually placed.
+ */
+export function placeGraphic(p: Point) {
+  const s = st();
+  const shape = graphicDraft(p, newId('s'));
+  if (!shape) return;
+  s.commit(addShape(s.doc, shape));
+  if (GRAPHIC_BY_ID[shape.graphic!.template]?.marker && s.stepAuto) s.setStepNext(s.stepNext + 1);
+}
+
+// ───────────────────────── Align & Distribute (v0.9.4) ─────────────────────────
+
+/** Number of selected units that Align can move (mounted parts and net labels excluded). */
+export function alignCount(): number {
+  const s = st();
+  return s.selection.length < 2 ? 0 : alignUnits(s.doc, s.selection, s.getSym).units.length;
+}
+
+/** Align / Distribute / Match Size on the selection: one undo step. */
+export function alignSelection(op: AlignOp) {
+  const s = st();
+  const ids = s.selection;
+  const { skipped } = alignUnits(s.doc, ids, s.getSym);
+  const doc = alignDoc(s.doc, ids, op, s.getSym, s.settings.snap ? s.settings.gridSize : 0);
+  if (doc !== s.doc) s.commit(settleMounts(normalizeAfterEdit(s.doc, doc), ids, s.getSym));
+  if (skipped) s.showToast(`${skipped} mounted, attached or connecting object${skipped > 1 ? 's were' : ' was'} left in place.`);
 }
 
 // ───────────────────────── Breadboard attachment ─────────────────────────
@@ -1082,12 +1385,16 @@ export function toolLabel(t: ToolState): string {
       return t.textKind === 'label' ? 'Label' : 'Text';
     case 'shape':
       return t.draft ? 'Shape (drawing)' : 'Shape';
+    case 'graphic':
+      return `Place ${GRAPHIC_BY_ID[t.template]?.name ?? 'graphic'}`;
     case 'resize':
       return 'Resize';
     case 'region':
       return 'Export region';
     case 'bend':
       return 'Bend point';
+    case 'leads':
+      return t.drag ? 'Edit leads (dragging a lead tip)' : 'Edit leads';
     case 'crop':
       return 'Crop image';
   }
@@ -1152,4 +1459,124 @@ export function confirmRegion() {
 export function cancelRegion() {
   regionDrag = null;
   st().setTool({ kind: 'select' });
+}
+
+// ───────────────────────── Stretchable leads (v0.9.4) ─────────────────────────
+// Lead editing is a mode for ONE selected physical part with stretchable leads (resistor, diode,
+// capacitors, LED, TO-92): its lead tips get handles (overlay only, never exported); dragging one
+// moves that tip, snapping to a real breadboard hole under the cursor, else to the grid (Alt =
+// free). The body and the other leads stay. B / the context menu / Properties enter it; Esc, B or a
+// click away leaves it.
+
+/** Screen distance at which a dragged lead tip snaps to a breadboard hole. */
+export const LEAD_HOLE_PX = 9;
+
+/** The one eligible part the selection (else the hover) points at, or null. */
+export function leadTarget(): string | null {
+  const s = st();
+  const ids = targetIds();
+  if (ids.length !== 1) return null;
+  const c = s.doc.components.find((k) => k.id === ids[0]);
+  return c && hasLeads(s.getSym(c.symbolId)) ? c.id : null;
+}
+
+/** Enter lead editing for `id` (default: the target), or leave it when already editing. */
+export function toggleLeadEdit(id: string | null = leadTarget()): void {
+  const s = st();
+  if (s.tool.kind === 'leads') {
+    exitLeadEdit();
+    return;
+  }
+  if (!id) {
+    if (targetIds().length) s.showToast('Lead editing works on one resistor, diode, capacitor, LED or TO-92 part.');
+    return;
+  }
+  if (s.contextMenu) s.setContextMenu(null);
+  s.setSelection([id]);
+  s.setTool({ kind: 'leads', id });
+}
+
+export function exitLeadEdit(): void {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'leads') return;
+  if (t.drag) s.setDocTransient(t.drag.orig);
+  s.setTool({ kind: 'select' });
+}
+
+/** World positions of the lead tips being edited (with their pin ids). */
+export function leadHandles(): { pin: string; p: Point; custom: boolean }[] {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'leads') return [];
+  const c = s.doc.components.find((k) => k.id === t.id);
+  if (!c) return [];
+  const sym = s.getSym(c.symbolId);
+  const pos = pinWorldPositions(c, sym);
+  return (sym.physical?.leads ?? []).flatMap((l) => {
+    const i = sym.pins.findIndex((p) => p.id === l.pin);
+    return i < 0 ? [] : [{ pin: l.pin, p: pos[i], custom: !!c.leads?.[l.pin] }];
+  });
+}
+
+export function leadHandleAt(p: Point, tol: number): string | null {
+  let best: string | null = null;
+  let bd = Infinity;
+  for (const h of leadHandles()) {
+    const d = Math.hypot(h.p.x - p.x, h.p.y - p.y);
+    if (d <= tol && d < bd) (bd = d), (best = h.pin);
+  }
+  return best;
+}
+
+export function startLeadDrag(pin: string): void {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'leads') return;
+  s.setTool({ ...t, drag: { pin, orig: s.doc } });
+}
+
+/** Where a dragged tip lands: a breadboard hole near `raw`, else `snapped` (grid), else free. */
+export function leadDropPoint(raw: Point, snapped: Point, free: boolean): { p: Point; hole: string | null } {
+  const s = st();
+  const h = holeUnder(s.doc, raw, s.getSym, LEAD_HOLE_PX / s.view.zoom);
+  if (h) return { p: h.at, hole: h.name };
+  return { p: free ? raw : snapped, hole: null };
+}
+
+export function updateLeadDrag(raw: Point, free: boolean): void {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'leads' || !t.drag) return;
+  const c = t.drag.orig.components.find((k) => k.id === t.id);
+  if (!c) return;
+  // Grid only (never pin anchors: the tip itself would hold the cursor back).
+  const { p } = leadDropPoint(raw, snapPoint(raw, s.settings.gridSize, s.settings.snap), free);
+  s.setDocTransient(setLeadTip(t.drag.orig, t.id, t.drag.pin, worldToLocal(p, componentOrientation(c)), s.getSym));
+}
+
+export function finishLeadDrag(cancel = false): void {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'leads' || !t.drag) return;
+  const orig = t.drag.orig;
+  s.setTool({ kind: 'leads', id: t.id });
+  if (cancel) s.setDocTransient(orig);
+  else if (s.doc !== orig) s.commit(s.doc, orig);
+}
+
+/** Reset Leads: every lead of the eligible targets back to its designed shape. */
+export function resetLeadsOf(ids: string[] = targetIds()): void {
+  const s = st();
+  const doc = resetLeads(s.doc, ids, s.getSym);
+  if (doc !== s.doc) s.commit(doc);
+}
+
+/** Do any of these components have stretched leads? */
+export function hasStretchedLeads(ids: string[] = targetIds()): boolean {
+  const s = st();
+  return ids.some((id) => {
+    const c = s.doc.components.find((k) => k.id === id);
+    return !!c && hasCustomLeads(c, s.getSym(c.symbolId));
+  });
 }

@@ -1,0 +1,335 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-15T06:52:17.839Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "c1",
+      "symbolId": "bb-half-400",
+      "name": "",
+      "ref": "BB1",
+      "value": "",
+      "x": 0,
+      "y": 0,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": false
+    },
+    {
+      "id": "c2",
+      "symbolId": "bb-led",
+      "name": "",
+      "ref": "D1",
+      "value": "Red",
+      "x": -50,
+      "y": 20,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true,
+      "color": "#e5322d"
+    },
+    {
+      "id": "c3",
+      "symbolId": "bb-resistor",
+      "name": "",
+      "ref": "R1",
+      "value": "220Ω",
+      "x": 10,
+      "y": -10,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    }
+  ],
+  "wires": [],
+  "junctions": [],
+  "texts": [
+    {
+      "id": "t4",
+      "kind": "text",
+      "x": -140,
+      "y": -255,
+      "text": "Light an LED on a breadboard",
+      "size": 20,
+      "bold": true
+    },
+    {
+      "id": "t5",
+      "kind": "text",
+      "x": -140,
+      "y": -232,
+      "text": "Example H — step markers, arrows, highlights, icons and callouts from the Graphics & Icons gallery.",
+      "size": 12
+    }
+  ],
+  "shapes": [
+    {
+      "id": "s_mxocgew12izxp8",
+      "type": "graphic",
+      "x": -380,
+      "y": -22,
+      "w": 180,
+      "h": 64,
+      "rotation": 0,
+      "stroke": "#1f2937",
+      "strokeWidth": 1.5,
+      "dash": "solid",
+      "fill": "#ffffff",
+      "fillOpacity": 1,
+      "layer": "front",
+      "graphic": {
+        "template": "callout-right"
+      },
+      "label": {
+        "text": "Push the LED into row E. Long leg (+) on the right.",
+        "size": 13,
+        "color": "#1f2937",
+        "align": "center",
+        "layout": "wrap",
+        "valign": "middle",
+        "padding": 6
+      }
+    },
+    {
+      "id": "s_mxocgeye3jkjk9",
+      "type": "graphic",
+      "x": -85,
+      "y": -196,
+      "w": 190,
+      "h": 64,
+      "rotation": 0,
+      "stroke": "#1f2937",
+      "strokeWidth": 1.5,
+      "dash": "solid",
+      "fill": "#ffffff",
+      "fillOpacity": 1,
+      "layer": "front",
+      "graphic": {
+        "template": "callout-rect"
+      },
+      "label": {
+        "text": "Add the 220 Ω resistor from the LED to column 18.",
+        "size": 13,
+        "color": "#1f2937",
+        "align": "center",
+        "layout": "wrap",
+        "valign": "middle",
+        "padding": 6
+      }
+    },
+    {
+      "id": "s_mxocgf0qfvrjua",
+      "type": "graphic",
+      "x": 215,
+      "y": -35,
+      "w": 190,
+      "h": 70,
+      "rotation": 0,
+      "stroke": "#ca8a04",
+      "strokeWidth": 1.5,
+      "dash": "solid",
+      "fill": "#fef9c3",
+      "fillOpacity": 1,
+      "layer": "front",
+      "graphic": {
+        "template": "callout-note"
+      },
+      "label": {
+        "text": "Connect the battery: the LED lights up!",
+        "size": 13,
+        "color": "#1f2937",
+        "align": "center",
+        "layout": "wrap",
+        "valign": "middle",
+        "padding": 6
+      }
+    },
+    {
+      "id": "s_mxocgf33svzpsb",
+      "type": "graphic",
+      "x": -394,
+      "y": -36,
+      "w": 32,
+      "h": 32,
+      "rotation": 0,
+      "stroke": null,
+      "strokeWidth": 2,
+      "dash": "solid",
+      "fill": "#2563eb",
+      "fillOpacity": 1,
+      "layer": "front",
+      "graphic": {
+        "template": "step-circle",
+        "text": "1",
+        "textColor": "#ffffff"
+      },
+      "lockAspect": true
+    },
+    {
+      "id": "s_mxocgf3lk8dt7c",
+      "type": "graphic",
+      "x": -99,
+      "y": -210,
+      "w": 32,
+      "h": 32,
+      "rotation": 0,
+      "stroke": null,
+      "strokeWidth": 2,
+      "dash": "solid",
+      "fill": "#2563eb",
+      "fillOpacity": 1,
+      "layer": "front",
+      "graphic": {
+        "template": "step-circle",
+        "text": "2",
+        "textColor": "#ffffff"
+      },
+      "lockAspect": true
+    },
+    {
+      "id": "s_mxocgf43r61ezd",
+      "type": "graphic",
+      "x": 201,
+      "y": -49,
+      "w": 32,
+      "h": 32,
+      "rotation": 0,
+      "stroke": null,
+      "strokeWidth": 2,
+      "dash": "solid",
+      "fill": "#2563eb",
+      "fillOpacity": 1,
+      "layer": "front",
+      "graphic": {
+        "template": "step-circle",
+        "text": "3",
+        "textColor": "#ffffff"
+      },
+      "lockAspect": true
+    },
+    {
+      "id": "s_mxocgf6ho9t9we",
+      "type": "graphic",
+      "x": -65,
+      "y": -35,
+      "w": 40,
+      "h": 70,
+      "rotation": 0,
+      "stroke": null,
+      "strokeWidth": 2.5,
+      "dash": "solid",
+      "fill": "#facc15",
+      "fillOpacity": 0.35,
+      "layer": "front",
+      "graphic": {
+        "template": "hl-round"
+      }
+    },
+    {
+      "id": "s_mxocgf8ts0b9df",
+      "type": "graphic",
+      "x": -25,
+      "y": -23,
+      "w": 70,
+      "h": 26,
+      "rotation": 0,
+      "stroke": "#2563eb",
+      "strokeWidth": 2.5,
+      "dash": "dashed",
+      "fill": null,
+      "fillOpacity": 0.35,
+      "layer": "front",
+      "graphic": {
+        "template": "frame-dashed-round"
+      }
+    },
+    {
+      "id": "s_mxocgfb7fg4ytg",
+      "type": "graphic",
+      "x": 170,
+      "y": -80,
+      "w": 70,
+      "h": 40,
+      "rotation": 180,
+      "stroke": null,
+      "strokeWidth": 1.5,
+      "dash": "solid",
+      "fill": "#e53935",
+      "fillOpacity": 1,
+      "layer": "front",
+      "graphic": {
+        "template": "arrow-curved"
+      }
+    },
+    {
+      "id": "s_mxocgfd138q2th",
+      "type": "graphic",
+      "x": 385,
+      "y": -57,
+      "w": 40,
+      "h": 40,
+      "rotation": 0,
+      "stroke": "#1f2937",
+      "strokeWidth": 2.5,
+      "dash": "solid",
+      "fill": "#fde047",
+      "fillOpacity": 1,
+      "layer": "front",
+      "graphic": {
+        "template": "icon-lightbulb"
+      },
+      "lockAspect": true
+    },
+    {
+      "id": "s_mxocgfew94jy5i",
+      "type": "graphic",
+      "x": -380,
+      "y": 50,
+      "w": 40,
+      "h": 40,
+      "rotation": 0,
+      "stroke": "#1f2937",
+      "strokeWidth": 2.5,
+      "dash": "solid",
+      "fill": "#facc15",
+      "fillOpacity": 1,
+      "layer": "front",
+      "graphic": {
+        "template": "icon-warning"
+      },
+      "lockAspect": true
+    },
+    {
+      "id": "s_mxocgfgr50fnzj",
+      "type": "graphic",
+      "x": -170,
+      "y": -94,
+      "w": 40,
+      "h": 40,
+      "rotation": 0,
+      "stroke": "#a16207",
+      "strokeWidth": 2.5,
+      "dash": "solid",
+      "fill": "#facc15",
+      "fillOpacity": 1,
+      "layer": "front",
+      "graphic": {
+        "template": "sci-bolt"
+      },
+      "lockAspect": true
+    }
+  ]
+}

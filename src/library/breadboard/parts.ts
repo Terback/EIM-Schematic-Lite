@@ -17,10 +17,12 @@
 //   - 12 mm passive buzzer: 2 pins 3 pitches (7.62 mm) apart (real buzzers: about 6.5–7.6 mm);
 //   - 9.7 mm electret microphone capsule: 2 pins 1 pitch apart.
 // Radial parts (and the TO-220 MOSFET) are drawn as Fritzing-style front views standing on their
-// leads; axial parts, DIP packages, the button, the slide switch, the buzzer and the microphone
-// are drawn from above. Bodies are never stretched to fit.
+// leads; axial parts, DIP packages, the button and the slide switch are drawn from above. The
+// buzzer and the microphone (v0.9.4) are short cylinders seen from slightly above the front: a
+// nearly circular top face, a small visible sidewall, and both leads showing below the can down
+// to their tips at the pins. Bodies are never stretched to fit.
 
-import type { PinDef, PhysicalDef, Rect, SymbolDef } from '../../types';
+import type { LeadDef, PinDef, PhysicalDef, Point, Rect, SymbolDef } from '../../types';
 import { breadboardArtwork, breadboardLayout, breadboardPins, UNITS_PER_MM, type BreadboardKind } from './geometry';
 
 export const BREADBOARD_CATEGORIES = ['Breadboards', 'Passive Components', 'Semiconductors', 'Integrated Circuits', 'Switches & Controls', 'Audio'];
@@ -32,6 +34,11 @@ const LEAD_DARK = '#7d8086';
 const lead = (x1: number, y1: number, x2: number, y2: number, w = 1.3) =>
   `<line x1="${n(x1)}" y1="${n(y1)}" x2="${n(x2)}" y2="${n(y2)}" stroke="${LEAD}" stroke-width="${w}" stroke-linecap="round"/>`;
 const tip = (x: number, y: number) => `<circle cx="${n(x)}" cy="${n(y)}" r="0.9" fill="${LEAD_DARK}" stroke="none"/>`;
+/**
+ * Stretchable leads (v0.9.4): drawn per instance below the body (editor/geometry/leads.ts), so an
+ * instance can move each tip. `path` runs from the body to the tip (= the pin).
+ */
+const leads = (...paths: Point[][]): LeadDef[] => paths.map((path, i) => ({ pin: String(i + 1), path }));
 
 interface PartSpec {
   id: string;
@@ -104,29 +111,30 @@ const resistorBody = (() => {
     `C${n(w + 0.6)} ${n(h + 0.9)} ${n(w + 0.6)} ${n(-h - 0.9)} ${n(w - cap)} ${n(-h)}` +
     `L${n(w - cap - 1.6)} ${n(-h + 0.6)}L${n(-w + cap + 1.6)} ${n(-h + 0.6)}Z`;
   return (
-    lead(-20, 0, -w + 0.5, 0) + lead(w - 0.5, 0, 20, 0) + tip(-20, 0) + tip(20, 0) +
     `<path d="${d}" fill="${RES_BODY}" stroke="#b69a5e" stroke-width="0.6"/>` +
     `<line x1="${n(-w + 2)}" y1="${n(-h + 1.4)}" x2="${n(w - 2)}" y2="${n(-h + 1.4)}" stroke="#fff6dc" stroke-width="0.8" stroke-linecap="round" opacity="0.7"/>`
   );
 })();
 /** Band rectangles (drawn per instance from the value): three close together, tolerance apart. */
+const resistorLeads = leads([{ x: -resW / 2 + 0.5, y: 0 }, { x: -20, y: 0 }], [{ x: resW / 2 - 0.5, y: 0 }, { x: 20, y: 0 }]);
 const resistorBands: Rect[] = [-7.6, -4.4, -1.2, 5.6].map((x) => ({ x, y: -resH / 2 + 0.35, w: 1.9, h: resH - 0.7 }));
 
 const diodeW = mm(5.2);
 const diodeH = mm(2.7);
+const diodeLeads = leads([{ x: -diodeW / 2, y: 0 }, { x: -20, y: 0 }], [{ x: diodeW / 2, y: 0 }, { x: 20, y: 0 }]);
 const diodeBody =
-  lead(-20, 0, -diodeW / 2, 0) + lead(diodeW / 2, 0, 20, 0) + tip(-20, 0) + tip(20, 0) +
   `<rect x="${n(-diodeW / 2)}" y="${n(-diodeH / 2)}" width="${n(diodeW)}" height="${n(diodeH)}" rx="2" fill="#2a2a2a" stroke="#111" stroke-width="0.5"/>` +
   `<rect x="${n(diodeW / 2 - 4.6)}" y="${n(-diodeH / 2)}" width="2.4" height="${n(diodeH)}" fill="#c9ccd1" stroke="none"/>` +
   `<line x1="${n(-diodeW / 2 + 2)}" y1="${n(-diodeH / 2 + 1.3)}" x2="${n(diodeW / 2 - 6)}" y2="${n(-diodeH / 2 + 1.3)}" stroke="#555" stroke-width="0.8" stroke-linecap="round"/>`;
 
 // ── Radial parts (front view, standing on their leads; pins at y = 0) ──
 
+const CER_R = mm(2.3);
+const ceramicLeads = leads([{ x: -3, y: -6 - CER_R * 0.4 }, { x: -10, y: 0 }], [{ x: 3, y: -6 - CER_R * 0.4 }, { x: 10, y: 0 }]);
 const ceramicBody = (() => {
-  const r = mm(2.3);
+  const r = CER_R;
   const cy = -6 - r;
   return (
-    lead(-10, 0, -3, cy + r * 0.6) + lead(10, 0, 3, cy + r * 0.6) + tip(-10, 0) + tip(10, 0) +
     `<ellipse cx="0" cy="${n(cy)}" rx="${n(r)}" ry="${n(r * 0.95)}" fill="#e09a35" stroke="#a8661b" stroke-width="0.7"/>` +
     `<ellipse cx="${n(-r * 0.3)}" cy="${n(cy - r * 0.35)}" rx="${n(r * 0.35)}" ry="${n(r * 0.2)}" fill="#f6c77d" stroke="none" opacity="0.8"/>`
   );
@@ -139,7 +147,6 @@ const elecBody = (() => {
   const top = -6 - h;
   const stripe = x + w - 5.2;
   return (
-    lead(0, 0, 0, -5) + lead(10, 0, 10, -5) + tip(0, 0) + tip(10, 0) +
     `<rect x="${n(x)}" y="${n(top)}" width="${n(w)}" height="${n(h)}" rx="2.2" fill="#24407c" stroke="#16284f" stroke-width="0.7"/>` +
     `<rect x="${n(stripe)}" y="${n(top + 1)}" width="4.2" height="${n(h - 2)}" fill="#b7c3d9" stroke="none"/>` +
     [0.3, 0.55, 0.8].map((f) => `<line x1="${n(stripe + 1.2)}" y1="${n(top + h * f)}" x2="${n(stripe + 3)}" y2="${n(top + h * f)}" stroke="#24407c" stroke-width="0.9"/>`).join('') +
@@ -158,9 +165,7 @@ const ledShape = (fill: string, edge: string) => {
   const top = base - mm(1) - h;
   const r = w / 2;
   return (
-    // Anode (pin 1) longer: drawn with a small kink.
-    `<polyline points="0,0 0,-3 1.4,-4.4 1.4,${n(base)}" fill="none" stroke="${LEAD}" stroke-width="1.3" stroke-linejoin="round"/>` +
-    lead(10, 0, 10, base) + tip(0, 0) + tip(10, 0) +
+    // Leads (anode = pin 1, longer, with a small kink): physical.leads (ledLeads).
     `<path d="M${n(flx)} ${n(base)}h${n(fl)}v${n(-mm(1))}h${n(-fl * 0.12)}v${n(mm(0.5))}h${n(-(fl * 0.88))}z" fill="${fill}" stroke="${edge}" stroke-width="0.6" opacity="0.92"/>` +
     `<path d="M${n(x)} ${n(base - mm(1))}V${n(top + r)}A${n(r)} ${n(r)} 0 0 1 ${n(x + w)} ${n(top + r)}V${n(base - mm(1))}Z" fill="${fill}" stroke="${edge}" stroke-width="0.6" opacity="0.88"/>` +
     `<path d="M${n(x + 2)} ${n(base - mm(1) - 1.5)}V${n(top + r)}A${n(r - 2)} ${n(r - 2)} 0 0 1 ${n(x + 5)} ${n(top + 3.2)}" fill="none" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round" opacity="0.55"/>` +
@@ -169,13 +174,17 @@ const ledShape = (fill: string, edge: string) => {
   );
 };
 
+const ledLeads = leads(
+  [{ x: 1.4, y: -7 }, { x: 1.4, y: -4.4 }, { x: 0, y: -3 }, { x: 0, y: 0 }],
+  [{ x: 10, y: -7 }, { x: 10, y: 0 }],
+);
+
 const to92Body = (() => {
   const w = mm(4.8);
   const h = mm(4.5);
   const bottom = -6;
   const top = bottom - h;
   return (
-    lead(-10, 0, -2.6, bottom) + lead(0, 0, 0, bottom) + lead(10, 0, 2.6, bottom) + tip(-10, 0) + tip(0, 0) + tip(10, 0) +
     `<path d="M${n(-w / 2)} ${n(bottom)}V${n(top + 4)}Q${n(-w / 2)} ${n(top)} ${n(-w / 2 + 4)} ${n(top)}H${n(w / 2 - 4)}Q${n(w / 2)} ${n(top)} ${n(w / 2)} ${n(top + 4)}V${n(bottom)}Z" fill="#262626" stroke="#0e0e0e" stroke-width="0.6"/>` +
     `<line x1="${n(-w / 2 + 1.5)}" y1="${n(top + 1.6)}" x2="${n(w / 2 - 1.5)}" y2="${n(top + 1.6)}" stroke="#4a4a4a" stroke-width="0.8" stroke-linecap="round"/>`
   );
@@ -235,34 +244,80 @@ const to220Body = (() => {
   );
 })();
 
-/** 12 mm passive buzzer from above: black case, sound hole in the middle; pins under the case. */
+/**
+ * A short upright cylinder seen from slightly above the front (v0.9.4): top face an ellipse
+ * (ry = r × CYL_K, nearly circular), `side` units of sidewall below it, standing `lift` units
+ * above the pin row on its leads. `pinXs` are the lead tips (pins, y = 0): each lead runs up to
+ * the can's bottom face and is drawn first, so the can hides its upper part; at least `lift`
+ * units of every lead stay visible below the can. Returns the geometry for the artwork.
+ */
+const CYL_K = 0.8;
+function cylinder(cx: number, r: number, side: number, lift: number, pinXs: number[]) {
+  const ry = r * CYL_K;
+  // The lowest visible point of the can above a lead is the front edge of its bottom face.
+  const front = Math.max(...pinXs.map((x) => ry * Math.sqrt(Math.max(0, 1 - ((x - cx) / r) ** 2))));
+  const bottom = -lift - front; // bottom face centre
+  const top = bottom - side; // top face centre
+  const sideWall =
+    `M${n(cx - r)} ${n(top)}V${n(bottom)}A${n(r)} ${n(ry)} 0 0 0 ${n(cx + r)} ${n(bottom)}V${n(top)}` +
+    `A${n(r)} ${n(ry)} 0 0 1 ${n(cx - r)} ${n(top)}Z`;
+  const leads = pinXs.map((x) => lead(x, 0, x, bottom, 1.4) + tip(x, 0)).join('');
+  return { ry, top, bottom, sideWall, leads, bounds: { x: cx - r - 0.5, y: top - ry - 0.5, w: 2 * r + 1, h: -(top - ry) + 1.5 } };
+}
+
+/**
+ * 12 mm passive buzzer: black plastic can, central sound opening, a moulded + by pin 1, two
+ * leads below the can (v0.9.4; earlier a flat top view with the pins hidden under it).
+ */
 const BUZZ_R = mm(6);
+const BUZZ = cylinder(15, BUZZ_R, 9, 6, [0, 30]);
 const buzzerBody = (() => {
   const cx = 15;
+  const { ry, top, sideWall, leads } = BUZZ;
+  const ring = (f: number, attrs: string) => `<ellipse cx="${cx}" cy="${n(top)}" rx="${n(BUZZ_R * f)}" ry="${n(ry * f)}" ${attrs}/>`;
+  const px = cx - BUZZ_R * 0.62;
   return (
-    `<circle cx="${cx}" cy="0" r="${n(BUZZ_R)}" fill="#1e1e20" stroke="#000000" stroke-width="0.7"/>` +
-    `<circle cx="${cx}" cy="0" r="${n(BUZZ_R - 2.2)}" fill="none" stroke="#3a3a3e" stroke-width="1"/>` +
-    `<circle cx="${cx}" cy="0" r="${n(mm(3))}" fill="none" stroke="#2c2c30" stroke-width="0.8"/>` +
-    `<circle cx="${cx}" cy="0" r="${n(mm(1))}" fill="#050505" stroke="#46464b" stroke-width="0.6"/>` +
-    `<path d="M${n(cx - BUZZ_R + 4)} ${n(-8)}A${n(BUZZ_R - 3)} ${n(BUZZ_R - 3)} 0 0 1 ${n(cx - 6)} ${n(-BUZZ_R + 3.5)}" fill="none" stroke="#5a5a60" stroke-width="1.2" stroke-linecap="round" opacity="0.7"/>`
+    leads +
+    `<defs><linearGradient id="buzzside" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0b0b0d"/>` +
+    `<stop offset="0.3" stop-color="#3b3b40"/><stop offset="0.55" stop-color="#1b1b1e"/><stop offset="1" stop-color="#060607"/></linearGradient></defs>` +
+    `<path d="${sideWall}" fill="url(#buzzside)" stroke="#000000" stroke-width="0.7"/>` +
+    ring(1, 'fill="#232326" stroke="#000000" stroke-width="0.7"') +
+    ring(0.8, 'fill="none" stroke="#38383d" stroke-width="1"') +
+    ring(0.5, 'fill="#1b1b1e" stroke="#2f2f34" stroke-width="0.8"') +
+    ring(0.17, 'fill="#030303" stroke="#4a4a50" stroke-width="0.6"') +
+    // Moulded polarity mark (+) on the pin 1 side, as printed on common passive buzzers.
+    `<path d="M${n(px - 1.8)} ${n(top)}h3.6M${n(px)} ${n(top - 1.8)}v3.6" stroke="#77777d" stroke-width="0.8" stroke-linecap="round" fill="none"/>` +
+    `<path d="M${n(cx - BUZZ_R * 0.78)} ${n(top - ry * 0.35)}A${n(BUZZ_R * 0.85)} ${n(ry * 0.85)} 0 0 1 ${n(cx - BUZZ_R * 0.2)} ${n(top - ry * 0.82)}" fill="none" stroke="#5e5e64" stroke-width="1.1" stroke-linecap="round" opacity="0.7"/>`
   );
 })();
 
-/** 9.7 mm electret microphone capsule from above: metal rim, black felt face; pins underneath. */
+/**
+ * 9.7 mm electret microphone capsule: silver metal can, black felt sound inlet with its mesh, a
+ * small silver sidewall and the two leads below it (v0.9.4; earlier a flat top view).
+ */
 const MIC_R = mm(9.7) / 2;
+const MIC = cylinder(5, MIC_R, 6, 6, [0, 10]);
 const micBody = (() => {
   const cx = 5;
+  const { ry, top, sideWall, leads } = MIC;
+  const k = ry / MIC_R;
+  const felt = MIC_R - 2.4;
   const dots: string[] = [];
   for (let y = -12; y <= 12; y += 3) {
     for (let x = -12; x <= 12; x += 3) {
-      if (x * x + y * y <= 13 * 13) dots.push(`M${n(cx + x - 0.35)} ${n(y)}h0.7`);
+      if (x * x + y * y <= 13 * 13) dots.push(`M${n(cx + x - 0.35)} ${n(top + y * k)}h0.7`);
     }
   }
   return (
-    `<circle cx="${cx}" cy="0" r="${n(MIC_R)}" fill="#b8bbc0" stroke="#7f8288" stroke-width="0.7"/>` +
-    `<circle cx="${cx}" cy="0" r="${n(MIC_R - 2.4)}" fill="#202022" stroke="#55565b" stroke-width="0.5"/>` +
+    leads +
+    `<defs><linearGradient id="micside" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6f7278"/>` +
+    `<stop offset="0.32" stop-color="#e3e5e8"/><stop offset="0.6" stop-color="#a5a8ae"/><stop offset="1" stop-color="#686b71"/></linearGradient>` +
+    `<linearGradient id="mictop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2e4e7"/><stop offset="1" stop-color="#a3a6ac"/></linearGradient></defs>` +
+    `<path d="${sideWall}" fill="url(#micside)" stroke="#6b6e74" stroke-width="0.7"/>` +
+    `<ellipse cx="${cx}" cy="${n(top)}" rx="${n(MIC_R)}" ry="${n(ry)}" fill="url(#mictop)" stroke="#7f8288" stroke-width="0.7"/>` +
+    `<ellipse cx="${cx}" cy="${n(top)}" rx="${n(felt)}" ry="${n(felt * k)}" fill="#202022" stroke="#55565b" stroke-width="0.5"/>` +
     `<path d="${dots.join('')}" stroke="#3b3b40" stroke-width="0.7" stroke-linecap="round" fill="none"/>` +
-    `<path d="M${n(cx - MIC_R + 1.2)} ${n(-4)}A${n(MIC_R - 1.2)} ${n(MIC_R - 1.2)} 0 0 1 ${n(cx - 4)} ${n(-MIC_R + 1.2)}" fill="none" stroke="#e6e8eb" stroke-width="1" stroke-linecap="round" opacity="0.8"/>`
+    `<path d="M${n(cx - MIC_R + 1.2)} ${n(top - 3)}A${n(MIC_R - 1.2)} ${n((MIC_R - 1.2) * k)} 0 0 1 ${n(cx - 4)} ${n(top - (MIC_R - 1.2) * k)}" fill="none" stroke="#f4f5f7" stroke-width="1" stroke-linecap="round" opacity="0.85"/>`
   );
 })();
 
@@ -323,7 +378,7 @@ export const BREADBOARD_SYMBOLS: SymbolDef[] = [
     bounds: { x: -21, y: -RES_H - 1, w: 42, h: resH + 2 }, refPos: { x: 0, y: -11 }, valuePos: { x: 0, y: 11 },
     keywords: ['resistor', 'axial', 'carbon film', 'colour code', 'color bands', 'physical', 'breadboard'],
     description: 'Through-hole resistor, leads bent at 10.16 mm (4 holes). Colour bands follow the value when four bands can show it exactly.',
-    physical: { bands: resistorBands }, hideRef: true,
+    physical: { bands: resistorBands, leads: resistorLeads }, hideRef: true,
   }),
   part({
     id: 'bb-cap-ceramic', name: 'Ceramic Capacitor (physical)', category: 'Passive Components', refPrefix: 'C', defaultValue: '100nF',
@@ -331,6 +386,7 @@ export const BREADBOARD_SYMBOLS: SymbolDef[] = [
     bounds: { x: -11, y: -25.5, w: 22, h: 26.5 }, refPos: { x: 0, y: -31 }, valuePos: { x: 0, y: 8 },
     keywords: ['capacitor', 'ceramic', 'disc', 'physical', 'breadboard'],
     description: 'Ceramic disc capacitor, 5.08 mm lead spacing (2 holes), seen from the front.',
+    physical: { leads: ceramicLeads },
   }),
   part({
     id: 'bb-cap-electrolytic', name: 'Electrolytic Capacitor (physical)', category: 'Passive Components', refPrefix: 'C', defaultValue: '100µF',
@@ -338,6 +394,7 @@ export const BREADBOARD_SYMBOLS: SymbolDef[] = [
     bounds: { x: -5, y: -50, w: 20, h: 51 }, refPos: { x: 5, y: -56 }, valuePos: { x: 5, y: 8 },
     keywords: ['capacitor', 'electrolytic', 'polarised', 'polarized', 'physical', 'breadboard'],
     description: 'Radial electrolytic capacitor (5 × 11 mm), 2.54 mm lead spacing; the stripe marks the negative lead (pin 2).',
+    physical: { leads: leads([{ x: 0, y: -5 }, { x: 0, y: 0 }], [{ x: 10, y: -5 }, { x: 10, y: 0 }]) },
   }),
   part({
     id: 'bb-led', name: 'LED 5 mm (physical)', category: 'Semiconductors', refPrefix: 'D', defaultValue: 'LED',
@@ -346,6 +403,7 @@ export const BREADBOARD_SYMBOLS: SymbolDef[] = [
     bounds: { x: -7, y: -42, w: 24, h: 43 }, refPos: { x: 5, y: -48 }, valuePos: { x: 5, y: 8 },
     keywords: ['led', 'light emitting diode', '5mm', 'physical', 'breadboard'],
     description: '5 mm LED, 2.54 mm lead spacing. Pin 1 is the anode (longer lead); the flat side of the flange marks the cathode. Colour is set in Properties (illustration only).',
+    physical: { leads: ledLeads },
     hideValue: true,
   }),
   part({
@@ -354,6 +412,7 @@ export const BREADBOARD_SYMBOLS: SymbolDef[] = [
     bounds: { x: -21, y: -diodeH / 2 - 1, w: 42, h: diodeH + 2 }, refPos: { x: 0, y: -11 }, valuePos: { x: 0, y: 11 },
     keywords: ['diode', 'axial', 'rectifier', '1n4148', '1n4001', 'physical', 'breadboard'],
     description: 'Axial diode, leads bent at 10.16 mm (4 holes); the band marks the cathode (pin 2).',
+    physical: { leads: diodeLeads },
   }),
   part({
     id: 'bb-to92', name: 'TO-92 Transistor (physical)', category: 'Semiconductors', refPrefix: 'Q', defaultValue: '2N3904',
@@ -362,7 +421,10 @@ export const BREADBOARD_SYMBOLS: SymbolDef[] = [
     bounds: { x: -11, y: -24, w: 22, h: 25 }, refPos: { x: 0, y: -30 }, valuePos: { x: 0, y: 8 },
     keywords: ['transistor', 'to-92', 'to92', 'bjt', 'npn', 'pnp', '2n3904', 'bc547', 'physical', 'breadboard'],
     description: 'TO-92 package, three holes in a row (leads formed out to 2.54 mm). The pinout depends on the device: check its datasheet.',
-    physical: { label: { x: 0, y: -14.5, size: 3.6, color: '#d9d9d9', maxWidth: 16 } },
+    physical: {
+      label: { x: 0, y: -14.5, size: 3.6, color: '#d9d9d9', maxWidth: 16 },
+      leads: leads([{ x: -2.6, y: -6 }, { x: -10, y: 0 }], [{ x: 0, y: -6 }, { x: 0, y: 0 }], [{ x: 2.6, y: -6 }, { x: 10, y: 0 }]),
+    },
     hideValue: true,
   }),
   dip(8),
@@ -403,19 +465,19 @@ export const BREADBOARD_SYMBOLS: SymbolDef[] = [
   part({
     id: 'bb-buzzer', name: 'Passive Buzzer (2-pin)', category: 'Audio', refPrefix: 'BZ', defaultValue: 'Buzzer',
     body: buzzerBody,
-    pins: [{ id: '1', x: 0, y: 0, name: 'Pin 1' }, { id: '2', x: 30, y: 0, name: 'Pin 2' }],
-    bounds: { x: 15 - BUZZ_R - 0.5, y: -BUZZ_R - 0.5, w: 2 * BUZZ_R + 1, h: 2 * BUZZ_R + 1 }, refPos: { x: 15, y: -BUZZ_R - 6 }, valuePos: { x: 15, y: BUZZ_R + 6 },
+    pins: [{ id: '1', x: 0, y: 0, name: 'Pin 1 (+ mark)' }, { id: '2', x: 30, y: 0, name: 'Pin 2' }],
+    bounds: BUZZ.bounds, refPos: { x: 15, y: BUZZ.bounds.y - 6 }, valuePos: { x: 15, y: 8 },
     keywords: ['buzzer', 'passive buzzer', 'piezo', 'speaker', 'sound', 'beeper', 'physical', 'breadboard'],
-    description: '12 mm passive buzzer seen from above, pins 7.62 mm apart (3 holes; real buzzers are about 6.5–7.6 mm). Illustration only.',
+    description: '12 mm passive buzzer seen from slightly above, pins 7.62 mm apart (3 holes; real buzzers are about 6.5–7.6 mm); the + marks pin 1. Illustration only.',
     hideValue: true,
   }),
   part({
     id: 'bb-microphone', name: 'Electret Microphone (2-pin)', category: 'Audio', refPrefix: 'MK', defaultValue: 'Mic',
     body: micBody,
     pins: [{ id: '1', x: 0, y: 0, name: 'Pin 1 (output / +)' }, { id: '2', x: 10, y: 0, name: 'Pin 2 (GND / −, case)' }],
-    bounds: { x: 5 - MIC_R - 0.5, y: -MIC_R - 0.5, w: 2 * MIC_R + 1, h: 2 * MIC_R + 1 }, refPos: { x: 5, y: -MIC_R - 6 }, valuePos: { x: 5, y: MIC_R + 6 },
+    bounds: MIC.bounds, refPos: { x: 5, y: MIC.bounds.y - 6 }, valuePos: { x: 5, y: 8 },
     keywords: ['microphone', 'mic', 'electret', 'capsule', 'sound', 'audio', 'physical', 'breadboard'],
-    description: '9.7 mm electret microphone capsule seen from above, pins 2.54 mm apart. On real capsules the pin joined to the case is GND; check the part. Illustration only.',
+    description: '9.7 mm electret microphone capsule seen from slightly above, pins 2.54 mm apart. On real capsules the pin joined to the case is GND; check the part. Illustration only.',
     hideValue: true,
   }),
 ];

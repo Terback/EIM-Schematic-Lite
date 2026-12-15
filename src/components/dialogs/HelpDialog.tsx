@@ -12,6 +12,7 @@ const ROWS: [string, string][] = [
   ['X / Y', 'Mirror across X / Y axis'],
   ['X on a pin', 'No Connect marker on / off (nothing selected; mouse on the pin)'],
   ['J', 'Connect wires at cursor (junction)'],
+  ['B', 'Edit the leads of one resistor, diode, capacitor, LED or TO-92 (drag a tip; snaps to holes; Alt = free; B / Esc to finish)'],
   ['T / L', 'Text / net label'],
   ['Delete', 'Delete hovered or selected'],
   ['Esc', 'Cancel / finish current operation'],

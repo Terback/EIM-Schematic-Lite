@@ -114,7 +114,15 @@ export function IcGeneratorDialog({ componentId }: { componentId?: string }) {
   }, [pins]);
   const counts = PIN_SIDES.map((s) => `${SIDE_LABEL[s][0]} ${pins.filter((p) => p.side === s).length}`).join(' · ');
 
-  const spec = (id: string) => ({ id, name: name.trim() || 'Module', refPrefix: refPrefix || 'U', pins, category: 'Custom' });
+  const spec = (id: string) => ({
+    id,
+    name: name.trim() || 'Module',
+    refPrefix: refPrefix || 'U',
+    pins,
+    category: 'Custom',
+    // A Block Diagram edited here keeps its white body.
+    ...(initial?.fill ? { fill: true } : {}),
+  });
 
   const saveNew = async (place: boolean) => {
     const def = generateIcSymbol(spec(newId('ic')));
