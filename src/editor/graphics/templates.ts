@@ -3,6 +3,8 @@
 // from its template id and its own data (colours, size, number / text, arrow shaft and head),
 // so every placed graphic stays editable and vector in every export. Pure and DOM-free.
 
+import { arcSegs, cubicPath, fitArrow, lineSeg, quadSeg, type Cubic, type SpineBox } from './arrowPath';
+
 export type GraphicCategory = 'Step Markers' | 'Arrows' | 'Highlights' | 'Callouts' | 'Instruction Icons' | 'Science & Technology';
 
 export const GRAPHIC_CATEGORIES: GraphicCategory[] = ['Step Markers', 'Arrows', 'Highlights', 'Callouts', 'Instruction Icons', 'Science & Technology'];
@@ -45,6 +47,11 @@ export interface GraphicTemplate {
   arrow?: { shaft: number; head: number };
   /** Callouts: the text box (fraction of the box: x, y, w, h) laid out like a text box. */
   textArea?: [number, number, number, number];
+  /**
+   * v0.9.5: the outline is drawn on the box edge, so the artwork is drawn in a box inset by half
+   * the outline width: the visible artwork, stroke included, stays exactly inside the box.
+   */
+  edge?: boolean;
   draw: (c: GraphicCtx) => string;
 }
 
@@ -52,35 +59,42 @@ const f = (v: number) => String(Math.round(v * 100) / 100);
 const pts = (p: [number, number][]) => p.map(([x, y]) => `${f(x)},${f(y)}`).join(' ');
 const poly = (p: [number, number][], a: string) => `<polygon points="${pts(p)}"${a}/>`;
 
-/** Filled triangular head with its tip at (tx, ty), pointing along (dx, dy). */
-function head(tx: number, ty: number, dx: number, dy: number, len: number, wid: number, ink: string): string {
-  const l = Math.hypot(dx, dy) || 1;
-  const ux = dx / l;
-  const uy = dy / l;
-  const bx = tx - ux * len;
-  const by = ty - uy * len;
-  return poly(
-    [
-      [tx, ty],
-      [bx - uy * (wid / 2), by + ux * (wid / 2)],
-      [bx + uy * (wid / 2), by - ux * (wid / 2)],
-    ],
-    ` fill="${ink}" stroke="none"`,
-  );
-}
-
-/** A stroke-drawn arrow: path `d` (ending before the head) + head at (tx, ty) along (dx, dy). */
-function strokeArrow(c: GraphicCtx, d: string, tx: number, ty: number, dx: number, dy: number, extra = ''): string {
+/**
+ * A stroke-drawn arrow (v0.9.5): `spine` lays the centreline out in a box and ends at the head's
+ * tip; `fitArrow` sizes it so shaft + head fill the shape box exactly and the head sits on the
+ * path end, pointing along it, at any size (see arrowPath.ts).
+ */
+function strokeArrow(c: GraphicCtx, spine: (b: SpineBox) => Cubic[], extra = '', straight = false): string {
+  // A straight arrow's head spans the box height (its box is exactly the line and its head).
+  // A curved arrow's head is scaled down (proportions kept) when it is wider than the box.
+  const room = Math.min(c.w, c.h);
+  const full = Math.max(c.head * 1.1, c.shaft * 2.4);
+  const k = straight ? 1 : Math.min(1, room / full);
+  const wid = straight ? c.h : full * k;
+  const sh = Math.min(c.shaft * k, c.h);
+  const g = fitArrow(c.w, c.h, spine, sh, c.head * k, wid, straight ? 'x' : 'xy');
   return (
-    `<path d="${d}" fill="none" stroke="${c.ink}" stroke-width="${f(c.shaft)}" stroke-linecap="round" stroke-linejoin="round"${extra}/>` +
-    head(tx, ty, dx, dy, c.head, Math.max(c.head * 1.1, c.shaft * 2.4), c.ink)
+    `<path d="${cubicPath(g.shaft)}" fill="none" stroke="${c.ink}" stroke-width="${f(sh)}" stroke-linecap="round" stroke-linejoin="round"${extra}/>` +
+    poly(g.head, ` fill="${c.ink}" stroke="none"`)
   );
 }
 
-/** A 24-unit icon centred in the box, drawn in the stroke colour; `$F` marks filled bodies. */
+/** Clockwise circular arrow from the top, ending (tip) at 240° (screen angles, y down). */
+const rotateSpine = (b: SpineBox): Cubic[] => arcSegs((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.x1 - b.x0) / 2, (b.y1 - b.y0) / 2, -90, 240);
+
+/** A spine mirrored left ↔ right inside its box. */
+const mirrorSpine = (sp: (b: SpineBox) => Cubic[]) => (b: SpineBox): Cubic[] =>
+  sp(b).map((c) => c.map(([x, y]) => [b.x0 + b.x1 - x, y]) as Cubic);
+
+/**
+ * A 24-unit icon centred in the box, drawn in the stroke colour; `$F` marks filled bodies.
+ * Icon artwork stays within 0.9…23.1 of the grid, so a thick outline shrinks the icon (v0.9.5)
+ * rather than letting it paint outside the box.
+ */
 function icon(body: string) {
   return (c: GraphicCtx) => {
-    const k = Math.min(c.w, c.h) / 24;
+    const m = Math.min(c.w, c.h);
+    const k = Math.max(0.05, Math.min(m / 24, (m - c.sw) / 22.2));
     const ox = (c.w - 24 * k) / 2;
     const oy = (c.h - 24 * k) / 2;
     const stroke = /stroke="([^"]+)"/.exec(c.S)?.[1] ?? '#1f2937';
@@ -125,22 +139,22 @@ const marker = (id: string, name: string, o: Partial<GraphicTemplate>, draw: Gra
 });
 
 const STEP: GraphicTemplate[] = [
-  marker('step-circle', 'Numbered circle', {}, (c) => `<ellipse cx="${f(c.w / 2)}" cy="${f(c.h / 2)}" rx="${f(c.w / 2)}" ry="${f(c.h / 2)}"${c.F}${c.S}/>`),
+  marker('step-circle', 'Numbered circle', { edge: true }, (c) => `<ellipse cx="${f(c.w / 2)}" cy="${f(c.h / 2)}" rx="${f(c.w / 2)}" ry="${f(c.h / 2)}"${c.F}${c.S}/>`),
   marker('step-circle-outline', 'Outlined circle', { fill: '#ffffff', stroke: BLUE, strokeWidth: 2.5, textColor: BLUE }, (c) =>
     `<ellipse cx="${f(c.w / 2)}" cy="${f(c.h / 2)}" rx="${f(c.w / 2 - c.sw / 2)}" ry="${f(c.h / 2 - c.sw / 2)}"${c.F}${c.S}/>`),
-  marker('step-rounded', 'Rounded square', { fill: '#16a34a' }, (c) => `<rect width="${f(c.w)}" height="${f(c.h)}" rx="${f(Math.min(c.w, c.h) * 0.25)}"${c.F}${c.S}/>`),
+  marker('step-rounded', 'Rounded square', { fill: '#16a34a', edge: true }, (c) => `<rect width="${f(c.w)}" height="${f(c.h)}" rx="${f(Math.min(c.w, c.h) * 0.25)}"${c.F}${c.S}/>`),
   marker('step-square-outline', 'Outlined square', { fill: '#ffffff', stroke: INK, strokeWidth: 2, textColor: INK }, (c) =>
     `<rect x="${f(c.sw / 2)}" y="${f(c.sw / 2)}" width="${f(c.w - c.sw)}" height="${f(c.h - c.sw)}" rx="3"${c.F}${c.S}/>`),
-  marker('step-letter', 'Letter marker', { marker: 'letter', fill: '#9333ea', tags: 'letter alphabet a b c' }, (c) =>
+  marker('step-letter', 'Letter marker', { edge: true, marker: 'letter', fill: '#9333ea', tags: 'letter alphabet a b c' }, (c) =>
     `<ellipse cx="${f(c.w / 2)}" cy="${f(c.h / 2)}" rx="${f(c.w / 2)}" ry="${f(c.h / 2)}"${c.F}${c.S}/>`),
-  marker('step-diamond', 'Diamond', { fill: '#ea580c', w: 36, h: 36 }, (c) => poly([[c.w / 2, 0], [c.w, c.h / 2], [c.w / 2, c.h], [0, c.h / 2]], c.F + c.S)),
-  marker('step-pin', 'Map pin', { fill: '#dc2626', w: 28, h: 36, tags: 'location pin place' }, (c) => {
+  marker('step-diamond', 'Diamond', { edge: true, fill: '#ea580c', w: 36, h: 36 }, (c) => poly([[c.w / 2, 0], [c.w, c.h / 2], [c.w / 2, c.h], [0, c.h / 2]], c.F + c.S)),
+  marker('step-pin', 'Map pin', { edge: true, fill: '#dc2626', w: 28, h: 36, tags: 'location pin place' }, (c) => {
     const r = c.w / 2;
     return `<path d="M${f(r)},${f(c.h)}C${f(r * 0.7)},${f(c.h * 0.78)} 0,${f(r * 1.45)} 0,${f(r)}A${f(r)},${f(r)} 0 1 1 ${f(c.w)},${f(r)}C${f(c.w)},${f(r * 1.45)} ${f(r * 1.3)},${f(c.h * 0.78)} ${f(r)},${f(c.h)}z"${c.F}${c.S}/>`;
   }),
   marker('step-badge', 'Ringed badge', { fill: '#0f766e', stroke: '#ffffff', strokeWidth: 2 }, (c) =>
     `<ellipse cx="${f(c.w / 2)}" cy="${f(c.h / 2)}" rx="${f(c.w / 2)}" ry="${f(c.h / 2)}"${c.F} stroke="none"/>` +
-    `<ellipse cx="${f(c.w / 2)}" cy="${f(c.h / 2)}" rx="${f(c.w / 2 - 3.5)}" ry="${f(c.h / 2 - 3.5)}" fill="none"${c.S}/>`),
+    `<ellipse cx="${f(c.w / 2)}" cy="${f(c.h / 2)}" rx="${f(c.w / 2 - Math.max(3.5, c.sw / 2))}" ry="${f(c.h / 2 - Math.max(3.5, c.sw / 2))}" fill="none"${c.S}/>`),
 ];
 
 // ───────────────────────── Arrows ─────────────────────────
@@ -177,63 +191,45 @@ const block = (c: GraphicCtx, both: boolean, notch: boolean): string => {
 };
 
 const ARROWS: GraphicTemplate[] = [
-  arrowT('arrow-block', 'Thick arrow', {}, (c) => block(c, false, false)),
-  arrowT('arrow-block-double', 'Double thick arrow', { w: 110 }, (c) => block(c, true, false)),
-  arrowT('arrow-notched', 'Notched arrow', { fill: '#2563eb' }, (c) => block(c, false, true)),
-  arrowT('arrow-chevron', 'Chevron', { w: 40, h: 48, fill: '#16a34a', arrow: { shaft: 14, head: 18 } }, (c) =>
+  arrowT('arrow-block', 'Thick arrow', { edge: true }, (c) => block(c, false, false)),
+  arrowT('arrow-block-double', 'Double thick arrow', { w: 110, edge: true }, (c) => block(c, true, false)),
+  arrowT('arrow-notched', 'Notched arrow', { fill: '#2563eb', edge: true }, (c) => block(c, false, true)),
+  arrowT('arrow-chevron', 'Chevron', { edge: true, w: 40, h: 48, fill: '#16a34a', arrow: { shaft: 14, head: 18 } }, (c) =>
     poly([[0, 0], [c.shaft, 0], [c.w, c.h / 2], [c.shaft, c.h], [0, c.h], [c.w - c.shaft, c.h / 2]], c.F + c.S)),
-  arrowT('arrow-chevron-double', 'Double chevron', { w: 60, h: 40, fill: '#ea580c', arrow: { shaft: 10, head: 18 } }, (c) => {
+  arrowT('arrow-chevron-double', 'Double chevron', { edge: true, w: 60, h: 40, fill: '#ea580c', arrow: { shaft: 10, head: 18 } }, (c) => {
     const s = c.w / 2;
     const one = (x: number) => poly([[x, 0], [x + c.shaft, 0], [x + s, c.h / 2], [x + c.shaft, c.h], [x, c.h], [x + s - c.shaft, c.h / 2]], c.F + c.S);
     return one(0) + one(s);
   }),
-  arrowT('arrow-line', 'Line arrow', { h: 20, fill: INK, arrow: { shaft: 3, head: 12 } }, (c) =>
-    strokeArrow(c, `M${f(c.shaft / 2)},${f(c.h / 2)}H${f(c.w - c.head * 0.8)}`, c.w, c.h / 2, 1, 0)),
-  arrowT('arrow-dashed', 'Dashed arrow', { h: 20, fill: INK, arrow: { shaft: 3, head: 12 } }, (c) =>
-    strokeArrow(c, `M${f(c.shaft / 2)},${f(c.h / 2)}H${f(c.w - c.head * 0.8)}`, c.w, c.h / 2, 1, 0, ` stroke-dasharray="${f(c.shaft * 2.5)} ${f(c.shaft * 2)}"`)),
-  arrowT('arrow-curved', 'Curved arrow', { w: 90, h: 50, fill: '#e53935', arrow: { shaft: 5, head: 16 } }, (c) => {
-    const ex = c.w - c.head * 0.35;
-    const ey = c.h - c.head * 0.75;
-    return strokeArrow(c, `M${f(c.shaft)},${f(c.h - c.shaft / 2)}Q${f(c.w * 0.45)},${f(-c.h * 0.35)} ${f(ex)},${f(ey)}`, c.w, c.h, c.w - c.w * 0.45, c.h + c.h * 0.35);
-  }),
-  arrowT('arrow-s-curve', 'S-curve arrow', { w: 100, h: 50, fill: '#7c3aed', arrow: { shaft: 5, head: 16 } }, (c) => {
-    const ex = c.w - c.head * 0.8;
-    return strokeArrow(c, `M${f(c.shaft / 2)},${f(c.h - c.shaft)}C${f(c.w * 0.5)},${f(c.h)} ${f(c.w * 0.45)},${f(c.h * 0.1)} ${f(ex)},${f(c.h * 0.2)}`, c.w, c.h * 0.2, 1, 0);
-  }),
-  arrowT('arrow-elbow', 'Elbow arrow', { w: 70, h: 60, fill: '#0891b2', arrow: { shaft: 6, head: 16 } }, (c) => {
-    const y0 = Math.max(c.shaft / 2, c.head * 0.55);
-    const x1 = c.w - Math.max(c.shaft, c.head) * 0.6;
-    return strokeArrow(c, `M${f(c.shaft / 2)},${f(y0)}H${f(x1)}V${f(c.h - c.head * 0.8)}`, x1, c.h, 0, 1);
-  }),
-  arrowT('arrow-u-turn', 'U-turn arrow', { w: 60, h: 60, fill: '#db2777', arrow: { shaft: 6, head: 16 } }, (c) => {
-    const l = c.head * 0.6;
-    const r = c.w - c.head * 0.6;
-    const rad = (r - l) / 2;
-    return strokeArrow(c, `M${f(l)},${f(c.h - c.shaft / 2)}V${f(rad + c.shaft)}A${f(rad)},${f(rad)} 0 0 1 ${f(r)},${f(rad + c.shaft)}V${f(c.h - c.head * 0.8)}`, r, c.h, 0, 1);
-  }),
-  arrowT('arrow-rotate-cw', 'Rotate clockwise', { w: 50, h: 50, lockAspect: true, fill: '#16a34a', arrow: { shaft: 5, head: 14 }, tags: 'turn rotate clockwise cw' }, (c) => {
-    const r = Math.min(c.w, c.h) / 2 - Math.max(c.shaft, c.head * 0.6);
-    const cx = c.w / 2;
-    const cy = c.h / 2;
-    const a0 = -Math.PI * 0.5;
-    const a1 = Math.PI * 1.15;
-    const p = (a: number) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
-    const [x0, y0] = p(a0);
-    const [x1, y1] = p(a1);
-    return strokeArrow(c, `M${f(x0)},${f(y0)}A${f(r)},${f(r)} 0 1 1 ${f(x1)},${f(y1)}`, x1 + Math.sin(a1) * c.head * 0.5, y1 - Math.cos(a1) * c.head * 0.5, -Math.sin(a1), Math.cos(a1));
-  }),
-  arrowT('arrow-rotate-ccw', 'Rotate counter-clockwise', { w: 50, h: 50, lockAspect: true, fill: '#16a34a', arrow: { shaft: 5, head: 14 }, tags: 'turn rotate anticlockwise ccw' }, (c) => {
-    const r = Math.min(c.w, c.h) / 2 - Math.max(c.shaft, c.head * 0.6);
-    const cx = c.w / 2;
-    const cy = c.h / 2;
-    const a0 = -Math.PI * 0.5;
-    const a1 = -Math.PI * 0.15;
-    const p = (a: number) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
-    const [x0, y0] = p(a0);
-    const [x1, y1] = p(a1);
-    return strokeArrow(c, `M${f(x0)},${f(y0)}A${f(r)},${f(r)} 0 1 0 ${f(x1)},${f(y1)}`, x1 - Math.sin(a1) * c.head * 0.5, y1 + Math.cos(a1) * c.head * 0.5, Math.sin(a1), -Math.cos(a1));
-  }),
-  arrowT('arrow-triangle', 'Pointer triangle', { w: 30, h: 34, fill: INK, tags: 'play pointer triangle' }, (c) => poly([[0, 0], [c.w, c.h / 2], [0, c.h]], c.F + c.S)),
+  // v0.9.5: stroke arrows are laid out as a spine that ends at the head's tip and fitted to the
+  // box (strokeArrow / fitArrow), so the head stays on the path end and nothing paints outside.
+  arrowT('arrow-line', 'Line arrow', { h: 14, fill: INK, arrow: { shaft: 3, head: 12 } }, (c) =>
+    strokeArrow(c, (b) => [lineSeg([b.x0, c.h / 2], [b.x1, c.h / 2])], '', true)),
+  arrowT('arrow-dashed', 'Dashed arrow', { h: 14, fill: INK, arrow: { shaft: 3, head: 12 } }, (c) =>
+    strokeArrow(c, (b) => [lineSeg([b.x0, c.h / 2], [b.x1, c.h / 2])], ` stroke-dasharray="${f(c.shaft * 2.5)} ${f(c.shaft * 2)}"`, true)),
+  arrowT('arrow-curved', 'Curved arrow', { w: 90, h: 50, fill: '#e53935', arrow: { shaft: 5, head: 16 } }, (c) =>
+    // An arch from bottom left to bottom right; the control point puts its top on the box top.
+    strokeArrow(c, (b) => [quadSeg([b.x0, b.y1], [b.x0 + (b.x1 - b.x0) * 0.45, 2 * b.y0 - b.y1], [b.x1, b.y1])])),
+  arrowT('arrow-s-curve', 'S-curve arrow', { w: 100, h: 50, fill: '#7c3aed', arrow: { shaft: 5, head: 16 } }, (c) =>
+    strokeArrow(c, (b) => {
+      const W = b.x1 - b.x0;
+      return [[[b.x0, b.y1], [b.x0 + W * 0.5, b.y1], [b.x0 + W * 0.45, b.y0], [b.x1, b.y0]]];
+    })),
+  arrowT('arrow-elbow', 'Elbow arrow', { w: 70, h: 60, fill: '#0891b2', arrow: { shaft: 6, head: 16 } }, (c) =>
+    strokeArrow(c, (b) => [lineSeg([b.x0, b.y0], [b.x1, b.y0]), lineSeg([b.x1, b.y0], [b.x1, b.y1])])),
+  arrowT('arrow-u-turn', 'U-turn arrow', { w: 60, h: 60, fill: '#db2777', arrow: { shaft: 6, head: 16 } }, (c) =>
+    strokeArrow(c, (b) => {
+      // Up the left side, over a half-ellipse (never taller than the box allows), down the right.
+      const rx = (b.x1 - b.x0) / 2;
+      const ry = Math.min(rx, (b.y1 - b.y0) * 0.75);
+      const yc = b.y0 + ry;
+      return [lineSeg([b.x0, b.y1], [b.x0, yc]), ...arcSegs(b.x0 + rx, yc, rx, ry, 180, 360), lineSeg([b.x1, yc], [b.x1, b.y1])];
+    })),
+  arrowT('arrow-rotate-cw', 'Rotate clockwise', { w: 50, h: 50, lockAspect: true, fill: '#16a34a', arrow: { shaft: 5, head: 14 }, tags: 'turn rotate clockwise cw' }, (c) =>
+    strokeArrow(c, rotateSpine)),
+  arrowT('arrow-rotate-ccw', 'Rotate counter-clockwise', { w: 50, h: 50, lockAspect: true, fill: '#16a34a', arrow: { shaft: 5, head: 14 }, tags: 'turn rotate anticlockwise ccw' }, (c) =>
+    strokeArrow(c, mirrorSpine(rotateSpine))),
+  arrowT('arrow-triangle', 'Pointer triangle', { edge: true, w: 30, h: 34, fill: INK, tags: 'play pointer triangle' }, (c) => poly([[0, 0], [c.w, c.h / 2], [0, c.h]], c.F + c.S)),
 ];
 
 // ───────────────────────── Highlights ─────────────────────────
@@ -254,15 +250,15 @@ const hl = (id: string, name: string, o: Partial<GraphicTemplate>, draw: Graphic
 const frame = { fill: null, stroke: '#e53935', dash: 'dashed' as const };
 
 const HIGHLIGHTS: GraphicTemplate[] = [
-  hl('hl-rect', 'Highlight', {}, (c) => `<rect width="${f(c.w)}" height="${f(c.h)}"${c.F}${c.S}/>`),
-  hl('hl-round', 'Rounded highlight', {}, (c) => `<rect width="${f(c.w)}" height="${f(c.h)}" rx="${f(Math.min(c.w, c.h) * 0.25)}"${c.F}${c.S}/>`),
-  hl('hl-ellipse', 'Oval highlight', { fill: '#22c55e', fillOpacity: 0.3 }, (c) => `<ellipse cx="${f(c.w / 2)}" cy="${f(c.h / 2)}" rx="${f(c.w / 2)}" ry="${f(c.h / 2)}"${c.F}${c.S}/>`),
+  hl('hl-rect', 'Highlight', { edge: true }, (c) => `<rect width="${f(c.w)}" height="${f(c.h)}"${c.F}${c.S}/>`),
+  hl('hl-round', 'Rounded highlight', { edge: true }, (c) => `<rect width="${f(c.w)}" height="${f(c.h)}" rx="${f(Math.min(c.w, c.h) * 0.25)}"${c.F}${c.S}/>`),
+  hl('hl-ellipse', 'Oval highlight', { edge: true, fill: '#22c55e', fillOpacity: 0.3 }, (c) => `<ellipse cx="${f(c.w / 2)}" cy="${f(c.h / 2)}" rx="${f(c.w / 2)}" ry="${f(c.h / 2)}"${c.F}${c.S}/>`),
   hl('frame-dashed', 'Dashed frame', frame, (c) => `<rect x="${f(c.sw / 2)}" y="${f(c.sw / 2)}" width="${f(c.w - c.sw)}" height="${f(c.h - c.sw)}"${c.F}${c.S}/>`),
   hl('frame-dashed-round', 'Rounded dashed frame', { ...frame, stroke: '#2563eb' }, (c) =>
     `<rect x="${f(c.sw / 2)}" y="${f(c.sw / 2)}" width="${f(c.w - c.sw)}" height="${f(c.h - c.sw)}" rx="10"${c.F}${c.S}/>`),
   hl('frame-dashed-circle', 'Dashed circle', { ...frame, w: 70, h: 70 }, (c) =>
     `<ellipse cx="${f(c.w / 2)}" cy="${f(c.h / 2)}" rx="${f(c.w / 2 - c.sw / 2)}" ry="${f(c.h / 2 - c.sw / 2)}"${c.F}${c.S}/>`),
-  hl('hl-marker', 'Marker stroke', { h: 26, fillOpacity: 0.5 }, (c) =>
+  hl('hl-marker', 'Marker stroke', { edge: true, h: 26, fillOpacity: 0.5 }, (c) =>
     `<path d="M${f(c.w * 0.03)},${f(c.h * 0.18)}L${f(c.w)},0L${f(c.w * 0.97)},${f(c.h * 0.85)}L0,${f(c.h)}z"${c.F}${c.S}/>`),
   hl('hl-ring', 'Focus ring', { fill: null, stroke: '#e53935', strokeWidth: 5, w: 70, h: 70 }, (c) =>
     `<ellipse cx="${f(c.w / 2)}" cy="${f(c.h / 2)}" rx="${f(c.w / 2 - c.sw / 2)}" ry="${f(c.h / 2 - c.sw / 2)}"${c.F}${c.S}/>`),
@@ -273,11 +269,15 @@ const HIGHLIGHTS: GraphicTemplate[] = [
     const b = c.h - i;
     return `<path d="M${f(i)},${f(i + k)}V${f(i)}H${f(i + k)}M${f(r - k)},${f(i)}H${f(r)}V${f(i + k)}M${f(r)},${f(b - k)}V${f(b)}H${f(r - k)}M${f(i + k)},${f(b)}H${f(i)}V${f(b - k)}" fill="none"${c.S}/>`;
   }),
-  hl('hl-underline-wave', 'Wavy underline', { fill: null, stroke: '#e53935', strokeWidth: 2.5, h: 14 }, (c) => {
-    const n = Math.max(2, Math.round(c.w / 14));
-    const s = c.w / n;
-    let d = `M0,${f(c.h / 2)}`;
-    for (let i = 0; i < n; i++) d += `Q${f(i * s + s / 4)},${f(c.sw / 2)} ${f(i * s + s / 2)},${f(c.h / 2)}T${f((i + 1) * s)},${f(c.h / 2)}`;
+  hl('hl-underline-wave', 'Wavy underline', { fill: null, stroke: '#e53935', strokeWidth: 2.5, h: 10 }, (c) => {
+    // v0.9.5: the wave (stroke included) spans the box exactly: ends inset by half the stroke,
+    // control points chosen so the crests touch the top and bottom edges at any height.
+    const i = c.sw / 2;
+    const n = Math.max(2, Math.round((c.w - c.sw) / 14));
+    const s = Math.max(0, c.w - c.sw) / n;
+    const yc = c.sw - c.h / 2;
+    let d = `M${f(i)},${f(c.h / 2)}`;
+    for (let k = 0; k < n; k++) d += `Q${f(i + k * s + s / 4)},${f(yc)} ${f(i + k * s + s / 2)},${f(c.h / 2)}T${f(i + (k + 1) * s)},${f(c.h / 2)}`;
     return `<path d="${d}" fill="none"${c.S}/>`;
   }),
 ];
@@ -295,6 +295,7 @@ const co = (id: string, name: string, o: Partial<GraphicTemplate>, draw: Graphic
   stroke: INK,
   strokeWidth: 1.5,
   textArea: [0, 0, 1, 0.78],
+  edge: true,
   draw,
   ...o,
 });
@@ -306,8 +307,14 @@ const CALLOUTS: GraphicTemplate[] = [
     return `<path d="M${f(r)},0H${f(c.w - r)}Q${f(c.w)},0 ${f(c.w)},${f(r)}V${f(b - r)}Q${f(c.w)},${f(b)} ${f(c.w - r)},${f(b)}H${f(c.w * 0.32)}L${f(c.w * 0.14)},${f(c.h)}L${f(c.w * 0.18)},${f(b)}H${f(r)}Q0,${f(b)} 0,${f(b - r)}V${f(r)}Q0,0 ${f(r)},0z"${c.F}${c.S}/>`;
   }),
   co('callout-oval', 'Oval bubble', { textArea: [0.12, 0.08, 0.76, 0.66] }, (c) => {
+    // v0.9.5: the tail joins points that lie exactly on the oval (centre w/2, b/2), so the arc
+    // is the oval itself and never bulges past the box.
     const b = c.h * 0.8;
-    return `<path d="M${f(c.w * 0.3)},${f(b * 0.93)}L${f(c.w * 0.18)},${f(c.h)}L${f(c.w * 0.42)},${f(b * 0.98)}A${f(c.w / 2)},${f(b / 2)} 0 1 0 ${f(c.w * 0.3)},${f(b * 0.93)}z"${c.F}${c.S}/>`;
+    const p = (deg: number) => {
+      const a = (deg * Math.PI) / 180;
+      return `${f(c.w / 2 + (c.w / 2) * Math.cos(a))},${f(b / 2 + (b / 2) * Math.sin(a))}`;
+    };
+    return `<path d="M${p(114)}L${f(c.w * 0.18)},${f(c.h)}L${p(99)}A${f(c.w / 2)},${f(b / 2)} 0 1 0 ${p(114)}z"${c.F}${c.S}/>`;
   }),
   co('callout-rect', 'Callout box', {}, (c) => {
     const b = c.h * 0.78;
@@ -329,7 +336,7 @@ const CALLOUTS: GraphicTemplate[] = [
     const k = Math.min(c.w, c.h) * 0.22;
     return poly([[0, 0], [c.w, 0], [c.w, c.h - k], [c.w - k, c.h], [0, c.h]], c.F + c.S) + `<path d="M${f(c.w)},${f(c.h - k)}H${f(c.w - k)}V${f(c.h)}" fill="none"${c.S}/>`;
   }),
-  co('callout-banner', 'Info banner', { fill: '#eff6ff', stroke: BLUE, strokeWidth: 6, textArea: [0.06, 0, 0.94, 1] }, (c) =>
+  co('callout-banner', 'Info banner', { edge: false, fill: '#eff6ff', stroke: BLUE, strokeWidth: 6, textArea: [0.06, 0, 0.94, 1] }, (c) =>
     `<rect width="${f(c.w)}" height="${f(c.h)}"${c.F} stroke="none"/><path d="M${f(c.sw / 2)},0V${f(c.h)}" fill="none"${c.S}/>`),
   co('callout-tag', 'Label tag', { fill: '#dcfce7', stroke: '#16a34a', h: 44, textArea: [0.2, 0, 0.78, 1] }, (c) => {
     const k = Math.min(c.h / 2, c.w * 0.18);
@@ -411,4 +418,15 @@ export function searchGraphics(q: string): GraphicTemplate[] {
     const hay = `${t.name} ${t.category} ${t.tags ?? ''} ${t.id}`.toLowerCase();
     return words.every((w) => hay.includes(w));
   });
+}
+
+/**
+ * A template's markup for the box in `c` (v0.9.5): `edge` templates with a visible outline are
+ * drawn in a box inset by half the outline width, so the painted artwork matches the box.
+ */
+export function drawTemplate(t: GraphicTemplate, c: GraphicCtx): string {
+  const i = t.edge && !c.S.includes('stroke="none"') ? c.sw / 2 : 0;
+  if (!i) return t.draw(c);
+  const body = t.draw({ ...c, w: Math.max(0.5, c.w - 2 * i), h: Math.max(0.5, c.h - 2 * i) });
+  return `<g transform="translate(${f(i)} ${f(i)})">${body}</g>`;
 }

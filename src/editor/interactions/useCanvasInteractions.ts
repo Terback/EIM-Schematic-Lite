@@ -152,6 +152,13 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
         return;
       }
 
+      // v0.9.5: the rotation handle of a selected library graphic (Shift while dragging: 15° steps).
+      const rot = A.rotateHandleAt(raw, (HANDLE_PX + 2) / s.view.zoom);
+      if (rot && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+        A.startRotate(rot);
+        return;
+      }
+
       const handle = A.handleAt(raw, HANDLE_PX / s.view.zoom);
       if (handle && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
         A.startResize(handle.id, handle.handle);
@@ -204,6 +211,10 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
       }
       if (s.tool.kind === 'resize') {
         A.updateResize(p, e.altKey);
+        return;
+      }
+      if (s.tool.kind === 'rotate') {
+        A.updateRotate(raw, e.shiftKey);
         return;
       }
       if (s.tool.kind === 'bend') {
@@ -296,6 +307,7 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
       if (s.tool.kind === 'move' && s.tool.viaMouse) A.finishMove();
       else if (s.tool.kind === 'shape') A.shapeUp();
       else if (s.tool.kind === 'resize') A.finishResize();
+      else if (s.tool.kind === 'rotate') A.finishRotate();
       else if (s.tool.kind === 'bend') A.finishBend();
       else if (s.tool.kind === 'leads') A.finishLeadDrag();
       else if (s.tool.kind === 'crop') IA.cropUp();

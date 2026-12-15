@@ -70,8 +70,8 @@ export function useShortcuts() {
         }
         if (!['home', '+', '=', '-'].includes(key) && !ctrl) A.exitLeadEdit();
       }
-      // While a shape is being drawn or resized with the mouse, only Escape applies.
-      if ((s.tool.kind === 'resize' || (s.tool.kind === 'shape' && s.tool.draft)) && key !== 'escape') return;
+      // While a shape is being drawn, resized or rotated with the mouse, only Escape applies.
+      if ((s.tool.kind === 'resize' || s.tool.kind === 'rotate' || (s.tool.kind === 'shape' && s.tool.draft)) && key !== 'escape') return;
 
       if (ctrl) {
         const handled = (() => {

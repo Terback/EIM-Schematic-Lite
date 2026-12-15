@@ -50,6 +50,8 @@ export type ToolState =
   | { kind: 'graphic'; template: string }
   /** Dragging a resize handle of one shape (mouse only; commits on release). */
   | { kind: 'resize'; id: string; handle: ShapeHandle; orig: SchematicDoc }
+  /** v0.9.5: turning library graphic `id` with its rotation handle (mouse only; commits on release). */
+  | { kind: 'rotate'; id: string; orig: SchematicDoc }
   /** Choosing the rectangle for Selected Region export (never changes the document). */
   | { kind: 'region'; rect: Rect | null }
   /**

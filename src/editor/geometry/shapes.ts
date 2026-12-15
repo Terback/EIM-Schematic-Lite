@@ -64,7 +64,8 @@ export function shapeBounds(s: Shape): Rect {
   const pts = isLine(s) ? lineEnds(s) : boxCorners(s);
   const xs = pts.map((p) => p.x);
   const ys = pts.map((p) => p.y);
-  const pad = (s.stroke ? s.strokeWidth / 2 : 0) + (isLine(s) && (s.arrowStart || s.arrowEnd) ? arrowSize(s) / 2 : 0);
+  // v0.9.5: library graphics draw their outline inside the box, so their bounds are the box.
+  const pad = (s.stroke && s.type !== 'graphic' ? s.strokeWidth / 2 : 0) + (isLine(s) && (s.arrowStart || s.arrowEnd) ? arrowSize(s) / 2 : 0);
   const x = Math.min(...xs) - pad;
   const y = Math.min(...ys) - pad;
   return { x, y, w: Math.max(...xs) + pad - x, h: Math.max(...ys) + pad - y };
@@ -118,7 +119,8 @@ export function solidInside(s: Shape): boolean {
 
 /** Hit test in world units. Unfilled shapes are picked on their outline only. */
 export function hitShape(s: Shape, p: Point, tol: number): boolean {
-  const edge = tol + (s.stroke ? s.strokeWidth / 2 : 0);
+  // v0.9.5: a library graphic paints its outline inside its box, so it is hit on the box itself.
+  const edge = tol + (s.stroke && s.type !== 'graphic' ? s.strokeWidth / 2 : 0);
   if (isLine(s)) {
     const [a, b] = lineEnds(s);
     return distToSegment(p, a, b) <= edge;
@@ -208,6 +210,34 @@ export function resizeShape(s: Shape, h: ShapeHandle, p: Point): Shape {
   const c = toWorld(s, { x: (left + right) / 2, y: (top + bottom) / 2 });
   return { ...s, x: c.x - w / 2, y: c.y - hh / 2, w, h: hh };
 }
+
+// ───────────────────────── Rotation handle (v0.9.5) ─────────────────────────
+
+/** Library graphics can be turned freely with a rotation handle above the selection. */
+export const hasRotateHandle = (s: Shape) => s.type === 'graphic';
+
+/** Distance of the rotation handle above the top edge, in screen px. */
+export const ROTATE_HANDLE_PX = 22;
+
+/** The rotation handle: above the centre of the top edge in the shape's own (rotated) frame. */
+export function rotateHandlePos(s: Shape, gap: number): Point {
+  return toWorld(s, { x: 0, y: -s.h / 2 - gap });
+}
+
+/**
+ * Rotation (degrees clockwise) that turns the shape's top towards world point p, about its
+ * centre. `step` > 0 snaps to multiples of step; otherwise whole degrees, with the right angles
+ * caught within `magnet` degrees.
+ */
+export function rotationToward(s: Shape, p: Point, step = 0, magnet = 3): number {
+  const c = shapeCenter(s);
+  if (Math.hypot(p.x - c.x, p.y - c.y) < 1e-6) return s.rotation;
+  const deg = (Math.atan2(p.x - c.x, -(p.y - c.y)) * 180) / Math.PI;
+  if (step > 0) return normDeg(Math.round(deg / step) * step);
+  const right = Math.round(deg / 90) * 90;
+  return normDeg(Math.abs(deg - right) <= magnet ? right : deg);
+}
+
 
 // ───────────────────────── Rotate / mirror / move ─────────────────────────
 
