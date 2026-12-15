@@ -329,6 +329,10 @@ Key separations:
   its generated value is unchanged, else it is a conflict the UI confirms (`bom-refresh`). Never
   regenerate automatically. Paste remaps `bom.ids` / row `src`. Untrusted table JSON goes through
   `parseTable`.
+- Layout (v0.9.7): toolbar 52 px / buttons 38 px from 1000 px window width (compact below), status
+  bar 32 px. The library width is a browser preference (`schematic-lite:sidebar-width`, 200–520 px,
+  default 272), never stored in projects; the canvas size comes only from its ResizeObserver, so
+  resizing the library never changes the view or the drawing.
 - Keep dependencies minimal: React, Zustand, Tailwind, and MathJax (loaded lazily, equations only). No backend.
 
 ## Interaction rules (do not break)

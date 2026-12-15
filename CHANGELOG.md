@@ -3,6 +3,22 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [0.9.7] - 2026-12-15
+
+Interface sizing and resizable library.
+
+### Interface
+- Top toolbar: 52 px high, 38 px buttons and 18 % larger icons (was 44 / 32 px); same layout, icons
+  and functions. Below 1000 px window width it returns to the compact size and below 1180 px the
+  product name is hidden, so no tool is clipped down to 900 px wide.
+- Library sidebar: default width 272 px (was 240), larger component icons (44 px), names and
+  category headers. Drag the divider between the library and the canvas to resize it
+  (200–520 px, and never more than half the window); double-click it for the default width;
+  arrow keys when focused. The width is remembered in this browser; collapsing still works. The
+  component grid reflows to fit more components per row as the library widens.
+- Status bar: 32 px high (was 28), larger text and shortcut keys.
+- The canvas follows the library width; drawing coordinates, zoom and geometry are unchanged.
+
 ## [0.9.6] - 2026-12-15
 
 Component List & BOM generator and an editable Table Object.

@@ -54,7 +54,7 @@ export function GraphicsGallery({ button }: { button: (p: { open: boolean; toggl
     <div className="relative" ref={ref}>
       {button({ open, toggle: () => (open ? setOpen(false) : (setQ(''), setOpen(true))) })}
       {open && (
-        <div className="absolute left-0 top-9 z-40 w-[470px] rounded-lg border border-slate-200 bg-white shadow-xl" data-testid="graphics-popup">
+        <div className="absolute left-0 top-[calc(100%+6px)] z-40 w-[470px] rounded-lg border border-slate-200 bg-white shadow-xl" data-testid="graphics-popup">
           <div className="flex items-center gap-2 border-b border-slate-100 p-2">
             <input
               className="input flex-1 py-1 text-[12.5px]"

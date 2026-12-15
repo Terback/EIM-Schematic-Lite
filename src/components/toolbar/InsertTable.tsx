@@ -36,7 +36,7 @@ export function InsertTable({ button }: { button: (p: { open: boolean; toggle: (
     <div className="relative" ref={ref}>
       {button({ open, toggle: () => (setHover(null), setOpen((v) => !v)) })}
       {open && (
-        <div className="absolute left-0 top-9 z-40 w-[214px] rounded-lg border border-slate-200 bg-white p-2.5 shadow-xl" data-testid="table-insert-popup">
+        <div className="absolute left-0 top-[calc(100%+6px)] z-40 w-[214px] rounded-lg border border-slate-200 bg-white p-2.5 shadow-xl" data-testid="table-insert-popup">
           <div className="mb-1.5 text-[12px] text-slate-600" data-testid="table-insert-label">
             {hover ? `${hover.c} × ${hover.r} table (columns × rows)` : 'Insert Table'}
           </div>
