@@ -1,4 +1,5 @@
 import type {
+  ShapeGraphic,
   ComponentInstance,
   IcSpec,
   InstrumentDef,
@@ -34,6 +35,7 @@ import { resolveSymbol } from '../library/registry';
 import { DEFAULT_SETTINGS } from '../store/editorStore';
 import { parseInstrumentConfig } from '../editor/instruments';
 import { parseLeads } from '../editor/geometry/leads';
+import { cleanGraphic } from '../editor/geometry/shapes';
 import { DEFAULT_EQUATION_COLOR, MAX_EQUATION_SVG, MAX_LATEX } from '../editor/math/equation';
 import { MAX_BEND_POINTS, normAngle } from '../editor/geometry/jumperPath';
 import { MAX_SVG_CHARS, assetProblems, isBase64, pngSize, pruneImages } from '../editor/images/images';
@@ -283,7 +285,8 @@ const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 const hex = (v: unknown): string | undefined => (typeof v === 'string' && HEX_COLOR.test(v) ? v.toLowerCase() : undefined);
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const align = (v: unknown): TextAlign => (v === 'center' || v === 'right' ? v : 'left');
-const SHAPE_TYPES = new Set(['rect', 'ellipse', 'line', 'textbox', 'equation', 'image']);
+const SHAPE_TYPES = new Set(['rect', 'ellipse', 'line', 'textbox', 'equation', 'image', 'graphic']);
+const GRAPHIC_ID = /^[a-z0-9][a-z0-9-]{0,47}$/;
 const IMAGE_KEY = /^img-(png|svg)-[0-9a-f]{16}-[0-9a-z]{1,12}$/;
 
 /** Image shape data: an asset key, an optional crop (finite, positive size) and opacity. */
@@ -359,6 +362,9 @@ export function parseShape(v: unknown): Shape | null {
   if (type === 'equation' && !equation) return null;
   const image = type === 'image' ? parseShapeImage(v.image) : null;
   if (type === 'image' && !image) return null;
+  const gv = isObj(v.graphic) ? v.graphic : null;
+  if (type === 'graphic' && !(gv && typeof gv.template === 'string' && GRAPHIC_ID.test(gv.template))) return null;
+  const graphic = type === 'graphic' && gv ? cleanGraphic(gv as unknown as ShapeGraphic) : null;
   const w = clamp(num(v.w, 80), line ? -1e5 : 1, 1e5);
   const h = clamp(num(v.h, line ? 0 : 50), line ? -1e5 : 1, 1e5);
   const stroke = v.stroke === null ? null : hex(v.stroke) ?? (type === 'textbox' ? null : '#1e88e5');
@@ -380,7 +386,8 @@ export function parseShape(v: unknown): Shape | null {
     ...(image ? { image, stroke: null, fill: null } : {}),
     ...(line && v.arrowStart === true ? { arrowStart: true } : {}),
     ...(line && v.arrowEnd === true ? { arrowEnd: true } : {}),
-    ...(type === 'textbox' ? { label: parseShapeText(v.label) } : {}),
+    ...(type === 'textbox' || (graphic && isObj(v.label)) ? { label: parseShapeText(v.label) } : {}),
+    ...(graphic ? { graphic } : {}),
     ...(equation ? { equation, stroke: null, fill: null } : {}),
     layer: v.layer === 'back' ? 'back' : 'front',
     ...(typeof v.mount === 'string' && SAFE_ID.test(v.mount) ? { mount: v.mount } : {}),

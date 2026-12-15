@@ -46,6 +46,8 @@ import { newId } from '../utils/id';
 import { toggleNoConnect } from './tools/noConnect';
 import { autoIsJumper } from './tools/wireType';
 import { alignDoc, alignUnits, type AlignOp } from './tools/align';
+import { createGraphic } from './graphics/create';
+import { GRAPHIC_BY_ID } from './graphics/templates';
 import { moveGuides, resizeSnap, sizeGuides } from './geometry/objectGuides';
 import { componentBodyRect, textItemLayout, unionRect } from './geometry/bounds';
 import type { SnapGuide } from './geometry/smartSnap';
@@ -1233,6 +1235,38 @@ export function openContextMenu(screen: Point, hitId: string | null, world?: Poi
   s.setContextMenu(layerTargets().length || alignCount() >= 2 ? { x: screen.x, y: screen.y } : null);
 }
 
+// ───────────────────────── Graphics & Icons (v0.9.4) ─────────────────────────
+
+/** Start placing library graphic `template` (each click places one; Esc ends). */
+export function startGraphic(template: string) {
+  const s = st();
+  if (!GRAPHIC_BY_ID[template]) return;
+  if (s.tool.kind === 'move') cancelMove();
+  s.setSelection([]);
+  s.setTool({ kind: 'graphic', template });
+}
+
+/** The graphic the next click would place at `at` (ghost preview; nothing is consumed). */
+export function graphicDraft(at: Point, id = '__ghost__'): Shape | null {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'graphic') return null;
+  const tpl = GRAPHIC_BY_ID[t.template];
+  return tpl ? createGraphic(tpl, at, id, s.stepNext) : null;
+}
+
+/**
+ * Place the current graphic centred at `p` (one undo step). Step markers use the next number;
+ * with Auto Increment on, the sequence advances only when a marker is actually placed.
+ */
+export function placeGraphic(p: Point) {
+  const s = st();
+  const shape = graphicDraft(p, newId('s'));
+  if (!shape) return;
+  s.commit(addShape(s.doc, shape));
+  if (GRAPHIC_BY_ID[shape.graphic!.template]?.marker && s.stepAuto) s.setStepNext(s.stepNext + 1);
+}
+
 // ───────────────────────── Align & Distribute (v0.9.4) ─────────────────────────
 
 /** Number of selected units that Align can move (mounted parts and net labels excluded). */
@@ -1351,6 +1385,8 @@ export function toolLabel(t: ToolState): string {
       return t.textKind === 'label' ? 'Label' : 'Text';
     case 'shape':
       return t.draft ? 'Shape (drawing)' : 'Shape';
+    case 'graphic':
+      return `Place ${GRAPHIC_BY_ID[t.template]?.name ?? 'graphic'}`;
     case 'resize':
       return 'Resize';
     case 'region':

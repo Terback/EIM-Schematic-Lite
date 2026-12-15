@@ -24,6 +24,8 @@ function hintsFor(tool: ToolState, hover: Hit | null, hasSelection: boolean, ben
       return [['Click', 'confirm'], ['R', 'rotate'], ['X/Y', 'mirror'], ['Esc', 'cancel']];
     case 'text':
       return [['Click', 'place text'], ['Esc', 'cancel']];
+    case 'graphic':
+      return [['Click', 'place'], ['E', 'edit after placing'], ['Esc', 'done']];
     case 'shape':
       return [['Drag', 'draw shape'], ['Shift', 'square / 45°'], ['Esc', 'cancel']];
     case 'resize':

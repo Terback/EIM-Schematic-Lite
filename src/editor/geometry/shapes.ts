@@ -1,7 +1,7 @@
 // Pure geometry for annotation shapes (rectangles, ellipses, lines/arrows, text boxes).
 // Shapes are graphics only: nothing here touches wires, pins or junctions.
 
-import type { Point, Rect, SchematicDoc, Shape, ShapeText, ShapeType } from '../../types';
+import type { Point, Rect, SchematicDoc, Shape, ShapeGraphic, ShapeText, ShapeType } from '../../types';
 import { distToSegment } from './snap';
 import { FONT_FAMILIES, layoutMode, layoutTextBox } from '../text/textLayout';
 
@@ -113,7 +113,7 @@ export function textOverflowRect(s: Shape): Rect | null {
 
 /** Does a click inside the shape (not just on its outline) select it? */
 export function solidInside(s: Shape): boolean {
-  return s.type === 'textbox' || s.type === 'equation' || s.type === 'image' || (!!s.fill && s.fillOpacity > 0.02);
+  return s.type === 'textbox' || s.type === 'equation' || s.type === 'image' || s.type === 'graphic' || (!!s.fill && s.fillOpacity > 0.02);
 }
 
 /** Hit test in world units. Unfilled shapes are picked on their outline only. */
@@ -387,6 +387,10 @@ export interface ShapeStyle {
   arrowStart?: boolean;
   arrowEnd?: boolean;
   label?: Partial<ShapeText>;
+  graphic?: Partial<ShapeGraphic>;
+  /** Box size (top-left kept); box shapes only. */
+  w?: number;
+  h?: number;
 }
 
 /**
@@ -416,7 +420,10 @@ export function applyShapeStyle(s: Shape, p: ShapeStyle): Shape {
     if (p.arrowStart !== undefined) setFlag(out, 'arrowStart', p.arrowStart);
     if (p.arrowEnd !== undefined) setFlag(out, 'arrowEnd', p.arrowEnd);
   }
-  if (p.label && s.type === 'textbox') {
+  if (p.graphic && s.graphic) out.graphic = cleanGraphic({ ...s.graphic, ...p.graphic });
+  if (!line && p.w !== undefined && Number.isFinite(p.w)) out.w = Math.min(1e5, Math.max(MIN_SHAPE, p.w));
+  if (!line && p.h !== undefined && Number.isFinite(p.h)) out.h = Math.min(1e5, Math.max(MIN_SHAPE, p.h));
+  if (p.label && (s.type === 'textbox' || s.type === 'graphic')) {
     const base = s.label ?? { text: '', size: 12, color: '#1f2937', align: 'left' as const };
     const l: ShapeText = { ...base, ...p.label };
     if (!l.bold) delete l.bold;
@@ -425,6 +432,17 @@ export function applyShapeStyle(s: Shape, p: ShapeStyle): Shape {
     if (l.padding !== undefined) l.padding = Math.min(100, Math.max(0, Number.isFinite(l.padding) ? l.padding : 4));
     out.label = l;
   }
+  return out;
+}
+
+/** Graphic data clamped to its limits (also used for untrusted files). */
+export function cleanGraphic(g: ShapeGraphic): ShapeGraphic {
+  const out: ShapeGraphic = { template: g.template };
+  if (typeof g.text === 'string' && g.text) out.text = g.text.slice(0, 12);
+  if (g.textColor && /^#[0-9a-f]{6}$/i.test(g.textColor)) out.textColor = g.textColor.toLowerCase();
+  if (typeof g.opacity === 'number' && Number.isFinite(g.opacity) && g.opacity < 1) out.opacity = Math.max(0.05, g.opacity);
+  if (typeof g.shaft === 'number' && Number.isFinite(g.shaft)) out.shaft = Math.min(200, Math.max(0.5, g.shaft));
+  if (typeof g.head === 'number' && Number.isFinite(g.head)) out.head = Math.min(400, Math.max(1, g.head));
   return out;
 }
 

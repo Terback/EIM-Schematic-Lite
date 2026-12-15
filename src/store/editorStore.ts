@@ -46,6 +46,8 @@ export type ToolState =
   | { kind: 'text'; textKind: 'text' | 'label' }
   /** Draw an annotation shape by dragging from `draft.a` to `draft.b`. */
   | { kind: 'shape'; preset: ShapePreset; draft?: { a: Point; b: Point } }
+  /** v0.9.4: place library graphic `template` with each click (Esc ends). */
+  | { kind: 'graphic'; template: string }
   /** Dragging a resize handle of one shape (mouse only; commits on release). */
   | { kind: 'resize'; id: string; handle: ShapeHandle; orig: SchematicDoc }
   /** Choosing the rectangle for Selected Region export (never changes the document). */
@@ -144,6 +146,9 @@ export interface EditorState {
   jumperWires: boolean;
   /** v0.9.4: new wire type: 'auto' (from the starting anchor, default), or a manual choice. */
   wireType: WireType;
+  /** v0.9.4 step markers: Auto Increment, and the number the next marker shows. */
+  stepAuto: boolean;
+  stepNext: number;
   /** Routing of newly drawn jumper wires (v0.9.3; v0.9.4: Free Curve by default, remembered). */
   jumperRoute: JumperRoute;
   /**
@@ -195,6 +200,8 @@ export interface EditorState {
   setWireColor: (c: string | undefined) => void;
   setJumperWires: (on: boolean) => void;
   setWireType: (t: WireType) => void;
+  setStepAuto: (on: boolean) => void;
+  setStepNext: (n: number) => void;
   setJumperRoute: (r: JumperRoute) => void;
   setAngleSnap: (on: boolean) => void;
   setJumperMode: (m: JumperMode) => void;
@@ -242,6 +249,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   wireColor: undefined,
   jumperWires: false,
   wireType: 'auto',
+  stepAuto: true,
+  stepNext: 1,
   jumperRoute: 'curve',
   jumperMode: 'quick',
   angleSnap: true,
@@ -338,6 +347,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   setRefImage: (refImage) => set({ refImage, dirty: true }),
   setWireColor: (wireColor) => set({ wireColor }),
   setJumperWires: (jumperWires) => set({ jumperWires }),
+  setStepAuto: (stepAuto) => set({ stepAuto }),
+  setStepNext: (n) => set({ stepNext: Math.min(9999, Math.max(1, Math.floor(Number.isFinite(n) ? n : 1))) }),
   setWireType: (wireType) => set(wireType === 'auto' ? { wireType } : { wireType, jumperWires: wireType === 'jumper' }),
   setJumperRoute: (jumperRoute) => set({ jumperRoute }),
   setAngleSnap: (angleSnap) => set({ angleSnap }),

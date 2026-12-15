@@ -3,6 +3,7 @@ import { arrowSize, isLine, lineEnds, shapeCenter } from '../geometry/shapes';
 import { scopeSvgIds } from '../../library/svgIds';
 import { cropOf } from '../images/images';
 import { layoutTextBox } from '../text/textLayout';
+import { GRAPHIC_BY_ID } from '../graphics/templates';
 
 const fmt = (v: number) => String(Math.round(v * 100) / 100);
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -138,6 +139,44 @@ function imageBody(s: Shape, images: Record<string, ImageAsset> | undefined, hre
   return `<svg ${box} viewBox="${num(c.x)} ${num(c.y)} ${num(c.w)} ${num(c.h)}" preserveAspectRatio="none" overflow="hidden"${opacity}>${content}</svg>`;
 }
 
+/**
+ * A library graphic (v0.9.4): its template drawn in the box with the shape's colours; step
+ * markers add their number, callouts their text (same layout as text boxes). Unknown templates
+ * (e.g. from a newer version) draw as a dashed placeholder.
+ */
+function graphicBody(s: Shape, font: string): string {
+  const g = s.graphic;
+  const t = g ? GRAPHIC_BY_ID[g.template] : undefined;
+  if (!g || !t) return `<rect x="${fmt(s.x)}" y="${fmt(s.y)}" width="${fmt(s.w)}" height="${fmt(s.h)}" fill="none" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4 3"/>`;
+  const ink = color(s.fill) ?? color(s.stroke) ?? '#1f2937';
+  let body = t.draw({
+    w: s.w,
+    h: s.h,
+    F: fillAttrs(s),
+    S: strokeAttrs(s),
+    ink,
+    sw: s.strokeWidth,
+    dash: s.dash === 'solid' ? null : s.dash,
+    shaft: g.shaft ?? t.arrow?.shaft ?? 10,
+    head: g.head ?? t.arrow?.head ?? 20,
+  });
+  if (t.marker && g.text) {
+    // Centre of the marker (the pin's round head for map pins); size fits the text.
+    const cy = t.id === 'step-pin' ? s.w / 2 : s.h / 2;
+    const room = t.id === 'step-pin' ? s.w : Math.min(s.w, s.h);
+    const size = Math.min(room * 0.55, (room * 0.86) / Math.max(1, g.text.length * 0.62));
+    body += textBlock(s.w / 2, cy, g.text, size, 'center', color(g.textColor) ?? '#ffffff', font, true);
+  }
+  if (t.textArea && s.label?.text) {
+    const [ax, ay, aw, ah] = t.textArea;
+    const L = s.label;
+    const r = layoutTextBox(L, { x: ax * s.w, y: ay * s.h, w: aw * s.w, h: ah * s.h, stroke: 0 }, font);
+    body += textBlock(r.x, r.cy, r.lines.join('\n'), r.size, L.align, color(L.color) ?? '#1f2937', r.font, L.bold, L.italic);
+  }
+  const op = g.opacity !== undefined && g.opacity < 1 ? ` opacity="${num(Math.max(0, g.opacity))}"` : '';
+  return `<g transform="translate(${num(s.x)} ${num(s.y)})"${op}>${body}</g>`;
+}
+
 /** One annotation shape as SVG markup. `data` adds a data-id (editor only). */
 export function renderShape(
   s: Shape,
@@ -152,6 +191,7 @@ export function renderShape(
   const rot = s.rotation ? ` transform="rotate(${fmt(s.rotation)} ${fmt(c.x)} ${fmt(c.y)})"` : '';
   if (s.type === 'equation') return `<g${data}${rot}>${equationBody(s)}</g>`;
   if (s.type === 'image') return `<g${data}${rot}>${imageBody(s, images, imageHref)}</g>`;
+  if (s.type === 'graphic') return `<g${data}${rot}>${graphicBody(s, font)}</g>`;
   let body: string;
   if (s.type === 'ellipse') {
     body = `<ellipse cx="${fmt(c.x)}" cy="${fmt(c.y)}" rx="${fmt(s.w / 2)}" ry="${fmt(s.h / 2)}"${fillAttrs(s)}${strokeAttrs(s)}/>`;

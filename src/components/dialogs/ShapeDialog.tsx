@@ -5,6 +5,7 @@ import { applyShapeStyle, isLine, styleShapes, type ShapeStyle } from '../../edi
 import { ANNOTATION_COLORS, ColorPicker } from '../ColorPicker';
 import { Modal } from './Modal';
 import { TextStyleFields } from './TextStyleFields';
+import { GRAPHIC_BY_ID } from '../../editor/graphics/templates';
 
 const WIDTHS = [0.5, 1, 1.5, 2, 3, 4, 6, 8];
 const DASHES: { id: LineDash; label: string }[] = [
@@ -30,7 +31,7 @@ const FONTS: { id: TextFontFamily | ''; label: string }[] = [
 ];
 const segBtn = (on: boolean) => `px-2 py-1 text-[12px] ${on ? 'bg-blue-600 text-white' : 'bg-white text-slate-700 hover:bg-slate-50'}`;
 
-const TYPE_NAMES = { rect: 'Rectangle', ellipse: 'Ellipse', line: 'Line', textbox: 'Text box', equation: 'Equation', image: 'Image' };
+const TYPE_NAMES = { rect: 'Rectangle', ellipse: 'Ellipse', line: 'Line', textbox: 'Text box', equation: 'Equation', image: 'Image', graphic: 'Graphic' };
 
 /**
  * E / double-click / right-click → Edit on annotation shapes. Every change previews live on the
@@ -52,12 +53,20 @@ export function ShapeDialog({ ids, base }: { ids: string[]; base?: SchematicDoc 
   const anyLine = shapes.some(isLine);
   const anyBox = shapes.some((s) => !isLine(s));
   const anyRadius = shapes.some((s) => s.type === 'rect' || s.type === 'textbox');
-  const textbox = shapes.length === 1 && first.type === 'textbox' ? first : null;
+  const tpl = first.graphic ? GRAPHIC_BY_ID[first.graphic.template] : undefined;
+  const graphic = shapes.length === 1 && first.type === 'graphic' ? first : null;
+  // Text boxes and callouts edit their text with the same fields.
+  const textbox = shapes.length === 1 && (first.type === 'textbox' || (graphic && tpl?.textArea)) ? first : null;
   const n = shapes.length;
 
   const result = (p: ShapeStyle) => styleShapes(open, ids, p);
   const update = (p: ShapeStyle) => {
-    const next = { ...patch, ...p, ...(p.label ? { label: { ...patch.label, ...p.label } } : {}) };
+    const next = {
+      ...patch,
+      ...p,
+      ...(p.label ? { label: { ...patch.label, ...p.label } } : {}),
+      ...(p.graphic ? { graphic: { ...patch.graphic, ...p.graphic } } : {}),
+    };
     setPatch(next);
     setDocTransient(result(next));
   };
@@ -68,7 +77,7 @@ export function ShapeDialog({ ids, base }: { ids: string[]; base?: SchematicDoc 
   const apply = () => {
     const next = result(patch);
     // A new text box left empty and invisible is not worth keeping.
-    const empty = base && textbox && !textbox.label?.text.trim() && !textbox.stroke && !textbox.fill;
+    const empty = base && textbox && textbox.type === 'textbox' && !textbox.label?.text.trim() && !textbox.stroke && !textbox.fill;
     if (empty || next === start) close();
     else {
       commit(next, start);
@@ -81,7 +90,7 @@ export function ShapeDialog({ ids, base }: { ids: string[]; base?: SchematicDoc 
 
   return (
     <Modal
-      title={n === 1 ? `${TYPE_NAMES[first.type]}${textbox ? '' : ' style'}` : `Shape style — ${n} shapes`}
+      title={n === 1 ? (tpl ? tpl.name : `${TYPE_NAMES[first.type]}${textbox ? '' : ' style'}`) : `Shape style — ${n} shapes`}
       onClose={close}
       width={470}
       footer={
@@ -96,6 +105,82 @@ export function ShapeDialog({ ids, base }: { ids: string[]; base?: SchematicDoc 
       }
     >
       <div className="space-y-4">
+        {graphic && tpl && (
+          <div className={row} data-testid="graphic-fields">
+            {tpl.marker && (
+              <>
+                <span className={lab}>{tpl.marker === 'letter' ? 'Letter' : 'Number'}</span>
+                <div className="flex items-center gap-3">
+                  <input
+                    className="input w-20 py-1"
+                    autoFocus
+                    maxLength={12}
+                    value={graphic.graphic?.text ?? ''}
+                    onChange={(e) => update({ graphic: { text: e.target.value } })}
+                    data-testid="graphic-text"
+                  />
+                  <span className={lab}>Text colour</span>
+                </div>
+                <span />
+                <ColorPicker
+                  value={graphic.graphic?.textColor ?? tpl.textColor}
+                  onChange={(c) => update({ graphic: { textColor: c ?? tpl.textColor } })}
+                  presets={ANNOTATION_COLORS}
+                  noneLabel="Default"
+                  testId="graphic-text-color"
+                />
+              </>
+            )}
+            {tpl.arrow && (
+              <>
+                <span className={lab}>Arrow</span>
+                <div className="flex flex-wrap items-center gap-2 text-[12px] text-slate-600">
+                  Length
+                  <input type="number" className="input w-16 py-1" min={4} step={5} value={Math.round(graphic.w)} onChange={(e) => Number.isFinite(e.target.valueAsNumber) && update({ w: e.target.valueAsNumber })} data-testid="graphic-length" />
+                  Width
+                  <input type="number" className="input w-14 py-1" min={0.5} step={1} value={graphic.graphic?.shaft ?? tpl.arrow.shaft} onChange={(e) => Number.isFinite(e.target.valueAsNumber) && update({ graphic: { shaft: e.target.valueAsNumber } })} data-testid="graphic-shaft" />
+                  Head
+                  <input type="number" className="input w-14 py-1" min={1} step={1} value={graphic.graphic?.head ?? tpl.arrow.head} onChange={(e) => Number.isFinite(e.target.valueAsNumber) && update({ graphic: { head: e.target.valueAsNumber } })} data-testid="graphic-head" />
+                </div>
+              </>
+            )}
+            <span className={lab}>Size</span>
+            <div className="flex items-center gap-2 text-[12px] text-slate-600">
+              W
+              <input
+                type="number"
+                className="input w-16 py-1"
+                min={4}
+                value={Math.round(graphic.w)}
+                onChange={(e) => Number.isFinite(e.target.valueAsNumber) && update(graphic.lockAspect ? { w: e.target.valueAsNumber, h: (e.target.valueAsNumber * graphic.h) / graphic.w } : { w: e.target.valueAsNumber })}
+                data-testid="graphic-w"
+              />
+              H
+              <input
+                type="number"
+                className="input w-16 py-1"
+                min={4}
+                value={Math.round(graphic.h)}
+                onChange={(e) => Number.isFinite(e.target.valueAsNumber) && update(graphic.lockAspect ? { h: e.target.valueAsNumber, w: (e.target.valueAsNumber * graphic.w) / graphic.h } : { h: e.target.valueAsNumber })}
+                data-testid="graphic-h"
+              />
+            </div>
+            <span className={lab}>Opacity</span>
+            <div className="flex items-center gap-2">
+              <input
+                type="range"
+                min={5}
+                max={100}
+                step={5}
+                className="w-48"
+                value={Math.round((graphic.graphic?.opacity ?? 1) * 100)}
+                onChange={(e) => update({ graphic: { opacity: e.target.valueAsNumber / 100 } })}
+                data-testid="graphic-opacity"
+              />
+              <span className="w-10 text-[12px] text-slate-600">{Math.round((graphic.graphic?.opacity ?? 1) * 100)}%</span>
+            </div>
+          </div>
+        )}
         {textbox && (
           <div>
             <label className="label">Text</label>

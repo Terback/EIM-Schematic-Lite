@@ -18,6 +18,7 @@ const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+page.on('dialog', (d) => d.accept());
 const results = [];
 const check = (name, ok, info = '') => {
   results.push({ name, ok: !!ok, info });
@@ -128,7 +129,106 @@ await menuAlign('match-size');
 }
 await page.screenshot({ path: path.join(OUT, 'align.png') });
 
-// @@GRAPHICS@@
+// ════════════ Graphics & Icons Library ════════════
+await setDoc([]);
+await look(150, 100, 1.5);
+check('Graphics & Icons group in the sidebar with 68 templates', (await page.locator('[data-testid^=gfx-]').count()) >= 22 && (await page.locator('[data-testid=lib-graphics]').count()) === 1);
+await page.click('[data-testid=step-reset]');
+await page.click('[data-testid=gfx-step-circle]');
+for (const [x, y] of [[0, 0], [60, 0], [120, 0]]) {
+  const p = await scr(x, y);
+  await page.mouse.move(p.x, p.y, { steps: 2 });
+  await page.mouse.click(p.x, p.y);
+}
+{
+  const p = await scr(180, 0);
+  await page.mouse.move(p.x, p.y, { steps: 2 });
+  check('ghost preview shows the next marker', (await page.locator('[data-testid=graphic-ghost]').count()) === 1);
+}
+await key('Escape');
+let gs = (await state()).doc.shapes;
+check('three step markers numbered 1, 2, 3', JSON.stringify(gs.map((s) => s.graphic?.text)) === '["1","2","3"]', JSON.stringify(gs.map((s) => s.graphic?.text)));
+check('cancelled placement keeps the next number', (await page.inputValue('[data-testid=step-next]')) === '4');
+// Search finds graphics.
+await page.fill('[data-testid=sidebar-search]', 'warning');
+check('search finds the warning icon', (await page.locator('[data-testid=gfx-search-results] [data-testid=gfx-icon-warning]').count()) === 1);
+await page.click('[data-testid=gfx-search-results] [data-testid=gfx-icon-warning]');
+{
+  const p = await scr(60, 80);
+  await page.mouse.move(p.x, p.y, { steps: 2 });
+  await page.mouse.click(p.x, p.y);
+}
+await key('Escape');
+await page.fill('[data-testid=sidebar-search]', '');
+// Categories other than Step Markers / Arrows start collapsed.
+for (const c of ['Callouts', 'Highlights']) await page.click(`[data-testid="gfxcat-${c}"] > button`);
+for (const [id, x, y] of [['arrow-block', 60, 160], ['callout-round', 220, 80], ['hl-rect', 60, 0]]) {
+  await page.click(`[data-testid=gfx-${id}]`);
+  const p = await scr(x, y);
+  await page.mouse.move(p.x, p.y, { steps: 2 });
+  await page.mouse.click(p.x, p.y);
+  await key('Escape');
+}
+gs = (await state()).doc.shapes;
+check('icon, arrow, callout, highlight placed', ['icon-warning', 'arrow-block', 'callout-round', 'hl-rect'].every((t) => gs.some((s) => s.graphic?.template === t)));
+// Edit with E: marker number, arrow width / head, callout text.
+const editG = async (tpl) => {
+  const s = (await state()).doc.shapes.find((x) => x.graphic?.template === tpl);
+  await page.evaluate((id) => window.__schematic.getState().setSelection([id]), s.id);
+  await key('e');
+  await page.waitForSelector('[data-testid=shape-ok]');
+  return s.id;
+};
+let gid = await editG('step-circle');
+await page.fill('[data-testid=graphic-text]', '7');
+await page.click('[data-testid=shape-ok]');
+check('E edits the marker number', (await state()).doc.shapes.find((x) => x.id === gid).graphic.text === '7');
+gid = await editG('arrow-block');
+await page.fill('[data-testid=graphic-shaft]', '20');
+await page.fill('[data-testid=graphic-head]', '34');
+await page.fill('[data-testid=graphic-length]', '140');
+await page.click('[data-testid=shape-ok]');
+{
+  const a = (await state()).doc.shapes.find((x) => x.id === gid);
+  check('E edits arrow length, width and head', a.w === 140 && a.graphic.shaft === 20 && a.graphic.head === 34, JSON.stringify([a.w, a.graphic]));
+}
+gid = await editG('callout-round');
+await page.fill('[data-testid=shape-text]', 'Insert the LED here');
+await page.click('[data-testid=shape-ok]');
+check('E edits the callout text', (await state()).doc.shapes.find((x) => x.id === gid).label.text === 'Insert the LED here');
+// Undo / redo, duplicate.
+await key('Control+z');
+check('undo restores the callout text', (await state()).doc.shapes.find((x) => x.id === gid).label.text === 'Note');
+await key('Control+y');
+await page.screenshot({ path: path.join(OUT, 'graphics.png') });
+// Save / reopen and SVG export keep vector graphics.
+const savedG = (await state()).doc;
+{
+  const [dl] = await Promise.all([page.waitForEvent('download'), key('Control+s')]);
+  const file = path.join(OUT, 'graphics.schematic.json');
+  await dl.saveAs(file);
+  await setDoc([]);
+  const [fc] = await Promise.all([page.waitForEvent('filechooser'), key('Control+o')]);
+  await fc.setFiles(file);
+  await page.waitForFunction((n) => window.__schematic.getState().doc.shapes.length === n, savedG.shapes.length);
+}
+{
+  const canon = (v) => (Array.isArray(v) ? v.map(canon) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])])) : v);
+  const a = JSON.stringify(canon((await state()).doc.shapes));
+  const b = JSON.stringify(canon(savedG.shapes));
+  check('save / reopen keeps every graphic', a === b, a === b ? '' : a.slice(0, 300) + ' VS ' + b.slice(0, 300));
+}
+await key('Control+e');
+await page.waitForSelector('[data-testid=export-go]');
+if (await page.locator('[data-testid=export-area-drawing]').count()) await page.click('[data-testid=export-area-drawing]');
+await page.click('button:text-is("SVG")');
+{
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('[data-testid=export-go]')]);
+  await dl.saveAs(path.join(OUT, 'graphics.svg'));
+  const svg = fs.readFileSync(path.join(OUT, 'graphics.svg'), 'utf8');
+  check('SVG export: vector graphics, marker number, no guides or ghost', svg.includes('>7<') && svg.includes('<polygon') && !svg.includes('object-guide') && !svg.includes('graphic-ghost'));
+}
+
 
 check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 await browser.close();

@@ -11,7 +11,7 @@ import {
   textItemLayout,
 } from '../geometry/bounds';
 import type { ComponentInstance, Point, Rect, SchematicDoc, Shape, SymbolDef } from '../../types';
-import { bendHandles, drawRoute, leadDropPoint, leadHandles, shapeDraft, wirePreview } from '../actions';
+import { bendHandles, drawRoute, graphicDraft, leadDropPoint, leadHandles, shapeDraft, wirePreview } from '../actions';
 import { isFlexible, jumperShape, wireCenterline, wirePoints } from '../geometry/jumperPath';
 import { boxCorners, isLine, lineEnds, shapeHandles } from '../geometry/shapes';
 import { renderShape, textBoxGeometry } from '../renderer/shapeRender';
@@ -549,8 +549,14 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
     }
   }
 
+  // Library graphic about to be placed (ghost; the next step number is shown, not consumed).
+  if (tool.kind === 'graphic') {
+    const g = graphicDraft(cursor);
+    if (g) out.push(<g key="graphic-ghost" opacity={0.6} data-testid="graphic-ghost" dangerouslySetInnerHTML={{ __html: renderShape(g, theme.font, false) }} />);
+  }
+
   // Crosshair cursor marker for precise tools.
-  if (tool.kind === 'wire' || tool.kind === 'place' || tool.kind === 'move' || tool.kind === 'text' || tool.kind === 'shape') {
+  if (tool.kind === 'graphic' || tool.kind === 'wire' || tool.kind === 'place' || tool.kind === 'move' || tool.kind === 'text' || tool.kind === 'shape') {
     const s = 6 / z;
     out.push(
       <g key="cross" stroke="#64748b" strokeWidth={1 / z} opacity={0.8}>

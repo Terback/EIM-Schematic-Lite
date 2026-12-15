@@ -115,6 +115,9 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
           s.setDialog({ type: 'text', at: p, textKind: s.tool.textKind });
           s.setTool({ kind: 'select' });
           return;
+        case 'graphic':
+          A.placeGraphic(p);
+          return;
         case 'shape':
           A.shapeDown(p);
           return;

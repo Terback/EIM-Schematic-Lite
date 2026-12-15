@@ -393,7 +393,25 @@ export interface TextItem {
 // Purely graphical objects (PowerPoint-style). They never take part in wire connectivity,
 // junctions or pin snapping.
 
-export type ShapeType = 'rect' | 'ellipse' | 'line' | 'textbox' | 'equation' | 'image';
+export type ShapeType = 'rect' | 'ellipse' | 'line' | 'textbox' | 'equation' | 'image' | 'graphic';
+
+/**
+ * v0.9.4 library graphic (Graphics & Icons): a parameterised template drawn in the shape's box
+ * with the shape's fill / outline. Graphics only: never connection points.
+ */
+export interface ShapeGraphic {
+  /** Template id (editor/graphics/templates.ts). */
+  template: string;
+  /** Step markers: the number / letter shown. */
+  text?: string;
+  /** Step markers: text colour #rrggbb. */
+  textColor?: string;
+  /** Whole graphic, 0–1; absent = 1. */
+  opacity?: number;
+  /** Arrows: shaft thickness and head size (world units). */
+  shaft?: number;
+  head?: number;
+}
 
 /**
  * An inserted picture (v0.9.3), stored once per document in `SchematicDoc.images` under a
@@ -495,6 +513,8 @@ export interface Shape {
   equation?: ShapeEquation;
   /** Images only. The box shows `image.crop` scaled to w × h. */
   image?: ShapeImage;
+  /** Library graphics only (callouts also use `label`). */
+  graphic?: ShapeGraphic;
   layer: ShapeLayer;
   /** Attached to a breadboard (board component id): moves with its assembly (v0.9+). */
   mount?: string;
