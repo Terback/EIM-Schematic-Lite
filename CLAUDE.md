@@ -305,6 +305,12 @@ Key separations:
   (id from `GRAPHIC_BY_ID`); artwork is original and parameterised, rendered by `shapeRender`.
   Gallery is a toolbar popup (`components/toolbar/GraphicsGallery.tsx`), not the sidebar. Step
   numbers (`stepAuto` / `stepNext`) advance only on a committed marker placement.
+  v0.9.5: the painted artwork of a graphic equals its box (bounds, hit area, guides, exports use
+  the box; no stroke padding). Stroke arrows are a spine ending at the head tip, fitted to the
+  box (`graphics/arrowPath.ts`, `fitArrow`); never place a head by a fixed direction. Templates
+  with an outline on the box edge set `edge` (drawn inset by half the outline via
+  `drawTemplate`). Rotation handle (`tool.kind 'rotate'`, overlay only) exists for graphics
+  only (`hasRotateHandle`); Shift = 15° steps.
 - Sensors & Modules (v0.9.4): MicroSD Card Module (SPI, 6-pin row, `seat: true`) and ESP-01S
   (ESP8266, 2 × 4, attach only) are dev-board products in `devboards/pinmaps.ts` (`artDir`
   'sensors-modules'); source SVGs in `public/library/symbols/sensors-modules/` are never edited.
