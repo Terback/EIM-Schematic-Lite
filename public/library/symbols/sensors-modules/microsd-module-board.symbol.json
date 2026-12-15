@@ -1,0 +1,176 @@
+{
+  "format": "schematic-lite-symbol",
+  "schemaVersion": 1,
+  "app": "EIM Schematic Lite",
+  "symbol": {
+    "id": "microsd-module-board",
+    "name": "MicroSD Card Module (SPI) — Board View",
+    "description": "MicroSD card module with a six-pin SPI header (module illustration): VCC, CS, MOSI, CLK, MISO and GND, as printed on the module, 2.54 mm pitch. Its single header row can be inserted into a breadboard. Supply 3.3 V on this adapter type; check your board.",
+    "keywords": [
+      "SD",
+      "microSD",
+      "micro SD",
+      "TF",
+      "SD card",
+      "card reader",
+      "SPI",
+      "storage",
+      "memory",
+      "module",
+      "board view"
+    ],
+    "category": "Sensors & Modules",
+    "manufacturer": "Generic",
+    "product": "MicroSD Card Module (SPI)",
+    "family": "Sensors & Modules",
+    "version": "1.0",
+    "refPrefix": "U",
+    "hideValue": true,
+    "showProduct": true,
+    "defaultValue": "MicroSD Card Module (SPI)",
+    "representation": "illustration",
+    "kind": "svg",
+    "body": "<g fill=\"#000\" stroke=\"none\" stroke-width=\"1\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\"><g transform=\"matrix(0.393701 0 0 0.393701 -41.417 -52.913)\"><defs><linearGradient id=\"sdShieldGrad\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop offset=\"0%\" stop-color=\"#d2d7dc\" /><stop offset=\"45%\" stop-color=\"#b4bac2\" /><stop offset=\"100%\" stop-color=\"#8b9199\" /></linearGradient><radialGradient id=\"solderGrad\" cx=\"35%\" cy=\"35%\" r=\"65%\"><stop offset=\"0%\" stop-color=\"#ffffff\" /><stop offset=\"50%\" stop-color=\"#cfd4d9\" /><stop offset=\"100%\" stop-color=\"#7d848c\" /></radialGradient></defs><g id=\"pcb-board\"><rect x=\"3\" y=\"20\" width=\"179\" height=\"239\" rx=\"6\" ry=\"6\" fill=\"#0c3a66\" /><rect x=\"3\" y=\"18\" width=\"179\" height=\"238\" rx=\"6\" ry=\"6\" fill=\"#155794\" stroke=\"#1e6bb3\" stroke-width=\"1.5\" /><g stroke=\"#1b65a8\" stroke-width=\"2\" fill=\"none\" opacity=\"0.65\"><path d=\"M 29.0 236 L 29.0 205 L 42 192\" /><path d=\"M 54.4 236 L 54.4 205 L 62 192\" /><path d=\"M 79.8 236 L 79.8 192\" /><path d=\"M 105.2 236 L 105.2 192\" /><path d=\"M 130.6 236 L 130.6 205 L 122 192\" /><path d=\"M 156.0 236 L 156.0 205 L 142 192\" /></g></g><g id=\"mounting-holes\"><circle cx=\"23\" cy=\"200\" r=\"11.5\" fill=\"#c8d0d8\" stroke=\"#0d3d6b\" stroke-width=\"1\" /><circle cx=\"23\" cy=\"200\" r=\"8.2\" fill=\"#ffffff\" /><circle cx=\"162\" cy=\"200\" r=\"11.5\" fill=\"#c8d0d8\" stroke=\"#0d3d6b\" stroke-width=\"1\" /><circle cx=\"162\" cy=\"200\" r=\"8.2\" fill=\"#ffffff\" /></g><g id=\"microsd-slot\"><rect x=\"7\" y=\"122\" width=\"18\" height=\"24\" rx=\"2\" fill=\"url(#solderGrad)\" stroke=\"#6c727a\" stroke-width=\"0.8\" /><rect x=\"160\" y=\"122\" width=\"18\" height=\"24\" rx=\"2\" fill=\"url(#solderGrad)\" stroke=\"#6c727a\" stroke-width=\"0.8\" /><rect x=\"10\" y=\"34\" width=\"14\" height=\"18\" rx=\"2\" fill=\"url(#solderGrad)\" stroke=\"#6c727a\" stroke-width=\"0.8\" /><rect x=\"161\" y=\"34\" width=\"14\" height=\"18\" rx=\"2\" fill=\"url(#solderGrad)\" stroke=\"#6c727a\" stroke-width=\"0.8\" /><g fill=\"#d5dade\" stroke=\"#5c6269\" stroke-width=\"0.6\"><rect x=\"37\" y=\"138\" width=\"5.5\" height=\"18\" rx=\"1\" /><rect x=\"49.5\" y=\"138\" width=\"5.5\" height=\"18\" rx=\"1\" /><rect x=\"62\" y=\"138\" width=\"5.5\" height=\"18\" rx=\"1\" /><rect x=\"74.5\" y=\"138\" width=\"5.5\" height=\"18\" rx=\"1\" /><rect x=\"87\" y=\"138\" width=\"5.5\" height=\"18\" rx=\"1\" /><rect x=\"99.5\" y=\"138\" width=\"5.5\" height=\"18\" rx=\"1\" /><rect x=\"112\" y=\"138\" width=\"5.5\" height=\"18\" rx=\"1\" /><rect x=\"124.5\" y=\"138\" width=\"5.5\" height=\"18\" rx=\"1\" /><rect x=\"137\" y=\"138\" width=\"5.5\" height=\"18\" rx=\"1\" /></g><path d=\"M 14 7 L 48 7 Q 92.5 23 137 7 L 171 7 L 171 141 L 14 141 Z\" fill=\"#686e75\" /><path d=\"M 14 5 L 48 5 Q 92.5 21 137 5 L 171 5 L 171 138 L 14 138 Z\" fill=\"url(#sdShieldGrad)\" stroke=\"#5f656e\" stroke-width=\"1.2\" /><g id=\"eject-mechanism\"><rect x=\"30\" y=\"34\" width=\"38\" height=\"72\" rx=\"2\" fill=\"#181a1d\" stroke=\"#555b63\" stroke-width=\"1\" /><rect x=\"46\" y=\"42\" width=\"18\" height=\"22\" rx=\"1.5\" fill=\"#2d3136\" /><rect x=\"34\" y=\"48\" width=\"10\" height=\"44\" rx=\"1\" fill=\"#25282c\" /><path d=\"M 55 58 L 55 72 Q 55 82 47 84 Q 39 86 39 95 L 39 102\" fill=\"none\" stroke=\"#d5dade\" stroke-width=\"2.2\" stroke-linecap=\"round\" /></g><line x1=\"16\" y1=\"131\" x2=\"169\" y2=\"131\" stroke=\"#858b94\" stroke-width=\"1.2\" /><rect x=\"86\" y=\"124\" width=\"13\" height=\"5\" rx=\"1\" fill=\"#707680\" /><rect x=\"132\" y=\"46\" width=\"12\" height=\"5\" rx=\"1\" fill=\"#707680\" /></g><g id=\"smd-components\"><g transform=\"translate(41, 162)\"><rect x=\"0\" y=\"0\" width=\"9\" height=\"17\" rx=\"1\" fill=\"#8c6239\" stroke=\"#454a52\" stroke-width=\"0.6\" /><rect x=\"0\" y=\"0\" width=\"9\" height=\"3.5\" fill=\"#d5dade\" /><rect x=\"0\" y=\"13.5\" width=\"9\" height=\"3.5\" fill=\"#d5dade\" /></g><g transform=\"translate(55, 162)\"><rect x=\"0\" y=\"0\" width=\"9\" height=\"17\" rx=\"1\" fill=\"#8c6239\" stroke=\"#454a52\" stroke-width=\"0.6\" /><rect x=\"0\" y=\"0\" width=\"9\" height=\"3.5\" fill=\"#d5dade\" /><rect x=\"0\" y=\"13.5\" width=\"9\" height=\"3.5\" fill=\"#d5dade\" /></g><g transform=\"translate(74, 162)\"><rect x=\"0\" y=\"0\" width=\"9\" height=\"17\" rx=\"1\" fill=\"#1e2024\" stroke=\"#454a52\" stroke-width=\"0.6\" /><rect x=\"0\" y=\"0\" width=\"9\" height=\"3.5\" fill=\"#d5dade\" /><rect x=\"0\" y=\"13.5\" width=\"9\" height=\"3.5\" fill=\"#d5dade\" /></g><g transform=\"translate(89, 162)\"><rect x=\"0\" y=\"0\" width=\"9\" height=\"17\" rx=\"1\" fill=\"#1e2024\" stroke=\"#454a52\" stroke-width=\"0.6\" /><rect x=\"0\" y=\"0\" width=\"9\" height=\"3.5\" fill=\"#d5dade\" /><rect x=\"0\" y=\"13.5\" width=\"9\" height=\"3.5\" fill=\"#d5dade\" /></g><g transform=\"translate(104, 162)\"><rect x=\"0\" y=\"0\" width=\"9\" height=\"17\" rx=\"1\" fill=\"#1e2024\" stroke=\"#454a52\" stroke-width=\"0.6\" /><rect x=\"0\" y=\"0\" width=\"9\" height=\"3.5\" fill=\"#d5dade\" /><rect x=\"0\" y=\"13.5\" width=\"9\" height=\"3.5\" fill=\"#d5dade\" /></g><g transform=\"translate(119, 162)\"><rect x=\"0\" y=\"0\" width=\"9\" height=\"17\" rx=\"1\" fill=\"#1e2024\" stroke=\"#454a52\" stroke-width=\"0.6\" /><rect x=\"0\" y=\"0\" width=\"9\" height=\"3.5\" fill=\"#d5dade\" /><rect x=\"0\" y=\"13.5\" width=\"9\" height=\"3.5\" fill=\"#d5dade\" /></g></g><g id=\"pin-headers\"><rect x=\"16\" y=\"222\" width=\"153\" height=\"27\" rx=\"3\" ry=\"3\" fill=\"none\" stroke=\"#f0f4f8\" stroke-width=\"1.2\" opacity=\"0.85\" /><g transform=\"translate(29.0, 236)\"><rect x=\"-8.5\" y=\"-8.5\" width=\"17\" height=\"17\" rx=\"2\" fill=\"#d4af37\" stroke=\"#8a6d1c\" stroke-width=\"0.8\" /><circle cx=\"0\" cy=\"0\" r=\"6.5\" fill=\"url(#solderGrad)\" /><rect x=\"-2.2\" y=\"-2.2\" width=\"4.4\" height=\"4.4\" fill=\"#eef2f5\" stroke=\"#666\" stroke-width=\"0.5\" /><text x=\"0\" y=\"-16.5\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"8.2\" font-weight=\"bold\" fill=\"#ffffff\" text-anchor=\"middle\">VCC</text></g><g transform=\"translate(54.4, 236)\"><circle cx=\"0\" cy=\"0\" r=\"8.5\" fill=\"#d4af37\" stroke=\"#8a6d1c\" stroke-width=\"0.8\" /><circle cx=\"0\" cy=\"0\" r=\"6.5\" fill=\"url(#solderGrad)\" /><rect x=\"-2.2\" y=\"-2.2\" width=\"4.4\" height=\"4.4\" fill=\"#eef2f5\" stroke=\"#666\" stroke-width=\"0.5\" /><text x=\"0\" y=\"-16.5\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"8.2\" font-weight=\"bold\" fill=\"#ffffff\" text-anchor=\"middle\">CS</text></g><g transform=\"translate(79.8, 236)\"><circle cx=\"0\" cy=\"0\" r=\"8.5\" fill=\"#d4af37\" stroke=\"#8a6d1c\" stroke-width=\"0.8\" /><circle cx=\"0\" cy=\"0\" r=\"6.5\" fill=\"url(#solderGrad)\" /><rect x=\"-2.2\" y=\"-2.2\" width=\"4.4\" height=\"4.4\" fill=\"#eef2f5\" stroke=\"#666\" stroke-width=\"0.5\" /><text x=\"0\" y=\"-16.5\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"8.2\" font-weight=\"bold\" fill=\"#ffffff\" text-anchor=\"middle\">MOSI</text></g><g transform=\"translate(105.2, 236)\"><circle cx=\"0\" cy=\"0\" r=\"8.5\" fill=\"#d4af37\" stroke=\"#8a6d1c\" stroke-width=\"0.8\" /><circle cx=\"0\" cy=\"0\" r=\"6.5\" fill=\"url(#solderGrad)\" /><rect x=\"-2.2\" y=\"-2.2\" width=\"4.4\" height=\"4.4\" fill=\"#eef2f5\" stroke=\"#666\" stroke-width=\"0.5\" /><text x=\"0\" y=\"-16.5\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"8.2\" font-weight=\"bold\" fill=\"#ffffff\" text-anchor=\"middle\">CLK</text></g><g transform=\"translate(130.6, 236)\"><circle cx=\"0\" cy=\"0\" r=\"8.5\" fill=\"#d4af37\" stroke=\"#8a6d1c\" stroke-width=\"0.8\" /><circle cx=\"0\" cy=\"0\" r=\"6.5\" fill=\"url(#solderGrad)\" /><rect x=\"-2.2\" y=\"-2.2\" width=\"4.4\" height=\"4.4\" fill=\"#eef2f5\" stroke=\"#666\" stroke-width=\"0.5\" /><text x=\"0\" y=\"-16.5\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"8.2\" font-weight=\"bold\" fill=\"#ffffff\" text-anchor=\"middle\">MISO</text></g><g transform=\"translate(156.0, 236)\"><circle cx=\"0\" cy=\"0\" r=\"8.5\" fill=\"#d4af37\" stroke=\"#8a6d1c\" stroke-width=\"0.8\" /><circle cx=\"0\" cy=\"0\" r=\"6.5\" fill=\"url(#solderGrad)\" /><rect x=\"-2.2\" y=\"-2.2\" width=\"4.4\" height=\"4.4\" fill=\"#eef2f5\" stroke=\"#666\" stroke-width=\"0.5\" /><text x=\"0\" y=\"-16.5\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"8.2\" font-weight=\"bold\" fill=\"#ffffff\" text-anchor=\"middle\">GND</text></g></g></g></g>",
+    "pins": [
+      {
+        "id": "vcc",
+        "x": -30,
+        "y": 40,
+        "name": "VCC",
+        "number": "1",
+        "alt": "supply, 3.3 V on this adapter type (5 V only on variants with a regulator)"
+      },
+      {
+        "id": "cs",
+        "x": -20,
+        "y": 40,
+        "name": "CS",
+        "number": "2",
+        "alt": "SPI chip select (active low)"
+      },
+      {
+        "id": "mosi",
+        "x": -10,
+        "y": 40,
+        "name": "MOSI",
+        "number": "3",
+        "alt": "SPI data in to the card (DI)"
+      },
+      {
+        "id": "clk",
+        "x": 0,
+        "y": 40,
+        "name": "CLK",
+        "number": "4",
+        "alt": "SPI clock (SCK)"
+      },
+      {
+        "id": "miso",
+        "x": 10,
+        "y": 40,
+        "name": "MISO",
+        "number": "5",
+        "alt": "SPI data out from the card (DO)"
+      },
+      {
+        "id": "gnd",
+        "x": 20,
+        "y": 40,
+        "name": "GND",
+        "number": "6"
+      }
+    ],
+    "texts": [
+      {
+        "x": -30,
+        "y": 53.237,
+        "text": "VCC",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": -20,
+        "y": 53.237,
+        "text": "CS",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": -10,
+        "y": 53.237,
+        "text": "MOSI",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 0,
+        "y": 53.237,
+        "text": "CLK",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 10,
+        "y": 53.237,
+        "text": "MISO",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 20,
+        "y": 53.237,
+        "text": "GND",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      }
+    ],
+    "bounds": {
+      "x": -41.417,
+      "y": -52.913,
+      "w": 72.835,
+      "h": 103.15
+    },
+    "refPos": {
+      "x": -5,
+      "y": -62.913
+    },
+    "valuePos": {
+      "x": -5,
+      "y": 80.237
+    },
+    "instrument": {
+      "type": "board",
+      "display": {
+        "x": -41.417,
+        "y": -52.913,
+        "w": 72.835,
+        "h": 103.15
+      },
+      "terminals": "<circle cx=\"-30\" cy=\"40\" r=\"3\" fill=\"#dc2626\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-20\" cy=\"40\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-10\" cy=\"40\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"0\" cy=\"40\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"10\" cy=\"40\" r=\"3\" fill=\"#16a34a\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"20\" cy=\"40\" r=\"3\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/>",
+      "pinLabels": {
+        "names": false,
+        "numbers": false
+      },
+      "mountPins": [
+        "vcc",
+        "cs",
+        "mosi",
+        "clk",
+        "miso",
+        "gnd"
+      ]
+    }
+  }
+}

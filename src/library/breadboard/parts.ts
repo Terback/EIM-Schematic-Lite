@@ -17,8 +17,10 @@
 //   - 12 mm passive buzzer: 2 pins 3 pitches (7.62 mm) apart (real buzzers: about 6.5–7.6 mm);
 //   - 9.7 mm electret microphone capsule: 2 pins 1 pitch apart.
 // Radial parts (and the TO-220 MOSFET) are drawn as Fritzing-style front views standing on their
-// leads; axial parts, DIP packages, the button, the slide switch, the buzzer and the microphone
-// are drawn from above. Bodies are never stretched to fit.
+// leads; axial parts, DIP packages, the button and the slide switch are drawn from above. The
+// buzzer and the microphone (v0.9.4) are short cylinders seen from slightly above the front: a
+// nearly circular top face, a small visible sidewall, and both leads showing below the can down
+// to their tips at the pins. Bodies are never stretched to fit.
 
 import type { PinDef, PhysicalDef, Rect, SymbolDef } from '../../types';
 import { breadboardArtwork, breadboardLayout, breadboardPins, UNITS_PER_MM, type BreadboardKind } from './geometry';
@@ -235,34 +237,80 @@ const to220Body = (() => {
   );
 })();
 
-/** 12 mm passive buzzer from above: black case, sound hole in the middle; pins under the case. */
+/**
+ * A short upright cylinder seen from slightly above the front (v0.9.4): top face an ellipse
+ * (ry = r × CYL_K, nearly circular), `side` units of sidewall below it, standing `lift` units
+ * above the pin row on its leads. `pinXs` are the lead tips (pins, y = 0): each lead runs up to
+ * the can's bottom face and is drawn first, so the can hides its upper part; at least `lift`
+ * units of every lead stay visible below the can. Returns the geometry for the artwork.
+ */
+const CYL_K = 0.8;
+function cylinder(cx: number, r: number, side: number, lift: number, pinXs: number[]) {
+  const ry = r * CYL_K;
+  // The lowest visible point of the can above a lead is the front edge of its bottom face.
+  const front = Math.max(...pinXs.map((x) => ry * Math.sqrt(Math.max(0, 1 - ((x - cx) / r) ** 2))));
+  const bottom = -lift - front; // bottom face centre
+  const top = bottom - side; // top face centre
+  const sideWall =
+    `M${n(cx - r)} ${n(top)}V${n(bottom)}A${n(r)} ${n(ry)} 0 0 0 ${n(cx + r)} ${n(bottom)}V${n(top)}` +
+    `A${n(r)} ${n(ry)} 0 0 1 ${n(cx - r)} ${n(top)}Z`;
+  const leads = pinXs.map((x) => lead(x, 0, x, bottom, 1.4) + tip(x, 0)).join('');
+  return { ry, top, bottom, sideWall, leads, bounds: { x: cx - r - 0.5, y: top - ry - 0.5, w: 2 * r + 1, h: -(top - ry) + 1.5 } };
+}
+
+/**
+ * 12 mm passive buzzer: black plastic can, central sound opening, a moulded + by pin 1, two
+ * leads below the can (v0.9.4; earlier a flat top view with the pins hidden under it).
+ */
 const BUZZ_R = mm(6);
+const BUZZ = cylinder(15, BUZZ_R, 9, 6, [0, 30]);
 const buzzerBody = (() => {
   const cx = 15;
+  const { ry, top, sideWall, leads } = BUZZ;
+  const ring = (f: number, attrs: string) => `<ellipse cx="${cx}" cy="${n(top)}" rx="${n(BUZZ_R * f)}" ry="${n(ry * f)}" ${attrs}/>`;
+  const px = cx - BUZZ_R * 0.62;
   return (
-    `<circle cx="${cx}" cy="0" r="${n(BUZZ_R)}" fill="#1e1e20" stroke="#000000" stroke-width="0.7"/>` +
-    `<circle cx="${cx}" cy="0" r="${n(BUZZ_R - 2.2)}" fill="none" stroke="#3a3a3e" stroke-width="1"/>` +
-    `<circle cx="${cx}" cy="0" r="${n(mm(3))}" fill="none" stroke="#2c2c30" stroke-width="0.8"/>` +
-    `<circle cx="${cx}" cy="0" r="${n(mm(1))}" fill="#050505" stroke="#46464b" stroke-width="0.6"/>` +
-    `<path d="M${n(cx - BUZZ_R + 4)} ${n(-8)}A${n(BUZZ_R - 3)} ${n(BUZZ_R - 3)} 0 0 1 ${n(cx - 6)} ${n(-BUZZ_R + 3.5)}" fill="none" stroke="#5a5a60" stroke-width="1.2" stroke-linecap="round" opacity="0.7"/>`
+    leads +
+    `<defs><linearGradient id="buzzside" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0b0b0d"/>` +
+    `<stop offset="0.3" stop-color="#3b3b40"/><stop offset="0.55" stop-color="#1b1b1e"/><stop offset="1" stop-color="#060607"/></linearGradient></defs>` +
+    `<path d="${sideWall}" fill="url(#buzzside)" stroke="#000000" stroke-width="0.7"/>` +
+    ring(1, 'fill="#232326" stroke="#000000" stroke-width="0.7"') +
+    ring(0.8, 'fill="none" stroke="#38383d" stroke-width="1"') +
+    ring(0.5, 'fill="#1b1b1e" stroke="#2f2f34" stroke-width="0.8"') +
+    ring(0.17, 'fill="#030303" stroke="#4a4a50" stroke-width="0.6"') +
+    // Moulded polarity mark (+) on the pin 1 side, as printed on common passive buzzers.
+    `<path d="M${n(px - 1.8)} ${n(top)}h3.6M${n(px)} ${n(top - 1.8)}v3.6" stroke="#77777d" stroke-width="0.8" stroke-linecap="round" fill="none"/>` +
+    `<path d="M${n(cx - BUZZ_R * 0.78)} ${n(top - ry * 0.35)}A${n(BUZZ_R * 0.85)} ${n(ry * 0.85)} 0 0 1 ${n(cx - BUZZ_R * 0.2)} ${n(top - ry * 0.82)}" fill="none" stroke="#5e5e64" stroke-width="1.1" stroke-linecap="round" opacity="0.7"/>`
   );
 })();
 
-/** 9.7 mm electret microphone capsule from above: metal rim, black felt face; pins underneath. */
+/**
+ * 9.7 mm electret microphone capsule: silver metal can, black felt sound inlet with its mesh, a
+ * small silver sidewall and the two leads below it (v0.9.4; earlier a flat top view).
+ */
 const MIC_R = mm(9.7) / 2;
+const MIC = cylinder(5, MIC_R, 6, 6, [0, 10]);
 const micBody = (() => {
   const cx = 5;
+  const { ry, top, sideWall, leads } = MIC;
+  const k = ry / MIC_R;
+  const felt = MIC_R - 2.4;
   const dots: string[] = [];
   for (let y = -12; y <= 12; y += 3) {
     for (let x = -12; x <= 12; x += 3) {
-      if (x * x + y * y <= 13 * 13) dots.push(`M${n(cx + x - 0.35)} ${n(y)}h0.7`);
+      if (x * x + y * y <= 13 * 13) dots.push(`M${n(cx + x - 0.35)} ${n(top + y * k)}h0.7`);
     }
   }
   return (
-    `<circle cx="${cx}" cy="0" r="${n(MIC_R)}" fill="#b8bbc0" stroke="#7f8288" stroke-width="0.7"/>` +
-    `<circle cx="${cx}" cy="0" r="${n(MIC_R - 2.4)}" fill="#202022" stroke="#55565b" stroke-width="0.5"/>` +
+    leads +
+    `<defs><linearGradient id="micside" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6f7278"/>` +
+    `<stop offset="0.32" stop-color="#e3e5e8"/><stop offset="0.6" stop-color="#a5a8ae"/><stop offset="1" stop-color="#686b71"/></linearGradient>` +
+    `<linearGradient id="mictop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2e4e7"/><stop offset="1" stop-color="#a3a6ac"/></linearGradient></defs>` +
+    `<path d="${sideWall}" fill="url(#micside)" stroke="#6b6e74" stroke-width="0.7"/>` +
+    `<ellipse cx="${cx}" cy="${n(top)}" rx="${n(MIC_R)}" ry="${n(ry)}" fill="url(#mictop)" stroke="#7f8288" stroke-width="0.7"/>` +
+    `<ellipse cx="${cx}" cy="${n(top)}" rx="${n(felt)}" ry="${n(felt * k)}" fill="#202022" stroke="#55565b" stroke-width="0.5"/>` +
     `<path d="${dots.join('')}" stroke="#3b3b40" stroke-width="0.7" stroke-linecap="round" fill="none"/>` +
-    `<path d="M${n(cx - MIC_R + 1.2)} ${n(-4)}A${n(MIC_R - 1.2)} ${n(MIC_R - 1.2)} 0 0 1 ${n(cx - 4)} ${n(-MIC_R + 1.2)}" fill="none" stroke="#e6e8eb" stroke-width="1" stroke-linecap="round" opacity="0.8"/>`
+    `<path d="M${n(cx - MIC_R + 1.2)} ${n(top - 3)}A${n(MIC_R - 1.2)} ${n((MIC_R - 1.2) * k)} 0 0 1 ${n(cx - 4)} ${n(top - (MIC_R - 1.2) * k)}" fill="none" stroke="#f4f5f7" stroke-width="1" stroke-linecap="round" opacity="0.85"/>`
   );
 })();
 
@@ -403,19 +451,19 @@ export const BREADBOARD_SYMBOLS: SymbolDef[] = [
   part({
     id: 'bb-buzzer', name: 'Passive Buzzer (2-pin)', category: 'Audio', refPrefix: 'BZ', defaultValue: 'Buzzer',
     body: buzzerBody,
-    pins: [{ id: '1', x: 0, y: 0, name: 'Pin 1' }, { id: '2', x: 30, y: 0, name: 'Pin 2' }],
-    bounds: { x: 15 - BUZZ_R - 0.5, y: -BUZZ_R - 0.5, w: 2 * BUZZ_R + 1, h: 2 * BUZZ_R + 1 }, refPos: { x: 15, y: -BUZZ_R - 6 }, valuePos: { x: 15, y: BUZZ_R + 6 },
+    pins: [{ id: '1', x: 0, y: 0, name: 'Pin 1 (+ mark)' }, { id: '2', x: 30, y: 0, name: 'Pin 2' }],
+    bounds: BUZZ.bounds, refPos: { x: 15, y: BUZZ.bounds.y - 6 }, valuePos: { x: 15, y: 8 },
     keywords: ['buzzer', 'passive buzzer', 'piezo', 'speaker', 'sound', 'beeper', 'physical', 'breadboard'],
-    description: '12 mm passive buzzer seen from above, pins 7.62 mm apart (3 holes; real buzzers are about 6.5–7.6 mm). Illustration only.',
+    description: '12 mm passive buzzer seen from slightly above, pins 7.62 mm apart (3 holes; real buzzers are about 6.5–7.6 mm); the + marks pin 1. Illustration only.',
     hideValue: true,
   }),
   part({
     id: 'bb-microphone', name: 'Electret Microphone (2-pin)', category: 'Audio', refPrefix: 'MK', defaultValue: 'Mic',
     body: micBody,
     pins: [{ id: '1', x: 0, y: 0, name: 'Pin 1 (output / +)' }, { id: '2', x: 10, y: 0, name: 'Pin 2 (GND / −, case)' }],
-    bounds: { x: 5 - MIC_R - 0.5, y: -MIC_R - 0.5, w: 2 * MIC_R + 1, h: 2 * MIC_R + 1 }, refPos: { x: 5, y: -MIC_R - 6 }, valuePos: { x: 5, y: MIC_R + 6 },
+    bounds: MIC.bounds, refPos: { x: 5, y: MIC.bounds.y - 6 }, valuePos: { x: 5, y: 8 },
     keywords: ['microphone', 'mic', 'electret', 'capsule', 'sound', 'audio', 'physical', 'breadboard'],
-    description: '9.7 mm electret microphone capsule seen from above, pins 2.54 mm apart. On real capsules the pin joined to the case is GND; check the part. Illustration only.',
+    description: '9.7 mm electret microphone capsule seen from slightly above, pins 2.54 mm apart. On real capsules the pin joined to the case is GND; check the part. Illustration only.',
     hideValue: true,
   }),
 ];

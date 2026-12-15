@@ -497,6 +497,56 @@
       "version": "1.0"
     },
     {
+      "id": "esp-01s-block",
+      "name": "ESP-01S Wi-Fi Module (ESP8266) — Block Diagram",
+      "category": "Sensors & Modules",
+      "path": "symbols/sensors-modules/esp-01s-block.symbol.json",
+      "description": "ESP-01S Wi-Fi module (ESP8266) as a block diagram: the same eight contacts, names and anchors as the module illustration.",
+      "manufacturer": "Ai-Thinker (ESP-01S form factor)",
+      "product": "ESP-01S Wi-Fi Module (ESP8266)",
+      "family": "Sensors & Modules",
+      "representation": "block",
+      "keywords": [
+        "ESP-01",
+        "ESP-01S",
+        "ESP8266",
+        "ESP8266-01",
+        "Wi-Fi",
+        "WiFi",
+        "wireless",
+        "Ai-Thinker",
+        "UART",
+        "module",
+        "block diagram"
+      ],
+      "version": "1.0"
+    },
+    {
+      "id": "esp-01s-board",
+      "name": "ESP-01S Wi-Fi Module (ESP8266) — Board View",
+      "category": "Sensors & Modules",
+      "path": "symbols/sensors-modules/esp-01s-board.symbol.json",
+      "description": "ESP-01S Wi-Fi module (ESP8266, module illustration) with its 2 × 4 header as connection points: GND, GPIO2, GPIO0, RXD (chip-side row) and TXD, EN, RST, VCC (edge row), per the ESP8266-01S datasheet. 3.3 V only. The two header rows are not breadboard-friendly: attach it to a breadboard explicitly if needed.",
+      "manufacturer": "Ai-Thinker (ESP-01S form factor)",
+      "product": "ESP-01S Wi-Fi Module (ESP8266)",
+      "family": "Sensors & Modules",
+      "representation": "illustration",
+      "keywords": [
+        "ESP-01",
+        "ESP-01S",
+        "ESP8266",
+        "ESP8266-01",
+        "Wi-Fi",
+        "WiFi",
+        "wireless",
+        "Ai-Thinker",
+        "UART",
+        "module",
+        "board view"
+      ],
+      "version": "1.0"
+    },
+    {
       "id": "std-generic-i2c-module",
       "name": "Generic I²C Module",
       "category": "Sensors & Modules",
@@ -531,6 +581,56 @@
         "analog",
         "digital",
         "signal"
+      ],
+      "version": "1.0"
+    },
+    {
+      "id": "microsd-module-block",
+      "name": "MicroSD Card Module (SPI) — Block Diagram",
+      "category": "Sensors & Modules",
+      "path": "symbols/sensors-modules/microsd-module-block.symbol.json",
+      "description": "MicroSD card module as a block diagram: VCC, GND and the SPI signals CS, MOSI, CLK and MISO, the same anchors as the module illustration.",
+      "manufacturer": "Generic",
+      "product": "MicroSD Card Module (SPI)",
+      "family": "Sensors & Modules",
+      "representation": "block",
+      "keywords": [
+        "SD",
+        "microSD",
+        "micro SD",
+        "TF",
+        "SD card",
+        "card reader",
+        "SPI",
+        "storage",
+        "memory",
+        "module",
+        "block diagram"
+      ],
+      "version": "1.0"
+    },
+    {
+      "id": "microsd-module-board",
+      "name": "MicroSD Card Module (SPI) — Board View",
+      "category": "Sensors & Modules",
+      "path": "symbols/sensors-modules/microsd-module-board.symbol.json",
+      "description": "MicroSD card module with a six-pin SPI header (module illustration): VCC, CS, MOSI, CLK, MISO and GND, as printed on the module, 2.54 mm pitch. Its single header row can be inserted into a breadboard. Supply 3.3 V on this adapter type; check your board.",
+      "manufacturer": "Generic",
+      "product": "MicroSD Card Module (SPI)",
+      "family": "Sensors & Modules",
+      "representation": "illustration",
+      "keywords": [
+        "SD",
+        "microSD",
+        "micro SD",
+        "TF",
+        "SD card",
+        "card reader",
+        "SPI",
+        "storage",
+        "memory",
+        "module",
+        "board view"
       ],
       "version": "1.0"
     }

@@ -1,0 +1,263 @@
+{
+  "format": "schematic-lite-symbol",
+  "schemaVersion": 1,
+  "app": "EIM Schematic Lite",
+  "symbol": {
+    "id": "microsd-module-block",
+    "name": "MicroSD Card Module (SPI) — Block Diagram",
+    "category": "Sensors & Modules",
+    "refPrefix": "U",
+    "defaultValue": "MicroSD Card Module (SPI)",
+    "body": "<rect x=\"-30\" y=\"-40\" width=\"60\" height=\"80\"/>",
+    "pins": [
+      {
+        "id": "vcc",
+        "x": -50,
+        "y": -10,
+        "name": "VCC",
+        "number": "1",
+        "alt": "supply, 3.3 V on this adapter type (5 V only on variants with a regulator)"
+      },
+      {
+        "id": "gnd",
+        "x": -50,
+        "y": 10,
+        "name": "GND",
+        "number": "6"
+      },
+      {
+        "id": "cs",
+        "x": 50,
+        "y": -30,
+        "name": "CS",
+        "number": "2",
+        "alt": "SPI chip select (active low)"
+      },
+      {
+        "id": "mosi",
+        "x": 50,
+        "y": -10,
+        "name": "MOSI",
+        "number": "3",
+        "alt": "SPI data in to the card (DI)"
+      },
+      {
+        "id": "clk",
+        "x": 50,
+        "y": 10,
+        "name": "CLK",
+        "number": "4",
+        "alt": "SPI clock (SCK)"
+      },
+      {
+        "id": "miso",
+        "x": 50,
+        "y": 30,
+        "name": "MISO",
+        "number": "5",
+        "alt": "SPI data out from the card (DO)"
+      }
+    ],
+    "texts": [
+      {
+        "x": -26,
+        "y": -10,
+        "text": "VCC",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -40,
+        "y": -14,
+        "text": "1",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -26,
+        "y": 10,
+        "text": "GND",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -40,
+        "y": 6,
+        "text": "6",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 26,
+        "y": -30,
+        "text": "CS",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 40,
+        "y": -34,
+        "text": "2",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 26,
+        "y": -10,
+        "text": "MOSI",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 40,
+        "y": -14,
+        "text": "3",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 26,
+        "y": 10,
+        "text": "CLK",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 40,
+        "y": 6,
+        "text": "4",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 26,
+        "y": 30,
+        "text": "MISO",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 40,
+        "y": 26,
+        "text": "5",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "text": "microSD",
+        "size": 9,
+        "anchor": "middle",
+        "vertical": true
+      }
+    ],
+    "bounds": {
+      "x": -50,
+      "y": -40,
+      "w": 100,
+      "h": 80
+    },
+    "refPos": {
+      "x": 0,
+      "y": -48
+    },
+    "valuePos": {
+      "x": 0,
+      "y": 48
+    },
+    "kind": "ic",
+    "keywords": [
+      "SD",
+      "microSD",
+      "micro SD",
+      "TF",
+      "SD card",
+      "card reader",
+      "SPI",
+      "storage",
+      "memory",
+      "module",
+      "block diagram"
+    ],
+    "ic": {
+      "id": "microsd-module-block",
+      "name": "MicroSD Card Module (SPI) — Block Diagram",
+      "refPrefix": "U",
+      "category": "Sensors & Modules",
+      "defaultValue": "MicroSD Card Module (SPI)",
+      "pins": [
+        {
+          "id": "vcc",
+          "number": "1",
+          "name": "VCC",
+          "side": "left"
+        },
+        {
+          "id": "gnd",
+          "number": "6",
+          "name": "GND",
+          "side": "left"
+        },
+        {
+          "id": "cs",
+          "number": "2",
+          "name": "CS",
+          "side": "right"
+        },
+        {
+          "id": "mosi",
+          "number": "3",
+          "name": "MOSI",
+          "side": "right"
+        },
+        {
+          "id": "clk",
+          "number": "4",
+          "name": "CLK",
+          "side": "right"
+        },
+        {
+          "id": "miso",
+          "number": "5",
+          "name": "MISO",
+          "side": "right"
+        }
+      ]
+    },
+    "description": "MicroSD card module as a block diagram: VCC, GND and the SPI signals CS, MOSI, CLK and MISO, the same anchors as the module illustration.",
+    "manufacturer": "Generic",
+    "product": "MicroSD Card Module (SPI)",
+    "family": "Sensors & Modules",
+    "version": "1.0",
+    "hideValue": true,
+    "showProduct": true,
+    "representation": "block",
+    "instrument": {
+      "type": "board",
+      "display": {
+        "x": -30,
+        "y": -40,
+        "w": 60,
+        "h": 80
+      },
+      "terminals": "<g stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"><line x1=\"-50\" y1=\"-10\" x2=\"-30\" y2=\"-10\"/><line x1=\"-50\" y1=\"10\" x2=\"-30\" y2=\"10\"/><line x1=\"50\" y1=\"-30\" x2=\"30\" y2=\"-30\"/><line x1=\"50\" y1=\"-10\" x2=\"30\" y2=\"-10\"/><line x1=\"50\" y1=\"10\" x2=\"30\" y2=\"10\"/><line x1=\"50\" y1=\"30\" x2=\"30\" y2=\"30\"/></g>",
+      "pinLabels": {
+        "names": true,
+        "numbers": true
+      }
+    }
+  }
+}

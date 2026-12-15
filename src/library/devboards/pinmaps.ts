@@ -12,6 +12,10 @@
 //   ESP32-S3-DevKitC-1 v1.1: Espressif esp-dev-kits user guide, header block tables J1 and J3.
 //   XIAO ESP32S3: Seeed Studio wiki, pin list (D0 = GPIO1 … D10 = GPIO9; not the ESP32-C6 map).
 //   SSD1306 / ST7789 modules: the pin names printed on the module (as drawn in the artwork).
+//   microSD module (v0.9.4): the six names printed on the supplied artwork; the same order and
+//     3.3 V supply as Core Electronics' "microSD Adapter" (3.3V, CS, MOSI, CLK, MISO, GND).
+//   ESP-01S (v0.9.4): AZ-Delivery "ESP8266-01S Modul Datenblatt", section 3 "Pin Configuration"
+//     (component-side drawing); pin numbers 1–8 as esp32.co.uk "ESP-01 / ESP-01S Pinout".
 // Which header lies on which edge follows the supplied artwork (its colour coding matches the
 // tables contact for contact); the sources above state the order along each header, not the side.
 
@@ -35,9 +39,16 @@ export interface DevProduct {
   key: string;
   product: string;
   manufacturer: string;
-  category: 'Development Boards' | 'Display Modules';
-  /** Artwork file in public/library/symbols/other/. */
+  category: 'Development Boards' | 'Display Modules' | 'Sensors & Modules';
+  /** Artwork file in public/library/symbols/<artDir>/ (default 'other'). */
   art: string;
+  artDir?: string;
+  /**
+   * Insertion footprint (v0.9.4): every contact, when they form ONE straight header row at the
+   * 2.54 mm pitch (a single-row male header fits a breadboard row, one contact per strip).
+   * Never set for two-row headers: their rows would short in a breadboard strip.
+   */
+  seat?: boolean;
   /** Artwork header pitch (artwork units per 2.54 mm). */
   pitch: number;
   contacts: Contact[];
@@ -285,7 +296,76 @@ export const ST7789_LCD: DevProduct = {
   keywords: ['ST7789', 'LCD', 'TFT', 'display', 'SPI', 'screen', 'display module', 'module'],
 };
 
-export const DEV_PRODUCTS: DevProduct[] = [ARDUINO_UNO, ESP32_S3_DEVKIT, XIAO_ESP32S3, SSD1306_OLED, ST7789_LCD];
+// ── microSD card module (SPI, 6 pins) ── one header along the bottom edge, left → right as
+// printed on the supplied artwork: VCC, CS, MOSI, CLK, MISO, GND (y 236, pitch 25.4). Pin names as
+// printed; no chip-level pin data. Supply: 3.3 V on this adapter type (variants with a regulator
+// and level shifter take 5 V: check the board).
+const sd = Array.from({ length: 6 }, (_, i) => ({ x: Math.round((29 + PITCH * i) * 10) / 10, y: 236 }));
+export const MICROSD_MODULE: DevProduct = {
+  key: 'microsd-module',
+  product: 'MicroSD Card Module (SPI)',
+  manufacturer: 'Generic',
+  category: 'Sensors & Modules',
+  art: 'SD Card Module.svg',
+  artDir: 'sensors-modules',
+  pitch: PITCH,
+  seat: true,
+  contacts: [
+    c('vcc', 'VCC', '1', 'power', sd[0], 'bottom', 'supply, 3.3 V on this adapter type (5 V only on variants with a regulator)'),
+    c('cs', 'CS', '2', 'signal', sd[1], 'bottom', 'SPI chip select (active low)'),
+    c('mosi', 'MOSI', '3', 'signal', sd[2], 'bottom', 'SPI data in to the card (DI)'),
+    c('clk', 'CLK', '4', 'signal', sd[3], 'bottom', 'SPI clock (SCK)'),
+    c('miso', 'MISO', '5', 'signal', sd[4], 'bottom', 'SPI data out from the card (DO)'),
+    c('gnd', 'GND', '6', 'gnd', sd[5], 'bottom'),
+  ],
+  block: { left: ['vcc', 'gnd'], right: ['cs', 'mosi', 'clk', 'miso'], centre: 'microSD' },
+  description: {
+    board:
+      'MicroSD card module with a six-pin SPI header (module illustration): VCC, CS, MOSI, CLK, MISO and GND, as printed on the module, 2.54 mm pitch. Its single header row can be inserted into a breadboard. Supply 3.3 V on this adapter type; check your board.',
+    block: 'MicroSD card module as a block diagram: VCC, GND and the SPI signals CS, MOSI, CLK and MISO, the same anchors as the module illustration.',
+  },
+  keywords: ['SD', 'microSD', 'micro SD', 'TF', 'SD card', 'card reader', 'SPI', 'storage', 'memory', 'module'],
+};
+
+// ── ESP-01S Wi-Fi module (ESP8266) ── identified from the artwork: 14.3 × 24.5 mm (10 artwork
+// units per mm), meander PCB antenna, QFN SoC on the left, SOIC-8 flash on the right, 2 × 4 header
+// at 2.54 mm: the Ai-Thinker ESP-01 / ESP-01S form factor (ESP8266EX), not an ESP32. The datasheet
+// drawing (component side) turned so the antenna is at the top, as in the artwork (its chip and
+// flash then sit where the artwork has them):
+//   upper row (chip side), left → right: GND (1, square pad), GPIO2 (2), GPIO0 (3), RXD (4)
+//   lower row (board edge), left → right: TXD (5), EN / CH_PD (6), RST (7), VCC (8)
+// The pad colours in the supplied artwork (red at the upper left, black at the lower right) do not
+// match this pinout; the EIM terminal dots drawn on each contact follow the datasheet.
+const e01Top = [35.9, 61.3, 86.7, 112.1].map((x) => ({ x, y: 196.6 }));
+const e01Bottom = [35.9, 61.3, 86.7, 112.1].map((x) => ({ x, y: 222 }));
+export const ESP01S_MODULE: DevProduct = {
+  key: 'esp-01s',
+  product: 'ESP-01S Wi-Fi Module (ESP8266)',
+  manufacturer: 'Ai-Thinker (ESP-01S form factor)',
+  category: 'Sensors & Modules',
+  art: 'ESP32 WiFi Module.svg',
+  artDir: 'sensors-modules',
+  pitch: PITCH,
+  contacts: [
+    c('gnd', 'GND', '1', 'gnd', e01Top[0], 'top'),
+    c('gpio2', 'GPIO2', '2', 'signal', e01Top[1], 'top', 'GPIO2, UART1 TX; must be high at boot'),
+    c('gpio0', 'GPIO0', '3', 'signal', e01Top[2], 'top', 'GPIO0; low at boot = flash (programming) mode'),
+    c('rxd', 'RXD', '4', 'signal', e01Top[3], 'top', 'UART0 RX (GPIO3)'),
+    c('txd', 'TXD', '5', 'signal', e01Bottom[0], 'bottom', 'UART0 TX (GPIO1)'),
+    c('en', 'EN', '6', 'signal', e01Bottom[1], 'bottom', 'chip enable (CH_PD), active high'),
+    c('rst', 'RST', '7', 'signal', e01Bottom[2], 'bottom', 'reset, active low'),
+    c('vcc', 'VCC', '8', 'power', e01Bottom[3], 'bottom', '3.3 V supply only (5 V damages the module)'),
+  ],
+  block: { left: ['vcc', 'gnd', 'en', 'rst'], right: ['txd', 'rxd', 'gpio0', 'gpio2'], centre: 'ESP8266' },
+  description: {
+    board:
+      'ESP-01S Wi-Fi module (ESP8266, module illustration) with its 2 × 4 header as connection points: GND, GPIO2, GPIO0, RXD (chip-side row) and TXD, EN, RST, VCC (edge row), per the ESP8266-01S datasheet. 3.3 V only. The two header rows are not breadboard-friendly: attach it to a breadboard explicitly if needed.',
+    block: 'ESP-01S Wi-Fi module (ESP8266) as a block diagram: the same eight contacts, names and anchors as the module illustration.',
+  },
+  keywords: ['ESP-01', 'ESP-01S', 'ESP8266', 'ESP8266-01', 'Wi-Fi', 'WiFi', 'wireless', 'Ai-Thinker', 'UART', 'module'],
+};
+
+export const DEV_PRODUCTS: DevProduct[] = [ARDUINO_UNO, ESP32_S3_DEVKIT, XIAO_ESP32S3, SSD1306_OLED, ST7789_LCD, MICROSD_MODULE, ESP01S_MODULE];
 
 export const boardViewId = (p: DevProduct) => `${p.key}-board`;
 export const blockId = (p: DevProduct) => `${p.key}-block`;
