@@ -13,7 +13,7 @@ import {
 import type { ComponentInstance, Point, Rect, SchematicDoc, Shape, SymbolDef } from '../../types';
 import { bendHandles, drawRoute, graphicDraft, leadDropPoint, leadHandles, shapeDraft, wirePreview } from '../actions';
 import { isFlexible, jumperShape, wireCenterline, wirePoints } from '../geometry/jumperPath';
-import { boxCorners, isLine, lineEnds, shapeHandles } from '../geometry/shapes';
+import { boxCorners, hasRotateHandle, isLine, lineEnds, rotateHandlePos, ROTATE_HANDLE_PX, shapeHandles } from '../geometry/shapes';
 import { renderShape, textBoxGeometry } from '../renderer/shapeRender';
 import { layoutTextBox } from '../text/textLayout';
 import { allAnchors } from '../geometry/hitTest';
@@ -285,6 +285,34 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
           strokeWidth={1.2 / z}
           data-testid="shape-handle"
         />,
+      );
+    }
+  }
+  // v0.9.5 rotation handle of one selected library graphic: a stem from the middle of its top
+  // edge (in its own rotated frame) to a round grip; the angle is shown while dragging.
+  if (selShapes.length === 1 && selection.length === 1 && hasRotateHandle(selShapes[0]) && tool.kind !== 'move' && tool.kind !== 'crop') {
+    const sh = selShapes[0];
+    const top = rotateHandlePos(sh, 0);
+    const hp = rotateHandlePos(sh, ROTATE_HANDLE_PX / z);
+    out.push(<line key="rot-stem" x1={top.x} y1={top.y} x2={hp.x} y2={hp.y} stroke={SELECTION_COLOR} strokeWidth={1.2 / z} />);
+    out.push(
+      <circle
+        key="rot-handle"
+        cx={hp.x}
+        cy={hp.y}
+        r={5 / z}
+        fill={tool.kind === 'rotate' ? SELECTION_COLOR : '#ffffff'}
+        stroke={SELECTION_COLOR}
+        strokeWidth={1.2 / z}
+        style={{ cursor: 'grab' }}
+        data-testid="rotate-handle"
+      />,
+    );
+    if (tool.kind === 'rotate') {
+      out.push(
+        <text key="rot-angle" x={hp.x + 9 / z} y={hp.y - 7 / z} fontSize={11 / z} fill={SELECTION_COLOR} data-testid="rotate-angle">
+          {`${sh.rotation}°`}
+        </text>,
       );
     }
   }
@@ -670,7 +698,7 @@ export function SchematicCanvas() {
   }, [ix.onWheel]);
 
   const cursorStyle =
-    tool.kind === 'select' || tool.kind === 'leads' ? 'default' : tool.kind === 'move' || tool.kind === 'resize' || tool.kind === 'bend' || tool.kind === 'crop' ? 'move' : 'crosshair';
+    tool.kind === 'select' || tool.kind === 'leads' ? 'default' : tool.kind === 'move' || tool.kind === 'resize' || tool.kind === 'bend' || tool.kind === 'crop' ? 'move' : tool.kind === 'rotate' ? 'grabbing' : 'crosshair';
 
   return (
     <svg

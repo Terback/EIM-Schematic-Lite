@@ -3,6 +3,29 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [0.9.5] - 2026-12-15
+
+Graphics rotation and resize fix.
+
+### Direct rotation of graphics
+- A selected Graphics & Icons object shows a **rotation handle** above its top edge: drag to turn
+  it to any angle about its centre (whole degrees; 0° / 90° / 180° / 270° are caught within 3°).
+  Hold **Shift** for 15° steps; **Esc** cancels; one undo step. The angle is shown while dragging
+  and is the same value as Rotation in E Properties. **R** still turns graphics 90° about their
+  centre.
+
+### Graphic resize geometry
+- Stroke-drawn arrows (curved, S-curve, elbow, U-turn, rotate clockwise / counter-clockwise, line,
+  dashed) keep the arrowhead on the end of the drawn path, pointing along it, at any width,
+  height, corner stretch or rotation; the shaft ends under the head.
+- The painted artwork fills its box exactly: selection box, hit area, Smart Guides, Align &
+  Distribute and export bounds match what is drawn. Outlined templates draw their outline inside
+  the box; the oval callout's tail joins the oval; the wavy underline spans its box (new default
+  height 10); line arrows' heads span the box height (new default height 14); icons shrink rather
+  than paint outside the box with a thick outline. All 68 templates were checked at seven sizes.
+- Existing projects keep their graphics' size and position; affected templates (listed above)
+  redraw with the corrected geometry.
+
 ## [0.9.4] - 2026-12-14
 
 Usability, visual refinement and professional layout tools.

@@ -3,7 +3,7 @@ import { arrowSize, isLine, lineEnds, shapeCenter } from '../geometry/shapes';
 import { scopeSvgIds } from '../../library/svgIds';
 import { cropOf } from '../images/images';
 import { layoutTextBox } from '../text/textLayout';
-import { GRAPHIC_BY_ID } from '../graphics/templates';
+import { GRAPHIC_BY_ID, drawTemplate } from '../graphics/templates';
 
 const fmt = (v: number) => String(Math.round(v * 100) / 100);
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -149,7 +149,7 @@ function graphicBody(s: Shape, font: string): string {
   const t = g ? GRAPHIC_BY_ID[g.template] : undefined;
   if (!g || !t) return `<rect x="${fmt(s.x)}" y="${fmt(s.y)}" width="${fmt(s.w)}" height="${fmt(s.h)}" fill="none" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4 3"/>`;
   const ink = color(s.fill) ?? color(s.stroke) ?? '#1f2937';
-  let body = t.draw({
+  let body = drawTemplate(t, {
     w: s.w,
     h: s.h,
     F: fillAttrs(s),

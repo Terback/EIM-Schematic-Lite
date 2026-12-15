@@ -41,7 +41,20 @@ import { visibleWorldRect } from './geometry/view';
 import { layerTargetIds, reorderLayers } from './geometry/layerOrder';
 import { MAX_BEND_POINTS, bendInsertIndex, isFlexible, snapAngle, wireCenterline, wirePoints, type JumperRoute } from './geometry/jumperPath';
 import { cancelCrop } from './images/imageActions';
-import { createShape, isLine, resizeShape, shapeBox, shapeHandles, type ShapeHandle, type ShapePreset, type StackOp } from './geometry/shapes';
+import {
+  createShape,
+  hasRotateHandle,
+  isLine,
+  resizeShape,
+  rotateHandlePos,
+  rotationToward,
+  ROTATE_HANDLE_PX,
+  shapeBox,
+  shapeHandles,
+  type ShapeHandle,
+  type ShapePreset,
+  type StackOp,
+} from './geometry/shapes';
 import { newId } from '../utils/id';
 import { toggleNoConnect } from './tools/noConnect';
 import { autoIsJumper } from './tools/wireType';
@@ -95,6 +108,10 @@ export function escape() {
   }
   if (t.kind === 'resize') {
     finishResize(true);
+    return;
+  }
+  if (t.kind === 'rotate') {
+    finishRotate(true);
     return;
   }
   if (t.kind === 'bend') {
@@ -1138,6 +1155,50 @@ export function finishResize(cancel = false) {
   else if (s.doc !== t.orig) s.commit(s.doc, t.orig);
 }
 
+// ───────────────────────── Rotation handle (v0.9.5) ─────────────────────────
+
+/** The one selected shape that shows a rotation handle (library graphics), if any. */
+export function rotatableShape(): Shape | null {
+  const s = st();
+  if (s.selection.length !== 1 || s.tool.kind === 'move' || s.tool.kind === 'crop') return null;
+  const shape = (s.doc.shapes ?? []).find((x) => x.id === s.selection[0]);
+  return shape && hasRotateHandle(shape) ? shape : null;
+}
+
+/** Rotation handle under a world point (tolerance in world units). */
+export function rotateHandleAt(p: Point, tol: number): string | null {
+  const shape = rotatableShape();
+  if (!shape) return null;
+  const hp = rotateHandlePos(shape, ROTATE_HANDLE_PX / st().view.zoom);
+  return Math.hypot(hp.x - p.x, hp.y - p.y) <= tol ? shape.id : null;
+}
+
+export function startRotate(id: string) {
+  const s = st();
+  s.setTool({ kind: 'rotate', id, orig: s.doc });
+}
+
+/** Turn the graphic about its centre towards p; `snap`: 15° steps (Shift). */
+export function updateRotate(p: Point, snap = false) {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'rotate') return;
+  const orig = (t.orig.shapes ?? []).find((x) => x.id === t.id);
+  if (!orig) return;
+  const rotation = rotationToward(orig, p, snap ? 15 : 0);
+  s.setDocTransient({ ...t.orig, shapes: (t.orig.shapes ?? []).map((x) => (x.id === t.id ? { ...x, rotation } : x)) });
+}
+
+export function finishRotate(cancel = false) {
+  const s = st();
+  const t = s.tool;
+  if (t.kind !== 'rotate') return;
+  s.setTool({ kind: 'select' });
+  if (cancel) s.setDocTransient(t.orig);
+  else if (s.doc !== t.orig) s.commit(s.doc, t.orig);
+}
+
+
 /** Open the shape editor (one shape, or the shared style of several). */
 export function editShapes(ids: string[]) {
   const s = st();
@@ -1389,6 +1450,8 @@ export function toolLabel(t: ToolState): string {
       return `Place ${GRAPHIC_BY_ID[t.template]?.name ?? 'graphic'}`;
     case 'resize':
       return 'Resize';
+    case 'rotate':
+      return 'Rotate';
     case 'region':
       return 'Export region';
     case 'bend':
