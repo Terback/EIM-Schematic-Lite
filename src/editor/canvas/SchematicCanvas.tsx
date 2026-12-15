@@ -553,7 +553,7 @@ function Overlay({ box }: { box: ReturnType<typeof useCanvasInteractions>['box']
 
   // v0.9.4 Smart Guides while moving / resizing: dashed alignment lines; equal spacing / size
   // marks in magenta with end ticks. Overlay only: never saved or exported.
-  if (tool.kind === 'move' || tool.kind === 'resize') {
+  if (tool.kind === 'move' || tool.kind === 'resize' || tool.kind === 'place') {
     for (const [i, g] of guides.entries()) {
       if (!g.kind) {
         out.push(

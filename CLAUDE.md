@@ -301,6 +301,17 @@ Key separations:
   geometric `shapeBox` (not stroke-inflated `shapeBounds`). Never resizes components.
 - Smart Guides (`editor/geometry/objectGuides.ts`): overlay-only `guides` (kind align / gap /
   size); circuit items snap to them only with grid snap off; Alt bypasses. Never exported.
+- Pin guides (v0.9.9, `editor/geometry/pinGuides.ts`): schematic symbols and Block Diagrams
+  (`symbolWireKind` symbol / block) align by `pinWorldPositions`, never by artwork boxes, when
+  placing (`placeSnap`), moving, dragging and duplicating (`guideDelta`). Grid Snap off: snap
+  within `GUIDE_PX` screen px with a held lock (`PIN_RELEASE`); Grid Snap on or a pin already
+  locked onto an anchor: exact guides only. Never connects, never applies to breadboard parts.
+- Pin Header / Connector (v0.9.9, `library/builtin/pinHeader.ts`): ONE generator, built-in
+  variants `pin_header_<rows>x<n>` (1–2 rows, 1–20 per row; only 1x4 listed). Pin id = pin
+  number (double row: odd left, even right), so `swapSymbol` keeps wires. Names per instance
+  (`config.pinNames`, index = number − 1, filled into empty 'pin-name' texts with `pin` by
+  `componentBodyTexts`); `config.showPinNumbers` false hides numbers. `conn_2` / `pin_header`
+  are `LEGACY_SYMBOLS`: resolvable, never listed, same pin positions as 1x2 / 1x4.
 - Graphics & Icons (`editor/graphics/`): box shapes `type: 'graphic'` with `graphic.template`
   (id from `GRAPHIC_BY_ID`); artwork is original and parameterised, rendered by `shapeRender`.
   Gallery is a toolbar popup (`components/toolbar/GraphicsGallery.tsx`), not the sidebar. Step

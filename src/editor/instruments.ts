@@ -2,6 +2,7 @@
 // Pure (no DOM). The values are illustrative display content only: nothing here simulates,
 // measures or limits real hardware.
 
+import { parsePinNames } from '../library/builtin/pinHeader';
 import type {
   ComponentInstance,
   FrequencyUnit,
@@ -95,6 +96,7 @@ export function componentConfig(c: ComponentInstance, sym?: SymbolDef): Resolved
  * all of its body texts as before.
  */
 export function pinLabelsShown(c: ComponentInstance, sym: SymbolDef): { names: boolean; numbers: boolean } {
+  if (sym.header) return { names: true, numbers: c.config?.showPinNumbers ?? true };
   if (sym.instrument?.type !== 'board') return { names: true, numbers: true };
   const cfg = componentConfig(c, sym);
   return { names: cfg.showPinNames, numbers: cfg.showPinNumbers };
@@ -252,6 +254,8 @@ export function parseInstrumentConfig(v: unknown): InstrumentConfig | undefined 
   if (typeof v.negativeVoltage === 'number' && formatDualVoltage(v.negativeVoltage, 'negative') !== null) out.negativeVoltage = v.negativeVoltage;
   if (typeof v.showPinNames === 'boolean') out.showPinNames = v.showPinNames;
   if (typeof v.showPinNumbers === 'boolean') out.showPinNumbers = v.showPinNumbers;
+  const names = parsePinNames(v.pinNames);
+  if (names) out.pinNames = names;
   if (validOpacity(v.opacity)) out.opacity = v.opacity;
   if (v.switchPosition === 'left' || v.switchPosition === 'right') out.switchPosition = v.switchPosition;
   return Object.keys(out).length ? out : undefined;

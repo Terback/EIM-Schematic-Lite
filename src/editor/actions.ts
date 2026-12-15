@@ -1,4 +1,4 @@
-import type { Point, Rect, SchematicDoc, Shape, TextAlign } from '../types';
+import type { Point, Rect, SchematicDoc, Shape, SymbolDef, TextAlign } from '../types';
 import { useEditor, type ToolState } from '../store/editorStore';
 import { cellUnder, finishColDrag } from './table/tableActions';
 import {
@@ -58,7 +58,8 @@ import {
 } from './geometry/shapes';
 import { newId } from '../utils/id';
 import { toggleNoConnect } from './tools/noConnect';
-import { autoIsJumper } from './tools/wireType';
+import { autoIsJumper, symbolWireKind } from './tools/wireType';
+import { pinAlign, type PinLock } from './geometry/pinGuides';
 import { alignDoc, alignUnits, type AlignOp } from './tools/align';
 import { createGraphic } from './graphics/create';
 import { GRAPHIC_BY_ID } from './graphics/templates';
@@ -349,7 +350,36 @@ export function finishMove() {
 /** Screen pixels within which a moved / resized object snaps to a guide. */
 export const GUIDE_PX = 6;
 let guideLock: { x?: number; y?: number } = {};
-let guideCache: { orig: SchematicDoc; key: string; base: Rect | null; others: Rect[] } | null = null;
+let guideCache: { orig: SchematicDoc; key: string; base: Rect | null; others: Rect[]; pins: { moving: Point[]; targets: Point[] } | null } | null = null;
+let pinLock: PinLock = {};
+let placeCache: { doc: SchematicDoc; targets: Point[] } | null = null;
+
+/** Is this symbol aligned by its pins (schematic symbols and Block Diagrams)? */
+const pinAligned = (sym: SymbolDef) => {
+  const k = symbolWireKind(sym);
+  return k === 'symbol' || k === 'block';
+};
+
+/** World pin positions (rotation, mirror, scale applied) of the pin-aligned components passing `keep`. */
+function schematicPins(doc: SchematicDoc, keep: (id: string) => boolean): Point[] {
+  const s = st();
+  const out: Point[] = [];
+  for (const c of doc.components) {
+    if (!keep(c.id)) continue;
+    const sym = s.getSym(c.symbolId);
+    if (pinAligned(sym)) out.push(...pinWorldPositions(c, sym));
+  }
+  return out;
+}
+
+/** Pins of other schematic components near the visible area (what moving / placed pins align to). */
+function pinTargets(doc: SchematicDoc, ids: Set<string>): Point[] {
+  const s = st();
+  const vr = visibleWorldRect(s.view, s.viewport.width, s.viewport.height);
+  const m = 200 / s.view.zoom;
+  const near = (p: Point) => p.x > vr.x - m && p.x < vr.x + vr.w + m && p.y > vr.y - m && p.y < vr.y + vr.h + m;
+  return schematicPins(doc, (id) => !ids.has(id)).filter(near).slice(0, 2000);
+}
 
 /** Bounds of the other objects worth aligning to: shapes, components and texts near the view. */
 function guideTargets(doc: SchematicDoc, ids: Set<string>): Rect[] {
@@ -388,8 +418,25 @@ function guideDelta(orig: SchematicDoc, ids: Set<string>, d: Point, free: boolea
   const key = [...ids].join(',');
   if (!guideCache || guideCache.orig !== orig || guideCache.key !== key) {
     const own = objectRects(orig, (id) => ids.has(id)).reduce<Rect | null>((a, r) => unionRect(a, r), null);
-    guideCache = { orig, key, base: own ?? selectionRect(orig, ids, s.getSym), others: guideTargets(orig, ids) };
+    const moving = schematicPins(orig, (id) => ids.has(id));
+    guideCache = {
+      orig,
+      key,
+      base: own ?? selectionRect(orig, ids, s.getSym),
+      others: guideTargets(orig, ids),
+      pins: moving.length ? { moving, targets: pinTargets(orig, ids) } : null,
+    };
     guideLock = {};
+    pinLock = {};
+  }
+  // v0.9.9: schematic symbols / Block Diagrams align by their pins (connection points).
+  if (guideCache.pins) {
+    const { moving, targets } = guideCache.pins;
+    const tol = !s.settings.snap && !pinned ? GUIDE_PX / s.view.zoom : 0;
+    const r = pinAlign(moving.map((p) => ({ x: p.x + d.x, y: p.y + d.y })), targets, tol, tol ? pinLock : {});
+    pinLock = tol ? r.lock : {};
+    s.setGuides(r.guides);
+    return { x: d.x + r.d.x, y: d.y + r.d.y };
   }
   const base = guideCache.base;
   if (!base) return d;
@@ -455,16 +502,40 @@ function seatDelta(orig: SchematicDoc, ids: Set<string>, d: Point): Point {
 }
 
 /** Placement cursor: grid (or pins onto nearby anchors without grid), then seat on a breadboard. */
-export function placeSnap(raw: Point): Point {
+export function placeSnap(raw: Point, free = false): Point {
   const s = st();
   const t = s.tool;
   if (t.kind !== 'place') return snapPoint(raw, s.settings.gridSize, s.settings.snap);
   const p = placeSnapBase(raw);
   const sym = s.placeSym(t.symbolId);
+  if (pinAligned(sym)) return placePinGuides(raw, p, sym, free);
   if (!isMountable(sym)) return p;
   const ghost = { id: '', symbolId: sym.id, name: '', ref: '', value: '', x: p.x, y: p.y, rotation: t.rotation, mirror: t.mirror, showRef: false, showValue: false };
   const fit = boardFit(s.doc, ghost, sym, s.getSym, SEAT_TOL);
   return fit ? { x: p.x + fit.d.x, y: p.y + fit.d.y } : p;
+}
+
+/**
+ * v0.9.9 initial placement of a schematic symbol: pin alignment guides to other schematic pins.
+ * Grid Snap off: snaps within GUIDE_PX (unless a pin already locked onto a connection point);
+ * Grid Snap on: guides for exact alignment only, so the grid holds. Alt: no guides.
+ */
+function placePinGuides(raw: Point, p: Point, sym: SymbolDef, free: boolean): Point {
+  const s = st();
+  const t = s.tool;
+  if (free || t.kind !== 'place') {
+    pinLock = {};
+    s.setGuides([]);
+    return p;
+  }
+  if (!placeCache || placeCache.doc !== s.doc) placeCache = { doc: s.doc, targets: pinTargets(s.doc, new Set()) };
+  const pins = pinWorldPositions({ id: '', symbolId: sym.id, name: '', ref: '', value: '', x: p.x, y: p.y, rotation: t.rotation, mirror: t.mirror, showRef: false, showValue: false }, sym);
+  const pinned = !s.settings.snap && (p.x !== raw.x || p.y !== raw.y);
+  const tol = !s.settings.snap && !pinned ? GUIDE_PX / s.view.zoom : 0;
+  const r = pinAlign(pins, placeCache.targets, tol, tol ? pinLock : {});
+  pinLock = tol ? r.lock : {};
+  s.setGuides(r.guides);
+  return { x: p.x + r.d.x, y: p.y + r.d.y };
 }
 
 function placeSnapBase(raw: Point): Point {

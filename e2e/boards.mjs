@@ -12,7 +12,7 @@ const BASE = process.argv[2] ?? 'http://localhost:4317/';
 const OUT = process.argv[3] ?? 'output-boards';
 fs.mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
-const ctx = await browser.newContext({ viewport: { width: 1500, height: 950 }, acceptDownloads: true });
+const ctx = await browser.newContext({ viewport: { width: 1600, height: 950 }, acceptDownloads: true });
 await ctx.addInitScript(() => {
   delete window.showOpenFilePicker;
   delete window.showSaveFilePicker;

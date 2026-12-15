@@ -311,7 +311,7 @@ function SymbolTile({ sym, showCategory = false }: { sym: SymbolDef; showCategor
         <span
           className="line-clamp-2 w-full break-words text-center leading-tight text-slate-600"
           style={{ fontSize: ts.name }}
-          data-testid="sym-name"
+          data-testid="tile-name"
         >
           {sym.name}
         </span>

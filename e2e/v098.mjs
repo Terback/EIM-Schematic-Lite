@@ -42,7 +42,7 @@ const perRow = (scope = '[data-testid^="cat-"]') =>
     return tops.filter((t) => t === tops[0]).length;
   });
 const iconOf = (id) => page.$eval(`[data-testid=sym-${id}] svg`, (e) => { const r = e.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; });
-const nameFont = (id) => page.$eval(`[data-testid=sym-${id}] [data-testid=sym-name]`, (e) => parseFloat(getComputedStyle(e).fontSize));
+const nameFont = (id) => page.$eval(`[data-testid=sym-${id}] [data-testid=tile-name]`, (e) => parseFloat(getComputedStyle(e).fontSize));
 const setSize = async (k) => {
   await page.click('[data-testid=lib-size-btn]');
   await page.click(`[data-testid=lib-size-${k}]`);
@@ -63,7 +63,7 @@ const state = () => page.evaluate(() => { const s = window.__schematic.getState(
   check('search box 14 px', (await px('[data-testid=sidebar-search]')) === 14);
   check('bottom buttons 14 px', (await px('[data-testid=insert-image]')) === 14);
   // Names wrap to at most two lines (no single-line ellipsis), clamp at two.
-  const wrap = await page.$$eval(`${TILE} [data-testid=sym-name]`, (els) => {
+  const wrap = await page.$$eval(`${TILE} [data-testid=tile-name]`, (els) => {
     let two = 0, over = 0;
     for (const e of els) {
       const lh = parseFloat(getComputedStyle(e).lineHeight) || parseFloat(getComputedStyle(e).fontSize) * 1.25;

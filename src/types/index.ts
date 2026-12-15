@@ -42,6 +42,8 @@ export interface SymbolText {
   role?: PinTextRole;
   /** Position used instead when the pin's other label (name ↔ number) is hidden. */
   solo?: Point;
+  /** v0.9.9 pin-name text filled per instance from `config.pinNames` (pin id = number). */
+  pin?: string;
 }
 
 export type SymbolKind = 'builtin' | 'svg' | 'ic';
@@ -126,6 +128,8 @@ export interface InstrumentConfig {
   /** Boards: pin name / pin number labels (undefined = the symbol's default). */
   showPinNames?: boolean;
   showPinNumbers?: boolean;
+  /** v0.9.9 Pin Header / Connector: custom pin names, index = pin number − 1. */
+  pinNames?: string[];
   /** Breadboard slide switch: knob position (illustration only). */
   switchPosition?: SwitchPosition;
   /** All instruments: opacity of the product illustration, 0–100 % (terminals stay opaque). */
@@ -182,6 +186,8 @@ export interface SymbolDef {
   showProduct?: boolean;
   /** Generated ICs: the spec they were built from (enables pin editing). */
   ic?: IcSpec;
+  /** v0.9.9 generated Pin Header / Connector variant (rows × pins per row). */
+  header?: { rows: 1 | 2; perRow: number };
   /** Configurable instrument (EIM Library products): display area, mode artwork, fields. */
   instrument?: InstrumentDef;
   /**

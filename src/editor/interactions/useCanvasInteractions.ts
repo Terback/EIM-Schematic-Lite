@@ -46,7 +46,7 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
 
   /** Update the store cursor (snapped) and return raw + snapped world positions. */
   const track = useCallback(
-    (sp: Point) => {
+    (sp: Point, alt = false) => {
       const s = st();
       const raw = screenToWorld(s.view, sp);
       let p: Point;
@@ -57,7 +57,7 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
         anchor = w.anchor;
         A.wireTrack(raw);
       } else if (s.tool.kind === 'place') {
-        p = A.placeSnap(raw);
+        p = A.placeSnap(raw, alt);
       } else {
         p = snapPoint(raw, s.settings.gridSize, s.settings.snap);
       }
@@ -81,7 +81,7 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
     (e: React.PointerEvent) => {
       const s = st();
       const sp = screenPoint(e);
-      const { raw, p, anchor } = track(sp);
+      const { raw, p, anchor } = track(sp, e.altKey);
       (e.target as Element).setPointerCapture?.(e.pointerId);
 
       if (e.button === 1) {
@@ -206,7 +206,7 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
         d.last = sp;
         return;
       }
-      const { raw, p } = track(sp);
+      const { raw, p } = track(sp, e.altKey);
 
       if (s.tool.kind === 'move') {
         // Alt: no smart guides (temporary bypass).
