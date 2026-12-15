@@ -45,6 +45,7 @@ import { createShape, isLine, resizeShape, shapeHandles, type ShapeHandle, type 
 import { newId } from '../utils/id';
 import { toggleNoConnect } from './tools/noConnect';
 import { autoIsJumper } from './tools/wireType';
+import { alignDoc, alignUnits, type AlignOp } from './tools/align';
 import { dragRegion, regionFromPoints, regionGripAt, validRegion, type RegionGrip } from './tools/region';
 import { attachAnnotations, attachParts, boardFit, detachParts, hasBoard, holeUnder, settleMounts, withAssemblies } from './tools/breadboard';
 import { isAttachable, isBreadboard, isMountable } from '../library/breadboard';
@@ -1134,7 +1135,25 @@ export function openContextMenu(screen: Point, hitId: string | null, world?: Poi
       return;
     }
   }
-  s.setContextMenu(layerTargets().length ? { x: screen.x, y: screen.y } : null);
+  s.setContextMenu(layerTargets().length || alignCount() >= 2 ? { x: screen.x, y: screen.y } : null);
+}
+
+// ───────────────────────── Align & Distribute (v0.9.4) ─────────────────────────
+
+/** Number of selected units that Align can move (mounted parts and net labels excluded). */
+export function alignCount(): number {
+  const s = st();
+  return s.selection.length < 2 ? 0 : alignUnits(s.doc, s.selection, s.getSym).units.length;
+}
+
+/** Align / Distribute / Match Size on the selection: one undo step. */
+export function alignSelection(op: AlignOp) {
+  const s = st();
+  const ids = s.selection;
+  const { skipped } = alignUnits(s.doc, ids, s.getSym);
+  const doc = alignDoc(s.doc, ids, op, s.getSym, s.settings.snap ? s.settings.gridSize : 0);
+  if (doc !== s.doc) s.commit(settleMounts(normalizeAfterEdit(s.doc, doc), ids, s.getSym));
+  if (skipped) s.showToast(`${skipped} mounted, attached or connecting object${skipped > 1 ? 's were' : ' was'} left in place.`);
 }
 
 // ───────────────────────── Breadboard attachment ─────────────────────────
