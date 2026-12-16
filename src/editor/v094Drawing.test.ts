@@ -32,8 +32,8 @@ describe('Block Diagrams have a solid white body', () => {
     const ids = blocks.map(([k]) => k.split('/').pop()).sort();
     expect(ids).toEqual(
       [
-        'arduino-uno-block', 'esp-01s-block', 'esp32-s3-devkitc-1-block', 'generic-i2c-module', 'generic-sensor-module',
-        'microsd-module-block', 'ssd1306-oled-block', 'st7789-lcd-block', 'stepfpga-block', 'stepico-block', 'xiao-esp32s3-block',
+        'ad9833-module-block', 'arduino-uno-block', 'esp-01s-block', 'esp32-s3-devkitc-1-block', 'generic-i2c-module', 'generic-sensor-module',
+        'microsd-module-block', 'mpu6050-module-block', 'ssd1306-oled-block', 'st7789-lcd-block', 'stepfpga-block', 'stepico-block', 'xiao-esp32s3-block',
       ].map((n) => `${n}.symbol.json`),
     );
     for (const [k, v] of blocks) {

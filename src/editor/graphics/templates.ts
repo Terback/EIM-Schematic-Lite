@@ -4,10 +4,11 @@
 // so every placed graphic stays editable and vector in every export. Pure and DOM-free.
 
 import { arcSegs, cubicPath, fitArrow, lineSeg, quadSeg, type Cubic, type SpineBox } from './arrowPath';
+import { EIM_MARK_PATH, EIM_MARK_VIEW, EIM_WORDMARK_PNG, EIM_WORDMARK_SIZE } from './eimLogos';
 
-export type GraphicCategory = 'Step Markers' | 'Arrows' | 'Highlights' | 'Callouts' | 'Instruction Icons' | 'Science & Technology';
+export type GraphicCategory = 'Step Markers' | 'Arrows' | 'Highlights' | 'Callouts' | 'Instruction Icons' | 'Science & Technology' | 'EIM Logos';
 
-export const GRAPHIC_CATEGORIES: GraphicCategory[] = ['Step Markers', 'Arrows', 'Highlights', 'Callouts', 'Instruction Icons', 'Science & Technology'];
+export const GRAPHIC_CATEGORIES: GraphicCategory[] = ['Step Markers', 'Arrows', 'Highlights', 'Callouts', 'Instruction Icons', 'Science & Technology', 'EIM Logos'];
 
 /** What a template draws with: resolved colours and parameters in box units (0…w, 0…h). */
 export interface GraphicCtx {
@@ -394,7 +395,49 @@ const SCIENCE: GraphicTemplate[] = [
   ic('sci-ruler', 'Ruler', 'Science & Technology', `<rect x="2.5" y="7.5" width="19" height="9" rx="1" $F/><path d="M6 7.5v3M9.5 7.5v4.5M13 7.5v3M16.5 7.5v4.5"/>`, { fill: '#fef3c7', fillOpacity: 1, tags: 'measure length' }),
 ];
 
-export const GRAPHIC_TEMPLATES: GraphicTemplate[] = [...STEP, ...ARROWS, ...HIGHLIGHTS, ...CALLOUTS, ...INSTRUCTION, ...SCIENCE];
+// ───────────────────────── EIM logos (v0.9.10) ─────────────────────────
+// The company's own artwork (public/logoOnly.svg, public/logo-blue-01.png), aspect locked and
+// centred in the box. The mark is vector and takes the fill colour (EIM blue by default); the
+// wordmark is the PNG as supplied (transparent background), embedded so exports stay complete.
+const fit = (c: GraphicCtx, w: number, h: number) => {
+  const k = Math.min(c.w / w, c.h / h);
+  return { k, x: (c.w - w * k) / 2, y: (c.h - h * k) / 2 };
+};
+const LOGOS: GraphicTemplate[] = [
+  {
+    id: 'eim-logo-mark',
+    name: 'EIM logo',
+    category: 'EIM Logos',
+    tags: 'eim logo brand company technology mark icon',
+    w: 48,
+    h: 48,
+    lockAspect: true,
+    fill: '#1464a0',
+    fillOpacity: 1,
+    stroke: null,
+    draw: (c) => {
+      const p = fit(c, EIM_MARK_VIEW, EIM_MARK_VIEW);
+      return `<g transform="translate(${f(p.x)} ${f(p.y)}) scale(${Math.round(p.k * 1e5) / 1e5})"><path d="${EIM_MARK_PATH}"${c.F} stroke="none"/></g>`;
+    },
+  },
+  {
+    id: 'eim-logo-wordmark',
+    name: 'EIM Technology logo',
+    category: 'EIM Logos',
+    tags: 'eim logo brand company technology wordmark name',
+    w: 182,
+    h: 32, // 1434 × 252 fitted (182 × 31.98), whole units keep the box exact
+    lockAspect: true,
+    fill: null,
+    stroke: null,
+    draw: (c) => {
+      const p = fit(c, EIM_WORDMARK_SIZE.w, EIM_WORDMARK_SIZE.h);
+      return `<image x="${f(p.x)}" y="${f(p.y)}" width="${f(EIM_WORDMARK_SIZE.w * p.k)}" height="${f(EIM_WORDMARK_SIZE.h * p.k)}" preserveAspectRatio="none" href="data:image/png;base64,${EIM_WORDMARK_PNG}"/>`;
+    },
+  },
+];
+
+export const GRAPHIC_TEMPLATES: GraphicTemplate[] = [...STEP, ...ARROWS, ...HIGHLIGHTS, ...CALLOUTS, ...INSTRUCTION, ...SCIENCE, ...LOGOS];
 export const GRAPHIC_BY_ID: Record<string, GraphicTemplate> = Object.fromEntries(GRAPHIC_TEMPLATES.map((t) => [t.id, t]));
 
 /** Marker text for sequence number n (letters: 1 → A … 26 → Z, 27 → AA). */

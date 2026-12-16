@@ -111,6 +111,8 @@ function boardView(p: DevProduct) {
     .join('');
   // Optional pin names, vertical, just outside the artwork edge next to their header.
   const texts = pins.map((q, i) => {
+    // v0.9.10: a header column on the right edge: horizontal names right of the artwork.
+    if (p.contacts[i].edge === 'right') return { x: r3(bounds.x + bounds.w + 3), y: r3(q.y + 2.5), text: q.name, size: NAME_SIZE, anchor: 'start', role: 'pin-name' };
     const top = p.contacts[i].edge === 'top';
     return {
       x: q.x,

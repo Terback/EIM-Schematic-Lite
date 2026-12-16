@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { GRAPHIC_CATEGORIES, GRAPHIC_TEMPLATES, markerText, searchGraphics } from './templates';
+import { GRAPHIC_BY_ID, GRAPHIC_CATEGORIES, GRAPHIC_TEMPLATES, markerText, searchGraphics } from './templates';
 import { createGraphic } from './create';
 import { renderShape } from '../renderer/shapeRender';
 import { applyShapeStyle } from '../geometry/shapes';
@@ -11,11 +11,11 @@ import { resolveSymbol } from '../../library/registry';
 import * as A from '../actions';
 
 describe('graphics library', () => {
-  it('68 original templates in six categories, unique ids', () => {
-    expect(GRAPHIC_TEMPLATES).toHaveLength(68);
+  it('68 original templates in six categories + 2 EIM logos, unique ids', () => {
+    expect(GRAPHIC_TEMPLATES).toHaveLength(70);
     const count = (c: string) => GRAPHIC_TEMPLATES.filter((t) => t.category === c).length;
-    expect(GRAPHIC_CATEGORIES.map(count)).toEqual([8, 14, 10, 8, 16, 12]);
-    expect(new Set(GRAPHIC_TEMPLATES.map((t) => t.id)).size).toBe(68);
+    expect(GRAPHIC_CATEGORIES.map(count)).toEqual([8, 14, 10, 8, 16, 12, 2]);
+    expect(new Set(GRAPHIC_TEMPLATES.map((t) => t.id)).size).toBe(70);
   });
   it('every template renders finite vector markup, also resized and rotated', () => {
     for (const t of GRAPHIC_TEMPLATES) {
@@ -23,7 +23,7 @@ describe('graphics library', () => {
         const s = { ...createGraphic(t, { x: 50, y: 50 }, 'g1', 3), w, h, rotation: r };
         const svg = renderShape(s, 'Arial', false);
         expect(svg, t.id).not.toMatch(/NaN|undefined|Infinity/);
-        expect(svg, t.id).toMatch(/<(path|polygon|rect|ellipse|circle)\b/);
+        expect(svg, t.id).toMatch(/<(path|polygon|rect|ellipse|circle|image)\b/);
         expect(svg).not.toContain('data-id');
       }
     }
@@ -81,5 +81,32 @@ describe('placing graphics and auto numbering', () => {
     const s = useEditor.getState();
     expect(allAnchors(s.doc, resolveSymbol)).toEqual([]);
     expect(s.doc.wires).toEqual([]);
+  });
+});
+
+describe('EIM logos (v0.9.10)', () => {
+  it('are the supplied files: the mark path from logoOnly.svg, the wordmark PNG byte for byte', async () => {
+    const { EIM_MARK_PATH, EIM_WORDMARK_PNG, EIM_WORDMARK_SIZE } = await import('./eimLogos');
+    const svg = Object.values(import.meta.glob('/public/logoOnly.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>)[0];
+    expect(svg.match(/\sd="([^"]+)"/)![1].replace(/\s+/g, ' ').trim()).toBe(EIM_MARK_PATH);
+    const url = Object.values(import.meta.glob('/public/logo-blue-01.png', { query: '?inline', import: 'default', eager: true }) as Record<string, string>)[0];
+    expect(url).toBe(`data:image/png;base64,${EIM_WORDMARK_PNG}`);
+    const head = atob(EIM_WORDMARK_PNG.slice(0, 40));
+    const u32 = (i: number) => ((head.charCodeAt(i) << 24) | (head.charCodeAt(i + 1) << 16) | (head.charCodeAt(i + 2) << 8) | head.charCodeAt(i + 3)) >>> 0;
+    expect([u32(16), u32(20)]).toEqual([EIM_WORDMARK_SIZE.w, EIM_WORDMARK_SIZE.h]);
+  });
+  it('keep their aspect ratio in any box and take the mark colour from the fill', () => {
+    for (const id of ['eim-logo-mark', 'eim-logo-wordmark']) {
+      const t = GRAPHIC_BY_ID[id];
+      expect(t.lockAspect).toBe(true);
+      const s = { ...createGraphic(t, { x: 0, y: 0 }, 'g1', 1), w: 300, h: 40 };
+      const svg = renderShape(s, 'Arial', false);
+      if (id === 'eim-logo-mark') {
+        expect(svg).toContain('fill="#1464a0"');
+        expect(svg).toMatch(/translate\(130 0\) scale\(2\.52/);
+      } else {
+        expect(svg).toMatch(/<image x="36\.19" y="0" width="227\.62" height="40" preserveAspectRatio="none" href="data:image\/png;base64,/);
+      }
+    }
   });
 });

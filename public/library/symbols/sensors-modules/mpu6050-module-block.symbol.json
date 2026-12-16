@@ -1,0 +1,325 @@
+{
+  "format": "schematic-lite-symbol",
+  "schemaVersion": 1,
+  "app": "EIM Schematic Lite",
+  "symbol": {
+    "id": "mpu6050-module-block",
+    "name": "MPU6050 Accelerometer + Gyroscope Module (I2C) — Block Diagram",
+    "category": "Sensors & Modules",
+    "refPrefix": "U",
+    "defaultValue": "MPU6050 Accelerometer + Gyroscope Module (I2C)",
+    "body": "<rect fill=\"#ffffff\" x=\"-30\" y=\"-40\" width=\"60\" height=\"80\"/>",
+    "pins": [
+      {
+        "id": "vcc",
+        "x": -50,
+        "y": -30,
+        "name": "VCC",
+        "number": "1",
+        "alt": "supply, 3.3–5 V (on-board 3.3 V regulator on GY-521 boards)"
+      },
+      {
+        "id": "gnd",
+        "x": -50,
+        "y": -10,
+        "name": "GND",
+        "number": "2"
+      },
+      {
+        "id": "ad0",
+        "x": -50,
+        "y": 10,
+        "name": "AD0",
+        "number": "7",
+        "alt": "I2C address select: low = 0x68, high = 0x69"
+      },
+      {
+        "id": "int",
+        "x": -50,
+        "y": 30,
+        "name": "INT",
+        "number": "8",
+        "alt": "interrupt output"
+      },
+      {
+        "id": "scl",
+        "x": 50,
+        "y": -30,
+        "name": "SCL",
+        "number": "3",
+        "alt": "I2C clock"
+      },
+      {
+        "id": "sda",
+        "x": 50,
+        "y": -10,
+        "name": "SDA",
+        "number": "4",
+        "alt": "I2C data"
+      },
+      {
+        "id": "xcl",
+        "x": 50,
+        "y": 10,
+        "name": "XCL",
+        "number": "6",
+        "alt": "auxiliary I2C clock (external sensors)"
+      },
+      {
+        "id": "xda",
+        "x": 50,
+        "y": 30,
+        "name": "XDA",
+        "number": "5",
+        "alt": "auxiliary I2C data (external sensors)"
+      }
+    ],
+    "texts": [
+      {
+        "x": -26,
+        "y": -30,
+        "text": "VCC",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -40,
+        "y": -34,
+        "text": "1",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -26,
+        "y": -10,
+        "text": "GND",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -40,
+        "y": -14,
+        "text": "2",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -26,
+        "y": 10,
+        "text": "AD0",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -40,
+        "y": 6,
+        "text": "7",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -26,
+        "y": 30,
+        "text": "INT",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -40,
+        "y": 26,
+        "text": "8",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 26,
+        "y": -30,
+        "text": "SCL",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 40,
+        "y": -34,
+        "text": "3",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 26,
+        "y": -10,
+        "text": "SDA",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 40,
+        "y": -14,
+        "text": "4",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 26,
+        "y": 10,
+        "text": "XCL",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 40,
+        "y": 6,
+        "text": "6",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 26,
+        "y": 30,
+        "text": "XDA",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 40,
+        "y": 26,
+        "text": "5",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "text": "MPU-6050",
+        "size": 9,
+        "anchor": "middle",
+        "vertical": true
+      }
+    ],
+    "bounds": {
+      "x": -50,
+      "y": -40,
+      "w": 100,
+      "h": 80
+    },
+    "refPos": {
+      "x": 0,
+      "y": -48
+    },
+    "valuePos": {
+      "x": 0,
+      "y": 48
+    },
+    "kind": "ic",
+    "keywords": [
+      "MPU6050",
+      "MPU-6050",
+      "GY-521",
+      "IMU",
+      "accelerometer",
+      "gyroscope",
+      "gyro",
+      "motion",
+      "sensor",
+      "I2C",
+      "module",
+      "block diagram"
+    ],
+    "ic": {
+      "id": "mpu6050-module-block",
+      "name": "MPU6050 Accelerometer + Gyroscope Module (I2C) — Block Diagram",
+      "refPrefix": "U",
+      "category": "Sensors & Modules",
+      "defaultValue": "MPU6050 Accelerometer + Gyroscope Module (I2C)",
+      "pins": [
+        {
+          "id": "vcc",
+          "number": "1",
+          "name": "VCC",
+          "side": "left"
+        },
+        {
+          "id": "gnd",
+          "number": "2",
+          "name": "GND",
+          "side": "left"
+        },
+        {
+          "id": "ad0",
+          "number": "7",
+          "name": "AD0",
+          "side": "left"
+        },
+        {
+          "id": "int",
+          "number": "8",
+          "name": "INT",
+          "side": "left"
+        },
+        {
+          "id": "scl",
+          "number": "3",
+          "name": "SCL",
+          "side": "right"
+        },
+        {
+          "id": "sda",
+          "number": "4",
+          "name": "SDA",
+          "side": "right"
+        },
+        {
+          "id": "xcl",
+          "number": "6",
+          "name": "XCL",
+          "side": "right"
+        },
+        {
+          "id": "xda",
+          "number": "5",
+          "name": "XDA",
+          "side": "right"
+        }
+      ],
+      "fill": true
+    },
+    "description": "MPU6050 accelerometer + gyroscope module as a block diagram: VCC, GND, the I2C bus (SCL, SDA), auxiliary I2C (XCL, XDA), AD0 and INT, the same anchors as the module illustration.",
+    "manufacturer": "Generic (GY-521 form factor)",
+    "product": "MPU6050 Accelerometer + Gyroscope Module (I2C)",
+    "family": "Sensors & Modules",
+    "version": "1.0",
+    "hideValue": true,
+    "showProduct": true,
+    "representation": "block",
+    "instrument": {
+      "type": "board",
+      "display": {
+        "x": -30,
+        "y": -40,
+        "w": 60,
+        "h": 80
+      },
+      "terminals": "<g stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"><line x1=\"-50\" y1=\"-30\" x2=\"-30\" y2=\"-30\"/><line x1=\"-50\" y1=\"-10\" x2=\"-30\" y2=\"-10\"/><line x1=\"-50\" y1=\"10\" x2=\"-30\" y2=\"10\"/><line x1=\"-50\" y1=\"30\" x2=\"-30\" y2=\"30\"/><line x1=\"50\" y1=\"-30\" x2=\"30\" y2=\"-30\"/><line x1=\"50\" y1=\"-10\" x2=\"30\" y2=\"-10\"/><line x1=\"50\" y1=\"10\" x2=\"30\" y2=\"10\"/><line x1=\"50\" y1=\"30\" x2=\"30\" y2=\"30\"/></g>",
+      "pinLabels": {
+        "names": true,
+        "numbers": true
+      }
+    }
+  }
+}
