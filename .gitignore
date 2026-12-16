@@ -68,3 +68,6 @@ temp/
 # Optional e2e checks: local install and output
 e2e/output/
 e2e/package-lock.json
+
+# Module Inbox: incoming module artwork (internal; processed per CLAUDE.md, never built or served)
+module inbox/
