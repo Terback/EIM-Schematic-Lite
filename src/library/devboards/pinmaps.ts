@@ -23,10 +23,20 @@
 //     SFY (FSYNC), CLK (SCLK), DAT (SDATA), GND, VCC, as on the common "AD9833 DDS" SMA module;
 //     MCLK and VOUT are the two SMA connectors (labels printed under them). Signals per the
 //     Analog Devices AD9833 datasheet (FSYNC / SCLK / SDATA serial interface, MCLK, VOUT).
+//   HC-SR04 (v0.9.11): the four names printed on the supplied artwork, left → right VCC, TRIG,
+//     ECHO, GND (the standard HC-SR04 order; 5 V supply).
+//   AD8232 ECG module (v0.9.11): EIM Academy "Electrocardiogram" lab, figure 2.3.5: the header
+//     names printed on the module, left → right GND, 3.3V, OUTPUT, LO-, LO+, SDN (the module is
+//     drawn as in the supplied artwork: jack at the top, three pads on the left edge, header at the
+//     bottom). The three electrode pads on the left edge are not named there: no contacts.
+//   AD8221 EMG module (v0.9.11): EIM Academy "Electromyography" lab, its pin table and figure
+//     3.3.7: the three left pins are the supply, +VS (+9 V), GND, -VS (-9 V), the two right pins
+//     the output, SIG (amplified EMG signal), GND, left → right, jack at the top as in the artwork.
+//     The electrode jack is not a header contact.
 // Which header lies on which edge follows the supplied artwork (its colour coding matches the
 // tables contact for contact); the sources above state the order along each header, not the side.
 
-export type ContactGroup = 'power' | 'gnd' | 'signal' | 'analog' | 'nc';
+export type ContactGroup = 'power' | 'negative' | 'gnd' | 'signal' | 'analog' | 'nc';
 
 export interface Contact {
   id: string;
@@ -53,6 +63,7 @@ export interface DevProduct {
   /**
    * Insertion footprint (v0.9.4): every contact, when they form ONE straight header row at the
    * 2.54 mm pitch (a single-row male header fits a breadboard row, one contact per strip).
+   * v0.9.11: a gap of whole pitches inside the row is allowed (AD8221: 3 + 2 pins).
    * Never set for two-row headers: their rows would short in a breadboard strip.
    */
   seat?: boolean;
@@ -68,6 +79,7 @@ export interface DevProduct {
 /** EIM terminal colours (same as the EIM products). NC: hollow. */
 export const CONTACT_COLORS: Record<ContactGroup, string> = {
   power: '#dc2626',
+  negative: '#2563eb',
   gnd: '#111111',
   signal: '#16a34a',
   analog: '#f2c94c',
@@ -433,7 +445,94 @@ export const AD9833_MODULE: DevProduct = {
   keywords: ['AD9833', 'DDS', 'signal generator', 'function generator', 'waveform', 'sine', 'oscillator', 'SPI', 'SMA', 'module'],
 };
 
-export const DEV_PRODUCTS: DevProduct[] = [ARDUINO_UNO, ESP32_S3_DEVKIT, XIAO_ESP32S3, SSD1306_OLED, ST7789_LCD, MICROSD_MODULE, ESP01S_MODULE, MPU6050_MODULE, AD9833_MODULE];
+// ── HC-SR04 ultrasonic distance sensor ── one straight 4-pin header at the bottom edge, pads at
+// circle (187 + 25.4 k, 185) in the artwork, names as printed above them.
+const sr04 = [187, 212.4, 237.8, 263.2].map((x) => ({ x, y: 185 }));
+export const HC_SR04: DevProduct = {
+  key: 'hc-sr04',
+  product: 'HC-SR04 Ultrasonic Distance Sensor',
+  manufacturer: 'Generic',
+  category: 'Sensors & Modules',
+  art: 'HC-SR04.svg',
+  artDir: 'sensors-modules',
+  pitch: PITCH,
+  seat: true,
+  contacts: [
+    c('vcc', 'VCC', '1', 'power', sr04[0], 'bottom', 'supply, 5 V'),
+    c('trig', 'TRIG', '2', 'signal', sr04[1], 'bottom', 'trigger input: a 10 µs high pulse starts a measurement'),
+    c('echo', 'ECHO', '3', 'signal', sr04[2], 'bottom', 'echo output: high for the round-trip time of the pulse (5 V level)'),
+    c('gnd', 'GND', '4', 'gnd', sr04[3], 'bottom'),
+  ],
+  block: { left: ['vcc', 'gnd'], right: ['trig', 'echo'], centre: 'HC-SR04' },
+  description: {
+    board:
+      'HC-SR04 ultrasonic distance sensor (module illustration) with its four-pin header as connection points: VCC, TRIG, ECHO and GND, as printed on the module, 2.54 mm pitch. Its single header row can be inserted into a breadboard.',
+    block: 'HC-SR04 ultrasonic distance sensor as a block diagram: VCC, GND, TRIG and ECHO, the same anchors as the module illustration.',
+  },
+  keywords: ['HC-SR04', 'SR04', 'ultrasonic', 'distance', 'range', 'sonar', 'sensor', 'module'],
+};
+
+// ── AD8232 ECG module ── the artwork is in millimetres (pitch 2.54). Six-pin header at the bottom
+// edge: the contact is the centre of each header housing, rect x = 10.65 + 2.54 k (w 1.3),
+// y 27.7 (h 2.0).
+const ecg = [11.3, 13.84, 16.38, 18.92, 21.46, 24].map((x) => ({ x, y: 28.7 }));
+export const AD8232_MODULE: DevProduct = {
+  key: 'ad8232-module',
+  product: 'AD8232 ECG Heart Rate Monitor Module',
+  manufacturer: 'Generic',
+  category: 'Sensors & Modules',
+  art: 'AD8232.svg',
+  artDir: 'sensors-modules',
+  pitch: 2.54,
+  seat: true,
+  contacts: [
+    c('gnd', 'GND', '1', 'gnd', ecg[0], 'bottom'),
+    c('3v3', '3.3V', '2', 'power', ecg[1], 'bottom', 'supply, 3.3 V'),
+    c('output', 'OUTPUT', '3', 'analog', ecg[2], 'bottom', 'analog ECG signal output (to an ADC input)'),
+    c('lo-minus', 'LO-', '4', 'signal', ecg[3], 'bottom', 'leads-off detection output (LO−)'),
+    c('lo-plus', 'LO+', '5', 'signal', ecg[4], 'bottom', 'leads-off detection output (LO+)'),
+    c('sdn', 'SDN', '6', 'signal', ecg[5], 'bottom', 'shutdown input, active low'),
+  ],
+  block: { left: ['3v3', 'gnd', 'sdn'], right: ['output', 'lo-minus', 'lo-plus'], centre: 'AD8232' },
+  description: {
+    board:
+      'AD8232 ECG (heart rate) monitor module (module illustration) with its six-pin header as connection points: GND, 3.3V, OUTPUT, LO-, LO+ and SDN, as printed on the module, 2.54 mm pitch. The electrode jack and pads are not connection points. Its single header row can be inserted into a breadboard.',
+    block: 'AD8232 ECG (heart rate) monitor module as a block diagram: 3.3V, GND, SDN, the analog OUTPUT and the LO- / LO+ leads-off outputs, the same anchors as the module illustration.',
+  },
+  keywords: ['AD8232', 'ECG', 'EKG', 'heart rate', 'heart', 'electrocardiogram', 'biomedical', 'sensor', 'module'],
+};
+
+// ── AD8221 EMG module ── the artwork is in millimetres (pitch 2.54). Five header pins at the
+// bottom edge, three on the left (supply) and two on the right (output), one empty pitch between
+// them: the contact is the centre of each header housing, rect x = 8.35 / 10.89 / 13.43 / 18.51 /
+// 21.05 (w 1.3), y 30 (h 2.0).
+const emg = [9, 11.54, 14.08, 19.16, 21.7].map((x) => ({ x, y: 31 }));
+export const AD8221_MODULE: DevProduct = {
+  key: 'ad8221-module',
+  product: 'AD8221 EMG Muscle Sensor Module',
+  manufacturer: 'Generic',
+  category: 'Sensors & Modules',
+  art: 'AD8221.svg',
+  artDir: 'sensors-modules',
+  pitch: 2.54,
+  seat: true,
+  contacts: [
+    c('vs-plus', '+VS', '1', 'power', emg[0], 'bottom', 'positive supply, +9 V'),
+    c('gnd', 'GND', '2', 'gnd', emg[1], 'bottom', 'supply ground'),
+    c('vs-minus', '-VS', '3', 'negative', emg[2], 'bottom', 'negative supply, −9 V'),
+    c('sig', 'SIG', '4', 'analog', emg[3], 'bottom', 'amplified EMG signal output'),
+    c('gnd-out', 'GND', '5', 'gnd', emg[4], 'bottom', 'signal ground'),
+  ],
+  block: { left: ['vs-plus', 'gnd', 'vs-minus'], right: ['sig', 'gnd-out'], centre: 'AD8221' },
+  description: {
+    board:
+      'AD8221 EMG (muscle) sensor module (module illustration) with its five header pins as connection points: +VS, GND and -VS (±9 V supply) on the left, SIG and GND (output) on the right, 2.54 mm pitch. The electrode jack is not a connection point. Its header row can be inserted into a breadboard.',
+    block: 'AD8221 EMG (muscle) sensor module as a block diagram: the ±9 V supply (+VS, GND, -VS), the SIG output and its GND, the same anchors as the module illustration.',
+  },
+  keywords: ['AD8221', 'EMG', 'electromyography', 'muscle', 'instrumentation amplifier', 'biomedical', 'sensor', 'module'],
+};
+
+export const DEV_PRODUCTS: DevProduct[] = [ARDUINO_UNO, ESP32_S3_DEVKIT, XIAO_ESP32S3, SSD1306_OLED, ST7789_LCD, MICROSD_MODULE, ESP01S_MODULE, MPU6050_MODULE, AD9833_MODULE, HC_SR04, AD8232_MODULE, AD8221_MODULE];
 
 export const boardViewId = (p: DevProduct) => `${p.key}-board`;
 export const blockId = (p: DevProduct) => `${p.key}-block`;

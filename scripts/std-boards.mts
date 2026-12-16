@@ -90,8 +90,9 @@ function boardView(p: DevProduct) {
   });
   if (new Set(pins.map((q) => `${q.x},${q.y}`)).size !== pins.length) throw new Error(`${p.key}: two contacts share an anchor`);
   if (p.seat) {
-    // One straight row, consecutive contacts exactly one grid step apart, on the grid.
-    const straight = pins.every((q, i) => q.y === pins[0].y && q.x % GRID === 0 && q.y % GRID === 0 && (i === 0 || q.x - pins[i - 1].x === GRID));
+    // One straight row, left → right, on the grid; consecutive contacts one grid step apart
+    // (v0.9.11: or a whole number of steps, for a row with empty positions such as the AD8221).
+    const straight = pins.every((q, i) => q.y === pins[0].y && q.x % GRID === 0 && q.y % GRID === 0 && (i === 0 || (q.x - pins[i - 1].x >= GRID && (q.x - pins[i - 1].x) % GRID === 0)));
     if (!straight) throw new Error(`${p.key}: seat needs one straight header row at the 2.54 mm pitch`);
   }
   const k = Math.round(s * 1e6) / 1e6;

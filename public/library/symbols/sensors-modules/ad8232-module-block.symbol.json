@@ -1,0 +1,263 @@
+{
+  "format": "schematic-lite-symbol",
+  "schemaVersion": 1,
+  "app": "EIM Schematic Lite",
+  "symbol": {
+    "id": "ad8232-module-block",
+    "name": "AD8232 ECG Heart Rate Monitor Module — Block Diagram",
+    "category": "Sensors & Modules",
+    "refPrefix": "U",
+    "defaultValue": "AD8232 ECG Heart Rate Monitor Module",
+    "body": "<rect fill=\"#ffffff\" x=\"-40\" y=\"-30\" width=\"80\" height=\"60\"/>",
+    "pins": [
+      {
+        "id": "3v3",
+        "x": -60,
+        "y": -20,
+        "name": "3.3V",
+        "number": "2",
+        "alt": "supply, 3.3 V"
+      },
+      {
+        "id": "gnd",
+        "x": -60,
+        "y": 0,
+        "name": "GND",
+        "number": "1"
+      },
+      {
+        "id": "sdn",
+        "x": -60,
+        "y": 20,
+        "name": "SDN",
+        "number": "6",
+        "alt": "shutdown input, active low"
+      },
+      {
+        "id": "output",
+        "x": 60,
+        "y": -20,
+        "name": "OUTPUT",
+        "number": "3",
+        "alt": "analog ECG signal output (to an ADC input)"
+      },
+      {
+        "id": "lo-minus",
+        "x": 60,
+        "y": 0,
+        "name": "LO-",
+        "number": "4",
+        "alt": "leads-off detection output (LO−)"
+      },
+      {
+        "id": "lo-plus",
+        "x": 60,
+        "y": 20,
+        "name": "LO+",
+        "number": "5",
+        "alt": "leads-off detection output (LO+)"
+      }
+    ],
+    "texts": [
+      {
+        "x": -36,
+        "y": -20,
+        "text": "3.3V",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": -24,
+        "text": "2",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": 0,
+        "text": "GND",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": -4,
+        "text": "1",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -36,
+        "y": 20,
+        "text": "SDN",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -50,
+        "y": 16,
+        "text": "6",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": -20,
+        "text": "OUTPUT",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": -24,
+        "text": "3",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": 0,
+        "text": "LO-",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": -4,
+        "text": "4",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 36,
+        "y": 20,
+        "text": "LO+",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 50,
+        "y": 16,
+        "text": "5",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "text": "AD8232",
+        "size": 9,
+        "anchor": "middle",
+        "vertical": true
+      }
+    ],
+    "bounds": {
+      "x": -60,
+      "y": -30,
+      "w": 120,
+      "h": 60
+    },
+    "refPos": {
+      "x": 0,
+      "y": -38
+    },
+    "valuePos": {
+      "x": 0,
+      "y": 38
+    },
+    "kind": "ic",
+    "keywords": [
+      "AD8232",
+      "ECG",
+      "EKG",
+      "heart rate",
+      "heart",
+      "electrocardiogram",
+      "biomedical",
+      "sensor",
+      "module",
+      "block diagram"
+    ],
+    "ic": {
+      "id": "ad8232-module-block",
+      "name": "AD8232 ECG Heart Rate Monitor Module — Block Diagram",
+      "refPrefix": "U",
+      "category": "Sensors & Modules",
+      "defaultValue": "AD8232 ECG Heart Rate Monitor Module",
+      "pins": [
+        {
+          "id": "3v3",
+          "number": "2",
+          "name": "3.3V",
+          "side": "left"
+        },
+        {
+          "id": "gnd",
+          "number": "1",
+          "name": "GND",
+          "side": "left"
+        },
+        {
+          "id": "sdn",
+          "number": "6",
+          "name": "SDN",
+          "side": "left"
+        },
+        {
+          "id": "output",
+          "number": "3",
+          "name": "OUTPUT",
+          "side": "right"
+        },
+        {
+          "id": "lo-minus",
+          "number": "4",
+          "name": "LO-",
+          "side": "right"
+        },
+        {
+          "id": "lo-plus",
+          "number": "5",
+          "name": "LO+",
+          "side": "right"
+        }
+      ],
+      "fill": true
+    },
+    "description": "AD8232 ECG (heart rate) monitor module as a block diagram: 3.3V, GND, SDN, the analog OUTPUT and the LO- / LO+ leads-off outputs, the same anchors as the module illustration.",
+    "manufacturer": "Generic",
+    "product": "AD8232 ECG Heart Rate Monitor Module",
+    "family": "Sensors & Modules",
+    "version": "1.0",
+    "hideValue": true,
+    "showProduct": true,
+    "representation": "block",
+    "instrument": {
+      "type": "board",
+      "display": {
+        "x": -40,
+        "y": -30,
+        "w": 80,
+        "h": 60
+      },
+      "terminals": "<g stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"><line x1=\"-60\" y1=\"-20\" x2=\"-40\" y2=\"-20\"/><line x1=\"-60\" y1=\"0\" x2=\"-40\" y2=\"0\"/><line x1=\"-60\" y1=\"20\" x2=\"-40\" y2=\"20\"/><line x1=\"60\" y1=\"-20\" x2=\"40\" y2=\"-20\"/><line x1=\"60\" y1=\"0\" x2=\"40\" y2=\"0\"/><line x1=\"60\" y1=\"20\" x2=\"40\" y2=\"20\"/></g>",
+      "pinLabels": {
+        "names": true,
+        "numbers": true
+      }
+    }
+  }
+}

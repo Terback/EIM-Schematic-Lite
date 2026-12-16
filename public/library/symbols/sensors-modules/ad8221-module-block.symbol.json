@@ -1,0 +1,233 @@
+{
+  "format": "schematic-lite-symbol",
+  "schemaVersion": 1,
+  "app": "EIM Schematic Lite",
+  "symbol": {
+    "id": "ad8221-module-block",
+    "name": "AD8221 EMG Muscle Sensor Module — Block Diagram",
+    "category": "Sensors & Modules",
+    "refPrefix": "U",
+    "defaultValue": "AD8221 EMG Muscle Sensor Module",
+    "body": "<rect fill=\"#ffffff\" x=\"-30\" y=\"-30\" width=\"60\" height=\"60\"/>",
+    "pins": [
+      {
+        "id": "vs-plus",
+        "x": -50,
+        "y": -20,
+        "name": "+VS",
+        "number": "1",
+        "alt": "positive supply, +9 V"
+      },
+      {
+        "id": "gnd",
+        "x": -50,
+        "y": 0,
+        "name": "GND",
+        "number": "2",
+        "alt": "supply ground"
+      },
+      {
+        "id": "vs-minus",
+        "x": -50,
+        "y": 20,
+        "name": "-VS",
+        "number": "3",
+        "alt": "negative supply, −9 V"
+      },
+      {
+        "id": "sig",
+        "x": 50,
+        "y": -10,
+        "name": "SIG",
+        "number": "4",
+        "alt": "amplified EMG signal output"
+      },
+      {
+        "id": "gnd-out",
+        "x": 50,
+        "y": 10,
+        "name": "GND",
+        "number": "5",
+        "alt": "signal ground"
+      }
+    ],
+    "texts": [
+      {
+        "x": -26,
+        "y": -20,
+        "text": "+VS",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -40,
+        "y": -24,
+        "text": "1",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -26,
+        "y": 0,
+        "text": "GND",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -40,
+        "y": -4,
+        "text": "2",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -26,
+        "y": 20,
+        "text": "-VS",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -40,
+        "y": 16,
+        "text": "3",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 26,
+        "y": -10,
+        "text": "SIG",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 40,
+        "y": -14,
+        "text": "4",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 26,
+        "y": 10,
+        "text": "GND",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 40,
+        "y": 6,
+        "text": "5",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "text": "AD8221",
+        "size": 9,
+        "anchor": "middle",
+        "vertical": true
+      }
+    ],
+    "bounds": {
+      "x": -50,
+      "y": -30,
+      "w": 100,
+      "h": 60
+    },
+    "refPos": {
+      "x": 0,
+      "y": -38
+    },
+    "valuePos": {
+      "x": 0,
+      "y": 38
+    },
+    "kind": "ic",
+    "keywords": [
+      "AD8221",
+      "EMG",
+      "electromyography",
+      "muscle",
+      "instrumentation amplifier",
+      "biomedical",
+      "sensor",
+      "module",
+      "block diagram"
+    ],
+    "ic": {
+      "id": "ad8221-module-block",
+      "name": "AD8221 EMG Muscle Sensor Module — Block Diagram",
+      "refPrefix": "U",
+      "category": "Sensors & Modules",
+      "defaultValue": "AD8221 EMG Muscle Sensor Module",
+      "pins": [
+        {
+          "id": "vs-plus",
+          "number": "1",
+          "name": "+VS",
+          "side": "left"
+        },
+        {
+          "id": "gnd",
+          "number": "2",
+          "name": "GND",
+          "side": "left"
+        },
+        {
+          "id": "vs-minus",
+          "number": "3",
+          "name": "-VS",
+          "side": "left"
+        },
+        {
+          "id": "sig",
+          "number": "4",
+          "name": "SIG",
+          "side": "right"
+        },
+        {
+          "id": "gnd-out",
+          "number": "5",
+          "name": "GND",
+          "side": "right"
+        }
+      ],
+      "fill": true
+    },
+    "description": "AD8221 EMG (muscle) sensor module as a block diagram: the ±9 V supply (+VS, GND, -VS), the SIG output and its GND, the same anchors as the module illustration.",
+    "manufacturer": "Generic",
+    "product": "AD8221 EMG Muscle Sensor Module",
+    "family": "Sensors & Modules",
+    "version": "1.0",
+    "hideValue": true,
+    "showProduct": true,
+    "representation": "block",
+    "instrument": {
+      "type": "board",
+      "display": {
+        "x": -30,
+        "y": -30,
+        "w": 60,
+        "h": 60
+      },
+      "terminals": "<g stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"><line x1=\"-50\" y1=\"-20\" x2=\"-30\" y2=\"-20\"/><line x1=\"-50\" y1=\"0\" x2=\"-30\" y2=\"0\"/><line x1=\"-50\" y1=\"20\" x2=\"-30\" y2=\"20\"/><line x1=\"50\" y1=\"-10\" x2=\"30\" y2=\"-10\"/><line x1=\"50\" y1=\"10\" x2=\"30\" y2=\"10\"/></g>",
+      "pinLabels": {
+        "names": true,
+        "numbers": true
+      }
+    }
+  }
+}

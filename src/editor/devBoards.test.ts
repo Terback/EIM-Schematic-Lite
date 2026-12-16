@@ -221,3 +221,42 @@ describe('MPU6050 and AD9833 modules (v0.9.10)', () => {
     expect(load(p, 'block').pins.map((q) => q.id).sort()).toEqual(['fsync', 'gnd', 'mclk', 'sclk', 'sdata', 'vcc', 'vout']);
   });
 });
+
+describe('HC-SR04, AD8232 and AD8221 modules (v0.9.11)', () => {
+  const byKey = (k: string) => DEV_PRODUCTS.find((p) => p.key === k)!;
+  // Left → right along the bottom header, as printed (HC-SR04) or as the EIM Academy figures show.
+  const row = (k: string) => {
+    const p = byKey(k);
+    const sym = load(p, 'board');
+    expect(new Set(sym.pins.map((q) => q.y)).size).toBe(1);
+    for (const q of sym.pins) expect([q.x % 10, q.y % 10].map(Math.abs)).toEqual([0, 0]);
+    expect(sym.instrument?.mountPins).toEqual(p.contacts.map((c) => c.id));
+    expect(load(p, 'block').pins.map((q) => q.id).sort()).toEqual(p.contacts.map((c) => c.id).sort());
+    return [...sym.pins].sort((a, b) => a.x - b.x);
+  };
+  it('all three are Standard Library Sensors & Modules without EIM branding', () => {
+    for (const k of ['hc-sr04', 'ad8232-module', 'ad8221-module']) {
+      const p = byKey(k);
+      expect(p.category).toBe('Sensors & Modules');
+      expect(`${p.product} ${p.manufacturer}`).not.toMatch(/EIM/i);
+      expect(p.artDir).toBe('sensors-modules'); // symbols/sensors-modules/: Standard Library, not eim/
+    }
+  });
+  it('HC-SR04: VCC, TRIG, ECHO, GND at 2.54 mm', () => {
+    const pins = row('hc-sr04');
+    expect(pins.map((q) => q.name)).toEqual(['VCC', 'TRIG', 'ECHO', 'GND']);
+    expect(pins.map((q) => q.x - pins[0].x)).toEqual([0, 10, 20, 30]);
+  });
+  it('AD8232: GND, 3.3V, OUTPUT, LO-, LO+, SDN at 2.54 mm; no electrode contacts', () => {
+    const pins = row('ad8232-module');
+    expect(pins.map((q) => q.name)).toEqual(['GND', '3.3V', 'OUTPUT', 'LO-', 'LO+', 'SDN']);
+    expect(pins.map((q) => q.x - pins[0].x)).toEqual([0, 10, 20, 30, 40, 50]);
+  });
+  it('AD8221: +VS, GND, -VS, then one empty pitch, SIG, GND; -VS is blue', () => {
+    const pins = row('ad8221-module');
+    expect(pins.map((q) => q.name)).toEqual(['+VS', 'GND', '-VS', 'SIG', 'GND']);
+    expect(pins.map((q) => q.x - pins[0].x)).toEqual([0, 10, 20, 40, 50]);
+    expect(byKey('ad8221-module').contacts.find((c) => c.id === 'vs-minus')!.group).toBe('negative');
+    expect(CONTACT_COLORS.negative).toBe('#2563eb');
+  });
+});

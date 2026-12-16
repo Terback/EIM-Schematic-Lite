@@ -1,0 +1,157 @@
+{
+  "format": "schematic-lite-symbol",
+  "schemaVersion": 1,
+  "app": "EIM Schematic Lite",
+  "symbol": {
+    "id": "ad8221-module-board",
+    "name": "AD8221 EMG Muscle Sensor Module — Board View",
+    "description": "AD8221 EMG (muscle) sensor module (module illustration) with its five header pins as connection points: +VS, GND and -VS (±9 V supply) on the left, SIG and GND (output) on the right, 2.54 mm pitch. The electrode jack is not a connection point. Its header row can be inserted into a breadboard.",
+    "keywords": [
+      "AD8221",
+      "EMG",
+      "electromyography",
+      "muscle",
+      "instrumentation amplifier",
+      "biomedical",
+      "sensor",
+      "module",
+      "board view"
+    ],
+    "category": "Sensors & Modules",
+    "manufacturer": "Generic",
+    "product": "AD8221 EMG Muscle Sensor Module",
+    "family": "Sensors & Modules",
+    "version": "1.0",
+    "refPrefix": "U",
+    "hideValue": true,
+    "showProduct": true,
+    "defaultValue": "AD8221 EMG Muscle Sensor Module",
+    "representation": "illustration",
+    "kind": "svg",
+    "body": "<g fill=\"#000\" stroke=\"none\" stroke-width=\"1\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\"><g transform=\"matrix(3.937008 0 0 3.937008 -65.433 -72.047)\"><desc>Vector redraw from EIM reference card. Left three terminals are supply, right two signal and ground per EIM documentation; exact order requires verification. Approximate dimensions.</desc><rect x=\"0.7\" y=\"3\" width=\"30\" height=\"30\" rx=\"3.8\" fill=\"#45aa8c\" stroke=\"#25282b\" stroke-width=\"0.18\"/><circle cx=\"4.3\" cy=\"6.5\" r=\"2.3\" fill=\"#b5c8bd\" stroke=\"#326354\" stroke-width=\"0.18\"/><circle cx=\"4.3\" cy=\"6.5\" r=\"1.65\" fill=\"#f4f5ef\" stroke=\"#758b80\" stroke-width=\"0.18\"/><circle cx=\"4.3\" cy=\"29.5\" r=\"2.3\" fill=\"#b5c8bd\" stroke=\"#326354\" stroke-width=\"0.18\"/><circle cx=\"4.3\" cy=\"29.5\" r=\"1.65\" fill=\"#f4f5ef\" stroke=\"#758b80\" stroke-width=\"0.18\"/><circle cx=\"27.1\" cy=\"6.5\" r=\"2.3\" fill=\"#b5c8bd\" stroke=\"#326354\" stroke-width=\"0.18\"/><circle cx=\"27.1\" cy=\"6.5\" r=\"1.65\" fill=\"#f4f5ef\" stroke=\"#758b80\" stroke-width=\"0.18\"/><circle cx=\"27.1\" cy=\"29.5\" r=\"2.3\" fill=\"#b5c8bd\" stroke=\"#326354\" stroke-width=\"0.18\"/><circle cx=\"27.1\" cy=\"29.5\" r=\"1.65\" fill=\"#f4f5ef\" stroke=\"#758b80\" stroke-width=\"0.18\"/><rect x=\"10\" y=\"0.5\" width=\"5.7\" height=\"14\" rx=\"0.2\" fill=\"#303534\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"15.5\" y=\"3.7\" width=\"3.5\" height=\"2\" rx=\"0.2\" fill=\"#d4b571\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"15.5\" y=\"7.5\" width=\"3.5\" height=\"2\" rx=\"0.2\" fill=\"#d4b571\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"10.1\" y=\"12.5\" width=\"7.7\" height=\"2.8\" rx=\"0.2\" fill=\"#e1c17c\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"22\" y=\"14.5\" width=\"5.2\" height=\"4.6\" rx=\"0.25\" fill=\"#303437\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"21.35\" y=\"14.9\" width=\"0.65\" height=\"0.3\" rx=\"0\" fill=\"#a8a9a1\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"27.2\" y=\"14.9\" width=\"0.65\" height=\"0.3\" rx=\"0\" fill=\"#a8a9a1\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"21.35\" y=\"16.166666666666668\" width=\"0.65\" height=\"0.3\" rx=\"0\" fill=\"#a8a9a1\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"27.2\" y=\"16.166666666666668\" width=\"0.65\" height=\"0.3\" rx=\"0\" fill=\"#a8a9a1\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"21.35\" y=\"17.433333333333334\" width=\"0.65\" height=\"0.3\" rx=\"0\" fill=\"#a8a9a1\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"27.2\" y=\"17.433333333333334\" width=\"0.65\" height=\"0.3\" rx=\"0\" fill=\"#a8a9a1\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"21.35\" y=\"18.7\" width=\"0.65\" height=\"0.3\" rx=\"0\" fill=\"#a8a9a1\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"27.2\" y=\"18.7\" width=\"0.65\" height=\"0.3\" rx=\"0\" fill=\"#a8a9a1\" stroke=\"#25282b\" stroke-width=\"0.18\"/><circle cx=\"22.5\" cy=\"15.0\" r=\"0.15\" fill=\"#a8a9a1\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"3.3\" y=\"14\" width=\"3.3\" height=\"3.1\" rx=\"0.2\" fill=\"#444c48\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"4\" y=\"10\" width=\"2.3\" height=\"1.1\" rx=\"0.1\" fill=\"#444c48\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"4\" y=\"10\" width=\"0.3\" height=\"1.1\" rx=\"0\" fill=\"#b9bfbd\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"6.0\" y=\"10\" width=\"0.3\" height=\"1.1\" rx=\"0\" fill=\"#b9bfbd\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"7\" y=\"17\" width=\"2.3\" height=\"1.1\" rx=\"0.1\" fill=\"#dfcb91\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"7\" y=\"17\" width=\"0.3\" height=\"1.1\" rx=\"0\" fill=\"#b9bfbd\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"9.0\" y=\"17\" width=\"0.3\" height=\"1.1\" rx=\"0\" fill=\"#b9bfbd\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"7\" y=\"20\" width=\"2.3\" height=\"1.1\" rx=\"0.1\" fill=\"#dfcb91\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"7\" y=\"20\" width=\"0.3\" height=\"1.1\" rx=\"0\" fill=\"#b9bfbd\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"9.0\" y=\"20\" width=\"0.3\" height=\"1.1\" rx=\"0\" fill=\"#b9bfbd\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"7\" y=\"24\" width=\"2.3\" height=\"1.1\" rx=\"0.1\" fill=\"#dfcb91\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"7\" y=\"24\" width=\"0.3\" height=\"1.1\" rx=\"0\" fill=\"#b9bfbd\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"9.0\" y=\"24\" width=\"0.3\" height=\"1.1\" rx=\"0\" fill=\"#b9bfbd\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"12\" y=\"18\" width=\"2.3\" height=\"1.1\" rx=\"0.1\" fill=\"#444c48\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"12\" y=\"18\" width=\"0.3\" height=\"1.1\" rx=\"0\" fill=\"#b9bfbd\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"14.0\" y=\"18\" width=\"0.3\" height=\"1.1\" rx=\"0\" fill=\"#b9bfbd\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"14\" y=\"20\" width=\"2.3\" height=\"1.1\" rx=\"0.1\" fill=\"#444c48\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"14\" y=\"20\" width=\"0.3\" height=\"1.1\" rx=\"0\" fill=\"#b9bfbd\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"16.0\" y=\"20\" width=\"0.3\" height=\"1.1\" rx=\"0\" fill=\"#b9bfbd\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"17\" y=\"17\" width=\"2.3\" height=\"1.1\" rx=\"0.1\" fill=\"#444c48\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"17\" y=\"17\" width=\"0.3\" height=\"1.1\" rx=\"0\" fill=\"#b9bfbd\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"19.0\" y=\"17\" width=\"0.3\" height=\"1.1\" rx=\"0\" fill=\"#b9bfbd\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"17\" y=\"21\" width=\"2.3\" height=\"1.1\" rx=\"0.1\" fill=\"#444c48\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"17\" y=\"21\" width=\"0.3\" height=\"1.1\" rx=\"0\" fill=\"#b9bfbd\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"19.0\" y=\"21\" width=\"0.3\" height=\"1.1\" rx=\"0\" fill=\"#b9bfbd\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"22\" y=\"10\" width=\"2.3\" height=\"1.1\" rx=\"0.1\" fill=\"#444c48\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"22\" y=\"10\" width=\"0.3\" height=\"1.1\" rx=\"0\" fill=\"#b9bfbd\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"24.0\" y=\"10\" width=\"0.3\" height=\"1.1\" rx=\"0\" fill=\"#b9bfbd\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"25\" y=\"8\" width=\"2.3\" height=\"1.1\" rx=\"0.1\" fill=\"#444c48\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"25\" y=\"8\" width=\"0.3\" height=\"1.1\" rx=\"0\" fill=\"#b9bfbd\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"27.0\" y=\"8\" width=\"0.3\" height=\"1.1\" rx=\"0\" fill=\"#b9bfbd\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"25\" y=\"23\" width=\"2.3\" height=\"1.1\" rx=\"0.1\" fill=\"#444c48\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"25\" y=\"23\" width=\"0.3\" height=\"1.1\" rx=\"0\" fill=\"#b9bfbd\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"27.0\" y=\"23\" width=\"0.3\" height=\"1.1\" rx=\"0\" fill=\"#b9bfbd\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"19\" y=\"26\" width=\"2.3\" height=\"1.1\" rx=\"0.1\" fill=\"#444c48\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"19\" y=\"26\" width=\"0.3\" height=\"1.1\" rx=\"0\" fill=\"#b9bfbd\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"21.0\" y=\"26\" width=\"0.3\" height=\"1.1\" rx=\"0\" fill=\"#b9bfbd\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"11\" y=\"27\" width=\"2.3\" height=\"1.1\" rx=\"0.1\" fill=\"#444c48\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"11\" y=\"27\" width=\"0.3\" height=\"1.1\" rx=\"0\" fill=\"#b9bfbd\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"13.0\" y=\"27\" width=\"0.3\" height=\"1.1\" rx=\"0\" fill=\"#b9bfbd\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"5\" y=\"26\" width=\"2.3\" height=\"1.1\" rx=\"0.1\" fill=\"#dfcb91\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"5\" y=\"26\" width=\"0.3\" height=\"1.1\" rx=\"0\" fill=\"#b9bfbd\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"7.0\" y=\"26\" width=\"0.3\" height=\"1.1\" rx=\"0\" fill=\"#b9bfbd\" stroke=\"#25282b\" stroke-width=\"0.18\"/><rect x=\"8.35\" y=\"30.0\" width=\"1.3\" height=\"2.0\" rx=\"0.35\" fill=\"#242628\" stroke=\"#25282b\" stroke-width=\"0.18\"/><path d=\"M9 31.3 V38\" stroke=\"#202326\" stroke-width=\"1.05\" stroke-linecap=\"round\"/><path d=\"M9 31.3 V38\" stroke=\"#c9cac4\" stroke-width=\".62\" stroke-linecap=\"round\"/><rect x=\"10.889999999999999\" y=\"30.0\" width=\"1.3\" height=\"2.0\" rx=\"0.35\" fill=\"#242628\" stroke=\"#25282b\" stroke-width=\"0.18\"/><path d=\"M11.54 31.3 V38\" stroke=\"#202326\" stroke-width=\"1.05\" stroke-linecap=\"round\"/><path d=\"M11.54 31.3 V38\" stroke=\"#c9cac4\" stroke-width=\".62\" stroke-linecap=\"round\"/><rect x=\"13.43\" y=\"30.0\" width=\"1.3\" height=\"2.0\" rx=\"0.35\" fill=\"#242628\" stroke=\"#25282b\" stroke-width=\"0.18\"/><path d=\"M14.08 31.3 V38\" stroke=\"#202326\" stroke-width=\"1.05\" stroke-linecap=\"round\"/><path d=\"M14.08 31.3 V38\" stroke=\"#c9cac4\" stroke-width=\".62\" stroke-linecap=\"round\"/><rect x=\"18.51\" y=\"30.0\" width=\"1.3\" height=\"2.0\" rx=\"0.35\" fill=\"#242628\" stroke=\"#25282b\" stroke-width=\"0.18\"/><path d=\"M19.16 31.3 V38\" stroke=\"#202326\" stroke-width=\"1.05\" stroke-linecap=\"round\"/><path d=\"M19.16 31.3 V38\" stroke=\"#c9cac4\" stroke-width=\".62\" stroke-linecap=\"round\"/><rect x=\"21.05\" y=\"30.0\" width=\"1.3\" height=\"2.0\" rx=\"0.35\" fill=\"#242628\" stroke=\"#25282b\" stroke-width=\"0.18\"/><path d=\"M21.7 31.3 V38\" stroke=\"#202326\" stroke-width=\"1.05\" stroke-linecap=\"round\"/><path d=\"M21.7 31.3 V38\" stroke=\"#c9cac4\" stroke-width=\".62\" stroke-linecap=\"round\"/></g></g>",
+    "pins": [
+      {
+        "id": "vs-plus",
+        "x": -30,
+        "y": 50,
+        "name": "+VS",
+        "number": "1",
+        "alt": "positive supply, +9 V"
+      },
+      {
+        "id": "gnd",
+        "x": -20,
+        "y": 50,
+        "name": "GND",
+        "number": "2",
+        "alt": "supply ground"
+      },
+      {
+        "id": "vs-minus",
+        "x": -10,
+        "y": 50,
+        "name": "-VS",
+        "number": "3",
+        "alt": "negative supply, −9 V"
+      },
+      {
+        "id": "sig",
+        "x": 10,
+        "y": 50,
+        "name": "SIG",
+        "number": "4",
+        "alt": "amplified EMG signal output"
+      },
+      {
+        "id": "gnd-out",
+        "x": 20,
+        "y": 50,
+        "name": "GND",
+        "number": "5",
+        "alt": "signal ground"
+      }
+    ],
+    "texts": [
+      {
+        "x": -30,
+        "y": 83.315,
+        "text": "+VS",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": -20,
+        "y": 83.315,
+        "text": "GND",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": -10,
+        "y": 83.315,
+        "text": "-VS",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 10,
+        "y": 83.315,
+        "text": "SIG",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      },
+      {
+        "x": 20,
+        "y": 83.315,
+        "text": "GND",
+        "size": 7,
+        "anchor": "end",
+        "vertical": true,
+        "role": "pin-name"
+      }
+    ],
+    "bounds": {
+      "x": -65.433,
+      "y": -72.047,
+      "w": 123.622,
+      "h": 152.362
+    },
+    "refPos": {
+      "x": -3.622,
+      "y": -82.047
+    },
+    "valuePos": {
+      "x": -3.622,
+      "y": 106.315
+    },
+    "instrument": {
+      "type": "board",
+      "display": {
+        "x": -65.433,
+        "y": -72.047,
+        "w": 123.622,
+        "h": 152.362
+      },
+      "terminals": "<circle cx=\"-30\" cy=\"50\" r=\"3\" fill=\"#dc2626\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-20\" cy=\"50\" r=\"3\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-10\" cy=\"50\" r=\"3\" fill=\"#2563eb\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"10\" cy=\"50\" r=\"3\" fill=\"#f2c94c\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"20\" cy=\"50\" r=\"3\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/>",
+      "pinLabels": {
+        "names": false,
+        "numbers": false
+      },
+      "mountPins": [
+        "vs-plus",
+        "gnd",
+        "vs-minus",
+        "sig",
+        "gnd-out"
+      ]
+    }
+  }
+}

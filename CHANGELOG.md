@@ -3,6 +3,26 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [0.9.11] - 2026-12-15
+
+Three new modules from the Module Inbox.
+
+### Standard Library → Sensors & Modules
+- HC-SR04 Ultrasonic Distance Sensor: Board View from the supplied artwork and a Block Diagram.
+  Connection points as printed on the module: VCC, TRIG, ECHO, GND, 2.54 mm pitch; the header
+  row seats on a breadboard.
+- AD8232 ECG Heart Rate Monitor Module: Board View and Block Diagram. Header GND, 3.3V, OUTPUT,
+  LO-, LO+, SDN (as printed on the module in the EIM Academy Electrocardiogram lab); seats on a
+  breadboard. The electrode jack and pads are not connection points.
+- AD8221 EMG Muscle Sensor Module: Board View and Block Diagram. Supply pins +VS, GND, -VS (±9 V)
+  and output pins SIG, GND, per the EIM Academy Electromyography lab; the 3 + 2 header (one empty
+  position between the groups) seats on a breadboard. -VS uses the blue negative-supply colour.
+
+### Not included
+- MAX30102 pulse oximeter module: the supplied artwork has eight unlabelled pads; only four
+  signals (VIN, SDA, SCL, GND) are documented and they cannot be tied to specific pads. It
+  stays in the Module Inbox until its pinout is verified.
+
 ## [0.9.10] - 2026-12-15
 
 New modules and EIM logos.

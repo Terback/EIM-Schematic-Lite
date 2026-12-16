@@ -497,6 +497,100 @@
       "version": "1.0"
     },
     {
+      "id": "ad8221-module-block",
+      "name": "AD8221 EMG Muscle Sensor Module — Block Diagram",
+      "category": "Sensors & Modules",
+      "path": "symbols/sensors-modules/ad8221-module-block.symbol.json",
+      "description": "AD8221 EMG (muscle) sensor module as a block diagram: the ±9 V supply (+VS, GND, -VS), the SIG output and its GND, the same anchors as the module illustration.",
+      "manufacturer": "Generic",
+      "product": "AD8221 EMG Muscle Sensor Module",
+      "family": "Sensors & Modules",
+      "representation": "block",
+      "keywords": [
+        "AD8221",
+        "EMG",
+        "electromyography",
+        "muscle",
+        "instrumentation amplifier",
+        "biomedical",
+        "sensor",
+        "module",
+        "block diagram"
+      ],
+      "version": "1.0"
+    },
+    {
+      "id": "ad8221-module-board",
+      "name": "AD8221 EMG Muscle Sensor Module — Board View",
+      "category": "Sensors & Modules",
+      "path": "symbols/sensors-modules/ad8221-module-board.symbol.json",
+      "description": "AD8221 EMG (muscle) sensor module (module illustration) with its five header pins as connection points: +VS, GND and -VS (±9 V supply) on the left, SIG and GND (output) on the right, 2.54 mm pitch. The electrode jack is not a connection point. Its header row can be inserted into a breadboard.",
+      "manufacturer": "Generic",
+      "product": "AD8221 EMG Muscle Sensor Module",
+      "family": "Sensors & Modules",
+      "representation": "illustration",
+      "keywords": [
+        "AD8221",
+        "EMG",
+        "electromyography",
+        "muscle",
+        "instrumentation amplifier",
+        "biomedical",
+        "sensor",
+        "module",
+        "board view"
+      ],
+      "version": "1.0"
+    },
+    {
+      "id": "ad8232-module-block",
+      "name": "AD8232 ECG Heart Rate Monitor Module — Block Diagram",
+      "category": "Sensors & Modules",
+      "path": "symbols/sensors-modules/ad8232-module-block.symbol.json",
+      "description": "AD8232 ECG (heart rate) monitor module as a block diagram: 3.3V, GND, SDN, the analog OUTPUT and the LO- / LO+ leads-off outputs, the same anchors as the module illustration.",
+      "manufacturer": "Generic",
+      "product": "AD8232 ECG Heart Rate Monitor Module",
+      "family": "Sensors & Modules",
+      "representation": "block",
+      "keywords": [
+        "AD8232",
+        "ECG",
+        "EKG",
+        "heart rate",
+        "heart",
+        "electrocardiogram",
+        "biomedical",
+        "sensor",
+        "module",
+        "block diagram"
+      ],
+      "version": "1.0"
+    },
+    {
+      "id": "ad8232-module-board",
+      "name": "AD8232 ECG Heart Rate Monitor Module — Board View",
+      "category": "Sensors & Modules",
+      "path": "symbols/sensors-modules/ad8232-module-board.symbol.json",
+      "description": "AD8232 ECG (heart rate) monitor module (module illustration) with its six-pin header as connection points: GND, 3.3V, OUTPUT, LO-, LO+ and SDN, as printed on the module, 2.54 mm pitch. The electrode jack and pads are not connection points. Its single header row can be inserted into a breadboard.",
+      "manufacturer": "Generic",
+      "product": "AD8232 ECG Heart Rate Monitor Module",
+      "family": "Sensors & Modules",
+      "representation": "illustration",
+      "keywords": [
+        "AD8232",
+        "ECG",
+        "EKG",
+        "heart rate",
+        "heart",
+        "electrocardiogram",
+        "biomedical",
+        "sensor",
+        "module",
+        "board view"
+      ],
+      "version": "1.0"
+    },
+    {
       "id": "ad9833-module-block",
       "name": "AD9833 DDS Signal Generator Module (SPI) — Block Diagram",
       "category": "Sensors & Modules",
@@ -633,6 +727,52 @@
         "signal"
       ],
       "version": "1.1"
+    },
+    {
+      "id": "hc-sr04-block",
+      "name": "HC-SR04 Ultrasonic Distance Sensor — Block Diagram",
+      "category": "Sensors & Modules",
+      "path": "symbols/sensors-modules/hc-sr04-block.symbol.json",
+      "description": "HC-SR04 ultrasonic distance sensor as a block diagram: VCC, GND, TRIG and ECHO, the same anchors as the module illustration.",
+      "manufacturer": "Generic",
+      "product": "HC-SR04 Ultrasonic Distance Sensor",
+      "family": "Sensors & Modules",
+      "representation": "block",
+      "keywords": [
+        "HC-SR04",
+        "SR04",
+        "ultrasonic",
+        "distance",
+        "range",
+        "sonar",
+        "sensor",
+        "module",
+        "block diagram"
+      ],
+      "version": "1.0"
+    },
+    {
+      "id": "hc-sr04-board",
+      "name": "HC-SR04 Ultrasonic Distance Sensor — Board View",
+      "category": "Sensors & Modules",
+      "path": "symbols/sensors-modules/hc-sr04-board.symbol.json",
+      "description": "HC-SR04 ultrasonic distance sensor (module illustration) with its four-pin header as connection points: VCC, TRIG, ECHO and GND, as printed on the module, 2.54 mm pitch. Its single header row can be inserted into a breadboard.",
+      "manufacturer": "Generic",
+      "product": "HC-SR04 Ultrasonic Distance Sensor",
+      "family": "Sensors & Modules",
+      "representation": "illustration",
+      "keywords": [
+        "HC-SR04",
+        "SR04",
+        "ultrasonic",
+        "distance",
+        "range",
+        "sonar",
+        "sensor",
+        "module",
+        "board view"
+      ],
+      "version": "1.0"
     },
     {
       "id": "microsd-module-block",
