@@ -1,0 +1,202 @@
+{
+  "format": "schematic-lite-symbol",
+  "schemaVersion": 1,
+  "app": "EIM Schematic Lite",
+  "symbol": {
+    "id": "hc-sr04-block",
+    "name": "HC-SR04 Ultrasonic Distance Sensor — Block Diagram",
+    "category": "Sensors & Modules",
+    "refPrefix": "U",
+    "defaultValue": "HC-SR04 Ultrasonic Distance Sensor",
+    "body": "<rect fill=\"#ffffff\" x=\"-30\" y=\"-20\" width=\"60\" height=\"40\"/>",
+    "pins": [
+      {
+        "id": "vcc",
+        "x": -50,
+        "y": -10,
+        "name": "VCC",
+        "number": "1",
+        "alt": "supply, 5 V"
+      },
+      {
+        "id": "gnd",
+        "x": -50,
+        "y": 10,
+        "name": "GND",
+        "number": "4"
+      },
+      {
+        "id": "trig",
+        "x": 50,
+        "y": -10,
+        "name": "TRIG",
+        "number": "2",
+        "alt": "trigger input: a 10 µs high pulse starts a measurement"
+      },
+      {
+        "id": "echo",
+        "x": 50,
+        "y": 10,
+        "name": "ECHO",
+        "number": "3",
+        "alt": "echo output: high for the round-trip time of the pulse (5 V level)"
+      }
+    ],
+    "texts": [
+      {
+        "x": -26,
+        "y": -10,
+        "text": "VCC",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -40,
+        "y": -14,
+        "text": "1",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -26,
+        "y": 10,
+        "text": "GND",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -40,
+        "y": 6,
+        "text": "4",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 26,
+        "y": -10,
+        "text": "TRIG",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 40,
+        "y": -14,
+        "text": "2",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 26,
+        "y": 10,
+        "text": "ECHO",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 40,
+        "y": 6,
+        "text": "3",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "text": "HC-SR04",
+        "size": 9,
+        "anchor": "middle",
+        "vertical": true
+      }
+    ],
+    "bounds": {
+      "x": -50,
+      "y": -20,
+      "w": 100,
+      "h": 40
+    },
+    "refPos": {
+      "x": 0,
+      "y": -28
+    },
+    "valuePos": {
+      "x": 0,
+      "y": 28
+    },
+    "kind": "ic",
+    "keywords": [
+      "HC-SR04",
+      "SR04",
+      "ultrasonic",
+      "distance",
+      "range",
+      "sonar",
+      "sensor",
+      "module",
+      "block diagram"
+    ],
+    "ic": {
+      "id": "hc-sr04-block",
+      "name": "HC-SR04 Ultrasonic Distance Sensor — Block Diagram",
+      "refPrefix": "U",
+      "category": "Sensors & Modules",
+      "defaultValue": "HC-SR04 Ultrasonic Distance Sensor",
+      "pins": [
+        {
+          "id": "vcc",
+          "number": "1",
+          "name": "VCC",
+          "side": "left"
+        },
+        {
+          "id": "gnd",
+          "number": "4",
+          "name": "GND",
+          "side": "left"
+        },
+        {
+          "id": "trig",
+          "number": "2",
+          "name": "TRIG",
+          "side": "right"
+        },
+        {
+          "id": "echo",
+          "number": "3",
+          "name": "ECHO",
+          "side": "right"
+        }
+      ],
+      "fill": true
+    },
+    "description": "HC-SR04 ultrasonic distance sensor as a block diagram: VCC, GND, TRIG and ECHO, the same anchors as the module illustration.",
+    "manufacturer": "Generic",
+    "product": "HC-SR04 Ultrasonic Distance Sensor",
+    "family": "Sensors & Modules",
+    "version": "1.0",
+    "hideValue": true,
+    "showProduct": true,
+    "representation": "block",
+    "instrument": {
+      "type": "board",
+      "display": {
+        "x": -30,
+        "y": -20,
+        "w": 60,
+        "h": 40
+      },
+      "terminals": "<g stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"><line x1=\"-50\" y1=\"-10\" x2=\"-30\" y2=\"-10\"/><line x1=\"-50\" y1=\"10\" x2=\"-30\" y2=\"10\"/><line x1=\"50\" y1=\"-10\" x2=\"30\" y2=\"-10\"/><line x1=\"50\" y1=\"10\" x2=\"30\" y2=\"10\"/></g>",
+      "pinLabels": {
+        "names": true,
+        "numbers": true
+      }
+    }
+  }
+}

@@ -328,6 +328,9 @@ Key separations:
   v0.9.10: MPU6050 (8-pin row as printed, `seat: true`) and AD9833 (right-angle header SFY / CLK /
   DAT / GND / VCC at the centre of each exposed gold pin, `edge: 'right'` = horizontal names right
   of the artwork; MCLK / VOUT SMA centre pins; attach only).
+  v0.9.11: HC-SR04, AD8232 ECG and AD8221 EMG (Standard Library, no EIM branding; mm-unit
+  artwork with `pitch: 2.54`, contact = header housing rect centre). `seat` rows may have gaps
+  of whole pitches (AD8221 3 + 2). Contact group `negative` (#2563eb) for negative supplies.
 - EIM Logos (v0.9.10, graphics category 'EIM Logos', `graphics/eimLogos.ts`): the mark is the
   path of `public/logoOnly.svg` (fill = shape fill); the wordmark is `public/logo-blue-01.png`
   embedded byte for byte as a data URL. Tests compare both with the files; regenerate if they change.
