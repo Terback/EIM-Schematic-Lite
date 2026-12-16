@@ -328,6 +328,12 @@ Key separations:
   v0.9.10: MPU6050 (8-pin row as printed, `seat: true`) and AD9833 (right-angle header SFY / CLK /
   DAT / GND / VCC at the centre of each exposed gold pin, `edge: 'right'` = horizontal names right
   of the artwork; MCLK / VOUT SMA centre pins; attach only).
+  v0.9.12: contacts are PHYSICAL connection points: the outer tip of a protruding header pin
+  (AD8232 / AD8221 legs, AD9833 right-angle pins), else the pad / socket centre; tested against
+  the artwork geometry (`devBoards.test.ts`, `e2e/module-qa.mjs`). Moving anchors changes only
+  new placements: projects keep their embedded definitions (old ones become `--earlier` when the
+  module is placed again). MAX30102 (2 × 4 through-hole pads, pitch 40, attach only, `gnd` /
+  `gnd-2`).
   v0.9.11: HC-SR04, AD8232 ECG and AD8221 EMG (Standard Library, no EIM branding; mm-unit
   artwork with `pitch: 2.54`, contact = header housing rect centre). `seat` rows may have gaps
   of whole pitches (AD8221 3 + 2). Contact group `negative` (#2563eb) for negative supplies.
@@ -395,7 +401,9 @@ outside `public/` and `src/`, so it is never built, served or tested.
    library and within the inbox), artwork problems, printed labels and contact candidates with
    2.54 mm rows.
 2. **Research.** For each module, research the real pinout in a datasheet or the maker's docs.
-   The printed labels on the artwork are the primary ground truth. **Never guess.** If the
+   The printed labels on the artwork are the primary ground truth. **Never guess.**
+   Connection points are the physical contacts: pin tips for protruding pins, pad / socket
+   centres otherwise (never the PCB edge or the base of a header). If the
    pinout is uncertain, a contact position cannot be read, the module cannot be identified, or
    the file is a duplicate, leave the file in the inbox and report the reason.
 3. **Promote.** Run `node scripts/module-inbox.mts promote <file> <Name.svg> [dir]`. It copies

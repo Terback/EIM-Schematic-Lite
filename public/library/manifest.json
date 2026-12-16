@@ -775,6 +775,58 @@
       "version": "1.0"
     },
     {
+      "id": "max30102-module-block",
+      "name": "MAX30102 Pulse Oximeter and Heart Rate Sensor Module — Block Diagram",
+      "category": "Sensors & Modules",
+      "path": "symbols/sensors-modules/max30102-module-block.symbol.json",
+      "description": "MAX30102 pulse oximeter and heart rate sensor module as a block diagram: VIN, both GND pins, the I2C bus (SCL, SDA), INT and the IRD / RD LED driver pins, the same anchors as the module illustration.",
+      "manufacturer": "Generic",
+      "product": "MAX30102 Pulse Oximeter and Heart Rate Sensor Module",
+      "family": "Sensors & Modules",
+      "representation": "block",
+      "keywords": [
+        "MAX30102",
+        "pulse oximeter",
+        "oximeter",
+        "SpO2",
+        "heart rate",
+        "pulse",
+        "biomedical",
+        "optical",
+        "I2C",
+        "sensor",
+        "module",
+        "block diagram"
+      ],
+      "version": "1.0"
+    },
+    {
+      "id": "max30102-module-board",
+      "name": "MAX30102 Pulse Oximeter and Heart Rate Sensor Module — Board View",
+      "category": "Sensors & Modules",
+      "path": "symbols/sensors-modules/max30102-module-board.symbol.json",
+      "description": "MAX30102 pulse oximeter and heart rate sensor module (module illustration) with its eight through-hole pads as connection points: GND, SCL, SDA, VIN (lower row) and INT, IRD, RD, GND (upper row), component side up, 2.54 mm pitch. The two rows are not breadboard-friendly: attach it to a breadboard explicitly if needed.",
+      "manufacturer": "Generic",
+      "product": "MAX30102 Pulse Oximeter and Heart Rate Sensor Module",
+      "family": "Sensors & Modules",
+      "representation": "illustration",
+      "keywords": [
+        "MAX30102",
+        "pulse oximeter",
+        "oximeter",
+        "SpO2",
+        "heart rate",
+        "pulse",
+        "biomedical",
+        "optical",
+        "I2C",
+        "sensor",
+        "module",
+        "board view"
+      ],
+      "version": "1.0"
+    },
+    {
       "id": "microsd-module-block",
       "name": "MicroSD Card Module (SPI) — Block Diagram",
       "category": "Sensors & Modules",

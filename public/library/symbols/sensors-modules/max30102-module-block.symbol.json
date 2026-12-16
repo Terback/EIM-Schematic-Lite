@@ -1,0 +1,324 @@
+{
+  "format": "schematic-lite-symbol",
+  "schemaVersion": 1,
+  "app": "EIM Schematic Lite",
+  "symbol": {
+    "id": "max30102-module-block",
+    "name": "MAX30102 Pulse Oximeter and Heart Rate Sensor Module — Block Diagram",
+    "category": "Sensors & Modules",
+    "refPrefix": "U",
+    "defaultValue": "MAX30102 Pulse Oximeter and Heart Rate Sensor Module",
+    "body": "<rect fill=\"#ffffff\" x=\"-30\" y=\"-50\" width=\"60\" height=\"100\"/>",
+    "pins": [
+      {
+        "id": "vin",
+        "x": -50,
+        "y": -20,
+        "name": "VIN",
+        "number": "4",
+        "alt": "supply, 3.3 V or 5 V"
+      },
+      {
+        "id": "gnd",
+        "x": -50,
+        "y": 0,
+        "name": "GND",
+        "number": "1"
+      },
+      {
+        "id": "gnd-2",
+        "x": -50,
+        "y": 20,
+        "name": "GND",
+        "number": "8"
+      },
+      {
+        "id": "scl",
+        "x": 50,
+        "y": -40,
+        "name": "SCL",
+        "number": "2",
+        "alt": "I2C clock"
+      },
+      {
+        "id": "sda",
+        "x": 50,
+        "y": -20,
+        "name": "SDA",
+        "number": "3",
+        "alt": "I2C data"
+      },
+      {
+        "id": "int",
+        "x": 50,
+        "y": 0,
+        "name": "INT",
+        "number": "5",
+        "alt": "interrupt output, active low"
+      },
+      {
+        "id": "ird",
+        "x": 50,
+        "y": 20,
+        "name": "IRD",
+        "number": "6",
+        "alt": "IR LED driver (IR_DRV)"
+      },
+      {
+        "id": "rd",
+        "x": 50,
+        "y": 40,
+        "name": "RD",
+        "number": "7",
+        "alt": "red LED driver (R_DRV)"
+      }
+    ],
+    "texts": [
+      {
+        "x": -26,
+        "y": -20,
+        "text": "VIN",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -40,
+        "y": -24,
+        "text": "4",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -26,
+        "y": 0,
+        "text": "GND",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -40,
+        "y": -4,
+        "text": "1",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": -26,
+        "y": 20,
+        "text": "GND",
+        "size": 7,
+        "anchor": "start",
+        "role": "pin-name"
+      },
+      {
+        "x": -40,
+        "y": 16,
+        "text": "8",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 26,
+        "y": -40,
+        "text": "SCL",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 40,
+        "y": -44,
+        "text": "2",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 26,
+        "y": -20,
+        "text": "SDA",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 40,
+        "y": -24,
+        "text": "3",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 26,
+        "y": 0,
+        "text": "INT",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 40,
+        "y": -4,
+        "text": "5",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 26,
+        "y": 20,
+        "text": "IRD",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 40,
+        "y": 16,
+        "text": "6",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 26,
+        "y": 40,
+        "text": "RD",
+        "size": 7,
+        "anchor": "end",
+        "role": "pin-name"
+      },
+      {
+        "x": 40,
+        "y": 36,
+        "text": "7",
+        "size": 6,
+        "anchor": "middle",
+        "role": "pin-number"
+      },
+      {
+        "x": 0,
+        "y": 0,
+        "text": "MAX30102",
+        "size": 9,
+        "anchor": "middle",
+        "vertical": true
+      }
+    ],
+    "bounds": {
+      "x": -50,
+      "y": -50,
+      "w": 100,
+      "h": 100
+    },
+    "refPos": {
+      "x": 0,
+      "y": -58
+    },
+    "valuePos": {
+      "x": 0,
+      "y": 58
+    },
+    "kind": "ic",
+    "keywords": [
+      "MAX30102",
+      "pulse oximeter",
+      "oximeter",
+      "SpO2",
+      "heart rate",
+      "pulse",
+      "biomedical",
+      "optical",
+      "I2C",
+      "sensor",
+      "module",
+      "block diagram"
+    ],
+    "ic": {
+      "id": "max30102-module-block",
+      "name": "MAX30102 Pulse Oximeter and Heart Rate Sensor Module — Block Diagram",
+      "refPrefix": "U",
+      "category": "Sensors & Modules",
+      "defaultValue": "MAX30102 Pulse Oximeter and Heart Rate Sensor Module",
+      "pins": [
+        {
+          "id": "vin",
+          "number": "4",
+          "name": "VIN",
+          "side": "left"
+        },
+        {
+          "id": "gnd",
+          "number": "1",
+          "name": "GND",
+          "side": "left"
+        },
+        {
+          "id": "gnd-2",
+          "number": "8",
+          "name": "GND",
+          "side": "left"
+        },
+        {
+          "id": "scl",
+          "number": "2",
+          "name": "SCL",
+          "side": "right"
+        },
+        {
+          "id": "sda",
+          "number": "3",
+          "name": "SDA",
+          "side": "right"
+        },
+        {
+          "id": "int",
+          "number": "5",
+          "name": "INT",
+          "side": "right"
+        },
+        {
+          "id": "ird",
+          "number": "6",
+          "name": "IRD",
+          "side": "right"
+        },
+        {
+          "id": "rd",
+          "number": "7",
+          "name": "RD",
+          "side": "right"
+        }
+      ],
+      "fill": true
+    },
+    "description": "MAX30102 pulse oximeter and heart rate sensor module as a block diagram: VIN, both GND pins, the I2C bus (SCL, SDA), INT and the IRD / RD LED driver pins, the same anchors as the module illustration.",
+    "manufacturer": "Generic",
+    "product": "MAX30102 Pulse Oximeter and Heart Rate Sensor Module",
+    "family": "Sensors & Modules",
+    "version": "1.0",
+    "hideValue": true,
+    "showProduct": true,
+    "representation": "block",
+    "instrument": {
+      "type": "board",
+      "display": {
+        "x": -30,
+        "y": -50,
+        "w": 60,
+        "h": 100
+      },
+      "terminals": "<g stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"><line x1=\"-50\" y1=\"-20\" x2=\"-30\" y2=\"-20\"/><line x1=\"-50\" y1=\"0\" x2=\"-30\" y2=\"0\"/><line x1=\"-50\" y1=\"20\" x2=\"-30\" y2=\"20\"/><line x1=\"50\" y1=\"-40\" x2=\"30\" y2=\"-40\"/><line x1=\"50\" y1=\"-20\" x2=\"30\" y2=\"-20\"/><line x1=\"50\" y1=\"0\" x2=\"30\" y2=\"0\"/><line x1=\"50\" y1=\"20\" x2=\"30\" y2=\"20\"/><line x1=\"50\" y1=\"40\" x2=\"30\" y2=\"40\"/></g>",
+      "pinLabels": {
+        "names": true,
+        "numbers": true
+      }
+    }
+  }
+}

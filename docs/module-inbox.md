@@ -79,9 +79,16 @@ export const XYZ_MODULE: DevProduct = {
 
 Rules for the entry:
 
-- **Contact positions.** `at` is an exact contact centre drawn in the artwork: a circle, a
-  translate or a rect centre. For an exposed header pin, use the centre of the pin. The unit test
-  `devBoards.test.ts` fails if a contact is not on a drawn shape.
+- **Contact positions (v0.9.12 rule).** `at` is the PHYSICAL connection point, never the PCB
+  edge or the base of a header:
+  - protruding header pin (straight or right-angle): the outer tip of the metal pin, i.e. the end
+    of its leg path / rect farther from the board;
+  - through-hole pad, solder pad, castellated pad: the pad centre;
+  - socket or connector (SMA, jack): the centre contact.
+  Read the coordinate from the drawn shape (path end point, rect edge midpoint, circle centre,
+  translate). `devBoards.test.ts` fails if a contact is not a drawn pad centre or pin tip, or if it
+  lies on a pin (or the header body within half a pitch of its base) without being its tip.
+  Breadboard seating uses the same anchors, so seated modules put their pin tips in the holes.
 - **First contact.** List a header contact first. It becomes the grid origin, so the header
   lands on the 10-unit grid.
 - **Groups.** Use `power` (red), `gnd` (black), `signal` (green), `analog` (yellow) or `nc`
@@ -104,13 +111,18 @@ node e2e/module-qa.mjs http://localhost:4317/EIM-Schematic-Lite/ <out> <key> [<k
 It also checks:
 
 - Terminal dots sit on the anchors.
+- The anchors match the rendered artwork geometry: every anchor lies on drawn artwork, and on a
+  protruding pin it is the outer tip (no metal beyond a contact).
+- Modules with an insertion footprint seat on a breadboard with every footprint pin on a hole,
+  also after a mouse drag by two columns (`<key>-seated.png`).
 - Every anchor snaps a wire at rotations 0, 90, 180 with mirror, and 270 at ×1.5 scale.
 - A UI-drawn wire ends on every pin.
 - The module appears in the BOM.
 - Save and reopen work, and SVG and PNG export work.
 
 Run it with the new keys plus `mpu6050-module` as a reference. Inspect `<key>-board.png`,
-`<key>-block.png` and `all-modules.png` for artwork quality and proportions.
+`<key>-block.png`, `<key>-seated.png` and `all-modules.png` for artwork quality, proportions and
+that every dot sits on a pin tip or pad.
 
 Only `std-boards.mts` output for the new keys should differ. Existing symbol files must be
 byte-identical apart from line endings: check with `git diff --ignore-cr-at-eol --stat`.

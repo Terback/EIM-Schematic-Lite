@@ -41,23 +41,67 @@ const path = (p: DevProduct, kind: 'board' | 'block') => `symbols/${folder(p)}/$
 const load = (p: DevProduct, kind: 'board' | 'block'): SymbolDef => parseSymbolFile(RAW[path(p, kind)]);
 const manifest = JSON.parse(RAW['manifest.json']) as { symbols: { id: string; path: string; category: string }[] };
 
-/** Contact centres drawn in an artwork file: <circle cx cy> and <g transform="translate(x, y)">. */
-function drawnContacts(svg: string): { x: number; y: number }[] {
-  const out: { x: number; y: number }[] = [];
-  for (const m of svg.matchAll(/<circle\b[^>]*\bcx="([\d.]+)"[^>]*\bcy="([\d.]+)"/g)) out.push({ x: +m[1], y: +m[2] });
-  for (const m of svg.matchAll(/translate\(([\d.]+),\s*([\d.]+)\)/g)) out.push({ x: +m[1], y: +m[2] });
-  // v0.9.10: exposed header pins drawn as rects (AD9833 right-angle header): their centres.
-  for (const m of svg.matchAll(/<rect\b[^>]*\bx="([\d.]+)"[^>]*\by="([\d.]+)"[^>]*\bwidth="([\d.]+)"[^>]*\bheight="([\d.]+)"/g)) out.push({ x: +m[1] + +m[3] / 2, y: Math.round((+m[2] + +m[4] / 2) * 1000) / 1000 });
-  return out;
+type Pt = { x: number; y: number };
+/** A protruding metal pin drawn in an artwork: a straight segment from its base to its outer tip. */
+interface PinLeg { a: Pt; b: Pt; half: number }
+
+/**
+ * Physical contacts drawn in an artwork file (v0.9.12 rule: a contact is where the connection is
+ * physically made). Pads / sockets: <circle cx cy>, <g transform="translate(x, y)"> and the centres
+ * of non-pin rects. Protruding pins: thin rects and straight `M x y V y2` / `M x y H x2` paths
+ * (0.8–4 pitches long, at most 0.35 pitch wide); their contact is the end farther from the centre
+ * of the artwork (the outer tip).
+ */
+function artworkGeometry(svg: string, pitch: number): { pads: Pt[]; legs: PinLeg[]; tips: Pt[] } {
+  const vb = /viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"/.exec(svg)!;
+  const centre = { x: +vb[1] / 2, y: +vb[2] / 2 };
+  const pads: Pt[] = [];
+  const legs: PinLeg[] = [];
+  const isLeg = (len: number, width: number) => len >= 0.8 * pitch && len <= 4 * pitch && width <= 0.35 * pitch;
+  for (const m of svg.matchAll(/<circle\b[^>]*\bcx="([\d.]+)"[^>]*\bcy="([\d.]+)"/g)) pads.push({ x: +m[1], y: +m[2] });
+  for (const m of svg.matchAll(/translate\(([\d.]+),\s*([\d.]+)\)/g)) pads.push({ x: +m[1], y: +m[2] });
+  for (const m of svg.matchAll(/<rect\b[^>]*\bx="([\d.]+)"[^>]*\by="([\d.]+)"[^>]*\bwidth="([\d.]+)"[^>]*\bheight="([\d.]+)"/g)) {
+    const [x, y, w, h] = [+m[1], +m[2], +m[3], +m[4]];
+    const r3 = (v: number) => Math.round(v * 1000) / 1000;
+    if (isLeg(Math.max(w, h), Math.min(w, h))) {
+      legs.push(w > h ? { a: { x, y: r3(y + h / 2) }, b: { x: x + w, y: r3(y + h / 2) }, half: h / 2 } : { a: { x: r3(x + w / 2), y }, b: { x: r3(x + w / 2), y: y + h }, half: w / 2 });
+    } else pads.push({ x: x + w / 2, y: r3(y + h / 2) });
+  }
+  for (const m of svg.matchAll(/\bd="M\s*([\d.]+)[ ,]+([\d.]+)\s*([VH])\s*([\d.]+)\s*"/g)) {
+    const a = { x: +m[1], y: +m[2] };
+    const b = m[3] === 'V' ? { x: a.x, y: +m[4] } : { x: +m[4], y: a.y };
+    if (isLeg(Math.hypot(b.x - a.x, b.y - a.y), 0)) legs.push({ a, b, half: 0 });
+  }
+  const far = (l: PinLeg) => (Math.hypot(l.a.x - centre.x, l.a.y - centre.y) > Math.hypot(l.b.x - centre.x, l.b.y - centre.y) ? l.a : l.b);
+  return { pads, legs, tips: legs.map(far) };
 }
+const same = (a: Pt, b: Pt) => Math.abs(a.x - b.x) < 1e-6 && Math.abs(a.y - b.y) < 1e-6;
+/**
+ * `q` is on the leg `l` (within its half width) or on the header body at its base (up to half a
+ * pitch along the leg axis before it): a contact there that is not the tip is the base of a pin.
+ */
+const onLeg = (l: PinLeg, q: Pt, pitch: number) => {
+  const ex = l.a.y === l.b.y ? pitch / 2 : 0;
+  const ey = l.a.x === l.b.x ? pitch / 2 : 0;
+  const [lo, hi] = [Math.min(l.a.x, l.b.x) - l.half - ex - 1e-6, Math.max(l.a.x, l.b.x) + l.half + ex + 1e-6];
+  const [lo2, hi2] = [Math.min(l.a.y, l.b.y) - l.half - ey - 1e-6, Math.max(l.a.y, l.b.y) + l.half + ey + 1e-6];
+  return q.x >= lo && q.x <= hi && q.y >= lo2 && q.y <= hi2;
+};
 
 describe('pin maps and artwork', () => {
   for (const p of DEV_PRODUCTS) {
-    it(`${p.product}: every contact is a contact drawn in the supplied artwork`, () => {
+    it(`${p.product}: every contact is a physical contact drawn in the supplied artwork (pad centre or pin tip)`, () => {
       const svg = artOf(p);
       expect(svg, p.art).toBeTruthy();
-      const drawn = drawnContacts(svg);
-      for (const ct of p.contacts) expect(drawn.some((d) => Math.abs(d.x - ct.at.x) < 1e-6 && Math.abs(d.y - ct.at.y) < 1e-6), `${ct.id} at ${ct.at.x}, ${ct.at.y}`).toBe(true);
+      const g = artworkGeometry(svg, p.pitch);
+      for (const ct of p.contacts) {
+        const at = `${ct.id} at ${ct.at.x}, ${ct.at.y}`;
+        expect([...g.pads, ...g.tips].some((d) => same(d, ct.at)), at).toBe(true);
+        // No metal beyond the contact: on a protruding pin, the contact is its outer tip.
+        g.legs.forEach((l, i) => {
+          if (onLeg(l, ct.at, p.pitch)) expect(same(g.tips[i], ct.at), `${at}: on a pin but not at its tip (${g.tips[i].x}, ${g.tips[i].y})`).toBe(true);
+        });
+      }
       expect(new Set(p.contacts.map((c) => c.id)).size).toBe(p.contacts.length);
     });
   }
@@ -219,6 +263,29 @@ describe('MPU6050 and AD9833 modules (v0.9.10)', () => {
     expect(names.every((t) => !t.vertical && t.anchor === 'start' && t.x > sym.bounds.x + sym.bounds.w)).toBe(true);
     expect(sym.instrument?.mountPins).toBeUndefined();
     expect(load(p, 'block').pins.map((q) => q.id).sort()).toEqual(['fsync', 'gnd', 'mclk', 'sclk', 'sdata', 'vcc', 'vout']);
+  });
+});
+
+describe('MAX30102 module and pin-tip contacts (v0.9.12)', () => {
+  const byKey = (k: string) => DEV_PRODUCTS.find((p) => p.key === k)!;
+  it('MAX30102: pins 1–8 as supplied, two GND with their own ids, attach only', () => {
+    const p = byKey('max30102-module');
+    expect(p.category).toBe('Sensors & Modules');
+    expect(p.contacts.map((c) => `${c.number}:${c.name}`)).toEqual(['1:GND', '2:SCL', '3:SDA', '4:VIN', '5:INT', '6:IRD', '7:RD', '8:GND']);
+    expect(p.contacts.filter((c) => c.name === 'GND').map((c) => c.id)).toEqual(['gnd', 'gnd-2']);
+    const sym = load(p, 'board');
+    const at = (id: string) => sym.pins.find((q) => q.id === id)!;
+    // Lower row left → right 1…4, upper row left → right 5…8, component side up.
+    expect(['gnd', 'scl', 'sda', 'vin'].map((id) => at(id).x)).toEqual(['int', 'ird', 'rd', 'gnd-2'].map((id) => at(id).x));
+    expect(at('gnd').x).toBeLessThan(at('vin').x);
+    expect(at('int').y).toBeLessThan(at('gnd').y);
+    expect(sym.instrument?.mountPins).toBeUndefined();
+    expect(load(p, 'block').pins.map((q) => q.id).sort()).toEqual(p.contacts.map((c) => c.id).sort());
+  });
+  it('protruding pins: AD8232 / AD8221 legs and AD9833 right-angle pins end on the anchors (tips)', () => {
+    expect(byKey('ad8232-module').contacts.every((c) => c.at.y === 34.8)).toBe(true);
+    expect(byKey('ad8221-module').contacts.every((c) => c.at.y === 38)).toBe(true);
+    expect(byKey('ad9833-module').contacts.slice(0, 5).every((c) => c.at.x === 360)).toBe(true);
   });
 });
 
