@@ -3,6 +3,30 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [0.9.12] - 2026-12-15
+
+Module connection points at the physical contacts, and MAX30102.
+
+### Fixed
+- Board View connection points of modules with protruding header pins now sit at the outer tip
+  of each metal pin instead of the base of the header: AD8232 and AD8221 (legs), AD9833
+  (right-angle pins). Wires snap to the tips and a seated module puts its pin tips in the
+  breadboard holes. Pin ids, names, BOM data and Block Diagrams are unchanged. HC-SR04, MPU6050,
+  microSD, ESP-01S and the display modules use through-hole pads, already at the pad centres.
+- Existing projects are unchanged: they keep their embedded definitions, mounts and wires. Placing
+  one of these modules again uses the corrected definition (the old one is kept as `--earlier`).
+
+### Standard Library → Sensors & Modules
+- MAX30102 Pulse Oximeter and Heart Rate Sensor Module: Board View from the redrawn artwork and a
+  Block Diagram. Eight through-hole pads, component side up: lower row GND, SCL, SDA, VIN
+  (pins 1–4), upper row INT, IRD, RD, GND (pins 5–8); both GND pins have their own connection
+  point. Two rows: attach it to a breadboard explicitly.
+
+### Module Inbox workflow
+- Rule: connection points are the physical contacts (pin tips, pad or socket centres). The unit
+  tests and module QA check them against the artwork geometry; module QA also checks breadboard
+  seating.
+
 ## [0.9.11] - 2026-12-15
 
 Three new modules from the Module Inbox.

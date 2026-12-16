@@ -33,6 +33,13 @@
 //     3.3.7: the three left pins are the supply, +VS (+9 V), GND, -VS (-9 V), the two right pins
 //     the output, SIG (amplified EMG signal), GND, left → right, jack at the top as in the artwork.
 //     The electrode jack is not a header contact.
+//   MAX30102 module (v0.9.12): the pinout supplied with the redrawn artwork (component side,
+//     sensor window up): lower row, left → right, 1 GND, 2 SCL, 3 SDA, 4 VIN; upper row, left →
+//     right, 5 INT, 6 IRD, 7 RD, 8 GND. IRD / RD = the IR and red LED driver pins (MAX30102
+//     datasheet IR_DRV / R_DRV); supply 3.3 V or 5 V as in the EIM Academy Blood Oximeter lab.
+// Contacts are the PHYSICAL connection points (v0.9.12): the outer tip of a protruding header pin;
+// the centre of a through-hole pad, edge pad or socket contact otherwise. The unit tests check this
+// against the artwork geometry.
 // Which header lies on which edge follows the supplied artwork (its colour coding matches the
 // tables contact for contact); the sources above state the order along each header, not the side.
 
@@ -416,9 +423,10 @@ export const MPU6050_MODULE: DevProduct = {
 };
 
 // ── AD9833 DDS signal generator module ── right-angle 5-pin header on the right edge (the gold
-// pins: the contact is the centre of each exposed pin, rect x 316…360, y = 172 + 25.4 k + 3) and
-// two SMA connectors at the top (contact = the SMA centre pin, circle at (56, 33) and (212, 33)).
-const dds = [175, 200.4, 225.8, 251.2, 276.6].map((y) => ({ x: 338, y }));
+// pins, rect x 316…360, y = 172 + 25.4 k, h 6) and two SMA connectors at the top (sockets: contact =
+// the SMA centre pin, circle at (56, 33) and (212, 33)). v0.9.12: the header contact is the outer
+// tip of each protruding pin, (360, 175 + 25.4 k), no longer the middle of the exposed pin (338).
+const dds = [175, 200.4, 225.8, 251.2, 276.6].map((y) => ({ x: 360, y }));
 export const AD9833_MODULE: DevProduct = {
   key: 'ad9833-module',
   product: 'AD9833 DDS Signal Generator Module (SPI)',
@@ -473,9 +481,10 @@ export const HC_SR04: DevProduct = {
 };
 
 // ── AD8232 ECG module ── the artwork is in millimetres (pitch 2.54). Six-pin header at the bottom
-// edge: the contact is the centre of each header housing, rect x = 10.65 + 2.54 k (w 1.3),
-// y 27.7 (h 2.0).
-const ecg = [11.3, 13.84, 16.38, 18.92, 21.46, 24].map((x) => ({ x, y: 28.7 }));
+// edge (housing rect x = 10.65 + 2.54 k, w 1.3, y 27.7, h 2.0; metal leg path M x 29 V 34.8).
+// v0.9.12: the contact is the outer tip of each protruding leg, (11.3 + 2.54 k, 34.8), no longer
+// the housing centre (y 28.7).
+const ecg = [11.3, 13.84, 16.38, 18.92, 21.46, 24].map((x) => ({ x, y: 34.8 }));
 export const AD8232_MODULE: DevProduct = {
   key: 'ad8232-module',
   product: 'AD8232 ECG Heart Rate Monitor Module',
@@ -504,9 +513,10 @@ export const AD8232_MODULE: DevProduct = {
 
 // ── AD8221 EMG module ── the artwork is in millimetres (pitch 2.54). Five header pins at the
 // bottom edge, three on the left (supply) and two on the right (output), one empty pitch between
-// them: the contact is the centre of each header housing, rect x = 8.35 / 10.89 / 13.43 / 18.51 /
-// 21.05 (w 1.3), y 30 (h 2.0).
-const emg = [9, 11.54, 14.08, 19.16, 21.7].map((x) => ({ x, y: 31 }));
+// them (housing rect x = 8.35 / 10.89 / 13.43 / 18.51 / 21.05, w 1.3, y 30, h 2.0; metal leg path
+// M x 31.3 V 38). v0.9.12: the contact is the outer tip of each leg, (x, 38), no longer the
+// housing centre (y 31).
+const emg = [9, 11.54, 14.08, 19.16, 21.7].map((x) => ({ x, y: 38 }));
 export const AD8221_MODULE: DevProduct = {
   key: 'ad8221-module',
   product: 'AD8221 EMG Muscle Sensor Module',
@@ -532,7 +542,40 @@ export const AD8221_MODULE: DevProduct = {
   keywords: ['AD8221', 'EMG', 'electromyography', 'muscle', 'instrumentation amplifier', 'biomedical', 'sensor', 'module'],
 };
 
-export const DEV_PRODUCTS: DevProduct[] = [ARDUINO_UNO, ESP32_S3_DEVKIT, XIAO_ESP32S3, SSD1306_OLED, ST7789_LCD, MICROSD_MODULE, ESP01S_MODULE, MPU6050_MODULE, AD9833_MODULE, HC_SR04, AD8232_MODULE, AD8221_MODULE];
+// ── MAX30102 pulse oximeter / heart rate module ── two rows of four through-hole pads (no pins
+// drawn), circle centres x = 100 + 40 k, y = 207 (lower row) and 43 (upper row); 40 artwork units
+// = 2.54 mm. The rows are 4.1 pitches apart, so the upper row sits at its exact (off-grid)
+// position. Two parallel rows would short in breadboard strips: attach only, no seat.
+const oxLow = [100, 140, 180, 220].map((x) => ({ x, y: 207 }));
+const oxHigh = [100, 140, 180, 220].map((x) => ({ x, y: 43 }));
+export const MAX30102_MODULE: DevProduct = {
+  key: 'max30102-module',
+  product: 'MAX30102 Pulse Oximeter and Heart Rate Sensor Module',
+  manufacturer: 'Generic',
+  category: 'Sensors & Modules',
+  art: 'MAX30102.svg',
+  artDir: 'sensors-modules',
+  pitch: 40,
+  contacts: [
+    c('gnd', 'GND', '1', 'gnd', oxLow[0], 'bottom'),
+    c('scl', 'SCL', '2', 'signal', oxLow[1], 'bottom', 'I2C clock'),
+    c('sda', 'SDA', '3', 'signal', oxLow[2], 'bottom', 'I2C data'),
+    c('vin', 'VIN', '4', 'power', oxLow[3], 'bottom', 'supply, 3.3 V or 5 V'),
+    c('int', 'INT', '5', 'signal', oxHigh[0], 'top', 'interrupt output, active low'),
+    c('ird', 'IRD', '6', 'signal', oxHigh[1], 'top', 'IR LED driver (IR_DRV)'),
+    c('rd', 'RD', '7', 'signal', oxHigh[2], 'top', 'red LED driver (R_DRV)'),
+    c('gnd-2', 'GND', '8', 'gnd', oxHigh[3], 'top'),
+  ],
+  block: { left: ['vin', 'gnd', 'gnd-2'], right: ['scl', 'sda', 'int', 'ird', 'rd'], centre: 'MAX30102' },
+  description: {
+    board:
+      'MAX30102 pulse oximeter and heart rate sensor module (module illustration) with its eight through-hole pads as connection points: GND, SCL, SDA, VIN (lower row) and INT, IRD, RD, GND (upper row), component side up, 2.54 mm pitch. The two rows are not breadboard-friendly: attach it to a breadboard explicitly if needed.',
+    block: 'MAX30102 pulse oximeter and heart rate sensor module as a block diagram: VIN, both GND pins, the I2C bus (SCL, SDA), INT and the IRD / RD LED driver pins, the same anchors as the module illustration.',
+  },
+  keywords: ['MAX30102', 'pulse oximeter', 'oximeter', 'SpO2', 'heart rate', 'pulse', 'biomedical', 'optical', 'I2C', 'sensor', 'module'],
+};
+
+export const DEV_PRODUCTS: DevProduct[] = [ARDUINO_UNO, ESP32_S3_DEVKIT, XIAO_ESP32S3, SSD1306_OLED, ST7789_LCD, MICROSD_MODULE, ESP01S_MODULE, MPU6050_MODULE, AD9833_MODULE, HC_SR04, AD8232_MODULE, AD8221_MODULE, MAX30102_MODULE];
 
 export const boardViewId = (p: DevProduct) => `${p.key}-board`;
 export const blockId = (p: DevProduct) => `${p.key}-block`;
