@@ -25,6 +25,7 @@
     "v098": "node v098.mjs http://localhost:4317/ output/v098",
     "v099": "node v099.mjs http://localhost:4317/ output/v099",
     "v0910": "node v0910.mjs http://localhost:4317/ output/v0910",
+    "module-qa": "node module-qa.mjs http://localhost:4317/ output/module-qa mpu6050-module ad9833-module microsd-module esp-01s",
     "review-v094": "node review-v094.mjs http://localhost:4317/ ../review/v0.9.4",
     "examples": "node examples.mjs http://localhost:4317/ output/examples"
   },

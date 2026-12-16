@@ -382,6 +382,36 @@ Key separations:
   `schematic-lite:*` localStorage keys / `schematic-lite` IndexedDB name: existing projects and saved
   user data depend on them.
 
+## Module Inbox workflow
+
+When asked to "process the Module Inbox", follow `docs/module-inbox.md` step by step.
+The inbox is `module inbox/` at the repository root (with a space). It is git-ignored and
+outside `public/` and `src/`, so it is never built, served or tested.
+
+1. **Scan.** Run `node scripts/module-inbox.mts scan`. It reports duplicates (against the
+   library and within the inbox), artwork problems, printed labels and contact candidates with
+   2.54 mm rows.
+2. **Research.** For each module, research the real pinout in a datasheet or the maker's docs.
+   The printed labels on the artwork are the primary ground truth. **Never guess.** If the
+   pinout is uncertain, a contact position cannot be read, the module cannot be identified, or
+   the file is a duplicate, leave the file in the inbox and report the reason.
+3. **Promote.** Run `node scripts/module-inbox.mts promote <file> <Name.svg> [dir]`. It copies
+   the bytes unchanged and never overwrites. Replacing existing modules or artwork needs the
+   user's approval.
+4. **Pin map.** Add a `DevProduct` entry to `src/library/devboards/pinmaps.ts` (template in
+   the doc). Then run `node scripts/std-boards.mts && npm run library:sync`. This generates the
+   Board View and Block Diagram, stable ids `<key>-board` / `<key>-block`, product and BOM
+   metadata. Category: Sensors & Modules, Display Modules or Development Boards.
+5. **QA.** Run the release checks, then
+   `node e2e/module-qa.mjs <url> <out> <new keys…> mpu6050-module`. It covers library entries,
+   pin consistency, dots, snapping under rotation / mirror / scale, UI wires, BOM, save / load
+   and export. Also review the screenshots.
+6. **Release.** Release the next patch version (below), verify both sites, and only then run
+   `node scripts/module-inbox.mts clean <files>`. It deletes only files whose drawing is on
+   origin/main.
+
+Quality references: mpu6050-module, ad9833-module, microsd-module, esp-01s.
+
 ## Production deployment (GitHub Pages)
 
 - Live site: https://terback.github.io/EIM-Schematic-Lite/ — repo https://github.com/Terback/EIM-Schematic-Lite
