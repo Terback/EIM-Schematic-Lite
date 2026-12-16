@@ -1,0 +1,233 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 365 320" width="365" height="320">
+  <defs>
+    
+    <linearGradient id="brassGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#9e7b2f" />
+      <stop offset="25%" stop-color="#d4af37" />
+      <stop offset="45%" stop-color="#f5d67a" />
+      <stop offset="70%" stop-color="#c9a247" />
+      <stop offset="100%" stop-color="#7a5c1d" />
+    </linearGradient>
+
+    
+    <linearGradient id="threadShadowGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#69501c" />
+      <stop offset="50%" stop-color="#8c6d26" />
+      <stop offset="100%" stop-color="#543e12" />
+    </linearGradient>
+
+    
+    <radialGradient id="solderGrad" cx="35%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="50%" stop-color="#cfd4d9" />
+      <stop offset="100%" stop-color="#7d848c" />
+    </radialGradient>
+
+    
+    <linearGradient id="goldPinGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#edd077" />
+      <stop offset="50%" stop-color="#c9a145" />
+      <stop offset="100%" stop-color="#8f6e22" />
+    </linearGradient>
+  </defs>
+
+  
+  
+  <g id="sma-mclk">
+    
+    <rect x="33" y="116" width="46" height="17" rx="1.5" fill="url(#brassGrad)" stroke="#6e5318" stroke-width="0.9" />
+    <g stroke="#6e5318" stroke-width="0.8" opacity="0.65">
+      <line x1="38" y1="117" x2="38" y2="132" />
+      <line x1="43" y1="117" x2="43" y2="132" />
+      <line x1="48" y1="117" x2="48" y2="132" />
+      <line x1="53" y1="117" x2="53" y2="132" />
+      <line x1="59" y1="117" x2="59" y2="132" />
+      <line x1="64" y1="117" x2="64" y2="132" />
+      <line x1="69" y1="117" x2="69" y2="132" />
+      <line x1="74" y1="117" x2="74" y2="132" />
+    </g>
+
+    
+    <rect x="37" y="32" width="38" height="84" rx="2" fill="url(#brassGrad)" stroke="#6e5318" stroke-width="0.8" />
+    
+    <path d="
+      M 36 40 L 76 40 M 36 46 L 76 46 M 36 52 L 76 52 M 36 58 L 76 58 
+      M 36 64 L 76 64 M 36 70 L 76 70 M 36 76 L 76 76 M 36 82 L 76 82 
+      M 36 88 L 76 88 M 36 94 L 76 94 M 36 100 L 76 100 M 36 106 L 76 106" stroke="url(#threadShadowGrad)" stroke-width="2.5" />
+    
+    <ellipse cx="56" cy="33" rx="19" ry="3.5" fill="#543e12" stroke="#6e5318" stroke-width="1" />
+    <ellipse cx="56" cy="33" rx="10" ry="2" fill="#1c160b" />
+    <circle cx="56" cy="33" r="2.2" fill="#d4af37" />
+
+    
+    <rect x="36" y="133" width="5" height="24" fill="#d4af37" stroke="#6e5318" stroke-width="0.6" />
+    <rect x="53.5" y="133" width="5" height="24" fill="#d4af37" stroke="#6e5318" stroke-width="0.6" />
+    <rect x="71" y="133" width="5" height="24" fill="#d4af37" stroke="#6e5318" stroke-width="0.6" />
+  </g>
+
+  
+  <g id="sma-vout">
+    
+    <rect x="189" y="116" width="46" height="17" rx="1.5" fill="url(#brassGrad)" stroke="#6e5318" stroke-width="0.9" />
+    <g stroke="#6e5318" stroke-width="0.8" opacity="0.65">
+      <line x1="194" y1="117" x2="194" y2="132" />
+      <line x1="199" y1="117" x2="199" y2="132" />
+      <line x1="204" y1="117" x2="204" y2="132" />
+      <line x1="209" y1="117" x2="209" y2="132" />
+      <line x1="215" y1="117" x2="215" y2="132" />
+      <line x1="220" y1="117" x2="220" y2="132" />
+      <line x1="225" y1="117" x2="225" y2="132" />
+      <line x1="230" y1="117" x2="230" y2="132" />
+    </g>
+
+    
+    <rect x="193" y="32" width="38" height="84" rx="2" fill="url(#brassGrad)" stroke="#6e5318" stroke-width="0.8" />
+    
+    <path d="
+      M 192 40 L 232 40 M 192 46 L 232 46 M 192 52 L 232 52 M 192 58 L 232 58 
+      M 192 64 L 232 64 M 192 70 L 232 70 M 192 76 L 232 76 M 192 82 L 232 82 
+      M 192 88 L 232 88 M 192 94 L 232 94 M 192 100 L 232 100 M 192 106 L 232 106" stroke="url(#threadShadowGrad)" stroke-width="2.5" />
+    
+    <ellipse cx="212" cy="33" rx="19" ry="3.5" fill="#543e12" stroke="#6e5318" stroke-width="1" />
+    <ellipse cx="212" cy="33" rx="10" ry="2" fill="#1c160b" />
+    <circle cx="212" cy="33" r="2.2" fill="#d4af37" />
+
+    
+    <rect x="192" y="133" width="5" height="24" fill="#d4af37" stroke="#6e5318" stroke-width="0.6" />
+    <rect x="209.5" y="133" width="5" height="24" fill="#d4af37" stroke="#6e5318" stroke-width="0.6" />
+    <rect x="227" y="133" width="5" height="24" fill="#d4af37" stroke="#6e5318" stroke-width="0.6" />
+  </g>
+
+  
+  <g id="pcb-board">
+    
+    <rect x="6" y="140" width="302" height="176" rx="6" ry="6" fill="#090a0c" />
+    
+    <rect x="6" y="138" width="302" height="175" rx="6" ry="6" fill="#1a1c20" stroke="#32363d" stroke-width="1.2" />
+    
+    
+    <g fill="url(#solderGrad)" stroke="#686e75" stroke-width="0.6">
+      <rect x="34.5" y="143" width="8" height="16" rx="3" />
+      <rect x="52" y="143" width="8" height="16" rx="3" />
+      <rect x="69.5" y="143" width="8" height="16" rx="3" />
+      <rect x="190.5" y="143" width="8" height="16" rx="3" />
+      <rect x="208" y="143" width="8" height="16" rx="3" />
+      <rect x="225.5" y="143" width="8" height="16" rx="3" />
+    </g>
+  </g>
+
+  
+  <g id="mounting-holes">
+    <circle cx="24" cy="295" r="13" fill="#c8d0d8" stroke="#363b42" stroke-width="1" />
+    <circle cx="24" cy="295" r="9.2" fill="#ffffff" />
+    <circle cx="288" cy="156" r="13" fill="#c8d0d8" stroke="#363b42" stroke-width="1" />
+    <circle cx="288" cy="156" r="9.2" fill="#ffffff" />
+  </g>
+
+  
+  <g id="right-angle-pins">
+    <rect x="294" y="163" width="22" height="126" rx="2" fill="#141619" stroke="#3b4047" stroke-width="1" />
+    <g stroke="#6e5318" stroke-width="0.7">
+      <rect x="285" y="172" width="10" height="6" rx="1" fill="url(#solderGrad)" />
+      <rect x="316" y="172" width="44" height="6" rx="1" fill="url(#goldPinGrad)" />
+      <text x="282" y="178" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="bold" fill="#f0f4f8" text-anchor="end">SFY</text>
+
+      <rect x="285" y="197.4" width="10" height="6" rx="1" fill="url(#solderGrad)" />
+      <rect x="316" y="197.4" width="44" height="6" rx="1" fill="url(#goldPinGrad)" />
+      <text x="282" y="203.4" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="bold" fill="#f0f4f8" text-anchor="end">CLK</text>
+
+      <rect x="285" y="222.8" width="10" height="6" rx="1" fill="url(#solderGrad)" />
+      <rect x="316" y="222.8" width="44" height="6" rx="1" fill="url(#goldPinGrad)" />
+      <text x="282" y="228.8" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="bold" fill="#f0f4f8" text-anchor="end">DAT</text>
+
+      <rect x="285" y="248.2" width="10" height="6" rx="1" fill="url(#solderGrad)" />
+      <rect x="316" y="248.2" width="44" height="6" rx="1" fill="url(#goldPinGrad)" />
+      <text x="282" y="254.2" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="bold" fill="#f0f4f8" text-anchor="end">GND</text>
+
+      <rect x="285" y="273.6" width="10" height="6" rx="1" fill="url(#solderGrad)" />
+      <rect x="316" y="273.6" width="44" height="6" rx="1" fill="url(#goldPinGrad)" />
+      <text x="282" y="279.6" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="bold" fill="#f0f4f8" text-anchor="end">VCC</text>
+    </g>
+  </g>
+
+  
+  <g id="board-components">
+    <text x="112" y="156" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="bold" fill="#f0f4f8" text-anchor="middle">MCLK</text>
+    <text x="164" y="156" font-family="Arial, Helvetica, sans-serif" font-size="11.5" font-weight="bold" fill="#f0f4f8" text-anchor="middle">VOUT</text>
+    <text x="138" y="170" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="bold" fill="#d0d7de" text-anchor="middle">AD9833 DDS V1.0</text>
+
+    
+    <g transform="translate(76, 186)">
+      <rect x="0" y="0" width="16" height="9" rx="1" fill="#8c6239" stroke="#f0f4f8" stroke-width="0.6" />
+      <rect x="0" y="0" width="3.5" height="9" fill="#d5dade" />
+      <rect x="12.5" y="0" width="3.5" height="9" fill="#d5dade" />
+      <rect x="24" y="0" width="16" height="9" rx="1" fill="#8c6239" stroke="#f0f4f8" stroke-width="0.6" />
+      <rect x="24" y="0" width="3.5" height="9" fill="#d5dade" />
+      <rect x="36.5" y="0" width="3.5" height="9" fill="#d5dade" />
+      <rect x="48" y="0" width="16" height="9" rx="1" fill="#8c6239" stroke="#f0f4f8" stroke-width="0.6" />
+      <rect x="48" y="0" width="3.5" height="9" fill="#d5dade" />
+      <rect x="60.5" y="0" width="3.5" height="9" fill="#d5dade" />
+      <rect x="72" y="0" width="16" height="9" rx="1" fill="#8c6239" stroke="#f0f4f8" stroke-width="0.6" />
+      <rect x="72" y="0" width="3.5" height="9" fill="#d5dade" />
+      <rect x="84.5" y="0" width="3.5" height="9" fill="#d5dade" />
+      <rect x="96" y="0" width="16" height="9" rx="1" fill="#141518" stroke="#f0f4f8" stroke-width="0.6" />
+      <rect x="96" y="0" width="3.5" height="9" fill="#d5dade" />
+      <rect x="108.5" y="0" width="3.5" height="9" fill="#d5dade" />
+      <rect x="120" y="0" width="16" height="9" rx="1" fill="#8c6239" stroke="#f0f4f8" stroke-width="0.6" />
+      <rect x="120" y="0" width="3.5" height="9" fill="#d5dade" />
+      <rect x="132.5" y="0" width="3.5" height="9" fill="#d5dade" />
+    </g>
+
+    
+    <g transform="translate(142, 212)">
+      <rect x="0" y="0" width="24" height="24" rx="1.5" fill="#23262b" stroke="#454a52" stroke-width="0.9" />
+      <g fill="#c2c7cf">
+        <rect x="-5" y="2.5" width="5" height="2.2" />
+        <rect x="-5" y="6.8" width="5" height="2.2" />
+        <rect x="-5" y="11.1" width="5" height="2.2" />
+        <rect x="-5" y="15.4" width="5" height="2.2" />
+        <rect x="-5" y="19.7" width="5" height="2.2" />
+        <rect x="24" y="2.5" width="5" height="2.2" />
+        <rect x="24" y="6.8" width="5" height="2.2" />
+        <rect x="24" y="11.1" width="5" height="2.2" />
+        <rect x="24" y="15.4" width="5" height="2.2" />
+        <rect x="24" y="19.7" width="5" height="2.2" />
+      </g>
+      <circle cx="5" cy="5" r="1.5" fill="#707680" />
+    </g>
+
+    
+    <g transform="translate(64, 256)">
+      <rect x="-2" y="-2" width="12" height="10" rx="1" fill="url(#solderGrad)" />
+      <rect x="44" y="-2" width="12" height="10" rx="1" fill="url(#solderGrad)" />
+      <rect x="-2" y="28" width="12" height="10" rx="1" fill="url(#solderGrad)" />
+      <rect x="44" y="28" width="12" height="10" rx="1" fill="url(#solderGrad)" />
+      <rect x="2" y="1" width="50" height="34" rx="2" fill="#c7cbd1" stroke="#6c727a" stroke-width="1" />
+      <rect x="6" y="5" width="42" height="26" rx="1" fill="#d8dce0" stroke="#9ea4ad" stroke-width="0.8" />
+      <text x="27" y="20.5" font-family="Arial, Helvetica, sans-serif" font-size="8" font-weight="bold" fill="#4a5058" text-anchor="middle">25.000</text>
+    </g>
+
+    
+    <g transform="translate(80, 210)">
+      <rect x="0" y="0" width="28" height="16" rx="1.5" fill="#e6a23c" stroke="#9e6b1e" stroke-width="0.8" />
+      <rect x="0" y="0" width="5" height="16" fill="#c47d1c" />
+      <rect x="25" y="3" width="3" height="10" fill="#d5dade" />
+    </g>
+    <g transform="translate(186, 286)">
+      <rect x="0" y="0" width="28" height="16" rx="1.5" fill="#e6a23c" stroke="#9e6b1e" stroke-width="0.8" />
+      <rect x="23" y="0" width="5" height="16" fill="#c47d1c" />
+      <rect x="0" y="3" width="3" height="10" fill="#d5dade" />
+    </g>
+
+    
+    <g fill="#141518" stroke="#f0f4f8" stroke-width="0.5">
+      <rect x="34" y="212" width="15" height="9" rx="1" />
+      <rect x="132" y="246" width="15" height="9" rx="1" />
+      <rect x="192" y="210" width="15" height="9" rx="1" />
+      <rect x="192" y="229" width="15" height="9" rx="1" />
+      <rect x="192" y="248" width="15" height="9" rx="1" />
+    </g>
+    <rect x="34" y="256" width="15" height="9" rx="1" fill="#8c6239" stroke="#f0f4f8" stroke-width="0.5" />
+    <rect x="132" y="266" width="15" height="9" rx="1" fill="#525760" stroke="#f0f4f8" stroke-width="0.5" />
+  </g>
+</svg>

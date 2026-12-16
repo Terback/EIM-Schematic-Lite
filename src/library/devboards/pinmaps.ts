@@ -16,6 +16,13 @@
 //     3.3 V supply as Core Electronics' "microSD Adapter" (3.3V, CS, MOSI, CLK, MISO, GND).
 //   ESP-01S (v0.9.4): AZ-Delivery "ESP8266-01S Modul Datenblatt", section 3 "Pin Configuration"
 //     (component-side drawing); pin numbers 1–8 as esp32.co.uk "ESP-01 / ESP-01S Pinout".
+//   MPU6050 module (v0.9.10): the eight names printed on the supplied artwork, left → right
+//     VCC, GND, SCL, SDA, XDA, XCL, AD0, INT: the GY-521 breakout order (InvenSense MPU-6000/6050
+//     datasheet for the signals: I2C SCL / SDA, auxiliary I2C XDA / XCL, AD0 = address bit, INT).
+//   AD9833 module (v0.9.10): the five names printed next to the right-angle header, top → bottom
+//     SFY (FSYNC), CLK (SCLK), DAT (SDATA), GND, VCC, as on the common "AD9833 DDS" SMA module;
+//     MCLK and VOUT are the two SMA connectors (labels printed under them). Signals per the
+//     Analog Devices AD9833 datasheet (FSYNC / SCLK / SDATA serial interface, MCLK, VOUT).
 // Which header lies on which edge follows the supplied artwork (its colour coding matches the
 // tables contact for contact); the sources above state the order along each header, not the side.
 
@@ -31,8 +38,8 @@ export interface Contact {
   alt?: string;
   /** Contact centre in artwork units. */
   at: { x: number; y: number };
-  /** Edge of the Board View the label goes to. */
-  edge: 'top' | 'bottom';
+  /** Edge of the Board View the label goes to ('right': a header column on the right edge). */
+  edge: 'top' | 'bottom' | 'right';
 }
 
 export interface DevProduct {
@@ -71,7 +78,7 @@ const PITCH = 25.4;
 const row = (x0: number, y: number, n: number, gapAfter?: number, gap = 0) =>
   Array.from({ length: n }, (_, i) => ({ x: Math.round((x0 + PITCH * i + (gapAfter !== undefined && i > gapAfter ? gap : 0)) * 10) / 10, y }));
 
-const c = (id: string, name: string, number: string, group: ContactGroup, at: { x: number; y: number }, edge: 'top' | 'bottom', alt?: string): Contact => ({
+const c = (id: string, name: string, number: string, group: ContactGroup, at: { x: number; y: number }, edge: Contact['edge'], alt?: string): Contact => ({
   id,
   name,
   number,
@@ -365,7 +372,68 @@ export const ESP01S_MODULE: DevProduct = {
   keywords: ['ESP-01', 'ESP-01S', 'ESP8266', 'ESP8266-01', 'Wi-Fi', 'WiFi', 'wireless', 'Ai-Thinker', 'UART', 'module'],
 };
 
-export const DEV_PRODUCTS: DevProduct[] = [ARDUINO_UNO, ESP32_S3_DEVKIT, XIAO_ESP32S3, SSD1306_OLED, ST7789_LCD, MICROSD_MODULE, ESP01S_MODULE];
+// ── MPU6050 6-axis IMU module (GY-521 form factor) ── one straight 8-pin header at the bottom
+// edge, pads at translate(23.6 + 25.4 k, 146) in the artwork, names as printed above them.
+const mpu = Array.from({ length: 8 }, (_, i) => ({ x: Math.round((23.6 + PITCH * i) * 10) / 10, y: 146 }));
+export const MPU6050_MODULE: DevProduct = {
+  key: 'mpu6050-module',
+  product: 'MPU6050 Accelerometer + Gyroscope Module (I2C)',
+  manufacturer: 'Generic (GY-521 form factor)',
+  category: 'Sensors & Modules',
+  art: 'MPU6050.svg',
+  artDir: 'sensors-modules',
+  pitch: PITCH,
+  seat: true,
+  contacts: [
+    c('vcc', 'VCC', '1', 'power', mpu[0], 'bottom', 'supply, 3.3–5 V (on-board 3.3 V regulator on GY-521 boards)'),
+    c('gnd', 'GND', '2', 'gnd', mpu[1], 'bottom'),
+    c('scl', 'SCL', '3', 'signal', mpu[2], 'bottom', 'I2C clock'),
+    c('sda', 'SDA', '4', 'signal', mpu[3], 'bottom', 'I2C data'),
+    c('xda', 'XDA', '5', 'signal', mpu[4], 'bottom', 'auxiliary I2C data (external sensors)'),
+    c('xcl', 'XCL', '6', 'signal', mpu[5], 'bottom', 'auxiliary I2C clock (external sensors)'),
+    c('ad0', 'AD0', '7', 'signal', mpu[6], 'bottom', 'I2C address select: low = 0x68, high = 0x69'),
+    c('int', 'INT', '8', 'signal', mpu[7], 'bottom', 'interrupt output'),
+  ],
+  block: { left: ['vcc', 'gnd', 'ad0', 'int'], right: ['scl', 'sda', 'xcl', 'xda'], centre: 'MPU-6050' },
+  description: {
+    board:
+      'MPU6050 3-axis accelerometer + 3-axis gyroscope module (module illustration) with its eight-pin header as connection points: VCC, GND, SCL, SDA, XDA, XCL, AD0 and INT, as printed on the module, 2.54 mm pitch. Its single header row can be inserted into a breadboard.',
+    block: 'MPU6050 accelerometer + gyroscope module as a block diagram: VCC, GND, the I2C bus (SCL, SDA), auxiliary I2C (XCL, XDA), AD0 and INT, the same anchors as the module illustration.',
+  },
+  keywords: ['MPU6050', 'MPU-6050', 'GY-521', 'IMU', 'accelerometer', 'gyroscope', 'gyro', 'motion', 'sensor', 'I2C', 'module'],
+};
+
+// ── AD9833 DDS signal generator module ── right-angle 5-pin header on the right edge (the gold
+// pins: the contact is the centre of each exposed pin, rect x 316…360, y = 172 + 25.4 k + 3) and
+// two SMA connectors at the top (contact = the SMA centre pin, circle at (56, 33) and (212, 33)).
+const dds = [175, 200.4, 225.8, 251.2, 276.6].map((y) => ({ x: 338, y }));
+export const AD9833_MODULE: DevProduct = {
+  key: 'ad9833-module',
+  product: 'AD9833 DDS Signal Generator Module (SPI)',
+  manufacturer: 'Generic',
+  category: 'Sensors & Modules',
+  art: 'AD9833.svg',
+  artDir: 'sensors-modules',
+  pitch: PITCH,
+  contacts: [
+    c('fsync', 'SFY', '1', 'signal', dds[0], 'right', 'FSYNC: SPI frame sync / chip select, active low'),
+    c('sclk', 'CLK', '2', 'signal', dds[1], 'right', 'SCLK: SPI clock'),
+    c('sdata', 'DAT', '3', 'signal', dds[2], 'right', 'SDATA: SPI data in (MOSI)'),
+    c('gnd', 'GND', '4', 'gnd', dds[3], 'right'),
+    c('vcc', 'VCC', '5', 'power', dds[4], 'right', 'supply, 2.3–5.5 V'),
+    c('mclk', 'MCLK', '', 'signal', { x: 56, y: 33 }, 'top', 'SMA: master clock (on-board 25 MHz oscillator)'),
+    c('vout', 'VOUT', '', 'analog', { x: 212, y: 33 }, 'top', 'SMA: waveform output (sine, triangle or square)'),
+  ],
+  block: { left: ['vcc', 'gnd', 'mclk'], right: ['fsync', 'sclk', 'sdata', 'vout'], centre: 'AD9833' },
+  description: {
+    board:
+      'AD9833 DDS signal generator module (module illustration): the right-angle header SFY (FSYNC), CLK, DAT, GND and VCC, as printed on the module, and the MCLK and VOUT SMA connectors are connection points. Attach it to a breadboard explicitly if needed.',
+    block: 'AD9833 DDS signal generator module as a block diagram: VCC, GND, the SPI interface (FSYNC, SCLK, SDATA), MCLK and VOUT, the same anchors as the module illustration.',
+  },
+  keywords: ['AD9833', 'DDS', 'signal generator', 'function generator', 'waveform', 'sine', 'oscillator', 'SPI', 'SMA', 'module'],
+};
+
+export const DEV_PRODUCTS: DevProduct[] = [ARDUINO_UNO, ESP32_S3_DEVKIT, XIAO_ESP32S3, SSD1306_OLED, ST7789_LCD, MICROSD_MODULE, ESP01S_MODULE, MPU6050_MODULE, AD9833_MODULE];
 
 export const boardViewId = (p: DevProduct) => `${p.key}-board`;
 export const blockId = (p: DevProduct) => `${p.key}-block`;

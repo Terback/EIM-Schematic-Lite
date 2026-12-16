@@ -3,6 +3,25 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [0.9.10] - 2026-12-15
+
+New modules and EIM logos.
+
+### Standard Library → Sensors & Modules
+- MPU6050 Accelerometer + Gyroscope Module (I2C): Board View from the supplied artwork and a Block
+  Diagram. Eight connection points as printed on the module: VCC, GND, SCL, SDA, XDA, XCL, AD0,
+  INT (GY-521 order), 2.54 mm pitch; the single header row seats on a breadboard.
+- AD9833 DDS Signal Generator Module (SPI): Board View and Block Diagram. Connection points on the
+  right-angle (gold) header, as printed: SFY (FSYNC), CLK (SCLK), DAT (SDATA), GND, VCC, plus the
+  MCLK and VOUT SMA connectors. Attach-only on breadboards (right-angle header).
+- Generated from the one pin map (`src/library/devboards/pinmaps.ts`) like the microSD and
+  ESP-01S modules; the source SVGs are used unchanged.
+
+### Graphics & Icons
+- New EIM Logos tab: the EIM logo (vector, from logoOnly.svg; recolourable fill, EIM blue by
+  default) and the EIM Technology logo (logo-blue-01.png as supplied, transparent). Both keep
+  their aspect ratio and export in SVG and PNG.
+
 ## [0.9.9] - 2026-12-15
 
 Pin alignment and a configurable connector.

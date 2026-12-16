@@ -325,6 +325,12 @@ Key separations:
 - Sensors & Modules (v0.9.4): MicroSD Card Module (SPI, 6-pin row, `seat: true`) and ESP-01S
   (ESP8266, 2 × 4, attach only) are dev-board products in `devboards/pinmaps.ts` (`artDir`
   'sensors-modules'); source SVGs in `public/library/symbols/sensors-modules/` are never edited.
+  v0.9.10: MPU6050 (8-pin row as printed, `seat: true`) and AD9833 (right-angle header SFY / CLK /
+  DAT / GND / VCC at the centre of each exposed gold pin, `edge: 'right'` = horizontal names right
+  of the artwork; MCLK / VOUT SMA centre pins; attach only).
+- EIM Logos (v0.9.10, graphics category 'EIM Logos', `graphics/eimLogos.ts`): the mark is the
+  path of `public/logoOnly.svg` (fill = shape fill); the wordmark is `public/logo-blue-01.png`
+  embedded byte for byte as a data URL. Tests compare both with the files; regenerate if they change.
 - Table Object (v0.9.6, `editor/table/`): ONE implementation for blank tables (toolbar Insert
   Table) and Component Lists: box shape `type: 'table'` (`Shape.table`; border = shape stroke,
   background = fill), graphics only like other shapes. `table.ts` is pure (layout, drawing, every

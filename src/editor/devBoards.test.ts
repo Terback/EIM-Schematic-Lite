@@ -46,6 +46,8 @@ function drawnContacts(svg: string): { x: number; y: number }[] {
   const out: { x: number; y: number }[] = [];
   for (const m of svg.matchAll(/<circle\b[^>]*\bcx="([\d.]+)"[^>]*\bcy="([\d.]+)"/g)) out.push({ x: +m[1], y: +m[2] });
   for (const m of svg.matchAll(/translate\(([\d.]+),\s*([\d.]+)\)/g)) out.push({ x: +m[1], y: +m[2] });
+  // v0.9.10: exposed header pins drawn as rects (AD9833 right-angle header): their centres.
+  for (const m of svg.matchAll(/<rect\b[^>]*\bx="([\d.]+)"[^>]*\by="([\d.]+)"[^>]*\bwidth="([\d.]+)"[^>]*\bheight="([\d.]+)"/g)) out.push({ x: +m[1] + +m[3] / 2, y: Math.round((+m[2] + +m[4] / 2) * 1000) / 1000 });
   return out;
 }
 
@@ -189,5 +191,33 @@ describe('published symbols', () => {
     const d13b = at(block, c2);
     const w = swapped.wires.find((x) => x.id === 'w1') ?? swapped.wires[0];
     expect([w.a, w.b].some((e) => Math.abs(e.x - d13b.x) < 1e-6 && Math.abs(e.y - d13b.y) < 1e-6)).toBe(true);
+  });
+});
+
+describe('MPU6050 and AD9833 modules (v0.9.10)', () => {
+  const byKey = (k: string) => DEV_PRODUCTS.find((p) => p.key === k)!;
+  it('MPU6050: the eight printed names in order, one straight seatable row on the grid', () => {
+    const p = byKey('mpu6050-module');
+    expect(p.contacts.map((c) => c.name)).toEqual(['VCC', 'GND', 'SCL', 'SDA', 'XDA', 'XCL', 'AD0', 'INT']);
+    const sym = load(p, 'board');
+    const ys = new Set(sym.pins.map((q) => q.y));
+    expect(ys.size).toBe(1);
+    expect(sym.pins.map((q) => q.x)).toEqual(sym.pins.map((_, i) => sym.pins[0].x + 10 * i));
+    expect(sym.instrument?.mountPins).toEqual(p.contacts.map((c) => c.id));
+  });
+  it('AD9833: the right-angle (gold) header SFY, CLK, DAT, GND, VCC plus the MCLK / VOUT SMA connectors', () => {
+    const p = byKey('ad9833-module');
+    expect(p.contacts.map((c) => c.name)).toEqual(['SFY', 'CLK', 'DAT', 'GND', 'VCC', 'MCLK', 'VOUT']);
+    const sym = load(p, 'board');
+    const header = sym.pins.slice(0, 5);
+    // One vertical column at the 2.54 mm pitch, on the grid, top to bottom as printed.
+    expect(new Set(header.map((q) => q.x)).size).toBe(1);
+    expect(header.map((q) => q.y)).toEqual(header.map((_, i) => header[0].y + 10 * i));
+    for (const q of header) expect([q.x % 10, q.y % 10].map(Math.abs)).toEqual([0, 0]);
+    // Header names go to the right of the artwork, horizontally (hidden by default).
+    const names = (sym.texts ?? []).filter((t) => t.role === 'pin-name' && ['SFY', 'CLK', 'DAT', 'GND', 'VCC'].includes(t.text));
+    expect(names.every((t) => !t.vertical && t.anchor === 'start' && t.x > sym.bounds.x + sym.bounds.w)).toBe(true);
+    expect(sym.instrument?.mountPins).toBeUndefined();
+    expect(load(p, 'block').pins.map((q) => q.id).sort()).toEqual(['fsync', 'gnd', 'mclk', 'sclk', 'sdata', 'vcc', 'vout']);
   });
 });
