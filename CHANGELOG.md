@@ -3,6 +3,19 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [1.0.0] - 2026-12-18
+
+First official stable release (V1). The application is identical to 0.9.12: no functional change.
+
+V1 is the complete schematic and breadboard drawing tool: KiCad-style keyboard editing, the
+Standard, EIM and Breadboard libraries, My Library, annotations, images, equations, tables and
+Component Lists, LTspice import, and PNG / SVG export. Simulation is planned for V2 and is not
+part of this release.
+
+### Release
+- Version 1.0.0; recovery branch `stable/v1.0.0`. All earlier release tags and `stable/*`
+  branches are kept.
+
 ## [0.9.12] - 2026-12-15
 
 Module connection points at the physical contacts, and MAX30102.
