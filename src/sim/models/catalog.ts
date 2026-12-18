@@ -101,3 +101,168 @@ export function zenerModel(value: string): ModelParse<DiodeParams> {
   }
   return { ok: true, value: zenerParams(v.value) };
 }
+
+// ───────────── Milestone 4: transistors, op-amps, 555 ─────────────
+//
+// Sources. Bipolar transistors and most MOSFETs use the DC parameters of the manufacturers'
+// published SPICE models (NXP, Fairchild, International Rectifier, Infineon), as also shipped in
+// LTspice's standard libraries; only the parameters the educational model uses are kept
+// (devices.ts: no capacitances, no subthreshold conduction). The 2N7000 has no such model here:
+// its parameters are derived from the onsemi datasheet typical values, as stated. Op-amps and
+// the 555 are behavioural models built from datasheet typical values (TI LM358 / TL072 / LM741,
+// Microchip MCP6002, TI NE555). Unknown part numbers are errors: never substituted.
+
+export interface BjtModel {
+  type: 'npn' | 'pnp';
+  is: number;
+  bf: number;
+  br: number;
+  nf?: number;
+  nr?: number;
+  vaf?: number;
+  var?: number;
+  ikf?: number;
+  ikr?: number;
+  ise?: number;
+  ne?: number;
+  isc?: number;
+  nc?: number;
+  rb?: number;
+  rc?: number;
+  re?: number;
+  /** Ratings: collector–emitter voltage (V), collector current (A). */
+  vceo: number;
+  icMax: number;
+  source: string;
+}
+
+export const BJT_MODELS: Record<string, BjtModel> = {
+  '2N3904': { type: 'npn', is: 1e-14, bf: 300, br: 4, vaf: 100, ikf: 0.4, rb: 20, rc: 0.1, re: 0.1, vceo: 40, icMax: 0.2, source: 'NXP SPICE model' },
+  '2N3906': { type: 'pnp', is: 1e-14, bf: 200, br: 4, vaf: 100, ikf: 0.4, rb: 20, rc: 0.1, re: 0.1, vceo: 40, icMax: 0.2, source: 'NXP SPICE model' },
+  '2N2222': { type: 'npn', is: 1e-14, bf: 200, br: 3, vaf: 100, ikf: 0.3, rb: 10, rc: 0.3, re: 0.2, vceo: 30, icMax: 0.8, source: 'NXP SPICE model' },
+  BC547B: {
+    type: 'npn', is: 2.39e-14, nf: 1.008, ise: 3.545e-15, ne: 1.541, bf: 294.3, ikf: 0.1357, vaf: 63.2, nr: 1.004, isc: 6.272e-14, nc: 1.243, br: 7.946, ikr: 0.1144, var: 25.9,
+    rb: 1, re: 0.4683, rc: 0.85, vceo: 45, icMax: 0.1, source: 'NXP SPICE model',
+  },
+  BC557B: {
+    type: 'pnp', is: 3.83e-14, nf: 1.008, ise: 1.22e-14, ne: 1.528, bf: 344.4, ikf: 0.08039, vaf: 21.11, nr: 1.005, isc: 2.85e-13, nc: 1.28, br: 14.84, ikr: 0.047, var: 32.02,
+    rb: 1, re: 0.6202, rc: 0.5713, vceo: 45, icMax: 0.1, source: 'NXP SPICE model',
+  },
+};
+
+export interface MosModel {
+  type: 'nmos' | 'pmos';
+  /** Threshold voltage (V, signed as in the model: negative for P-channel). */
+  vto: number;
+  kp: number;
+  lambda?: number;
+  mtriode?: number;
+  rd?: number;
+  rs?: number;
+  /** Body diode (absent = not modelled). */
+  body?: { is: number; n?: number; rb?: number };
+  /** Ratings: drain–source voltage (V), drain current (A, when stated). */
+  vds: number;
+  idMax?: number;
+  source: string;
+}
+
+export const MOS_MODELS: Record<string, MosModel> = {
+  // onsemi 2N7000 datasheet: VGS(th) 2.1 V typ; RDS(on) 1.2 Ω typ at VGS = 10 V, ID = 0.5 A →
+  // Kp = 1 / (RDS(on) · (10 V − 2.1 V)) = 0.105 A/V². Fits the 10 V gate drive; at 4.5 V the
+  // square law gives about 4 Ω (datasheet 1.8 Ω typ). No body diode modelled.
+  '2N7000': { type: 'nmos', vto: 2.1, kp: 0.105, vds: 60, idMax: 0.2, source: 'derived from onsemi datasheet typical values' },
+  '2N7002': { type: 'nmos', vto: 1.6, kp: 0.17, mtriode: 1.25, rs: 0.75, body: { is: 0.04e-12, rb: 0.14 }, vds: 60, source: 'Fairchild SPICE model (VDMOS)' },
+  BSS123: { type: 'nmos', vto: 1.6, kp: 1, rd: 2.4, rs: 1.8, body: { is: 2.8e-12, rb: 3 }, vds: 100, source: 'Fairchild SPICE model (VDMOS)' },
+  IRF510: { type: 'nmos', vto: 3.8, kp: 1.3, lambda: 0.01, rd: 0.2, rs: 0.054, body: { is: 17e-12, rb: 0.25 }, vds: 100, source: 'International Rectifier SPICE model (VDMOS)' },
+  IRF530: { type: 'nmos', vto: 4, kp: 5, lambda: 0.01, rd: 0.05, rs: 0.012, body: { is: 52e-12, rb: 0.06 }, vds: 100, source: 'International Rectifier SPICE model (VDMOS)' },
+  IRFZ44N: { type: 'nmos', vto: 4, kp: 19, rd: 0.005, body: { is: 1.5e-12, rb: 0.0068 }, vds: 55, source: 'International Rectifier SPICE model (VDMOS)' },
+  IRLML6344: { type: 'nmos', vto: 0.95, kp: 28, rd: 0.012, body: { is: 22e-12, rb: 0.016 }, vds: 30, source: 'International Rectifier SPICE model (VDMOS)' },
+  BSS84: { type: 'pmos', vto: -2.1, kp: 0.2, rd: 2.4, rs: 1.8, body: { is: 2e-12, rb: 3 }, vds: 50, source: 'NXP SPICE model (VDMOS)' },
+  IRF7204: { type: 'pmos', vto: -1, kp: 15, rd: 0.024, rs: 0.018, body: { is: 50e-12, rb: 0.03 }, vds: 20, source: 'International Rectifier SPICE model (VDMOS)' },
+  IRLML6402: { type: 'pmos', vto: -0.55, kp: 12.79, lambda: 0.01114, rd: 0.0001, rs: 0.02467, body: { is: 20.3e-9, n: 1.5 }, vds: 20, source: 'Infineon SPICE model (VDMOS)' },
+};
+
+export interface OpAmpModel {
+  /** Open-loop DC gain (V/V), gain-bandwidth product (Hz), slew rate (V/s). */
+  a0: number;
+  gbw: number;
+  sr: number;
+  /** Output swing: V− + vol … V+ − voh (V, typical at light load). */
+  vol: number;
+  voh: number;
+  /** Output current limits (A). */
+  isrc: number;
+  isnk: number;
+  /** Quiescent current per amplifier (A). */
+  iq: number;
+  /** Supply (V+ − V−) range for normal operation (V). */
+  vsMin?: number;
+  vsMax: number;
+  railToRail?: boolean;
+  source: string;
+}
+
+/** Output resistance of every op-amp model (not part-specific; within the current limit the output is stiff). */
+export const OPAMP_ROUT = 10;
+/** Internal compensation capacitance of the op-amp model (sets gm and the slew current). */
+export const OPAMP_CCOMP = 1e-9;
+
+export const OPAMP_MODELS: Record<string, OpAmpModel> = {
+  // TI LM358: AVD 100 V/mV, GBW 0.7 MHz, SR 0.3 V/µs, output 0 … VCC − 1.5 V, VOL 5 mV,
+  // source 40 mA / sink 20 mA typ, supply current 0.7 mA for two amplifiers, 3 … 32 V.
+  LM358: { a0: 1e5, gbw: 0.7e6, sr: 0.3e6, vol: 0.005, voh: 1.5, isrc: 0.04, isnk: 0.02, iq: 0.35e-3, vsMin: 3, vsMax: 32, source: 'TI LM358 datasheet (typical)' },
+  // TI TL072: AVD 200 V/mV, GBW 3 MHz, SR 13 V/µs, ±13.5 V swing at ±15 V (10 kΩ), 1.4 mA per
+  // amplifier, ±18 V maximum; short-circuit current about 40 mA (older TI datasheet).
+  TL072: { a0: 2e5, gbw: 3e6, sr: 13e6, vol: 1.5, voh: 1.5, isrc: 0.04, isnk: 0.04, iq: 1.4e-3, vsMax: 36, source: 'TI TL072 datasheet (typical)' },
+  // TI LM741: AVD 200 V/mV, GBW about 1 MHz, SR 0.5 V/µs, ±14 V swing at ±15 V (10 kΩ),
+  // short-circuit current 25 mA, supply current 1.7 mA, ±18 V maximum.
+  LM741: { a0: 2e5, gbw: 1e6, sr: 0.5e6, vol: 1, voh: 1, isrc: 0.025, isnk: 0.025, iq: 1.7e-3, vsMax: 36, source: 'TI LM741 datasheet (typical)' },
+  // Microchip MCP6002: AOL 112 dB, GBWP 1 MHz, SR 0.6 V/µs, rail-to-rail output within 25 mV,
+  // ISC ±23 mA at 5.5 V, IQ 100 µA per amplifier, 1.8 … 5.5 V.
+  MCP6002: { a0: 4e5, gbw: 1e6, sr: 0.6e6, vol: 0.025, voh: 0.025, isrc: 0.023, isnk: 0.023, iq: 100e-6, vsMin: 1.8, vsMax: 5.5, railToRail: true, source: 'Microchip MCP6002 datasheet (typical)' },
+};
+
+export interface TimerModel {
+  dropHigh: number;
+  rHigh: number;
+  vLow: number;
+  rLow: number;
+  rDis: number;
+  vReset: number;
+  /** Supply current path (Ω, in parallel with the 3 × 5 kΩ divider). */
+  rSupply: number;
+  vsMin: number;
+  vsMax: number;
+  /** Output current rating (A). */
+  ioMax: number;
+  source: string;
+}
+
+/**
+ * TI NE555 datasheet (typical): thresholds 2/3 and 1/3 VCC from a 3 × 5 kΩ divider (CV);
+ * reset 0.7 V; output high VCC − 1.7 V at 100 mA (VCC − 1.4 V and 3 Ω here), low 0.1 V at
+ * 10 mA and 0.4 V at 50 mA (0.05 V and 7 Ω); supply current 3 mA at 5 V, 10 mA at 15 V (output
+ * low); 4.5 … 16 V; output current ±200 mA. Discharge switch about 15 Ω (0.15 V at 10 mA).
+ */
+export const NE555: TimerModel = { dropHigh: 1.4, rHigh: 3, vLow: 0.05, rLow: 7, rDis: 15, vReset: 0.7, rSupply: 1670, vsMin: 4.5, vsMax: 16, ioMax: 0.2, source: 'TI NE555 datasheet (typical)' };
+export const TIMER_MODELS: Record<string, TimerModel> = { NE555, LM555: NE555, SA555: NE555, NA555: NE555 };
+export const TIMER_DIVIDER = 5000;
+
+const partKey = (value: string) => value.trim().toUpperCase().replace(/[\s_]+/g, '');
+
+function lookup<T>(table: Record<string, T>, value: string, what: string, filter?: (m: T) => boolean): ModelParse<T> {
+  const m = table[partKey(value)];
+  const names = Object.keys(table).filter((k) => !filter || filter(table[k]));
+  if (m && (!filter || filter(m))) return { ok: true, value: m };
+  return {
+    ok: false,
+    error: value.trim() ? (m ? `“${value.trim()}” is not ${/^[AEIOUN]/i.test(what) ? 'an' : 'a'} ${what}` : `No model for ${what} “${value.trim()}”`) : `The ${what} has no part number`,
+    hint: `Supported part numbers: ${names.join(', ')}.`,
+  };
+}
+
+export const bjtModel = (value: string, type: 'npn' | 'pnp') => lookup(BJT_MODELS, value, `${type.toUpperCase()} transistor`, (m) => m.type === type);
+export const mosModel = (value: string, type: 'nmos' | 'pmos') => lookup(MOS_MODELS, value, `${type === 'nmos' ? 'N' : 'P'}-channel MOSFET`, (m) => m.type === type);
+export const opampModel = (value: string) => lookup(OPAMP_MODELS, value, 'op-amp');
+export const timerModel = (value: string) => lookup(TIMER_MODELS, value, '555 timer', (m) => m === NE555);

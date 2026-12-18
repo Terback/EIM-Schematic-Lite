@@ -265,6 +265,13 @@ const BEFORE_CONNECTORS: SymbolDef[] = [
     refPos: { x: 12, y: -22 }, valuePos: { x: 12, y: 22 }, keywords: ['opamp', 'operational amplifier', 'amplifier'],
   }),
   def({
+    id: 'opamp_supply', name: 'Op-Amp (with supply pins)', category: 'Integrated Circuits', refPrefix: 'U', defaultValue: 'LM358',
+    body: opampLeads + opampTri + opampSigns + line(0, -30, 0, -14) + line(0, 14, 0, 30),
+    pins: [...opampPins, { id: '8', x: 0, y: -30, name: 'V+' }, { id: '4', x: 0, y: 30, name: 'V-' }],
+    bounds: { x: -40, y: -30, w: 80, h: 60 },
+    refPos: { x: 16, y: -22 }, valuePos: { x: 16, y: 22 }, keywords: ['opamp', 'operational amplifier', 'amplifier', 'supply', 'lm358', 'tl072', 'lm741', 'mcp6002'],
+  }),
+  def({
     id: 'comparator', name: 'Comparator', category: 'Integrated Circuits', refPrefix: 'U', defaultValue: 'LM393',
     body: opampLeads + opampTri + opampSigns + poly([[-4, 5], [4, 5], [4, -5]]) + poly([[0, 5], [0, -5], [8, -5]]),
     pins: opampPins, bounds: { x: -40, y: -25, w: 80, h: 50 },
@@ -423,6 +430,12 @@ const SIM_BINDINGS: Record<string, SimBinding> = {
   vsource_square: { model: 'vsquare', pins: { p: '+', n: '-' } },
   vsource_triangle: { model: 'vtriangle', pins: { p: '+', n: '-' } },
   vsource_pulse: { model: 'vpulse', pins: { p: '+', n: '-' } },
+  npn: { model: 'npn', pins: { c: 'C', b: 'B', e: 'E' } },
+  pnp: { model: 'pnp', pins: { c: 'C', b: 'B', e: 'E' } },
+  nmos: { model: 'nmos', pins: { d: 'D', g: 'G', s: 'S' } },
+  pmos: { model: 'pmos', pins: { d: 'D', g: 'G', s: 'S' } },
+  opamp_supply: { model: 'opamp', pins: { inp: '3', inn: '2', out: '1', vp: '8', vn: '4' } },
+  ne555: { model: 'timer', pins: { vcc: '8', gnd: '1', trig: '2', thr: '6', cv: '5', rst: '4', out: '3', dis: '7' } },
 };
 
 export const BUILTIN_SYMBOLS: SymbolDef[] = [...BEFORE_CONNECTORS, ...AFTER_CONNECTORS].map((s) => (SIM_BINDINGS[s.id] ? { ...s, sim: SIM_BINDINGS[s.id] } : s));

@@ -15,6 +15,7 @@ import { extractNetlist } from './netlist/extract';
 import { terminalKey } from './netlist/identity';
 import type { Diagnostic, Netlist } from './netlist/types';
 import { finishDc, SHORT_CIRCUIT_A, warmStart, type SimResult } from './analyze';
+import { deviceRatings, type RatingHit } from './deviceReadings';
 
 /** Default duration without waveform sources. */
 export const DEFAULT_STOP = 10e-3;
@@ -55,7 +56,10 @@ export function tranSettings(setup: SimSetup | undefined, compiled: Compiled): T
   const autoStep = !(setup?.maxStep && setup.maxStep > 0);
   let maxStep = autoStep ? stop / 1000 : Math.min(setup!.maxStep!, stop);
   if (autoStep && per) maxStep = Math.min(maxStep, per.min / 200);
-  return { stop, maxStep, start: setup?.start === 'zero' ? 'zero' : 'op', autoStop, autoStep };
+  // A 555 has no DC steady state worth starting from: power it up from discharged capacitors.
+  const hasTimer = [...compiled.parts.values()].some((pm) => pm.timer);
+  const start = setup?.start ?? (hasTimer ? 'zero' : 'op');
+  return { stop, maxStep, start, autoStop, autoStep };
 }
 
 export interface TranRun {
@@ -99,7 +103,28 @@ function partI(pm: PartModel, tran: TranResult, k: number): number | undefined {
   return i;
 }
 
+/** Device ratings over the run: the worst point of each kind of violation. */
+function deviceRatingsOverRun(compiled: Compiled, pm: PartModel, tran: TranResult, out: Diagnostic[]) {
+  const terms = pm.terms!;
+  const worst = new Map<string, { hit: RatingHit; t: number }>();
+  for (let k = 0; k < tran.points; k++) {
+    const v = (t: string) => nodeVoltage(compiled, tran, pm.pinNet[terms[t]], k);
+    const i = (t: string) => (pm.pinCurrent[terms[t]] ?? []).reduce((s, x) => s + x.sign * tran.i[k * tran.elementCount + x.el], 0);
+    for (const hit of deviceRatings(pm, v, i)) {
+      const w = worst.get(hit.key);
+      if (!w || hit.excess > w.hit.excess) worst.set(hit.key, { hit, t: tran.t[k] });
+    }
+  }
+  for (const { hit, t } of worst.values()) {
+    out.push({ code: 'sim-rating', severity: 'warning', message: hit.message(` (at t = ${fmtTime(t)})`), hint: hit.hint, at: { components: [pm.component] } });
+  }
+}
+
 function ratingsOverRun(compiled: Compiled, pm: PartModel, tran: TranResult, out: Diagnostic[]) {
+  if (pm.terms) {
+    deviceRatingsOverRun(compiled, pm, tran, out);
+    return;
+  }
   const isV = pm.source?.kind === 'V';
   if (!isV && !pm.led) return;
   let maxI = 0;

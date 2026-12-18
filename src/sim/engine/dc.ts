@@ -13,9 +13,11 @@
 // models through `newton(…, { reactive })`. Voltage sources may carry a waveform (value at t).
 
 import { waveValue, type Wave } from '../models/waves';
+import { GMIN, VT } from './constants';
+import { deviceCurrents, deviceStamp, deviceTerms, isDevice, opampTarget, timerNext, timerTarget, type Device, type ElM, type ElOA, type ElP, type ElQ, type ElT } from './devices';
 
-export const VT = 0.025864186; // thermal voltage kT/q at 300.15 K
-export const GMIN = 1e-12; // conductance in parallel with every junction, as in SPICE
+export { GMIN, VT };
+export type { ElM, ElOA, ElP, ElQ, ElT };
 
 /** Resistor a–b. Current reported from a to b. */
 export interface ElR { kind: 'R'; a: number; b: number; r: number }
@@ -37,7 +39,7 @@ export interface ElC { kind: 'C'; a: number; b: number; c: number }
 /** Inductor a–b (H), with DC resistance rdc (> 0) used at DC. Current reported from a to b. */
 export interface ElL { kind: 'L'; a: number; b: number; l: number; rdc: number }
 
-export type Element = ElR | ElV | ElI | ElD | ElC | ElL;
+export type Element = ElR | ElV | ElI | ElD | ElC | ElL | ElQ | ElM | ElOA | ElT | ElP;
 
 /** Source value of a voltage source at time t. */
 export const sourceValue = (e: ElV, t: number) => (e.wave ? waveValue(e.wave, t) : e.v);
@@ -57,6 +59,8 @@ export interface DcCircuit {
 }
 
 export interface DcOptions {
+  /** Initial logic states (555 timers), per element index. */
+  logic?: ArrayLike<number>;
   /** Initial node voltages (warm start); length nodeCount. */
   x0?: ArrayLike<number>;
   maxIter?: number;
@@ -74,9 +78,15 @@ export interface DcSolution {
   strategy: Strategy;
   /** Why it failed, in plain language (only when !ok). */
   error?: string;
+  /** Logic state per element (555 timers: 1 = output high), when the circuit has any. */
+  logic?: Int8Array;
+  /** A 555 latch has no steady state at DC (an astable oscillator): the values are one of its states. */
+  oscillating?: boolean;
 }
 
 const VNTOL = 1e-6;
+/** A junction / gate voltage must also have settled where the device was linearised (V). */
+const CTL_TOL = 1e-6;
 const RELTOL = 1e-6;
 // Above this the exponential continues linearly. High enough for LEDs (blue: exponent ≈ 56 at
 // 20 mA) yet finite for every model; pnjlim keeps Newton steps far below it in practice.
@@ -182,7 +192,11 @@ export interface NewtonOptions {
    * g·v(a,b) + ieq from a to b. Absent = DC (C open, L = rdc).
    */
   reactive?: Map<number, [number, number]>;
+  /** Logic state per element index (555 timers), held fixed during the solve. */
+  logic?: ArrayLike<number>;
 }
+
+const clampAbs = (v: number, m: number) => Math.max(-m, Math.min(m, v));
 
 /** One Newton solve. */
 export function newton(c: DcCircuit, x0: Float64Array, o: NewtonOptions): Attempt {
@@ -202,7 +216,26 @@ export function newton(c: DcCircuit, x0: Float64Array, o: NewtonOptions): Attemp
   const vd = diodes.map((d) => nodeV(d.a, x) - nodeV(d.k, x));
   const A = new Float64Array(n * n);
   const B = new Float64Array(n);
-  const linear = diodes.length === 0;
+  // Devices: limited control voltages (BJT: [vbe, vbc]; MOSFET: [vgs]), as for diodes.
+  const devs: { e: Device; j: number; terms: number[]; lim: number[]; vcrit: number[] }[] = [];
+  c.elements.forEach((e, j) => {
+    if (!isDevice(e)) return;
+    const terms = deviceTerms(e);
+    const v = terms.map((k) => nodeV(k, x));
+    let lim: number[] = [];
+    let vcrit: number[] = [];
+    if (e.kind === 'Q') {
+      lim = [e.pol * (v[1] - v[2]), e.pol * (v[1] - v[0])];
+      vcrit = [vcritOf(e.p.is, e.p.nf * VT), vcritOf(e.p.is, e.p.nr * VT)];
+    } else if (e.kind === 'M') lim = [e.pol * (v[1] - v[2])];
+    // Op-amp: input difference and output drive; 555: output drive. Their tanh limits are flat far
+    // from the linear region, so these move by bounded steps (Newton then starts where it has gain).
+    // Both start inside their linear window, where the linearisation has gain.
+    else if (e.kind === 'OA') lim = [clampAbs(v[0] - v[1], e.p.imax / e.p.gm), clampAbs(opampTarget(e.p, v) - v[2], Math.min(e.p.isrc, e.p.isnk) * e.p.rout)];
+    else if (e.kind === 'T') lim = [clampAbs(timerTarget(e.p, v, o.logic?.[j] ?? 0) - v[6], e.p.ilim * Math.min(e.p.rHigh, e.p.rLow))];
+    devs.push({ e, j, terms, lim, vcrit });
+  });
+  const linear = diodes.length === 0 && devs.length === 0;
   for (let it = 1; it <= maxIter; it++) {
     A.fill(0);
     B.fill(0);
@@ -245,11 +278,38 @@ export function newton(c: DcCircuit, x0: Float64Array, o: NewtonOptions): Attemp
           A[row * n + e.n] -= 1;
         }
         B[row] = sourceValue(e, t) * scale;
-      } else {
+      } else if (e.kind === 'D') {
         const v = vd[di++];
         const [id, gd] = diodeIV(e, v);
         g(e.a, e.k, gd);
         cur(e.a, e.k, id - gd * v);
+      }
+    }
+    for (const dv of devs) {
+      const { e, terms, lim } = dv;
+      const v = terms.map((k) => nodeV(k, x));
+      if (e.kind === 'Q') {
+        // Terminal voltages consistent with the limited junction voltages.
+        v[1] = v[2] + e.pol * lim[0];
+        v[0] = v[1] - e.pol * lim[1];
+      } else if (e.kind === 'M') v[1] = v[2] + e.pol * lim[0];
+      else if (e.kind === 'OA') {
+        v[0] = v[1] + lim[0];
+        v[2] = opampTarget(e.p, v) - lim[1];
+      } else if (e.kind === 'T') v[6] = timerTarget(e.p, v, o.logic?.[dv.j] ?? 0) - lim[0];
+      const st = deviceStamp(e, v, o.logic?.[dv.j] ?? 0);
+      const m = terms.length;
+      for (let k = 0; k < m; k++) {
+        const r = terms[k];
+        if (r < 0) continue;
+        let rhs = st.i[k];
+        for (let q = 0; q < m; q++) {
+          const gv = st.g[k * m + q];
+          if (gv === 0) continue;
+          rhs -= gv * v[q];
+          if (terms[q] >= 0) A[r * n + terms[q]] += gv;
+        }
+        B[r] -= rhs;
       }
     }
     if (!o.reactive && c.charge) {
@@ -287,26 +347,87 @@ export function newton(c: DcCircuit, x0: Float64Array, o: NewtonOptions): Attemp
           v = -w - d.bv!;
         }
       }
+      if (Math.abs(v - vd[j]) > CTL_TOL) settled = false; // linearised elsewhere: iterate once more
       vd[j] = v;
     });
+    for (const dv of devs) {
+      const { e, terms, lim } = dv;
+      const v = terms.map((k) => nodeV(k, x));
+      if (e.kind === 'Q') {
+        const vbe = e.pol * (v[1] - v[2]);
+        const vbc = e.pol * (v[1] - v[0]);
+        const [a, la] = pnjlim(vbe, lim[0], e.p.nf * VT, dv.vcrit[0]);
+        const [b, lb] = pnjlim(vbc, lim[1], e.p.nr * VT, dv.vcrit[1]);
+        if (la || lb) limited = true;
+        if (Math.abs(a - lim[0]) > CTL_TOL || Math.abs(b - lim[1]) > CTL_TOL) settled = false;
+        lim[0] = a;
+        lim[1] = b;
+      } else if (e.kind === 'M') {
+        const vgs = e.pol * (v[1] - v[2]);
+        const step = Math.max(-2, Math.min(2, vgs - lim[0]));
+        if (step !== vgs - lim[0]) limited = true;
+        if (Math.abs(step) > CTL_TOL) settled = false;
+        lim[0] += step;
+      } else {
+        const want = e.kind === 'OA' ? [v[0] - v[1], opampTarget(e.p, v) - v[2]] : [timerTarget(e.p, v, o.logic?.[dv.j] ?? 0) - v[6]];
+        const span = e.kind === 'OA' ? [(2 * e.p.imax) / e.p.gm, 2 * Math.max(e.p.isrc, e.p.isnk) * e.p.rout] : [2 * e.p.ilim * Math.min(e.p.rHigh, e.p.rLow)];
+        want.forEach((w, k) => {
+          const max = Math.max(span[k], Math.abs(lim[k]));
+          const step = Math.max(-max, Math.min(max, w - lim[k]));
+          if (step !== w - lim[k]) limited = true;
+          if (Math.abs(step) > CTL_TOL) settled = false;
+          lim[k] += step;
+        });
+      }
+    }
     if (settled && !limited && it > 1) return { ok: true, x, iterations: it };
   }
   return { ok: false, x, iterations: maxIter };
 }
 
-/** Element currents at DC solution x (capacitors 0, inductors through rdc). */
-function currents(c: DcCircuit, x: Float64Array): Float64Array {
+/**
+ * Element currents at solution x. Capacitors / inductors use their companion values `comp` when
+ * given (transient), else DC (C open, L through rdc). Devices report 0; their probes (P) report
+ * the current into one terminal.
+ */
+export function elementCurrents(c: DcCircuit, x: Float64Array, logic?: ArrayLike<number>, comp?: Map<number, [number, number]> | null): Float64Array {
   const nn = c.nodeCount;
   const out = new Float64Array(c.elements.length);
   const nv = (k: number) => (k < 0 ? 0 : x[k]);
+  const devI = new Map<number, number[]>();
   let vi = 0;
   c.elements.forEach((e, j) => {
     if (e.kind === 'R') out[j] = (nv(e.a) - nv(e.b)) / e.r;
     else if (e.kind === 'I') out[j] = e.i;
     else if (e.kind === 'V') out[j] = x[nn + vi++];
-    else if (e.kind === 'C') out[j] = 0;
-    else if (e.kind === 'L') out[j] = (nv(e.a) - nv(e.b)) / e.rdc;
-    else out[j] = diodeIV(e, nv(e.a) - nv(e.k))[0];
+    else if (e.kind === 'C' || e.kind === 'L') {
+      const g = comp?.get(j);
+      const v = nv(e.a) - nv(e.b);
+      out[j] = g ? g[0] * v + g[1] : e.kind === 'L' ? v / e.rdc : 0;
+    } else if (e.kind === 'D') out[j] = diodeIV(e, nv(e.a) - nv(e.k))[0];
+    else if (e.kind === 'P') {
+      let cur = devI.get(e.el);
+      if (!cur) {
+        const d = c.elements[e.el] as Device;
+        cur = deviceCurrents(d, deviceTerms(d).map(nv), logic?.[e.el] ?? 0);
+        devI.set(e.el, cur);
+      }
+      out[j] = cur[e.term];
+    }
+  });
+  return out;
+}
+const currents = (c: DcCircuit, x: Float64Array, logic?: ArrayLike<number>) => elementCurrents(c, x, logic);
+
+/** Element indices of the 555 timers. */
+export const timerIndices = (c: DcCircuit) => c.elements.flatMap((e, j) => (e.kind === 'T' ? [j] : []));
+
+/** Next logic state of every timer at node voltages x. */
+export function nextLogic(c: DcCircuit, x: ArrayLike<number>, logic: Int8Array): Int8Array {
+  const out = Int8Array.from(logic);
+  const nv = (k: number) => (k < 0 ? 0 : x[k]);
+  c.elements.forEach((e, j) => {
+    if (e.kind === 'T') out[j] = timerNext(e, nv, logic[j]);
   });
   return out;
 }
@@ -316,17 +437,42 @@ function currents(c: DcCircuit, x: Float64Array): Float64Array {
  * gmin stepping, source stepping. Returns ok: false with a reason when none converges.
  */
 export function solveDc(c: DcCircuit, opts: DcOptions = {}): DcSolution {
+  const timers = timerIndices(c);
+  if (!timers.length) return solveCore(c, opts);
+  // 555 latches: fixed point of the logic state, starting with every output low.
+  let logic: Int8Array = new Int8Array(c.elements.length);
+  if (opts.logic) logic.set(opts.logic);
+  const seen = new Set<string>();
+  let total = 0;
+  let x0 = opts.x0;
+  for (let round = 0; round < 12; round++) {
+    const sol = solveCore(c, { ...opts, x0 }, logic);
+    total += sol.iterations;
+    if (!sol.ok) return { ...sol, iterations: total, logic };
+    const next = nextLogic(c, sol.v, logic);
+    const key = timers.map((j) => next[j]).join('');
+    if (timers.every((j) => next[j] === logic[j])) return { ...sol, iterations: total, logic };
+    if (seen.has(key)) return { ...sol, iterations: total, logic, oscillating: true };
+    seen.add(timers.map((j) => logic[j]).join(''));
+    logic = next;
+    x0 = sol.v;
+  }
+  const sol = solveCore(c, { ...opts, x0 }, logic);
+  return { ...sol, iterations: total + sol.iterations, logic, oscillating: true };
+}
+
+function solveCore(c: DcCircuit, opts: DcOptions, logic?: Int8Array): DcSolution {
   const nn = c.nodeCount;
   const nv = c.elements.filter((e) => e.kind === 'V').length;
   const n = nn + nv;
   const maxIter = opts.maxIter ?? 150;
   const zero: Float64Array = new Float64Array(n);
-  const hasD = c.elements.some((e) => e.kind === 'D');
+  const hasD = c.elements.some((e) => e.kind === 'D' || isDevice(e));
   let total = 0;
   const done = (a: Attempt, strategy: Strategy): DcSolution => ({
     ok: true,
     v: a.x.slice(0, nn),
-    i: currents(c, a.x),
+    i: currents(c, a.x, logic),
     iterations: total,
     strategy: hasD ? strategy : 'linear',
   });
@@ -341,7 +487,7 @@ export function solveDc(c: DcCircuit, opts: DcOptions = {}): DcSolution {
   }
   starts.push(zero);
   for (const s of starts) {
-    const a = newton(c, s, { maxIter });
+    const a = newton(c, s, { maxIter, logic });
     total += a.iterations;
     if (a.ok) return done(a, 'newton');
     if (a.singular && !hasD) return fail('The circuit equations have no unique solution.');
@@ -351,7 +497,7 @@ export function solveDc(c: DcCircuit, opts: DcOptions = {}): DcSolution {
   let x: Float64Array = zero;
   let ok = true;
   for (let gs = 1e-2; gs >= 1e-13; gs /= 10) {
-    const a = newton(c, x, { gshunt: gs, maxIter });
+    const a = newton(c, x, { gshunt: gs, maxIter, logic });
     total += a.iterations;
     if (!a.ok) {
       ok = false;
@@ -360,7 +506,7 @@ export function solveDc(c: DcCircuit, opts: DcOptions = {}): DcSolution {
     x = a.x;
   }
   if (ok) {
-    const a = newton(c, x, { maxIter });
+    const a = newton(c, x, { maxIter, logic });
     total += a.iterations;
     if (a.ok) return done(a, 'gmin');
   }
@@ -371,7 +517,7 @@ export function solveDc(c: DcCircuit, opts: DcOptions = {}): DcSolution {
   let step = 0.1;
   while (s < 1 && step > 1e-4) {
     const next = Math.min(1, s + step);
-    const a = newton(c, x, { scale: next, maxIter });
+    const a = newton(c, x, { scale: next, maxIter, logic });
     total += a.iterations;
     if (a.ok) {
       x = a.x;

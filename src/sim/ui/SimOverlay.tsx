@@ -34,7 +34,7 @@ function pinPoint(c: ComponentInstance, sym: SymbolDef, pin: string): Point | nu
 }
 
 /** A tag: rounded box with text, anchored at `at` (screen-size constant), optionally moved by `off` (world units). */
-function Tag({ at, text, color, z, testId, dim, off, onGrab }: { at: Point; text: string; color: string; z: number; testId?: string; dim?: boolean; off?: Point; onGrab?: (e: React.PointerEvent) => void; }) {
+function Tag({ at, text, color, z, testId, dim, off, onGrab, onReset }: { at: Point; text: string; color: string; z: number; testId?: string; dim?: boolean; off?: Point; onGrab?: (e: React.PointerEvent) => void; onReset?: (e: React.MouseEvent) => void; }) {
   const fs = 11 / z;
   const w = (text.length * 6.3 + 10) / z;
   const h = 16 / z;
@@ -56,7 +56,7 @@ function Tag({ at, text, color, z, testId, dim, off, onGrab }: { at: Point; text
         fillOpacity={0.94}
         stroke={color}
         strokeWidth={1.2 / z}
-        {...(onGrab ? { pointerEvents: 'all', style: { cursor: 'move' }, onPointerDown: onGrab, 'data-testid': 'probe-tag-box' } : {})}
+        {...(onGrab ? { pointerEvents: 'all', style: { cursor: 'move' }, onPointerDown: onGrab, onDoubleClick: onReset, 'data-testid': 'probe-tag-box' } : {})}
       />
       <text x={x + 5 / z} y={y + h / 2} dominantBaseline="central" fontSize={fs} fontFamily="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#0f172a">
         {text}
@@ -107,10 +107,12 @@ export function SimOverlay() {
         const text = r.model === 'potentiometer' ? r.state2.replace('wiper ', '') : r.model === 'spdt' ? r.state2.replace('common ', '') : r.state2;
         const fs = 10 / z;
         const w = (text.length * 6 + 8) / z;
+        // Below the body; a 555 has a pin and its value there, so inside its (empty) middle instead.
+        const top = r.model === 'timer' ? cy - 7 / z : body.y + body.h + 3 / z;
         out.push(
           <g key={`st${c.id}`} data-testid="sim-state" data-state={r.state2}>
-            <rect x={cx - w / 2} y={body.y + body.h + 3 / z} width={w} height={14 / z} rx={7 / z} fill={on ? '#16a34a' : '#e2e8f0'} />
-            <text x={cx} y={body.y + body.h + 10 / z} textAnchor="middle" dominantBaseline="central" fontSize={fs} fontFamily="system-ui, sans-serif" fill={on ? '#ffffff' : '#334155'}>
+            <rect x={cx - w / 2} y={top} width={w} height={14 / z} rx={7 / z} fill={on ? '#16a34a' : '#e2e8f0'} />
+            <text x={cx} y={top + 7 / z} textAnchor="middle" dominantBaseline="central" fontSize={fs} fontFamily="system-ui, sans-serif" fill={on ? '#ffffff' : '#334155'}>
               {text}
             </text>
           </g>,
@@ -141,7 +143,7 @@ export function SimOverlay() {
         ) : (
           <path d={`M${at.x - 4 / z} ${at.y + 4 / z}L${at.x + 4 / z} ${at.y - 4 / z}`} stroke={color} strokeWidth={2.4 / z} strokeLinecap="round" />
         )}
-        <Tag at={at} text={value === null ? label : `${label} = ${value}`} color={color} z={z} dim={value === null} off={p.tagOffset} onGrab={(e) => grabTag(e, p, z)} />
+        <Tag at={at} text={value === null ? label : `${label} = ${value}`} color={color} z={z} dim={value === null} off={p.tagOffset} onGrab={(e) => grabTag(e, p, z)} onReset={(e) => resetTag(e, p)} />
       </g>,
     );
   }
@@ -165,17 +167,20 @@ export function SimOverlay() {
   );
 }
 
-/** Drag a probe tag: live preview, one undo step at the end; a double-click resets it. */
+/** Double-click a probe tag: back to its default position (one undo step). */
+function resetTag(e: React.MouseEvent, p: Probe) {
+  e.stopPropagation();
+  const s = useEditor.getState();
+  const cur = (s.doc.probes ?? []).find((x) => x.id === p.id);
+  if (cur?.tagOffset) s.commit(updateProbe(s.doc, p.id, { tagOffset: undefined }));
+}
+
+/** Drag a probe tag: live preview, one undo step at the end. */
 function grabTag(e: React.PointerEvent, p: Probe, z: number) {
   if (e.button !== 0) return;
   e.stopPropagation();
   e.preventDefault();
-  const s0 = useEditor.getState();
-  if (e.detail >= 2) {
-    if (p.tagOffset) s0.commit(updateProbe(s0.doc, p.id, { tagOffset: undefined }));
-    return;
-  }
-  const base = s0.doc;
+  const base = useEditor.getState().doc;
   const x0 = e.clientX;
   const y0 = e.clientY;
   const orig = p.tagOffset ?? { x: 0, y: 0 };

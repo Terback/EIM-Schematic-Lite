@@ -23,6 +23,11 @@
 //   diode / zener / led  Shockley junction + series resistance (catalog.ts)
 //   vdc / idc      ideal sources
 //   vsine / vsquare / vtriangle / vpulse  ideal waveform voltage sources (waves.ts; value at t = 0 at DC)
+// Milestone 4 (engine/devices.ts, parameters in catalog.ts; all simplified educational models):
+//   npn / pnp      Gummel–Poon DC core + RB / RC / RE
+//   nmos / pmos    square law (Vto, Kp, λ, mtriode) + Rd / Rs + body diode where the model has one
+//   opamp          behavioural op-amp with explicit supply pins (gain, GBW, slew, swing, current limits)
+//   timer          555: CV divider 3 × 5 kΩ, comparators, latch (logic state), output stage, discharge
 
 import type { ComponentInstance, SchematicDoc, SimBinding, SymbolDef } from '../../types';
 import type { GetSym } from '../../editor/tools/docOps';
@@ -33,7 +38,11 @@ import type { Diagnostic, Netlist } from '../netlist/types';
 import { naturalCompare, partName } from '../netlist/identity';
 import { isGroundSymbol, powerName } from '../netlist/extract';
 import { parseValue, type Unit } from './values';
-import { diodeModel, ledColour, ledParams, LED_VF, zenerModel, type DiodeParams } from './catalog';
+import {
+  bjtModel, diodeModel, ledColour, ledParams, LED_VF, mosModel, opampModel, OPAMP_CCOMP, OPAMP_ROUT, timerModel, TIMER_DIVIDER, zenerModel,
+  type BjtModel, type DiodeParams, type MosModel, type OpAmpModel, type TimerModel,
+} from './catalog';
+import { deviceLinks, deviceTerms, isDevice, mapDevice } from '../engine/devices';
 import { resolveWave, waveValue, WAVE_MODELS, type Wave } from './waves';
 
 /** Disjoint sets over 0 … n − 1. */
@@ -90,6 +99,14 @@ export interface PartModel {
   /** Human-readable state, e.g. "closed", "common → 3", "wiper 30 %". */
   state?: string;
   led?: { colour: string };
+  /** Milestone 4 devices: their model (state text, ratings) and, for timers, the element index. */
+  bjt?: BjtModel;
+  mos?: MosModel;
+  opamp?: OpAmpModel;
+  timer?: TimerModel;
+  timerEl?: number;
+  /** Model terminal → pin id (devices). */
+  terms?: Record<string, string>;
   /** Sources: the set value (V or A; waveform sources: the value at t = 0). */
   source?: { kind: 'V' | 'I'; value: number };
   /** Waveform sources. */
@@ -123,7 +140,14 @@ export function simBindingOf(sym: SymbolDef): SimBinding | undefined {
 /** Voltage-source models (terminals p, n). */
 const V_MODELS = new Set(['vdc', ...Object.keys(WAVE_MODELS)]);
 const SOURCE_MODELS = new Set([...V_MODELS, 'idc']);
-const KNOWN_MODELS = new Set(['resistor', 'potentiometer', 'capacitor', 'inductor', 'diode', 'zener', 'led', 'switch', 'pushbutton', 'spdt', 'idc', ...V_MODELS]);
+const KNOWN_MODELS = new Set(['resistor', 'potentiometer', 'capacitor', 'inductor', 'diode', 'zener', 'led', 'switch', 'pushbutton', 'spdt', 'idc', ...V_MODELS, 'npn', 'pnp', 'nmos', 'pmos', 'opamp', 'timer']);
+/** Model terminals that must be connected (high-impedance inputs and supplies). */
+const MUST_CONNECT: Record<string, { term: string; name: string }[]> = {
+  nmos: [{ term: 'g', name: 'gate (G)' }],
+  pmos: [{ term: 'g', name: 'gate (G)' }],
+  opamp: [{ term: 'inp', name: 'non-inverting input (+)' }, { term: 'inn', name: 'inverting input (−)' }, { term: 'vp', name: 'positive supply (V+)' }, { term: 'vn', name: 'negative supply (V−)' }],
+  timer: [{ term: 'vcc', name: 'VCC' }, { term: 'gnd', name: 'GND' }, { term: 'trig', name: 'TRIG' }, { term: 'thr', name: 'THR' }, { term: 'rst', name: 'RESET' }],
+};
 
 interface Part {
   c: ComponentInstance;
@@ -136,9 +160,11 @@ interface Part {
   error?: { message: string; hint?: string };
 }
 
-const endsOf = (e: Element): number[] => (e.kind === 'V' ? [e.p, e.n] : e.kind === 'I' ? [e.from, e.to] : e.kind === 'D' ? [e.a, e.k] : [e.a, e.b]);
+const endsOf = (e: Element): number[] =>
+  e.kind === 'P' ? [] : isDevice(e) ? deviceTerms(e) : e.kind === 'V' ? [e.p, e.n] : e.kind === 'I' ? [e.from, e.to] : e.kind === 'D' ? [e.a, e.k] : [e.a, e.b];
 /** Pairs of terminals an element joins at DC (capacitors and current sources join none). */
-const linksOf = (e: Element): [number, number][] => (e.kind === 'C' || e.kind === 'I' ? [] : e.kind === 'V' ? [[e.p, e.n]] : e.kind === 'D' ? [[e.a, e.k]] : [[e.a, e.b]]);
+const linksOf = (e: Element): [number, number][] =>
+  e.kind === 'C' || e.kind === 'I' || e.kind === 'P' ? [] : isDevice(e) ? deviceLinks(e) : e.kind === 'V' ? [[e.p, e.n]] : e.kind === 'D' ? [[e.a, e.k]] : [[e.a, e.b]];
 
 /** Parse a part's value for its model (sets `value` or `error`). */
 function parsePart(d: Part) {
@@ -162,6 +188,11 @@ function parsePart(d: Part) {
     const r = resolveWave(WAVE_MODELS[m], d.c.config?.wave);
     if (r.ok) d.value = r.wave;
     else d.error = { message: `${d.name}: ${r.errors.join('; ')}.`, hint: 'Double-click the source to edit its waveform.' };
+  }
+  else if (m === 'npn' || m === 'pnp' || m === 'nmos' || m === 'pmos' || m === 'opamp' || m === 'timer') {
+    const r = m === 'npn' || m === 'pnp' ? bjtModel(d.c.value, m) : m === 'nmos' || m === 'pmos' ? mosModel(d.c.value, m) : m === 'opamp' ? opampModel(d.c.value) : timerModel(d.c.value);
+    if (r.ok) d.value = r.value;
+    else d.error = { message: `${d.name}: ${r.error}.`, hint: r.hint };
   }
   else if (m === 'diode' || m === 'zener' || m === 'led') {
     const r = m === 'diode' ? diodeModel(d.c.value) : m === 'zener' ? zenerModel(d.c.value) : ledColour(d.c.value, d.c.color);
@@ -204,6 +235,22 @@ export function compileDc(doc: SchematicDoc, getSym: GetSym, nl: Netlist, rt: Si
   }
   parts.sort((a, b) => naturalCompare(a.name, b.name));
   for (const d of parts) if (d.binding) parsePart(d);
+  // Inputs and supplies of transistors / ICs must be wired (an open gate or input has no voltage).
+  for (const d of parts) {
+    const need = d.binding && !d.error ? MUST_CONNECT[d.binding.model] : undefined;
+    if (!need) continue;
+    const open = need.filter((t) => !connected(d.pinNet[d.binding!.pins[t.term]], d.c.id));
+    if (open.length) {
+      d.error = {
+        message: `${d.name}: the ${open.map((t) => t.name).join(', ')} ${open.length === 1 ? 'is' : 'are'} not connected.`,
+        hint: d.binding!.model === 'opamp' ? 'An op-amp needs both supply pins wired (e.g. V+ to +9 V and V− to GND or −9 V) and both inputs connected.' : d.binding!.model === 'timer' ? 'Connect VCC and GND to the supply and RESET to VCC; TRIG and THR set the timing.' : 'A floating gate has no defined voltage: connect it (e.g. through a resistor).',
+      };
+      continue;
+    }
+    if ((d.binding!.model === 'opamp' && d.pinNet[d.binding!.pins.vp] === d.pinNet[d.binding!.pins.vn]) || (d.binding!.model === 'timer' && d.pinNet[d.binding!.pins.vcc] === d.pinNet[d.binding!.pins.gnd])) {
+      d.error = { message: `${d.name}: both supply pins are on the same net, so it has no supply.`, hint: 'Connect the positive supply pin to the supply voltage and the negative one to GND (or a negative supply).' };
+    }
+  }
 
   // 2. Clusters: parts joined through nets other than GND.
   const sets = new IntSets(nets.length);
@@ -231,7 +278,9 @@ export function compileDc(doc: SchematicDoc, getSym: GetSym, nl: Netlist, rt: Si
         code: 'sim-unsupported',
         severity: hasSource ? 'error' : 'info',
         message: `${d.name} (${d.sym.name}) has no simulation model${hasSource ? ', so the circuit it is part of is not simulated' : ''}.`,
-        hint: hasSource ? 'Remove it or replace it with a supported part (resistors, potentiometers, diodes, LEDs, switches, sources …).' : undefined,
+        hint: d.sym.id === 'opamp' || d.sym.id === 'comparator'
+          ? `This symbol has no supply pins, so it cannot be simulated${d.sym.id === 'opamp' ? ': use “Op-Amp (with supply pins)” from Integrated Circuits' : ''}.`
+          : hasSource ? 'Remove it or replace it with a supported part (resistors, transistors, op-amps with supply pins, 555, diodes, LEDs, switches, sources …).' : undefined,
         at: { components: [d.c.id] },
       });
     }
@@ -343,6 +392,7 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime): Built {
     const pin = d.binding!.pins;
     const net = (t: string) => d.pinNet[pin[t]];
     const pm: PartModel = { component: d.c.id, name: d.name, model: d.binding!.model, status: 'ok', pinNet: d.pinNet, pinCurrent: {} };
+    if (['npn', 'pnp', 'nmos', 'pmos', 'opamp', 'timer'].includes(pm.model)) pm.terms = d.binding!.pins;
     for (const p of Object.keys(d.pinNet)) pm.pinCurrent[p] = [];
     const add = (e: Element) => {
       raw.push(e);
@@ -442,6 +492,82 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime): Built {
         into(pin.to, el, -1);
         pm.main = [pin.to, pin.from];
         pm.source = { kind: 'I', value: d.value as number };
+        break;
+      }
+      case 'npn':
+      case 'pnp': {
+        const m = d.value as BjtModel;
+        const via = (t: string, r: number | undefined, tag: string) => {
+          if (!(r && r > 0)) return net(t);
+          const k = inner(`${d.name}#${tag}`);
+          add({ kind: 'R', a: net(t), b: k, r });
+          return k;
+        };
+        const el = add({
+          kind: 'Q', c: via('c', m.rc, 'c'), b: via('b', m.rb, 'b'), e: via('e', m.re, 'e'), pol: m.type === 'npn' ? 1 : -1,
+          p: { is: m.is, bf: m.bf, br: m.br, nf: m.nf ?? 1, nr: m.nr ?? 1, vaf: m.vaf, var: m.var, ikf: m.ikf, ikr: m.ikr, ise: m.ise ?? 0, ne: m.ne ?? 1.5, isc: m.isc ?? 0, nc: m.nc ?? 2 },
+        });
+        ['c', 'b', 'e'].forEach((t, k) => into(pin[t], add({ kind: 'P', el, term: k }), 1));
+        pm.main = [pin.c, pin.e];
+        pm.bjt = m;
+        break;
+      }
+      case 'nmos':
+      case 'pmos': {
+        const m = d.value as MosModel;
+        const pol = m.type === 'nmos' ? 1 : -1;
+        const via = (t: string, r: number | undefined, tag: string) => {
+          if (!(r && r > 0)) return net(t);
+          const k = inner(`${d.name}#${tag}`);
+          add({ kind: 'R', a: net(t), b: k, r });
+          return k;
+        };
+        const el = add({ kind: 'M', d: via('d', m.rd, 'd'), g: net('g'), s: via('s', m.rs, 's'), pol, vth: Math.abs(m.vto), kp: m.kp, lambda: m.lambda ?? 0, mtriode: m.mtriode ?? 1 });
+        ['d', 'g', 's'].forEach((t, k) => into(pin[t], add({ kind: 'P', el, term: k }), 1));
+        if (m.body) {
+          // Body diode: source → drain (N-channel), drain → source (P-channel), with its series resistance.
+          const [an, ca] = pol === 1 ? ['s', 'd'] : ['d', 's'];
+          let a = net(an);
+          if (m.body.rb && m.body.rb > 0) {
+            const k = inner(`${d.name}#body`);
+            add({ kind: 'R', a, b: k, r: m.body.rb });
+            a = k;
+          }
+          const bd = add({ kind: 'D', a, k: net(ca), is: m.body.is, n: m.body.n ?? 1 });
+          into(pin[an], bd, 1);
+          into(pin[ca], bd, -1);
+        }
+        pm.main = [pin.d, pin.s];
+        pm.mos = m;
+        break;
+      }
+      case 'opamp': {
+        const m = d.value as OpAmpModel;
+        const gm = 2 * Math.PI * m.gbw * OPAMP_CCOMP;
+        const x = inner(`${d.name}#x`);
+        const el = add({
+          kind: 'OA', inp: net('inp'), inn: net('inn'), out: net('out'), vp: net('vp'), vn: net('vn'), x,
+          p: { gm, imax: m.sr * OPAMP_CCOMP, r0: m.a0 / gm, vol: m.vol, voh: m.voh, rout: OPAMP_ROUT, isrc: m.isrc, isnk: m.isnk, iq: m.iq },
+        });
+        add({ kind: 'C', a: x, b: net('vn'), c: OPAMP_CCOMP });
+        ['inp', 'inn', 'out', 'vp', 'vn'].forEach((t, k) => into(pin[t], add({ kind: 'P', el, term: k }), 1));
+        pm.opamp = m;
+        break;
+      }
+      case 'timer': {
+        const m = d.value as TimerModel;
+        resistor('vcc', 'cv', TIMER_DIVIDER);
+        const mid = inner(`${d.name}#div`);
+        into(pin.cv, add({ kind: 'R', a: net('cv'), b: mid, r: TIMER_DIVIDER }), 1);
+        into(pin.gnd, add({ kind: 'R', a: mid, b: net('gnd'), r: TIMER_DIVIDER }), -1);
+        resistor('vcc', 'gnd', m.rSupply);
+        const el = add({
+          kind: 'T', vcc: net('vcc'), gnd: net('gnd'), trig: net('trig'), thr: net('thr'), cv: net('cv'), rst: net('rst'), out: net('out'), dis: net('dis'),
+          p: { dropHigh: m.dropHigh, rHigh: m.rHigh, vLow: m.vLow, rLow: m.rLow, ilim: 0.5, rDis: m.rDis, vReset: m.vReset },
+        });
+        ['vcc', 'gnd', 'trig', 'thr', 'cv', 'rst', 'out', 'dis'].forEach((t, k) => into(pin[t], add({ kind: 'P', el, term: k }), 1));
+        pm.timer = m;
+        pm.timerEl = el;
         break;
       }
     }
@@ -612,14 +738,20 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime): Built {
     const ends = endsOf(e);
     if (ends.some((k) => nodeOfPseudo[k] < -1)) return;
     const m = (k: number) => nodeOfPseudo[k];
+    if (e.kind === 'P' && !remap.has(e.el)) return; // its device was dropped
     remap.set(j, elements.length);
-    elements.push(e.kind === 'V' ? { ...e, p: m(e.p), n: m(e.n) } : e.kind === 'I' ? { ...e, from: m(e.from), to: m(e.to) } : e.kind === 'D' ? { ...e, a: m(e.a), k: m(e.k) } : { ...e, a: m(e.a), b: m(e.b) });
+    elements.push(
+      e.kind === 'P' ? { ...e, el: remap.get(e.el)! }
+      : isDevice(e) ? mapDevice(e, m)
+      : e.kind === 'V' ? { ...e, p: m(e.p), n: m(e.n) } : e.kind === 'I' ? { ...e, from: m(e.from), to: m(e.to) } : e.kind === 'D' ? { ...e, a: m(e.a), k: m(e.k) } : { ...e, a: m(e.a), b: m(e.b) },
+    );
     owner.push(rawOwner[j].c.id);
   });
   for (const pm of models.values()) {
     if (Object.values(pm.pinNet).some((n) => nodeOfPseudo[n] === NET_FLOATING)) pm.status = 'floating';
     for (const p of Object.keys(pm.pinCurrent)) pm.pinCurrent[p] = pm.pinCurrent[p].filter((x) => remap.has(x.el)).map((x) => ({ el: remap.get(x.el)!, sign: x.sign }));
     if (pm.junction !== undefined) pm.junction = remap.get(pm.junction);
+    if (pm.timerEl !== undefined) pm.timerEl = remap.get(pm.timerEl);
   }
   const charge: ChargeRow[] = [];
   for (const isl of islands) {

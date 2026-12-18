@@ -12,6 +12,7 @@ import { formatSi } from './models/values';
 import { extractNetlist } from './netlist/extract';
 import type { Diagnostic, Netlist } from './netlist/types';
 import { terminalKey } from './netlist/identity';
+import { deviceRatings, deviceState } from './deviceReadings';
 
 /** A source delivering more than this is reported as a short circuit. */
 export const SHORT_CIRCUIT_A = 10;
@@ -72,6 +73,16 @@ export function finishDc(nl: Netlist, compiled: Compiled, sol: DcSolution | null
       netV[k] = v(node);
     }
   }
+  if (sol?.ok && sol.oscillating) {
+    const timers = [...compiled.parts.values()].filter((pm) => pm.timer);
+    diagnostics.push({
+      code: 'sim-timer-dc',
+      severity: 'info',
+      message: `${timers.map((pm) => pm.name).join(', ')} ${timers.length === 1 ? 'oscillates' : 'oscillate'}: a DC analysis has no steady state to show (the values are one moment of the cycle).`,
+      hint: 'Switch the analysis to Transient to see the oscillation.',
+      at: { components: timers.map((pm) => pm.component) },
+    });
+  }
   if (failed) {
     diagnostics.push({
       code: 'sim-no-convergence',
@@ -87,7 +98,7 @@ export function finishDc(nl: Netlist, compiled: Compiled, sol: DcSolution | null
     const r = reading(pm, netV, netState, sol);
     parts.set(pm.component, r);
     if (r.state !== 'ok') continue;
-    checkRatings(pm, r, diagnostics);
+    checkRatings(pm, r, diagnostics, netV);
   }
   diagnostics.sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity]);
 
@@ -122,10 +133,27 @@ function reading(pm: PartModel, netV: Float64Array, netState: ReadingState[], so
     if (pm.source?.kind === 'I') r.i = pm.source.value;
   }
   if (pm.led && r.i !== undefined) r.brightness = Math.max(0, Math.min(1, r.i / LED_IF));
+  if (pm.terms) {
+    const tv = termV(pm, netV);
+    const ti = (t: string) => pinI[pm.terms![t]] ?? 0;
+    r.state2 = deviceState(pm, tv, ti) ?? r.state2;
+    if (pm.timer && sol.oscillating) r.state2 = 'oscillating (see Transient)';
+  }
   return r;
 }
 
-function checkRatings(pm: PartModel, r: PartReading, out: Diagnostic[]) {
+/** Terminal voltage reader of a device from net voltages. */
+export function termV(pm: PartModel, netV: ArrayLike<number>) {
+  return (t: string) => netV[pm.pinNet[pm.terms![t]]];
+}
+
+function checkRatings(pm: PartModel, r: PartReading, out: Diagnostic[], netV?: Float64Array) {
+  if (pm.terms && netV && r.pinI) {
+    const pinI = r.pinI;
+    for (const h of deviceRatings(pm, termV(pm, netV), (t) => pinI[pm.terms![t]] ?? 0)) {
+      out.push({ code: 'sim-rating', severity: 'warning', message: h.message(''), hint: h.hint, at: { components: [pm.component] } });
+    }
+  }
   if (pm.source?.kind === 'V' && r.i !== undefined && Math.abs(r.i) > SHORT_CIRCUIT_A) {
     out.push({
       code: 'sim-short-circuit',

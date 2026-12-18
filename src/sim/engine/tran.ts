@@ -13,8 +13,14 @@
 //
 // Initial state: the DC operating point at t = 0 (capacitors open, inductors shorted), or
 // 'zero' (every capacitor discharged, every inductor current zero).
+//
+// 555 timers (Milestone 4): the latch state is held fixed during each Newton solve. After a
+// step, if a comparator changed the state, the crossing time is found by linear interpolation
+// and the step is retaken to end just after it (within `eventTol`); the state then flips and
+// integration restarts with backward Euler, as after a waveform corner.
 
-import { diodeIV, newton, solveDc, type DcCircuit, type ElC, type ElL } from './dc';
+import { elementCurrents, newton, nextLogic, solveDc, timerIndices, type DcCircuit, type ElC, type ElL, type ElT } from './dc';
+import { timerSignals } from './devices';
 import { waveBreakpoints } from '../models/waves';
 
 export interface TranOptions {
@@ -116,23 +122,11 @@ export function solveTran(c: DcCircuit, o: TranOptions): TranResult {
     stats: { ...stats, minStepUsed: Number.isFinite(stats.minStepUsed) ? stats.minStepUsed : 0 },
   });
 
+  const timers = timerIndices(c);
+  let logic: Int8Array = new Int8Array(ne);
+  const eventTol = Math.max(stop * 1e-7, hmin * 4);
   /** Element currents at x with companion values (state currents for C / L). */
-  const currents = (x: Float64Array, comp: Map<number, [number, number]> | null): Float64Array => {
-    const out = new Float64Array(ne);
-    let vi = 0;
-    c.elements.forEach((e, j) => {
-      if (e.kind === 'R') out[j] = (nodeV(x, e.a) - nodeV(x, e.b)) / e.r;
-      else if (e.kind === 'V') out[j] = x[nn + vi++];
-      else if (e.kind === 'I') out[j] = e.i;
-      else if (e.kind === 'D') out[j] = diodeIV(e, nodeV(x, e.a) - nodeV(x, e.k))[0];
-      else {
-        const g = comp?.get(j);
-        const v = nodeV(x, e.a) - nodeV(x, e.b);
-        out[j] = g ? g[0] * v + g[1] : e.kind === 'L' ? v / e.rdc : 0;
-      }
-    });
-    return out;
-  };
+  const currents = (x: Float64Array, comp: Map<number, [number, number]> | null): Float64Array => elementCurrents(c, x, logic, comp);
 
   // State of every reactive element: capacitor (v, i) / inductor (i, v), plus LTE history.
   const sv = new Float64Array(ne); // C: voltage; L: voltage
@@ -164,6 +158,7 @@ export function solveTran(c: DcCircuit, o: TranOptions): TranResult {
   let x: Float64Array = new Float64Array(n);
   if (o.start === 'op') {
     const dc = solveDc(c, { x0: o.x0 });
+    if (dc.logic) logic = Int8Array.from(dc.logic);
     stats.newton += dc.iterations;
     if (!dc.ok) return result(false, `the initial DC operating point was not found (${dc.error ?? 'no convergence'})`, 0);
     x.set(dc.v);
@@ -180,8 +175,16 @@ export function solveTran(c: DcCircuit, o: TranOptions): TranResult {
     // Discharged capacitors act as 0 V sources, inductors as open circuits.
     const comp = new Map<number, [number, number]>();
     for (const { e, j } of reactive) comp.set(j, e.kind === 'C' ? [GBIG, 0] : [GOPEN, 0]);
-    const a = newton(c, x, { maxIter: 100, t: 0, reactive: comp });
+    let a = newton(c, x, { maxIter: 100, t: 0, reactive: comp, logic });
     stats.newton += a.iterations;
+    // Timers: settle the latch at t = 0 (a discharged timing capacitor triggers it).
+    for (let round = 0; a.ok && timers.length && round < 8; round++) {
+      const next = nextLogic(c, a.x, logic);
+      if (timers.every((j) => next[j] === logic[j])) break;
+      logic = next;
+      a = newton(c, a.x, { maxIter: 100, t: 0, reactive: comp, logic });
+      stats.newton += a.iterations;
+    }
     if (!a.ok) return result(false, 'the initial state (capacitors discharged) has no solution', 0);
     x = a.x;
     for (const { e, j } of reactive) {
@@ -217,7 +220,7 @@ export function solveTran(c: DcCircuit, o: TranOptions): TranResult {
         comp.set(j, [g, be ? si[j] : si[j] + g * sv[j]]);
       }
     }
-    const att = newton(c, x, { maxIter: 60, t: t + hh, reactive: comp });
+    const att = newton(c, x, { maxIter: 60, t: t + hh, reactive: comp, logic });
     stats.newton += att.iterations;
     let finite = att.ok;
     if (finite) for (let k = 0; k < n; k++) if (!Number.isFinite(att.x[k])) finite = false;
@@ -261,6 +264,29 @@ export function solveTran(c: DcCircuit, o: TranOptions): TranResult {
       h = hh * Math.max(0.2, 0.9 * Math.cbrt(1 / ratio));
       continue;
     }
+    // Timer events: land on the comparator crossing (within eventTol) before switching.
+    let flip: Int8Array | null = null;
+    if (timers.length) {
+      const next = nextLogic(c, att.x, logic);
+      if (timers.some((j) => next[j] !== logic[j])) {
+        let frac = 1;
+        const nv0 = (k: number) => (k < 0 ? 0 : x[k]);
+        const nv1 = (k: number) => (k < 0 ? 0 : att.x[k]);
+        for (const j of timers) {
+          if (next[j] === logic[j]) continue;
+          const s0 = timerSignals(c.elements[j] as ElT, nv0);
+          const s1 = timerSignals(c.elements[j] as ElT, nv1);
+          for (let k = 0; k < 3; k++) if (s0[k] >= 0 !== s1[k] >= 0 && s0[k] !== s1[k]) frac = Math.min(frac, Math.max(0, s0[k] / (s0[k] - s1[k])));
+        }
+        const late = (1 - frac) * hh;
+        if (late > eventTol && hh > hmin * 4) {
+          stats.rejected++;
+          h = Math.max(hmin, frac * hh + eventTol / 2);
+          continue;
+        }
+        flip = next;
+      }
+    }
     // Accept.
     t += hh;
     x = att.x;
@@ -275,7 +301,13 @@ export function solveTran(c: DcCircuit, o: TranOptions): TranResult {
       return result(false, `more than ${maxPoints.toLocaleString('en')} time points were needed by t = ${fmtTime(t)}: shorten the duration or increase the maximum time step`, t);
     }
     const hitCorner = Math.abs(t - next) <= eps && next < stop;
-    if (hitCorner) {
+    if (flip) {
+      logic = flip;
+      afterBreak = true;
+      resetHist();
+      pushHist(t);
+      h = Math.min(hmax / 100, Math.max(eventTol * 10, hmin));
+    } else if (hitCorner) {
       afterBreak = true;
       resetHist();
       pushHist(t);

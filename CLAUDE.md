@@ -430,10 +430,32 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
   Viewer: `ui/WaveViewer.tsx` + pure `ui/plot.ts`; cursors (`useSim.cursorA/B`, snapped to points),
   zoom and waveforms are session state; `Probe.hidden` (trace visibility) is document data.
   Frequency is shown only for signals that repeat (`repeats`): never a misleading number.
+- DC groups tied to the reference only through capacitors are solved with charge-conservation rows
+  (`DcCircuit.charge`, info `sim-cap-coupled`), applied only outside transient steps; genuinely
+  underdetermined nets stay `sim-floating`. `Probe.tagOffset` (world units) is a saved display
+  preference for the tag position (drag; double-click resets).
+- Analog devices (Milestone 4, `engine/devices.ts`): elements `Q` / `M` / `OA` / `T` / `P` stamped
+  generically (`deviceStamp`: terminal currents + Jacobian); series resistances, body diodes, the
+  op-amp compensation C and the 555 divider are ordinary R / D / C elements from `compile.ts`.
+  Newton accepts a solution only when every control voltage equals its linearisation point
+  (`CTL_TOL`); keep the per-device step limits (pnjlim, Vgs, op-amp / 555 drive bounds). Models:
+  BJT Gummel–Poon DC subset, MOSFET VDMOS square law, behavioural op-amp (GBW, slew, swing, current
+  limits, Iq; only the `opamp_supply` symbol, the 3-pin op-amp stays unsupported), functional 555
+  (latch `logic` held fixed per solve; DC fixed point → `sim-timer-dc` when it oscillates;
+  transient locates each comparator crossing and retakes the step; a run with a 555 starts 'zero'
+  by default). Parameters only in `models/catalog.ts` with a stated `source` (manufacturer SPICE
+  models or datasheet typical values); never add a part number without them. States and ratings:
+  `deviceReadings.ts` (`sim-rating` warnings, worst case over a run).
+- LTspice reference (`scripts/ltspice-reference.mjs`): runs a locally installed LTspice in batch
+  mode on netlists the script writes and stores only numbers in
+  `src/sim/fixtures/ltspice-reference.json`. Never copy LTspice models, libraries or other
+  proprietary files into the repository; regenerate the fixture only when a reference circuit
+  changes.
 - Tests: `src/sim/dc.test.ts` (accuracy), `tran.test.ts` (analytical transient solutions),
-  `tranUi.test.ts`, `probes.test.ts`, `examples/examples.test.ts` (every `examples/v2` file;
+  `tranUi.test.ts`, `probes.test.ts`, `analog.test.ts` (devices: analytical + LTspice fixture),
+  `examples/examples.test.ts` (every `examples/v2` file;
   regenerate with `UPDATE_V2_EXAMPLES=1 npx vitest run src/sim/examples`).
-  Browser checks: `e2e/sim.mjs`, `e2e/transient.mjs`.
+  Browser checks: `e2e/sim.mjs`, `e2e/transient.mjs`, `e2e/analog.mjs`.
 
 ## Interaction rules (do not break)
 

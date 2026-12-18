@@ -1169,7 +1169,7 @@ The overall design and architecture are approved, with these decisions:
 | **M1** Connectivity | done (§19) | — |
 | **M2** DC schematic simulation | MNA solver in a Web Worker, Run / Stop, ideal DC voltage and current sources, resistor, potentiometer, switches, push button, diode family, LED; **voltage probe** (net to ground, or between two nets) and **current probe** (through a two-terminal part); unsupported-part reporting; educational error messages; live parameter changes | Divider: a 5 V ideal source with R1 = R2 = 10 k reads 2.500 V at the midpoint; editing the source or a resistor updates the probe immediately; LED + resistor current matches the model within 1 % |
 | **M3** Transient + waveform viewer | capacitors, inductors, ideal waveform sources (sine, square, triangle, pulse), transient analysis, **generic waveform viewer** (probes plotted against time, cursors, time/div, V/div, auto-scale, frequency and Vpp readouts) | RC low-pass driven by an ideal sine source: input and output plotted; at f = fc the output is −3 dB and −45° |
-| **M4** Analog electronics | BJT, MOSFET, op-amp, NE555; rectifiers, amplifiers, oscillators | reference circuits match ngspice fixtures within tolerance |
+| **M4** Analog electronics | BJT, MOSFET, op-amp, NE555; rectifiers, amplifiers, oscillators | reference circuits match an independent simulator within tolerance (LTspice, run locally: §23.5) |
 | **M5** Virtual Lab instruments (idealized) | MEGO = wrapper around the ideal adjustable DC source; VEGO = ideal meter (V: infinite impedance, A: zero impedance, Ω: ideal test source) on probe logic; Zoolark = ideal generator + 2-channel view of the M3 viewer; interactive controls on the artwork; educational warnings | functional checks per instrument; ranges and terminals from the official documentation |
 | **M6** Breadboard simulation | strips and rails, seated parts, leads, jumpers; the same models and instruments | as §16.1 |
 | **M7** Educational verification | schematic ↔ breadboard comparison, official experiments | as §15.3 (M6) |
@@ -1342,3 +1342,84 @@ waveform source uses its value at t = 0 and an info message (`sim-wave-dc`) says
   duration as undoable document data, live reruns on edits, the waveform dialog, DC mode with
   waveform sources, the point-limit error, responsiveness during a long run (main thread lag
   < 250 ms; measured 7 ms) and cancellation, and that the scene (= exports) is unchanged.
+
+## 23. Milestone 4 implementation notes (analog electronics)
+
+### 23.1 Engine: nonlinear devices
+
+`engine/devices.ts` adds multi-terminal elements to the MNA element list (plain data, so they
+cross the worker boundary): `Q` (BJT, terminals c b e), `M` (MOSFET, d g s), `OA` (op-amp,
+in+ in− out V+ V− and an internal node x), `T` (555, vcc gnd trig thr cv rst out dis) and `P` (a
+current probe on one device terminal, for readings). One generic stamp serves them all:
+`deviceStamp` returns the current into every terminal and the Jacobian, and Newton stamps
+`G[r][c] += ∂I/∂v`, `b[r] −= I − Σ ∂I/∂v · v`. Series resistances (Rb, Rc, Re, Rd, Rs), the
+MOSFET body diode, the op-amp compensation capacitor and the 555 divider and supply current are
+ordinary R / D / C elements created by the compiler, so DC and transient handle them unchanged.
+
+Convergence aids: pnjlim on the BJT junction voltages, a ±2 V step limit on Vgs, and for the
+op-amp and the 555 a bound on the input difference and the output drive per iteration (starting
+inside the linear window), so Newton never jumps between two saturations. A solution is accepted
+only when every control voltage equals the voltage it was linearised at (within 1 µV), diodes
+included: a limited step that happened to give a small update is not convergence.
+
+### 23.2 Models (fidelity `ideal`, parameters in `models/catalog.ts`)
+
+- **BJT:** Gummel–Poon DC subset — transport current with forward / reverse gain, Early voltage
+  (Vaf) and high-injection knee (Ikf); no capacitances, no breakdown. Parameters are those of the
+  manufacturers' published SPICE models (2N3904, 2N3906, 2N2222, BC547B, BC557B).
+- **MOSFET:** square law with LTspice's VDMOS conventions (`Id = Kp (Vov·u − u²/2)(1 + λ Vds)`,
+  `u = min(mtriode·Vds, Vov)`), symmetric in d / s, plus Rd, Rs and the body diode. Parameters
+  from the manufacturers' VDMOS models; the 2N7000 from the onsemi datasheet typical values
+  (no manufacturer model in that form).
+- **Op-amp:** a transconductance stage `gm = 2π·GBW·C` saturating at `SR·C` (so the slew rate
+  is exact) into node x with `r0 = A0 / gm` and `C` (1 nF) to V−: open-loop gain A0, one pole
+  at GBW / A0. The output stage drives towards x, smoothly limited to [V− + Vol, V+ − Voh], through
+  10 Ω, with tanh source / sink current limits; supply currents include Iq and the load current.
+  The supplies are real pins (V+ / V− must be connected, and not to the same net). Datasheet
+  typical values: LM358, TL072, LM741 (TI), MCP6002 (Microchip).
+- **555:** functional model. Divider 3 × 5 kΩ (CV usable), trigger comparator (TRIG ≤ CV / 2 sets),
+  threshold comparator (THR > CV resets; trigger wins), RESET below 0.7 V dominates, latch `q`; output high = VCC −
+  1.4 V through 3 Ω, low = 0.05 V through 7 Ω; discharge 15 Ω to GND while q = 0; supply current
+  through 1.67 kΩ. The latch is held fixed during each Newton solve.
+- **Ratings** (`deviceReadings.ts`): Vce / Ic, Vds / Id, op-amp supply range and current limit,
+  555 supply range and output current; transient runs report the worst case and its time.
+
+### 23.3 The 555 latch in time
+
+DC: fixed-point iteration over latch states; a cycle means the circuit oscillates — info
+`sim-timer-dc`, one state shown. Transient: after every accepted step the comparators are
+evaluated; if the latch would change, the crossing time is interpolated and the step retaken so
+it ends within `max(stop·10⁻⁷, 4·hmin)` of the crossing; then the latch flips and integration
+restarts with backward Euler and a small step (as after a source corner). A run containing a 555
+starts discharged unless the user chooses the operating point.
+
+### 23.4 Compiler and UI
+
+New models `npn pnp nmos pmos opamp timer` (`SIM_BINDINGS`); unknown part numbers are errors;
+required pins (gate, op-amp inputs and supplies, 555 VCC / GND / TRIG / THR / RESET) must be
+connected. The 3-pin `opamp` / `comparator` symbols stay unsupported with a hint to the new
+`opamp_supply` symbol (pins 2 −, 3 +, 1 OUT, 8 V+, 4 V−). Device states are shown as chips (inside
+the body for the 555, whose bottom carries a pin and its value).
+
+### 23.5 Verification
+
+- `src/sim/analog.test.ts` (21 tests): Jacobians against finite differences; the Early factor;
+  op-amp gains (inverting, non-inverting, follower), supply current, saturation levels (LM358
+  3.5 V on 5 V, MCP6002 4.975 V), the LM741 25 mA limit with its warning, the slew rate
+  (0.5 V/µs), the closed-loop time constant (TL072, gain 11: τ = 11 / (2π·3 MHz)); missing supply
+  and the 3-pin hint; the 555 period from the model's own equations (within 0.2 %), the
+  monostable width ln 3·RC (within 0.3 %), the DC oscillation info and a long 47 µF run.
+- **Independent reference:** `scripts/ltspice-reference.mjs` runs LTspice 26.2.1 (installed
+  locally, batch mode) on netlists written by the script, with the same parameters as inline
+  `.model` lines (and LTspice's own NE555 subcircuit by name), and stores only the measured
+  numbers in `src/sim/fixtures/ltspice-reference.json`. No LTspice model or library file is
+  copied or redistributed. Agreement: BJT / MOSFET DC operating points (CE bias, switch, PNP,
+  BC547B, BC557B, 2N7000, 2N7002, IRF530, BSS84, body diode) within 0.01 %; CE amplifier
+  transient within 2 mV; Sallen–Key low-pass within 0.5 % (Q = 0.742); 555 astable period within
+  1.5 % and monostable width within 1 % (LTspice's NE555 is a transistor-level model, ours
+  functional).
+- `src/sim/examples/examples.test.ts`: examples 16–24.
+- `e2e/analog.mjs` (Edge, production build): 32 checks — readings and device states, live
+  reruns, the LED, rating warnings, unknown part numbers, the oscillation info, the 555 frequency
+  between cursors, probe-tag drag / undo / double-click reset, viewer maximize / restore, every
+  M4 example runs without errors, and the scene (= exports) is unchanged.

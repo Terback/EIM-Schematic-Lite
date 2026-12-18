@@ -424,8 +424,8 @@ describe('diagnostics: shorts, loops, floating nodes, unsupported parts', () => 
   });
 
   it('a connected part without a model stops its circuit with an error; elsewhere it is info', () => {
-    const b = circuit().part('vsource_dc', 'V1', '5V').part('resistor_us', 'R1', '1k').part('npn', 'Q1', '2N3904');
-    b.net('P', 'V1.+', 'R1.1').net('B', 'R1.2', 'Q1.B').net('GND', 'V1.-', 'Q1.E');
+    const b = circuit().part('vsource_dc', 'V1', '5V').part('resistor_us', 'R1', '1k').part('thermistor', 'TH1', 'NTC 10k');
+    b.net('P', 'V1.+', 'R1.1').net('B', 'R1.2', 'TH1.1').net('GND', 'V1.-', 'TH1.2');
     let r = run(b);
     expect(errors(r)).toEqual(['sim-unsupported']);
     expect(r.parts.size).toBe(0);

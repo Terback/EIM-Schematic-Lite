@@ -5,6 +5,44 @@ The project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] - V2 development (branch develop/v2, not deployed)
 
+### V2 Milestone 4: analog electronics
+- Bipolar transistors (NPN / PNP): Gummel–Poon DC subset (Is, Bf, Br, Vaf, Ikf, Rb / Rc / Re) with
+  the published SPICE parameters of 2N3904, 2N3906, 2N2222, BC547B and BC557B. No junction
+  capacitances: the models are for switching and audio-frequency amplifiers.
+- MOSFETs (N / P): square-law model with threshold, transconductance, channel-length modulation,
+  series resistances and the body diode, from the manufacturers' VDMOS models (2N7002, BSS123,
+  IRF510, IRF530, IRFZ44N, IRLML6344, BSS84, IRF7204, IRLML6402) or, for the 2N7000, from the
+  onsemi datasheet typical values.
+- Op-amps with explicit supply pins (new symbol "Op-Amp (with supply pins)", V+ and V− must be
+  connected; the 3-pin op-amp is reported as unsupported with that hint): open-loop gain, one
+  dominant pole from the gain-bandwidth product, slew rate, output swing limits from each rail,
+  source / sink current limits, output resistance and quiescent supply current. LM358, TL072,
+  LM741 (TI datasheets) and MCP6002 (Microchip datasheet, rail-to-rail); outside the supply range
+  or at the current limit there is a warning.
+- NE555 / LM555 / SA555 / NA555 functional timer: 5 k divider (CV pin usable), trigger and
+  threshold comparators, SR latch with reset, output stage with the datasheet drops, discharge
+  transistor. In a transient run every comparator switching time is located exactly (the step is
+  retaken onto it); a DC analysis of an oscillating 555 says so (info) and shows one state. A
+  transient run with a 555 starts discharged unless set otherwise.
+- Device states on the canvas (cut-off / active / saturated, off / linear / saturation, output
+  limits, output high / low) and rating warnings over the whole run: Vce, Ic, Vds, Id, op-amp
+  supply range and current limit, 555 supply and output current.
+- Example projects `examples/v2/16`–`24`: BJT switch, common-emitter amplifier, MOSFET switch
+  (PWM), inverting and non-inverting amplifiers, voltage follower (loaded divider vs buffer),
+  Sallen–Key low-pass, 555 astable LED blinker and 555 monostable timer; each checked by a test.
+- Validation (`src/sim/analog.test.ts`): analytical results (gains, follower, saturation levels,
+  current limit, slew rate, closed-loop bandwidth, 555 period and pulse width from the model
+  equations) and an independent reference: LTspice 26.2.1 run locally by
+  `scripts/ltspice-reference.mjs` on our own netlists with the same parameters. Only the resulting
+  numbers are stored (`src/sim/fixtures/ltspice-reference.json`); no LTspice model or library
+  file is copied. DC operating points agree within 0.01 %, the CE amplifier within 2 mV, the
+  Sallen–Key filter within 0.5 %, the 555 period within 1.5 % and the pulse width within 1 %.
+- M3 follow-ups: circuits joined to ground only through capacitors (series capacitors, capacitive
+  dividers, a source behind a coupling capacitor) are solved by charge conservation instead of
+  being called floating; a current source may charge a capacitor in a transient run; probe tags
+  can be dragged out of the way (saved, undoable; double-click resets); the waveform viewer has a
+  maximize / restore button.
+
 ### V2 Milestone 3: transient simulation and waveform viewer
 - Analysis selector next to Run: DC or Transient. The choice, the duration, the maximum time step
   and the initial state (DC operating point, or everything discharged) are saved with the project
