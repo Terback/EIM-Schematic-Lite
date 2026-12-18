@@ -3,6 +3,26 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased] - V2 development (branch develop/v2, not deployed)
+
+### V2 Milestone 1: electrical connectivity
+- Electrical netlist extraction (`src/sim/netlist`): one connectivity core with schematic rules
+  that follow the editor's complete connection rules (wire ends, wires passing through an end,
+  pins, pin-to-pin contact, junctions, labels by exact name, power symbols by value, GND).
+  Stable terminal identities (component id + pin id) and deterministic net keys.
+- Net highlighting: point at a wire, pin or net label and press ` (Esc clears). The status bar
+  shows the net, its pin count and whether it is ground.
+- Connections panel (More → Check connections): live, plain-language diagnostics with markers on
+  the canvas: pins inside a wire without a connection, near misses, open wire ends, wires that
+  reach no part, unconnected pins and parts, labels attached to nothing, names differing only in
+  capital letters, nets with two names, pin-to-pin contacts, No Connect pins that are connected,
+  duplicate references or pin ids, unavailable symbols. Clicking an item selects and shows it.
+- Simulation engine and model interfaces (types only) for Milestone 2, with model fidelity
+  'ideal' or 'eim-verified'.
+- V1 regression guard: exports of the example, review and LTspice fixture drawings must stay
+  byte-identical to v1.0.0. Highlighting and diagnostics never change the document, history,
+  autosave or exports.
+
 ## [1.0.0] - 2026-12-18
 
 First official stable release (V1). The application is identical to 0.9.12: no functional change.

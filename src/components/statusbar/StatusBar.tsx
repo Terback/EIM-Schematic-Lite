@@ -3,6 +3,7 @@ import { toolLabel } from '../../editor/actions';
 import type { ToolState } from '../../store/editorStore';
 import type { Hit } from '../../editor/geometry/hitTest';
 import { GridSettings } from './GridSettings';
+import { NetChip } from '../../sim/ui/NetChip';
 import { MAX_BEND_POINTS, isFlexible } from '../../editor/geometry/jumperPath';
 
 type Hint = [string, string];
@@ -125,6 +126,7 @@ export function StatusBar() {
         X {cursor.x} Y {cursor.y}
       </span>
       {selCount > 0 && <span className="text-blue-700">{selCount} selected</span>}
+      <NetChip />
       <div className="ml-auto flex min-w-0 items-center gap-3.5 overflow-hidden whitespace-nowrap">
         {hintsFor(tool, hover, selCount > 0, bending, continuous, table).map(([k, v]) => (
           <span key={k + v} className="flex items-center gap-1">

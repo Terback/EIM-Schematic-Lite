@@ -4,6 +4,7 @@ import * as A from '../actions';
 import * as IA from '../images/imageActions';
 import { POWER_CATEGORY } from '../../library/builtin/symbols';
 import { newProject, openProject, saveProject } from '../../persistence/projectFiles';
+import { toggleNetHighlight } from '../../sim/ui/netUi';
 
 function isTyping(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
@@ -121,7 +122,12 @@ export function useShortcuts() {
       };
       switch (key) {
         case 'escape':
+          // V2: Escape also clears a net highlight (session only).
+          if (s.netHighlight) s.setNetHighlight(null);
           return run(A.escape);
+        case '`':
+          // V2 (KiCad "highlight net"): the net under the cursor; again on the same net clears it.
+          return run(toggleNetHighlight);
         case 'a':
           return run(() => s.setDialog({ type: 'add' }));
         case 'p':

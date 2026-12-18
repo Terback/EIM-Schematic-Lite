@@ -1088,3 +1088,43 @@ message.
 
 Until a fact is confirmed, the corresponding behaviour is not implemented. Nothing is filled in
 with a "typical" value without your approval.
+
+---
+
+## 18. Decision record (approved 2026-12-18)
+
+The overall design and architecture are approved, with these decisions:
+
+| # | Decision |
+|---|---|
+| D1 | Done: v1.0.0 released (= 0.9.12 behaviour), `stable/v1.0.0` created, all earlier tags and `stable/*` branches kept; both sites verified. |
+| D2 | Done: `develop/v2` pushed as a backup. V2 stays isolated from `main` and is never deployed without approval. |
+| D4 | Approved: one connectivity core with separate schematic and breadboard rule modules. |
+| R2/D6 | Connectivity follows the **complete editor rules**, not dot visibility: end-to-end and wire-to-pin connections are valid without junction dots; pin-to-pin contact connects. |
+| D7 | Unsupported components are clearly reported; incomplete circuits are never presented as valid results. |
+| D8 | Unknown component models are never guessed. |
+| D9 | Existing projects, artwork, pin identities and wire connections are preserved. |
+| D10 | Persistent parameters (MEGO voltage, VEGO mode, Zoolark settings, component values, switch and potentiometer positions) are normal undoable document edits. Button presses, instrument power during an experiment, readings, LED brightness and waveforms are runtime state. |
+| D11 | Live parameter changes during simulation; structural edits re-validate connectivity and recalculate. |
+| D12 / D16 | EIM supplies the MEGO / VEGO / Zoolark specifications; nothing hardware-specific is guessed. Generic architecture work is not blocked; models are marked `fidelity: 'ideal'` (educational) or `'eim-verified'` (built from EIM specifications only). |
+| D5, D13, D14, D15 | As proposed (§17). |
+
+## 19. Milestone 1 implementation notes
+
+- `src/sim/netlist/`: `extract.ts` (core + `schematicRules`, rules R1–R10 in its header),
+  `diagnostics.ts`, `identity.ts`, `query.ts` (anchors → nets), `types.ts`, `unionFind.ts` (shared
+  with the LTspice importer, whose behaviour is unchanged).
+- `src/sim/ui/`: `netUi.ts` (cached extraction per document snapshot, highlight / focus actions),
+  `NetOverlay.tsx`, `ConnectionsPanel.tsx`, `NetChip.tsx`. Store: `netHighlight`,
+  `connectionsOpen` (session only).
+- `src/sim/engine/interfaces.ts`: types only (backend, models, fidelity) for Milestone 2.
+- Deviation from §12.1: the connectivity code (~20 KB) is loaded statically because net
+  highlighting and diagnostics are Design Mode features. The solver and models (Milestone 2+)
+  remain lazily loaded.
+- Diagnostics added beyond §5.4: `floating-wires` (one item per wire group that reaches no part,
+  replacing per-end items), `unresolved-symbol`, `duplicate-pin-id`, `unconnected-part`.
+  `no-ground`, `power-name-no-source` and `unsupported-connected` need models: Milestone 2.
+- Tests: `src/sim/netlist/netlist.test.ts` (rules, identities, diagnostics; invariants against
+  `endpointInfo` / `danglingEnds` on every example and review project; cross-check with the
+  LTspice source connectivity of every cleanly imported fixture), `src/regression/v1Golden.test.ts`
+  (114 byte-identical export hashes), `e2e/connectivity.mjs` (browser check).

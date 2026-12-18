@@ -27,6 +27,7 @@ import { cropCorners, cropHandles, imageShape } from '../images/imageActions';
 import { pngObjectUrl, releaseImageUrls } from '../images/imageUrls';
 import { holeUnder, mountPinPositions, seatedOn } from '../tools/breadboard';
 import { isMountable } from '../../library/breadboard';
+import { NetOverlay } from '../../sim/ui/NetOverlay';
 
 /** Smart alignment guide colour (editor overlay only). */
 const GUIDE_COLOR = '#c026d3';
@@ -743,6 +744,7 @@ export function SchematicCanvas() {
         <g pointerEvents="none" dangerouslySetInnerHTML={{ __html: sceneHtml }} />
         <PlacementGhost />
         <Overlay box={ix.box} />
+        <NetOverlay />
       </g>
     </svg>
   );

@@ -335,6 +335,8 @@ function MoreMenu() {
   const theme = useEditor((s) => s.settings.theme);
   const setSettings = useEditor((s) => s.setSettings);
   const setDialog = useEditor((s) => s.setDialog);
+  const connectionsOpen = useEditor((s) => s.connectionsOpen);
+  const setConnectionsOpen = useEditor((s) => s.setConnectionsOpen);
 
   useEffect(() => {
     if (!open) return;
@@ -384,6 +386,7 @@ function MoreMenu() {
           {item('Reference image…', <Icon.Image />, () => setDialog({ type: 'refimage' }))}
           {item('IC / module generator…', <Icon.Chip />, () => setDialog({ type: 'ic' }))}
           {item('Component List (BOM)…', <BomIcon />, () => openBom(), 'more-bom')}
+          {item('Check connections', <Icon.Chip />, () => setConnectionsOpen(!connectionsOpen), 'more-connections')}
           {item('Import SVG symbol…', <Icon.Upload />, () => setDialog({ type: 'import-svg' }))}
           <div className="my-1 h-px bg-slate-200" />
           {item('Save as…', <Icon.Save />, () => void saveProject(true))}

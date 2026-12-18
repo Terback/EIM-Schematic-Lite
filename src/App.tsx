@@ -22,6 +22,7 @@ import { LtspiceImportDialog } from './components/dialogs/LtspiceImportDialog';
 import { ShapeContextMenu } from './components/ShapeContextMenu';
 import { RegionBar } from './components/RegionBar';
 import { CropBar } from './components/CropBar';
+import { ConnectionsPanel } from './sim/ui/ConnectionsPanel';
 import { ImageDialog } from './components/dialogs/ImageDialog';
 import { BomDialog } from './components/dialogs/BomDialog';
 import { TableDialog } from './components/dialogs/TableDialog';
@@ -147,6 +148,7 @@ export default function App() {
           <TableCellEditor />
           <RegionBar />
           <CropBar />
+          <ConnectionsPanel />
         </main>
       </div>
       <StatusBar />

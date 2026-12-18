@@ -364,6 +364,35 @@ Key separations:
   Tile size is sidebar-only: never touch canvas, symbol or export geometry for it.
 - Keep dependencies minimal: React, Zustand, Tailwind, and MathJax (loaded lazily, equations only). No backend.
 
+## V2: simulation and Virtual Lab (branch `develop/v2` only, not released)
+
+Design: `docs/v2/SIMULATION_DESIGN.md` (approved, decisions in §17). V2 never merges into `main` or
+deploys without the owner's approval. Design Mode must stay exactly V1: `src/regression/v1Golden.test.ts`
+requires every export of the example / review / LTspice fixtures to be byte-identical to v1.0.0
+(regenerate `v1-golden.json` only from a V1 commit, never to make a V2 change pass).
+
+- Electrical connectivity (Milestone 1, `src/sim/netlist/`): ONE core (`extractNetlist`, union-find
+  over coincident points) with rule modules (`schematicRules` now, physical breadboard rules in M5).
+  It follows the editor's complete rules, not only where a dot is drawn: a wire end joins every wire
+  end, wire passing through, pin, label and junction at its point (two branches connect too);
+  crossings without an end never connect; a pin inside a wire with no end there is NOT connected
+  (diagnostic); pins touching pins connect; labels join by exact, case-sensitive text (and attach to
+  a wire passing through their anchor); power symbols name their net by value and supply nothing;
+  `gnd` / GND = ground. Colour, style, z, NC markers, shapes and texts are never electrical.
+  Invariant tests tie it to `endpointInfo` / `danglingEnds`: keep them passing.
+- Identity: a terminal is (component id, pin id); net indices belong to one extraction; net keys are
+  deterministic (name, else `N(<ref>.<pin>)`). Highlights / probes anchor to object ids
+  (`NetAnchor`), never to net indices.
+- Net highlight (`` ` ``, KiCad style; Esc clears) and the Connections panel (More menu) are session
+  state (`netHighlight`, `connectionsOpen`) drawn in `NetOverlay`: never in `renderScene`, the
+  document, history, autosave or exports.
+- Never guess: unsupported parts are reported, unknown part numbers / values are errors, and EIM
+  instrument behaviour (MEGO, VEGO, Zoolark) is modelled only from specifications EIM supplies.
+  Models declare `fidelity` 'ideal' (educational) or 'eim-verified' (`src/sim/engine/interfaces.ts`).
+- Persistent settings changed during simulation (MEGO voltage, VEGO mode, Zoolark settings, values,
+  switch and potentiometer positions) are normal undoable document edits; button presses, instrument
+  power, readings, LED brightness and waveforms are runtime state only.
+
 ## Interaction rules (do not break)
 
 - Shortcuts target **selection if non-empty, otherwise the hovered object** (KiCad style).
@@ -450,7 +479,10 @@ Quality references: mpu6050-module, ad9833-module, microsd-module, esp-01s.
 
 ## Product constraints
 
-Excluded on purpose: simulation, SPICE, ERC, PCB, footprints, netlists, auto-routing, collaboration,
-accounts, servers, AI recognition, hierarchy. Prefer simplicity over features.
+Excluded on purpose: PCB, footprints, auto-routing, collaboration, accounts, servers, AI
+recognition, hierarchy. Prefer simplicity over features. V1 (`main`) has no simulation, ERC or
+netlists; V2 (`develop/v2`) adds connectivity and educational simulation only as designed in
+`docs/v2/SIMULATION_DESIGN.md`. Still out of scope in V2: MCU firmware / ESP32 / RP2040 / FPGA
+emulation, code editors, I2C / SPI protocol simulation and complex third-party module models.
 The LTspice importer reads schematics for redrawing only: no simulation, RAW files, ASY parsing or
 LTspice export.

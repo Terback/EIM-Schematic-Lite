@@ -15,6 +15,7 @@ import type { Hit } from '../editor/geometry/hitTest';
 import type { ShapeHandle, ShapePreset } from '../editor/geometry/shapes';
 import type { JumperRoute } from '../editor/geometry/jumperPath';
 import type { SnapGuide } from '../editor/geometry/smartSnap';
+import type { NetAnchor } from '../sim/netlist/query';
 
 export type JumperMode = 'quick' | 'continuous';
 export type { WireType } from '../editor/tools/wireType';
@@ -182,6 +183,13 @@ export interface EditorState {
   angleSnap: boolean;
   /** Last region chosen for Selected Region export (world units; session only, not saved). */
   exportRegion: Rect | null;
+  /**
+   * V2: the highlighted electrical net, anchored to a stable object id (session only, never saved;
+   * re-resolved after every edit, drawn in the overlay only).
+   */
+  netHighlight: NetAnchor | null;
+  /** V2: the Connections panel (connectivity diagnostics) is open. Session only. */
+  connectionsOpen: boolean;
 
   // ── actions ──
   getSym: GetSym;
@@ -228,6 +236,8 @@ export interface EditorState {
   setAngleSnap: (on: boolean) => void;
   setJumperMode: (m: JumperMode) => void;
   setExportRegion: (r: Rect | null) => void;
+  setNetHighlight: (a: NetAnchor | null) => void;
+  setConnectionsOpen: (open: boolean) => void;
 }
 
 let toastId = 0;
@@ -278,6 +288,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   jumperMode: 'quick',
   angleSnap: true,
   exportRegion: null,
+  netHighlight: null,
+  connectionsOpen: false,
 
   getSym: (id) => resolveSymbol(id, get().doc.symbols, get().officialLibrary, get().customLibrary),
   placeSym: (id) => resolveSymbol(id, get().officialLibrary, get().doc.symbols, get().customLibrary),
@@ -329,6 +341,7 @@ export const useEditor = create<EditorState>((set, get) => ({
       selection: [],
       hover: null,
       tool: { kind: 'select' },
+      netHighlight: null,
       dirty: opts?.dirty ?? false,
       fileName: opts?.fileName ?? null,
     }),
@@ -378,6 +391,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   setAngleSnap: (angleSnap) => set({ angleSnap }),
   setJumperMode: (jumperMode) => set({ jumperMode }),
   setExportRegion: (exportRegion) => set({ exportRegion }),
+  setNetHighlight: (netHighlight) => set({ netHighlight }),
+  setConnectionsOpen: (connectionsOpen) => set({ connectionsOpen }),
 }));
 
 function existsIn(doc: SchematicDoc, id: string): boolean {
