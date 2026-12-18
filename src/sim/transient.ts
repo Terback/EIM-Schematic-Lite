@@ -167,7 +167,7 @@ export function finishTran(nl: Netlist, compiled: Compiled, settings: TranSettin
 /** Run the whole transient simulation synchronously (tests, and the in-process fallback). */
 export function simulateTran(doc: SchematicDoc, getSym: GetSym, rt: SimRuntime = {}, opts: { nl?: Netlist } = {}): TranRun {
   const nl = opts.nl ?? extractNetlist(doc, getSym);
-  const compiled = compileDc(doc, getSym, nl, rt);
+  const compiled = compileDc(doc, getSym, nl, { ...rt, analysis: 'tran' });
   const settings = tranSettings(doc.simSetup, compiled);
   const tran = compiled.active ? solveTran(compiled.circuit, { ...settings, maxPoints: MAX_POINTS, x0: warmStart(compiled) }) : null;
   return finishTran(nl, compiled, settings, tran);

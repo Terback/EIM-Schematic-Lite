@@ -361,10 +361,46 @@ describe('diagnostics: shorts, loops, floating nodes, unsupported parts', () => 
     expect(errors(run(b))).toEqual(['sim-source-loop']);
   });
 
-  it('a node joined only through a capacitor is floating (warning, no value), the rest is solved', () => {
+  it('nodes joined only through capacitors are solved by charge conservation (info, not floating)', () => {
     const b = circuit().part('vsource_dc', 'V1', '5V').part('resistor_us', 'R1', '1k').part('capacitor', 'C1', '100n').part('resistor_us', 'R2', '1k').part('capacitor', 'C2', '100n');
-    // V1 → R1 → GND; C1 from V1+ to X; X → R2 → Y; C2 from Y to GND: X and Y float at DC.
+    // V1 → R1 → GND; C1 from V1+ to X; X → R2 → Y; C2 from Y to GND: a capacitive divider.
     b.net('P', 'V1.+', 'R1.1', 'C1.1').net('X', 'C1.2', 'R2.1').net('Y', 'R2.2', 'C2.1').net('GND', 'V1.-', 'R1.2', 'C2.2');
+    const r = run(b);
+    expect(errors(r)).toEqual([]);
+    expect(codes(r)).toContain('sim-cap-coupled');
+    expect(codes(r)).not.toContain('sim-floating');
+    expect(r.diagnostics.find((d) => d.code === 'sim-cap-coupled')!.severity).toBe('info');
+    expect(I(r, 'R1')).toBeCloseTo(5e-3, 12);
+    // Uncharged at switch-on: C1·(Vx − 5) + C2·Vx = 0 → 2.5 V.
+    expect(V(r, b, 'R2.1')).toBeCloseTo(2.5, 9);
+    expect(V(r, b, 'R2.2')).toBeCloseTo(2.5, 9);
+    expect(r.parts.get(id('R2'))!.state).not.toBe('floating');
+  });
+
+  it('unequal series capacitors divide in inverse proportion to their capacitance', () => {
+    const b = circuit().part('vsource_dc', 'V1', '9V').part('capacitor', 'C1', '1u').part('capacitor', 'C2', '2u').part('capacitor', 'C3', '6u');
+    b.net('P', 'V1.+', 'C1.1').net('X', 'C1.2', 'C2.1').net('Y', 'C2.2', 'C3.1').net('GND', 'V1.-', 'C3.2');
+    const r = run(b);
+    expect(errors(r)).toEqual([]);
+    // Q = 9 V × (1/(1 + 1/2 + 1/6)) µF = 5.4 µC: V(C1) = 5.4, V(C2) = 2.7, V(C3) = 0.9.
+    expect(V(r, b, 'C1.2')).toBeCloseTo(3.6, 9);
+    expect(V(r, b, 'C2.2')).toBeCloseTo(0.9, 9);
+  });
+
+  it('a source behind a coupling capacitor is measured from GND (info, no warning)', () => {
+    const b = circuit().part('vsource_dc', 'V1', '5V').part('vsource_dc', 'V2', '2V').part('resistor_us', 'R1', '1k').part('resistor_us', 'R2', '1k').part('capacitor', 'C1', '1u');
+    // V1 + R1 on GND; a floating loop V2 + R2 joined to it only through C1.
+    b.net('P', 'V1.+', 'R1.1').net('GND', 'V1.-', 'R1.2', 'C1.2').net('A', 'V2.+', 'R2.1', 'C1.1').net('B', 'V2.-', 'R2.2');
+    const r = run(b);
+    expect(errors(r)).toEqual([]);
+    expect(r.diagnostics.filter((d) => d.severity !== 'info').map((d) => d.code)).toEqual([]);
+    expect(V(r, b, 'V2.+')).toBeCloseTo(0, 9); // C1 uncharged: A at 0 V
+    expect(V(r, b, 'V2.-')).toBeCloseTo(-2, 9);
+  });
+
+  it('a part left hanging behind an open switch is genuinely floating (warning, no value)', () => {
+    const b = circuit().part('vsource_dc', 'V1', '5V').part('resistor_us', 'R1', '1k').part('switch_spst', 'SW1', '').part('resistor_us', 'R2', '1k').part('resistor_us', 'R3', '1k');
+    b.net('P', 'V1.+', 'R1.1', 'SW1.1').net('GND', 'V1.-', 'R1.2').net('X', 'SW1.2', 'R2.1', 'R3.1').net('Y', 'R2.2', 'R3.2');
     const r = run(b);
     expect(errors(r)).toEqual([]);
     expect(codes(r)).toContain('sim-floating');

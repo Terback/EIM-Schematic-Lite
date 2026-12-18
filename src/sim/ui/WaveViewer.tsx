@@ -48,6 +48,7 @@ function Viewer() {
   const commit = useEditor((s) => s.commit);
   const setTool = useEditor((s) => s.setTool);
   const [collapsed, setCollapsed] = useState(false);
+  const [maximized, setMaximized] = useState(false);
   const [height, setHeight] = useState(DEFAULT_H);
   const [view, setView] = useState<{ t0: number; tdiv: number } | null>(null);
   const [vdiv, setVdiv] = useState<number | null>(null);
@@ -122,10 +123,11 @@ function Viewer() {
   return (
     <div
       className="absolute bottom-3 left-3 z-20 flex flex-col rounded-lg border border-slate-200 bg-white text-[12px] text-slate-700 shadow-lg"
-      style={{ right: PANEL_RIGHT, height: collapsed ? undefined : height }}
+      style={{ right: PANEL_RIGHT, top: maximized && !collapsed ? 12 : undefined, height: collapsed || maximized ? undefined : height }}
       data-testid="wave-viewer"
+      data-maximized={maximized && !collapsed ? 'true' : 'false'}
     >
-      {!collapsed && <ResizeHandle height={height} onHeight={setHeight} />}
+      {!collapsed && !maximized && <ResizeHandle height={height} onHeight={setHeight} />}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-200 px-3 py-1.5">
         <span className="font-semibold text-slate-800">Waveforms</span>
         <span className={`tabular-nums ${failed ? 'text-red-600' : 'text-slate-500'}`} data-testid="wave-status" data-state={progress !== null ? 'running' : failed ? 'failed' : tr ? 'done' : 'idle'}>
@@ -140,6 +142,18 @@ function Viewer() {
         <span className="ml-auto flex items-center gap-1">
           <button className="rounded px-1.5 py-0.5 text-slate-600 hover:bg-slate-100" onClick={() => setView(null)} title="Show the whole run (double-click the plot)" data-testid="wave-fit">
             Fit
+          </button>
+          <button
+            className="rounded px-1.5 text-[13px] leading-none text-slate-500 hover:bg-slate-100"
+            onClick={() => {
+              setMaximized((m) => !m);
+              setCollapsed(false);
+            }}
+            title={maximized ? 'Restore the viewer size' : 'Maximize the viewer (the whole canvas height)'}
+            aria-pressed={maximized}
+            data-testid="wave-maximize"
+          >
+            {maximized ? '❐' : '□'}
           </button>
           <button className="rounded px-1.5 text-[11px] text-slate-500 hover:bg-slate-100" onClick={() => setCollapsed((c) => !c)} title={collapsed ? 'Expand' : 'Collapse'} data-testid="wave-collapse">
             {collapsed ? '▴' : '▾'}

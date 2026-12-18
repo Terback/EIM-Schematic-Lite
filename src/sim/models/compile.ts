@@ -9,8 +9,11 @@
 //  - a connected part without a model, or with a value that cannot be read, stops its cluster;
 //  - a source shorted by a wire, a loop of voltage sources, or a current source with no path stop
 //    their cluster (found before solving);
-//  - each DC-connected group of nets needs a reference: GND, else the − terminal of a voltage
-//    source (reported), else the group is floating (reported, no values shown).
+//  - each COUPLED group (nets joined through conducting parts or capacitors) needs a reference:
+//    GND, else the − terminal of a voltage source (reported), else it is floating (reported, no
+//    values shown). Inside it, a DC group joined to the reference only through capacitors (series
+//    capacitors, a capacitive divider, a floating source behind a coupling capacitor) is solved
+//    with charge conservation from uncharged capacitors (`DcCircuit.charge`, reported as info).
 //
 // Models (all fidelity 'ideal'):
 //   resistor       R = value (> 0)
@@ -25,7 +28,7 @@ import type { ComponentInstance, SchematicDoc, SimBinding, SymbolDef } from '../
 import type { GetSym } from '../../editor/tools/docOps';
 import { BUILTIN_BY_ID } from '../../library/builtin/symbols';
 import { isBreadboard } from '../../library/breadboard';
-import type { DcCircuit, Element } from '../engine/dc';
+import type { ChargeRow, DcCircuit, Element } from '../engine/dc';
 import type { Diagnostic, Netlist } from '../netlist/types';
 import { naturalCompare, partName } from '../netlist/identity';
 import { isGroundSymbol, powerName } from '../netlist/extract';
@@ -58,6 +61,11 @@ export const R_ON = 1e-3;
 export interface SimRuntime {
   /** Push buttons held down (component ids). */
   pressed?: ReadonlySet<string>;
+  /**
+   * The analysis the circuit is compiled for (default 'dc'). Transient allows a current source
+   * whose path closes through a capacitor (it charges it), which has no DC operating point.
+   */
+  analysis?: 'dc' | 'tran';
 }
 
 /** How a net is simulated. */
@@ -129,6 +137,8 @@ interface Part {
 }
 
 const endsOf = (e: Element): number[] => (e.kind === 'V' ? [e.p, e.n] : e.kind === 'I' ? [e.from, e.to] : e.kind === 'D' ? [e.a, e.k] : [e.a, e.b]);
+/** Pairs of terminals an element joins at DC (capacitors and current sources join none). */
+const linksOf = (e: Element): [number, number][] => (e.kind === 'C' || e.kind === 'I' ? [] : e.kind === 'V' ? [[e.p, e.n]] : e.kind === 'D' ? [[e.a, e.k]] : [[e.a, e.b]]);
 
 /** Parse a part's value for its model (sets `value` or `error`). */
 function parsePart(d: Part) {
@@ -297,7 +307,7 @@ export function compileDc(doc: SchematicDoc, getSym: GetSym, nl: Netlist, rt: Si
   }
 
   return {
-    circuit: { nodeCount: built.nodeKeys.length, elements: built.elements },
+    circuit: { nodeCount: built.nodeKeys.length, elements: built.elements, ...(built.charge.length ? { charge: built.charge } : {}) },
     nodeOfNet: built.nodeOfNet,
     nodeKeys: built.nodeKeys,
     parts: built.models,
@@ -313,6 +323,8 @@ interface Built {
   models: Map<string, PartModel>;
   nodeOfNet: Int32Array;
   nodeKeys: string[];
+  /** Charge-conservation rows for DC groups joined to the reference only through capacitors. */
+  charge: ChargeRow[];
   /** Clusters with a topology error (loop of sources, current source without a path). */
   bad: Set<number>;
   topology: Diagnostic[];
@@ -461,32 +473,46 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime): Built {
     for (const d of ids) bad.add(d.cluster);
   });
 
-  // DC-connected groups (through R, V, D; not through current sources or open parts).
+  // DC groups: nets joined through conducting elements (not current sources, capacitors or open
+  // parts). Coupled groups: DC groups joined further through capacitors.
   const g = new IntSets(total);
+  const cs = new IntSets(total);
   const touched = new Uint8Array(total);
   raw.forEach((e) => {
-    const [a, b] = endsOf(e);
-    if (e.kind !== 'I' && e.kind !== 'C') g.union(a, b);
-    touched[a] = touched[b] = 1;
+    for (const [a, b] of linksOf(e)) {
+      g.union(a, b);
+      cs.union(a, b);
+    }
+    if (e.kind === 'C') cs.union(e.a, e.b);
+    for (const k of endsOf(e)) touched[k] = 1;
   });
   for (const pm of models.values()) for (const n of Object.values(pm.pinNet)) touched[n] = 1;
+  // A current source needs a closed path: through conducting parts at DC; in a transient
+  // analysis a capacitor closes it too (the source charges it).
+  const pathSets = rt.analysis === 'tran' ? cs : g;
   raw.forEach((e, j) => {
-    if (e.kind !== 'I' || e.from === e.to || g.find(e.from) === g.find(e.to)) return;
+    if (e.kind !== 'I' || e.from === e.to || pathSets.find(e.from) === pathSets.find(e.to)) return;
     topology.push({
       code: 'sim-isource-open',
       severity: 'error',
-      message: `${rawOwner[j].name} has no closed path: its current cannot flow.`,
-      hint: 'Connect a resistor (or another conducting path) between its terminals.',
+      message: `${rawOwner[j].name} has no closed path: its current cannot flow${rt.analysis === 'tran' ? '' : ' at DC'}.`,
+      hint: rt.analysis === 'tran' ? 'Connect a resistor (or another conducting path) between its terminals.' : 'Connect a resistor (or another conducting path) between its terminals. (A capacitor in the path only works in a transient analysis.)',
       at: { components: [rawOwner[j].c.id] },
     });
     bad.add(rawOwner[j].cluster);
   });
   const nodeOfPseudo = new Int32Array(total).fill(NET_OFF);
-  const empty: Built = { elements: [], owner: [], models: new Map(), nodeOfNet: new Int32Array(nets.length).fill(NET_OFF), nodeKeys: [], bad, topology, reference };
+  const empty: Built = { elements: [], owner: [], models: new Map(), nodeOfNet: new Int32Array(nets.length).fill(NET_OFF), nodeKeys: [], charge: [], bad, topology, reference };
   if (bad.size) return empty;
 
   const groups = new Map<number, number[]>();
   for (let k = 0; k < total; k++) if (touched[k]) groups.set(g.find(k), [...(groups.get(g.find(k)) ?? []), k]);
+  // Coupled group root → its DC groups (in order of first node).
+  const coupled = new Map<number, number[][]>();
+  for (const members of groups.values()) {
+    const r = cs.find(members[0]);
+    coupled.set(r, [...(coupled.get(r) ?? []), members]);
+  }
   const groundUsed = [...groups.values()].some((m) => m.some((k) => k < nets.length && nets[k].isGround));
   const nodeKeys: string[] = [];
   const keyOf = (k: number) => (k < nets.length ? nets[k].key : innerKeys[k - nets.length]);
@@ -494,12 +520,17 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime): Built {
     const set = new Set(members);
     return [...models.values()].filter((pm) => Object.values(pm.pinNet).some((n) => set.has(n)));
   };
-  for (const [root, members] of groups) {
-    let ref = members.find((k) => k < nets.length && nets[k].isGround);
+  const names = (list: PartModel[]) => `${list.slice(0, 4).map((p) => p.name).join(', ')}${list.length > 4 ? ' …' : ''}`;
+  const islands: { set: Set<number>; row: number }[] = [];
+  const islandParts: PartModel[] = [];
+  const islandNets: string[] = [];
+  for (const [root, dcGroups] of coupled) {
+    const all = dcGroups.flat();
+    let ref = all.find((k) => k < nets.length && nets[k].isGround);
     if (ref === undefined) {
-      // The first voltage source (by name) in the group: its − terminal is 0 V.
-      const v = raw.map((e, k) => ({ e, k })).find(({ e }) => e.kind === 'V' && g.find(e.p) === root);
-      const shown = partsOn(members);
+      // The first voltage source (by name) in the coupled group: its − terminal is 0 V.
+      const v = raw.map((e, k) => ({ e, k })).find(({ e }) => e.kind === 'V' && cs.find(e.p) === root);
+      const shown = partsOn(all);
       if (v && v.e.kind === 'V') {
         ref = v.e.n;
         const src = rawOwner[v.k];
@@ -508,8 +539,8 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime): Built {
             ? {
                 code: 'sim-floating',
                 severity: 'warning',
-                message: `Part of the circuit (${shown.slice(0, 4).map((p) => p.name).join(', ')}${shown.length > 4 ? ' …' : ''}) has no DC path to GND; its voltages are measured from the − terminal of ${src.name}.`,
-                hint: 'It is joined to the rest only through capacitors or current sources. Connect it to GND if that is intended.',
+                message: `Part of the circuit (${names(shown)}) is not connected to GND, not even through a capacitor; its voltages are measured from the − terminal of ${src.name}.`,
+                hint: 'It is joined to the rest only through current sources, or not at all. Connect it to GND if that is intended.',
                 at: { components: shown.map((p) => p.component), net: ref < nets.length ? ref : undefined },
               }
             : {
@@ -520,35 +551,57 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime): Built {
                 at: { components: [src.c.id], net: ref < nets.length ? ref : undefined },
               },
         );
-      } else if (raw.some((e) => e.kind === 'I' && g.find(e.from) === root)) {
-        ref = Math.min(...members);
-        reference.push({
-          code: 'sim-reference',
-          severity: 'info',
-          message: `No GND symbol: voltages are measured from net ${keyOf(ref)} (0 V).`,
-          hint: 'Add a GND symbol to choose the 0 V reference yourself.',
-          at: { net: ref < nets.length ? ref : undefined },
-        });
       } else {
-        // No reference and nothing driving it: floating.
-        for (const k of members) nodeOfPseudo[k] = NET_FLOATING;
-        const visible = members.filter((k) => k < nets.length && nets[k].terminals.length + nets[k].wires.length + nets[k].labels.length >= 2);
-        if (visible.length) {
+        const i = raw.find((e) => e.kind === 'I' && cs.find(e.from) === root);
+        if (i && i.kind === 'I') {
+          ref = Math.min(...groups.get(g.find(i.from))!);
           reference.push({
-            code: 'sim-floating',
-            severity: 'warning',
-            message: `${visible.length === 1 ? `Net ${nets[visible[0]].key} is` : `Nets ${visible.slice(0, 4).map((k) => nets[k].key).join(', ')}${visible.length > 4 ? ' …' : ''} are`} floating: no DC path to GND or a source, so the voltage is undefined.`,
-            hint: 'Only capacitors (open at DC) or open switches connect it. Add a resistor to GND, or close the path.',
-            at: { components: shown.map((p) => p.component), net: visible[0] },
+            code: 'sim-reference',
+            severity: 'info',
+            message: `No GND symbol: voltages are measured from net ${keyOf(ref)} (0 V).`,
+            hint: 'Add a GND symbol to choose the 0 V reference yourself.',
+            at: { net: ref < nets.length ? ref : undefined },
           });
+        } else {
+          // No reference and nothing driving it: genuinely floating (underdetermined).
+          for (const k of all) nodeOfPseudo[k] = NET_FLOATING;
+          const visible = all.filter((k) => k < nets.length && nets[k].terminals.length + nets[k].wires.length + nets[k].labels.length >= 2);
+          if (visible.length) {
+            reference.push({
+              code: 'sim-floating',
+              severity: 'warning',
+              message: `${visible.length === 1 ? `Net ${nets[visible[0]].key} is` : `Nets ${visible.slice(0, 4).map((k) => nets[k].key).join(', ')}${visible.length > 4 ? ' …' : ''} are`} floating: not connected to GND or a source, so the voltage is undefined.`,
+              hint: 'Nothing connects it to the rest of the circuit (an open switch, or a loose wire?). Add a resistor to GND, or close the path.',
+              at: { components: shown.map((p) => p.component), net: visible[0] },
+            });
+          }
+          continue;
         }
-        continue;
       }
     }
-    for (const k of members) {
-      if (k === ref) nodeOfPseudo[k] = -1;
-      else nodeOfPseudo[k] = nodeKeys.push(keyOf(k)) - 1;
+    for (const members of dcGroups) {
+      const hasRef = members.includes(ref);
+      for (const k of members) {
+        if (k === ref) nodeOfPseudo[k] = -1;
+        else nodeOfPseudo[k] = nodeKeys.push(keyOf(k)) - 1;
+      }
+      if (!hasRef) {
+        // Joined to the reference only through capacitors: one KCL row of the group (redundant
+        // at DC, the group's currents sum to zero) is replaced by charge conservation.
+        islands.push({ set: new Set(members), row: members[0] });
+        islandParts.push(...partsOn(members).filter((p) => !islandParts.includes(p)));
+        islandNets.push(...members.filter((k) => k < nets.length).map((k) => nets[k].key));
+      }
     }
+  }
+  if (islands.length) {
+    reference.push({
+      code: 'sim-cap-coupled',
+      severity: 'info',
+      message: `${islandNets.length === 1 ? `Net ${islandNets[0]} is` : `Nets ${islandNets.slice(0, 4).join(', ')}${islandNets.length > 4 ? ' …' : ''} are`} joined to the rest of the circuit only through capacitors: the DC level there assumes every capacitor was uncharged at switch-on (charge is conserved).`,
+      hint: 'In a real circuit leakage sets this level over time. Add a resistor to GND (a bias resistor) to fix it.',
+      at: { components: islandParts.map((p) => p.component) },
+    });
   }
 
   // Final elements (floating ones dropped) and part bookkeeping.
@@ -568,5 +621,22 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime): Built {
     for (const p of Object.keys(pm.pinCurrent)) pm.pinCurrent[p] = pm.pinCurrent[p].filter((x) => remap.has(x.el)).map((x) => ({ el: remap.get(x.el)!, sign: x.sign }));
     if (pm.junction !== undefined) pm.junction = remap.get(pm.junction);
   }
-  return { elements, owner, models, nodeOfNet: nodeOfPseudo.slice(0, nets.length), nodeKeys, bad, topology, reference };
+  const charge: ChargeRow[] = [];
+  for (const isl of islands) {
+    const terms = new Map<number, number>();
+    for (const e of raw) {
+      if (e.kind !== 'C') continue;
+      const ina = isl.set.has(e.a);
+      if (ina === isl.set.has(e.b)) continue;
+      // Charge on the plate inside the island: C·(v_inside − v_outside).
+      const [pin, pout] = ina ? [e.a, e.b] : [e.b, e.a];
+      for (const [k, s] of [[pin, 1], [pout, -1]] as const) {
+        const node = nodeOfPseudo[k];
+        if (node >= 0) terms.set(node, (terms.get(node) ?? 0) + s * e.c);
+      }
+    }
+    const max = Math.max(...[...terms.values()].map(Math.abs));
+    charge.push({ row: nodeOfPseudo[isl.row], terms: [...terms].map(([k, v]) => [k, v / max] as [number, number]) });
+  }
+  return { elements, owner, models, nodeOfNet: nodeOfPseudo.slice(0, nets.length), nodeKeys, charge, bad, topology, reference };
 }

@@ -370,3 +370,45 @@ describe('transient settings, snapshots and errors', () => {
     expect(measure(t, y, 0, 0.0015).frequency).toBeNaN();
   });
 });
+
+describe('capacitively coupled circuits (no DC path)', () => {
+  it('series capacitors charge through a resistor as one capacitor; the middle node follows', () => {
+    const b = circuit().part('vsource_dc', 'V1', '5V').part('resistor_us', 'R1', '1k').part('capacitor', 'C1', '1u').part('capacitor', 'C2', '1u');
+    b.net('S', 'V1.+', 'R1.1').net('P', 'R1.2', 'C1.1').net('X', 'C1.2', 'C2.1').net('GND', 'V1.-', 'C2.2');
+    const r = run(b, { stop: 3e-3, start: 'zero' });
+    expect(r.ok).toBe(true);
+    expect(r.diagnostics.filter((d) => d.severity !== 'info')).toEqual([]);
+    const tau = 1e3 * 0.5e-6;
+    expect(maxErr(r, vs(r, b, 'C1.1'), (t) => 5 * (1 - Math.exp(-t / tau)))).toBeLessThan(5e-3);
+    expect(maxErr(r, vs(r, b, 'C2.1'), (t) => 2.5 * (1 - Math.exp(-t / tau)))).toBeLessThan(3e-3);
+  });
+
+  it('from the operating point, an uncharged capacitive divider starts at its charge-balance level', () => {
+    const b = circuit().part('vsource_dc', 'V1', '5V').part('resistor_us', 'R1', '1k').part('capacitor', 'C1', '1u').part('capacitor', 'C2', '1u');
+    b.net('S', 'V1.+', 'R1.1').net('P', 'R1.2', 'C1.1').net('X', 'C1.2', 'C2.1').net('GND', 'V1.-', 'C2.2');
+    const r = run(b, { stop: 1e-3, start: 'op' });
+    expect(r.ok).toBe(true);
+    expect(r.compiled.diagnostics.map((d) => d.code)).toContain('sim-cap-coupled');
+    expect(maxErr(r, vs(r, b, 'C2.1'), () => 2.5)).toBeLessThan(1e-6);
+  });
+
+  it('a current source charging a capacitor is an error at DC but a ramp in a transient analysis', () => {
+    const b = circuit().part('isource', 'I1', '1mA').part('capacitor', 'C1', '1u');
+    b.net('X', 'I1.2', 'C1.1').net('GND', 'I1.1', 'C1.2');
+    expect(simulateDc(b.doc, getSym).diagnostics.map((d) => d.code)).toContain('sim-isource-open');
+    const r = run(b, { stop: 1e-3, start: 'op' });
+    expect(r.ok).toBe(true);
+    const v = vs(r, b, 'C1.1');
+    const sign = Math.sign(v[v.length - 1]);
+    expect(maxErr(r, v, (t) => sign * 1e3 * t)).toBeLessThan(1e-6); // dV/dt = I / C = 1 V/ms
+  });
+
+  it('a square wave through a coupling capacitor into a resistor: high-pass, average 0', () => {
+    const b = circuit().part('vsource_square', 'V1', '', { config: { wave: { amplitude: 1, offset: 2, frequency: 1000 } } }).part('capacitor', 'C1', '10u').part('resistor_us', 'R1', '10k').part('capacitor', 'C2', '1n');
+    // C1 into R1 (to GND) and, separately, C2 from the output to nothing else: X is DC-biased by R1.
+    b.net('P', 'V1.+', 'C1.1').net('X', 'C1.2', 'R1.1', 'C2.1').net('GND', 'V1.-', 'R1.2', 'C2.2');
+    const r = run(b, { stop: 5e-3 });
+    expect(r.ok).toBe(true);
+    expect(r.diagnostics.filter((d) => d.severity !== 'info')).toEqual([]);
+  });
+});

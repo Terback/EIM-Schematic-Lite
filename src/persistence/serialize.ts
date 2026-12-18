@@ -541,6 +541,10 @@ export function parseProbe(v: unknown, compIds: Set<string>): Probe | null {
   if (typeof v.label === 'string' && v.label.trim()) out.label = v.label.trim().slice(0, 40);
   if (typeof v.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(v.color)) out.color = v.color.toLowerCase();
   if (v.hidden === true) out.hidden = true;
+  const off = v.tagOffset;
+  if (isObj(off) && typeof off.x === 'number' && typeof off.y === 'number' && Number.isFinite(off.x) && Number.isFinite(off.y) && Math.abs(off.x) <= 5000 && Math.abs(off.y) <= 5000 && (off.x || off.y)) {
+    out.tagOffset = { x: off.x, y: off.y };
+  }
   return out;
 }
 

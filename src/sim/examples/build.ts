@@ -297,29 +297,30 @@ function mistakes(): Example {
     // b) LED without a series resistor.
     .place('vsource_dc', 'V2', '5V', 340, 200)
     .place('led', 'D1', 'Red', 440, 200, V)
-    // c) A node reached only through a capacitor (floating at DC).
+    // c) Parts left behind an open switch: connected to nothing that sets a voltage.
     .place('vsource_dc', 'V3', '5V', 580, 200)
-    .place('capacitor', 'C1', '100n', 680, 100)
+    .place('switch_spst', 'SW1', '', 680, 100)
     .place('resistor_us', 'R3', '10k', 780, 200, V)
-    .place('capacitor', 'C2', '100n', 860, 200, V)
-    // d) A transistor: no simulation model yet.
+    .place('resistor_us', 'R5', '10k', 860, 200, V)
+    // d) A thermistor: no simulation model.
     .place('vsource_dc', 'V4', '5V', 980, 200)
     .place('resistor_us', 'R4', '10k', 1080, 100)
-    .place('npn', 'Q1', '2N3904', 1180, 200);
+    .place('thermistor', 'TH1', 'NTC 10k', 1180, 200, V);
   s.wire('BT1.+', { x: 100, y: 130 }, { x: 200, y: 130 }, 'R1.1').wire('R1.2', { x: 200, y: 260 }, { x: 100, y: 260 }, 'BT1.-');
   s.wire({ x: 100, y: 130 }, { x: 60, y: 130 }, { x: 60, y: 260 }, { x: 100, y: 260 });
   s.wire('V2.+', { x: 340, y: 120 }, { x: 440, y: 120 }, 'D1.A').gnd('V2.-').gnd('D1.K');
-  s.wire('V3.+', { x: 580, y: 100 }, 'C1.1').wire('C1.2', { x: 780, y: 100 }, 'R3.1').wire('R3.2', { x: 780, y: 250 }, { x: 860, y: 250 }, 'C2.2');
-  s.wire('C2.1', { x: 860, y: 150 }, { x: 780, y: 150 }).gnd('V3.-');
-  s.wire('V4.+', { x: 980, y: 100 }, 'R4.1').wire('R4.2', { x: 1150, y: 100 }, { x: 1150, y: 200 }).gnd('V4.-');
-  const q = s.p('Q1.E');
-  s.gnd('Q1.E', q.y < 240 ? 260 - q.y : 20);
+  s.wire('V3.+', { x: 580, y: 100 }, 'SW1.1').wire('SW1.2', { x: 780, y: 100 }, 'R3.1').wire('R3.2', { x: 780, y: 260 }, { x: 860, y: 260 }, 'R5.2');
+  s.wire('R5.1', { x: 860, y: 140 }, { x: 780, y: 140 }).gnd('V3.-');
+  const th = s.p('TH1.1').y < s.p('TH1.2').y ? ['TH1.1', 'TH1.2'] : ['TH1.2', 'TH1.1'];
+  s.wire('V4.+', { x: 980, y: 100 }, 'R4.1').wire('R4.2', { x: 1180, y: 100 }, th[0]).gnd('V4.-');
+  const q = s.p(th[1]);
+  s.gnd(th[1], q.y < 240 ? 260 - q.y : 20);
   s.notes(100, 360, [
     'Common mistakes (each circuit is checked on its own)',
     'a) A wire straight across the battery: error, that circuit is not simulated.',
     'b) An LED with no series resistor: it draws far more than 30 mA (warning).',
-    'c) R3 and C2 are reached only through C1, and capacitors are open at DC: floating (warning).',
-    'd) The transistor has no simulation model yet: its circuit is not simulated (error).',
+    'c) With SW1 open, R3 and R5 are connected to nothing that sets their voltage: floating (warning). Close SW1.',
+    'd) The thermistor has no simulation model: its circuit is not simulated (error).',
     'Fix them one by one and watch the messages in the simulation panel disappear.',
   ]);
   return { file: '08-common-mistakes', doc: s.doc, expect: {}, problems: ['sim-floating', 'sim-led-overcurrent', 'sim-source-shorted', 'sim-unsupported'] };

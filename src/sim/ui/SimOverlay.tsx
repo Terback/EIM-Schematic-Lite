@@ -3,6 +3,8 @@
 //    when the simulation is stopped: values are never stored);
 //  - while running: LED glow from current, switch / button / potentiometer state badges, and a
 //    temporary hover probe (net voltage, or a part's voltage and current).
+// Probe tags can be dragged to avoid overlaps (Probe.tagOffset: a saved display preference, one
+// undo step per drag); double-click a tag to put it back.
 
 import { useEditor } from '../../store/editorStore';
 import type { ComponentInstance, Point, SymbolDef } from '../../types';
@@ -10,7 +12,8 @@ import { componentBodyRect, componentOrientation } from '../../editor/geometry/b
 import { instancePins } from '../../editor/geometry/leads';
 import { localToWorld } from '../../editor/geometry/orientation';
 import { netAtPoint } from '../netlist/query';
-import { probeLabel, probeReading } from '../probes';
+import { probeLabel, probeReading, updateProbe } from '../probes';
+import type { Probe } from '../../types';
 import { formatSi } from '../models/values';
 import { useSim, type SimRun } from './simStore';
 import { simBindingOf } from '../models/compile';
@@ -30,17 +33,31 @@ function pinPoint(c: ComponentInstance, sym: SymbolDef, pin: string): Point | nu
   return p ? localToWorld(p, componentOrientation(c)) : null;
 }
 
-/** A tag: rounded box with text, anchored at `at` (screen-size constant). */
-function Tag({ at, text, color, z, testId, dim }: { at: Point; text: string; color: string; z: number; testId?: string; dim?: boolean }) {
+/** A tag: rounded box with text, anchored at `at` (screen-size constant), optionally moved by `off` (world units). */
+function Tag({ at, text, color, z, testId, dim, off, onGrab }: { at: Point; text: string; color: string; z: number; testId?: string; dim?: boolean; off?: Point; onGrab?: (e: React.PointerEvent) => void; }) {
   const fs = 11 / z;
   const w = (text.length * 6.3 + 10) / z;
   const h = 16 / z;
-  const x = at.x + 6 / z;
-  const y = at.y - h - 6 / z;
+  const x = at.x + 6 / z + (off?.x ?? 0);
+  const y = at.y - h - 6 / z + (off?.y ?? 0);
+  // Leader from the anchor to the nearest point of the box.
+  const lx = Math.max(x, Math.min(at.x, x + w));
+  const ly = Math.max(y, Math.min(at.y, y + h));
   return (
     <g data-testid={testId} opacity={dim ? 0.75 : 1}>
-      <line x1={at.x} y1={at.y} x2={x} y2={y + h} stroke={color} strokeWidth={1.2 / z} />
-      <rect x={x} y={y} width={w} height={h} rx={3 / z} fill="#ffffff" fillOpacity={0.94} stroke={color} strokeWidth={1.2 / z} />
+      <line x1={at.x} y1={at.y} x2={lx} y2={ly} stroke={color} strokeWidth={1.2 / z} />
+      <rect
+        x={x}
+        y={y}
+        width={w}
+        height={h}
+        rx={3 / z}
+        fill="#ffffff"
+        fillOpacity={0.94}
+        stroke={color}
+        strokeWidth={1.2 / z}
+        {...(onGrab ? { pointerEvents: 'all', style: { cursor: 'move' }, onPointerDown: onGrab, 'data-testid': 'probe-tag-box' } : {})}
+      />
       <text x={x + 5 / z} y={y + h / 2} dominantBaseline="central" fontSize={fs} fontFamily="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" fill="#0f172a">
         {text}
       </text>
@@ -124,7 +141,7 @@ export function SimOverlay() {
         ) : (
           <path d={`M${at.x - 4 / z} ${at.y + 4 / z}L${at.x + 4 / z} ${at.y - 4 / z}`} stroke={color} strokeWidth={2.4 / z} strokeLinecap="round" />
         )}
-        <Tag at={at} text={value === null ? label : `${label} = ${value}`} color={color} z={z} dim={value === null} />
+        <Tag at={at} text={value === null ? label : `${label} = ${value}`} color={color} z={z} dim={value === null} off={p.tagOffset} onGrab={(e) => grabTag(e, p, z)} />
       </g>,
     );
   }
@@ -146,6 +163,38 @@ export function SimOverlay() {
       {out}
     </g>
   );
+}
+
+/** Drag a probe tag: live preview, one undo step at the end; a double-click resets it. */
+function grabTag(e: React.PointerEvent, p: Probe, z: number) {
+  if (e.button !== 0) return;
+  e.stopPropagation();
+  e.preventDefault();
+  const s0 = useEditor.getState();
+  if (e.detail >= 2) {
+    if (p.tagOffset) s0.commit(updateProbe(s0.doc, p.id, { tagOffset: undefined }));
+    return;
+  }
+  const base = s0.doc;
+  const x0 = e.clientX;
+  const y0 = e.clientY;
+  const orig = p.tagOffset ?? { x: 0, y: 0 };
+  let moved = false;
+  const move = (ev: PointerEvent) => {
+    const dx = (ev.clientX - x0) / z;
+    const dy = (ev.clientY - y0) / z;
+    if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 3) return;
+    moved = true;
+    useEditor.getState().setDocTransient(updateProbe(base, p.id, { tagOffset: { x: Math.round(orig.x + dx), y: Math.round(orig.y + dy) } }));
+  };
+  const up = () => {
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    const s = useEditor.getState();
+    if (moved && s.doc !== base) s.commit(s.doc, base);
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
 }
 
 function hoverText(res: SimRun, hover: NonNullable<ReturnType<typeof useEditor.getState>['hover']>, pointer: Point, z: number, comps: ComponentInstance[], getSym: (id: string) => SymbolDef): string | null {

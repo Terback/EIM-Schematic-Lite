@@ -157,7 +157,7 @@ function recompute() {
   const s = useEditor.getState();
   const doc = s.doc;
   const nl = netlistOf(doc, s.getSym, s.officialLibrary, s.customLibrary);
-  const compiled = compileDc(doc, s.getSym, nl, { pressed: useSim.getState().pressed });
+  const compiled = compileDc(doc, s.getSym, nl, { pressed: useSim.getState().pressed, analysis: doc.simSetup?.analysis === 'tran' ? 'tran' : 'dc' });
   if (doc.simSetup?.analysis === 'tran') {
     recomputeTran(nl, compiled);
     return;

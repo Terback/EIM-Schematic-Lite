@@ -2,7 +2,7 @@
   "format": "schematic-lite",
   "version": 1,
   "app": "EIM Schematic Lite",
-  "savedAt": "2026-12-18T19:03:01.610Z",
+  "savedAt": "2026-12-18T20:41:56.934Z",
   "settings": {
     "theme": "monochrome",
     "gridSize": 10,
@@ -79,11 +79,11 @@
       "showValue": true
     },
     {
-      "id": "c-C1-6",
-      "symbolId": "capacitor",
-      "name": "Capacitor",
-      "ref": "C1",
-      "value": "100n",
+      "id": "c-SW1-6",
+      "symbolId": "switch_spst",
+      "name": "SPST Switch",
+      "ref": "SW1",
+      "value": "",
       "x": 680,
       "y": 100,
       "rotation": 0,
@@ -105,11 +105,11 @@
       "showValue": true
     },
     {
-      "id": "c-C2-8",
-      "symbolId": "capacitor",
-      "name": "Capacitor",
-      "ref": "C2",
-      "value": "100n",
+      "id": "c-R5-8",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R5",
+      "value": "10k",
       "x": 860,
       "y": 200,
       "rotation": 270,
@@ -144,14 +144,14 @@
       "showValue": true
     },
     {
-      "id": "c-Q1-11",
-      "symbolId": "npn",
-      "name": "NPN Transistor",
-      "ref": "Q1",
-      "value": "2N3904",
+      "id": "c-TH1-11",
+      "symbolId": "thermistor",
+      "name": "Thermistor",
+      "ref": "TH1",
+      "value": "NTC 10k",
       "x": 1180,
       "y": 200,
-      "rotation": 0,
+      "rotation": 270,
       "mirror": false,
       "showRef": true,
       "showValue": true
@@ -214,7 +214,7 @@
       "name": "GND",
       "ref": "#PWR16",
       "value": "GND",
-      "x": 1190,
+      "x": 1180,
       "y": 260,
       "rotation": 0,
       "mirror": false,
@@ -224,7 +224,7 @@
   ],
   "wires": [
     {
-      "id": "w_mxtcvpwnvsupj5p",
+      "id": "w_mxtgexmpmcs315p",
       "a": {
         "x": 100,
         "y": 170
@@ -241,7 +241,7 @@
       }
     },
     {
-      "id": "w_mxtcvpwnfbrkq5q",
+      "id": "w_mxtgexmp4fr795q",
       "a": {
         "x": 100,
         "y": 130
@@ -252,7 +252,7 @@
       }
     },
     {
-      "id": "w_mxtcvpwnalivh5r",
+      "id": "w_mxtgexmpr5n275r",
       "a": {
         "x": 200,
         "y": 130
@@ -269,7 +269,7 @@
       }
     },
     {
-      "id": "w_mxtcvpwnmk5p75s",
+      "id": "w_mxtgexmployy95s",
       "a": {
         "x": 200,
         "y": 230
@@ -286,7 +286,7 @@
       }
     },
     {
-      "id": "w_mxtcvpwnvqfdo5t",
+      "id": "w_mxtgexmpx8wdw5t",
       "a": {
         "x": 200,
         "y": 260
@@ -297,7 +297,7 @@
       }
     },
     {
-      "id": "w_mxtcvpwnal9qo5u",
+      "id": "w_mxtgexmpyycah5u",
       "a": {
         "x": 100,
         "y": 260
@@ -314,7 +314,7 @@
       }
     },
     {
-      "id": "w_mxtcvpwn86p1u5v",
+      "id": "w_mxtgexmp3cgjv5v",
       "a": {
         "x": 100,
         "y": 130
@@ -325,7 +325,7 @@
       }
     },
     {
-      "id": "w_mxtcvpwntt6zj5w",
+      "id": "w_mxtgexmpeq53d5w",
       "a": {
         "x": 60,
         "y": 130
@@ -336,7 +336,7 @@
       }
     },
     {
-      "id": "w_mxtcvpwnsh8825x",
+      "id": "w_mxtgexmpbhf0i5x",
       "a": {
         "x": 60,
         "y": 260
@@ -347,7 +347,7 @@
       }
     },
     {
-      "id": "w_mxtcvpwncddrw5y",
+      "id": "w_mxtgexmpoc87y5y",
       "a": {
         "x": 340,
         "y": 170
@@ -364,7 +364,7 @@
       }
     },
     {
-      "id": "w_mxtcvpwnp02lb5z",
+      "id": "w_mxtgexmp7c90q5z",
       "a": {
         "x": 340,
         "y": 120
@@ -375,7 +375,7 @@
       }
     },
     {
-      "id": "w_mxtcvpwndlcx460",
+      "id": "w_mxtgexmpzd86i60",
       "a": {
         "x": 440,
         "y": 120
@@ -392,7 +392,7 @@
       }
     },
     {
-      "id": "w_mxtcvpwnqlxo161",
+      "id": "w_mxtgexmp3z9bg61",
       "a": {
         "x": 340,
         "y": 230
@@ -413,7 +413,7 @@
       }
     },
     {
-      "id": "w_mxtcvpwnh6jey63",
+      "id": "w_mxtgexmpe8mnb63",
       "a": {
         "x": 440,
         "y": 230
@@ -434,7 +434,7 @@
       }
     },
     {
-      "id": "w_mxtcvpwnly0zw65",
+      "id": "w_mxtgexmp8vngd65",
       "a": {
         "x": 580,
         "y": 170
@@ -451,7 +451,7 @@
       }
     },
     {
-      "id": "w_mxtcvpwnolsi366",
+      "id": "w_mxtgexmpfald066",
       "a": {
         "x": 580,
         "y": 100
@@ -462,13 +462,13 @@
       },
       "attach": {
         "b": {
-          "component": "c-C1-6",
+          "component": "c-SW1-6",
           "pin": "1"
         }
       }
     },
     {
-      "id": "w_mxtcvpwnmyl1r67",
+      "id": "w_mxtgexmpby2g967",
       "a": {
         "x": 710,
         "y": 100
@@ -479,27 +479,27 @@
       },
       "attach": {
         "a": {
-          "component": "c-C1-6",
+          "component": "c-SW1-6",
           "pin": "2"
         }
       }
     },
     {
-      "id": "w_mxtcvpwnp5bnz68",
+      "id": "w_mxtgexmp00bxk68",
       "a": {
         "x": 780,
         "y": 100
       },
       "b": {
         "x": 780,
-        "y": 150
+        "y": 140
       }
     },
     {
-      "id": "w_mxtcvpwnhv2dl6e",
+      "id": "w_mxtgexmpu5v5u6e",
       "a": {
         "x": 780,
-        "y": 150
+        "y": 140
       },
       "b": {
         "x": 780,
@@ -513,14 +513,14 @@
       }
     },
     {
-      "id": "w_mxtcvpwn8hp6769",
+      "id": "w_mxtgexmpszv6t69",
       "a": {
         "x": 780,
         "y": 230
       },
       "b": {
         "x": 780,
-        "y": 250
+        "y": 260
       },
       "attach": {
         "a": {
@@ -530,21 +530,21 @@
       }
     },
     {
-      "id": "w_mxtcvpwn73fyv6a",
+      "id": "w_mxtgexmppp5ql6a",
       "a": {
         "x": 780,
-        "y": 250
+        "y": 260
       },
       "b": {
         "x": 860,
-        "y": 250
+        "y": 260
       }
     },
     {
-      "id": "w_mxtcvpwn83hnq6b",
+      "id": "w_mxtgexmpp6y4p6b",
       "a": {
         "x": 860,
-        "y": 250
+        "y": 260
       },
       "b": {
         "x": 860,
@@ -552,41 +552,41 @@
       },
       "attach": {
         "b": {
-          "component": "c-C2-8",
+          "component": "c-R5-8",
           "pin": "2"
         }
       }
     },
     {
-      "id": "w_mxtcvpwnje9jj6c",
+      "id": "w_mxtgexmp7fo6w6c",
       "a": {
         "x": 860,
         "y": 170
       },
       "b": {
         "x": 860,
-        "y": 150
+        "y": 140
       },
       "attach": {
         "a": {
-          "component": "c-C2-8",
+          "component": "c-R5-8",
           "pin": "1"
         }
       }
     },
     {
-      "id": "w_mxtcvpwnvapmn6d",
+      "id": "w_mxtgexmp84ey66d",
       "a": {
         "x": 860,
-        "y": 150
+        "y": 140
       },
       "b": {
         "x": 780,
-        "y": 150
+        "y": 140
       }
     },
     {
-      "id": "w_mxtcvpwn6znhc6f",
+      "id": "w_mxtgexmp4o3z86f",
       "a": {
         "x": 580,
         "y": 230
@@ -607,7 +607,7 @@
       }
     },
     {
-      "id": "w_mxtcvpwnb4nwi6h",
+      "id": "w_mxtgexmpx1mh56h",
       "a": {
         "x": 980,
         "y": 170
@@ -624,7 +624,7 @@
       }
     },
     {
-      "id": "w_mxtcvpwna2w8a6i",
+      "id": "w_mxtgexmpo1cyb6i",
       "a": {
         "x": 980,
         "y": 100
@@ -641,13 +641,13 @@
       }
     },
     {
-      "id": "w_mxtcvpwnwylnv6j",
+      "id": "w_mxtgexmphdxeh6j",
       "a": {
         "x": 1110,
         "y": 100
       },
       "b": {
-        "x": 1150,
+        "x": 1180,
         "y": 100
       },
       "attach": {
@@ -658,24 +658,24 @@
       }
     },
     {
-      "id": "w_mxtcvpwnp2wdy6k",
+      "id": "w_mxtgexmpyc49m6k",
       "a": {
-        "x": 1150,
+        "x": 1180,
         "y": 100
       },
       "b": {
-        "x": 1150,
-        "y": 200
+        "x": 1180,
+        "y": 170
       },
       "attach": {
         "b": {
-          "component": "c-Q1-11",
-          "pin": "B"
+          "component": "c-TH1-11",
+          "pin": "1"
         }
       }
     },
     {
-      "id": "w_mxtcvpwnyq0ym6l",
+      "id": "w_mxtgexmpin7np6l",
       "a": {
         "x": 980,
         "y": 230
@@ -696,19 +696,19 @@
       }
     },
     {
-      "id": "w_mxtcvpwng8e736n",
+      "id": "w_mxtgexmpgdfdl6n",
       "a": {
-        "x": 1190,
+        "x": 1180,
         "y": 230
       },
       "b": {
-        "x": 1190,
+        "x": 1180,
         "y": 260
       },
       "attach": {
         "a": {
-          "component": "c-Q1-11",
-          "pin": "E"
+          "component": "c-TH1-11",
+          "pin": "2"
         },
         "b": {
           "component": "c-PWR16-16",
@@ -754,7 +754,7 @@
       "kind": "text",
       "x": 100,
       "y": 405,
-      "text": "c) R3 and C2 are reached only through C1, and capacitors are open at DC: floating (warning).",
+      "text": "c) With SW1 open, R3 and R5 are connected to nothing that sets their voltage: floating (warning). Close SW1.",
       "size": 10,
       "rotation": 0,
       "color": "#334155"
@@ -764,7 +764,7 @@
       "kind": "text",
       "x": 100,
       "y": 420,
-      "text": "d) The transistor has no simulation model yet: its circuit is not simulated (error).",
+      "text": "d) The thermistor has no simulation model: its circuit is not simulated (error).",
       "size": 10,
       "rotation": 0,
       "color": "#334155"

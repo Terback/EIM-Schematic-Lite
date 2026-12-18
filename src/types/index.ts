@@ -655,6 +655,8 @@ export interface Probe {
   color?: string;
   /** Not drawn in the waveform viewer (absent = drawn). */
   hidden?: boolean;
+  /** Tag moved by the user: offset from its default place in world units (absent = default). */
+  tagOffset?: { x: number; y: number };
 }
 
 /**

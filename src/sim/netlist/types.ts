@@ -76,6 +76,7 @@ export type DiagnosticCode =
   | 'sim-led-reverse'
   | 'sim-no-convergence'
   | 'sim-wave-dc'
+  | 'sim-cap-coupled'
   | 'sim-tran-failed';
 
 export interface DiagnosticTarget {

@@ -60,6 +60,23 @@ describe('pinned probes', () => {
     expect(back.probes![1]).toEqual({ id: 'x4', kind: 'current', component: id('R2') });
   });
 
+  it('a moved tag keeps its offset in the file; a zero offset is not stored; bad offsets are dropped', () => {
+    const b = divider();
+    let doc = toggleProbe(b.doc, { kind: 'voltage', component: id('R1'), pin: '2' });
+    const pid = doc.probes![0].id;
+    doc = updateProbe(doc, pid, { tagOffset: { x: 40, y: -30 } });
+    expect(doc.probes![0].tagOffset).toEqual({ x: 40, y: -30 });
+    const back = parseProject(serializeProject(doc, DEFAULT_SETTINGS, null)).doc;
+    expect(back.probes![0].tagOffset).toEqual({ x: 40, y: -30 });
+    expect('tagOffset' in updateProbe(doc, pid, { tagOffset: { x: 0, y: 0 } }).probes![0]).toBe(false);
+    expect('tagOffset' in updateProbe(doc, pid, { tagOffset: undefined }).probes![0]).toBe(false);
+    const raw = JSON.parse(serializeProject(doc, DEFAULT_SETTINGS, null));
+    for (const bad of [{ x: 1e9, y: 0 }, { x: 'a', y: 1 }, { x: 0, y: 0 }, 5, null]) {
+      raw.probes[0].tagOffset = bad;
+      expect('tagOffset' in parseProject(JSON.stringify(raw)).doc.probes![0]).toBe(false);
+    }
+  });
+
   it('a file without probes writes no probes field (V1 files are unchanged)', () => {
     const raw = JSON.parse(serializeProject(divider().doc, DEFAULT_SETTINGS, null));
     expect('probes' in raw).toBe(false);

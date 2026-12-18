@@ -42,9 +42,18 @@ export type Element = ElR | ElV | ElI | ElD | ElC | ElL;
 /** Source value of a voltage source at time t. */
 export const sourceValue = (e: ElV, t: number) => (e.wave ? waveValue(e.wave, t) : e.v);
 
+/**
+ * Charge conservation for a group of nodes joined to the rest only through capacitors (DC only):
+ * the KCL row `row` (redundant at DC) is replaced by Σ coef·V(node) = 0 (coefficients
+ * normalised capacitances; the reference node is left out).
+ */
+export interface ChargeRow { row: number; terms: [number, number][] }
+
 export interface DcCircuit {
   nodeCount: number;
   elements: Element[];
+  /** DC (and the transient operating point) only: rows replaced by charge conservation. */
+  charge?: ChargeRow[];
 }
 
 export interface DcOptions {
@@ -241,6 +250,13 @@ export function newton(c: DcCircuit, x0: Float64Array, o: NewtonOptions): Attemp
         const [id, gd] = diodeIV(e, v);
         g(e.a, e.k, gd);
         cur(e.a, e.k, id - gd * v);
+      }
+    }
+    if (!o.reactive && c.charge) {
+      for (const q of c.charge) {
+        A.fill(0, q.row * n, q.row * n + n);
+        for (const [k, coef] of q.terms) A[q.row * n + k] += coef;
+        B[q.row] = 0;
       }
     }
     if (!luSolve(A, B, n)) return { ok: false, x, iterations: it, singular: true };
