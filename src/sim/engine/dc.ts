@@ -7,14 +7,23 @@
 // Nonlinear elements (diodes) are solved by Newton–Raphson with SPICE-style junction limiting
 // (pnjlim). If plain Newton fails, gmin stepping and then source stepping are tried; if all fail
 // the result says so (`ok: false`) and no numbers are invented.
+//
+// Milestone 3: capacitors (C) and inductors (L) are elements too. At DC a capacitor is open and an
+// inductor is its small DC resistance `rdc`; transient analysis (tran.ts) stamps their companion
+// models through `newton(…, { reactive })`. Voltage sources may carry a waveform (value at t).
+
+import { waveValue, type Wave } from '../models/waves';
 
 export const VT = 0.025864186; // thermal voltage kT/q at 300.15 K
 export const GMIN = 1e-12; // conductance in parallel with every junction, as in SPICE
 
 /** Resistor a–b. Current reported from a to b. */
 export interface ElR { kind: 'R'; a: number; b: number; r: number }
-/** Ideal voltage source: V(p) − V(n) = v. Current reported from p through the source to n. */
-export interface ElV { kind: 'V'; p: number; n: number; v: number }
+/**
+ * Ideal voltage source: V(p) − V(n) = v (or wave(t)). Current reported from p through the source
+ * to n.
+ */
+export interface ElV { kind: 'V'; p: number; n: number; v: number; wave?: Wave }
 /** Ideal current source: i flows from node `from` through the source into node `to`. */
 export interface ElI { kind: 'I'; from: number; to: number; i: number }
 /**
@@ -23,7 +32,15 @@ export interface ElI { kind: 'I'; from: number; to: number; i: number }
  */
 export interface ElD { kind: 'D'; a: number; k: number; is: number; n: number; bv?: number; ibv?: number; nbv?: number }
 
-export type Element = ElR | ElV | ElI | ElD;
+/** Capacitor a–b (F). Open at DC. Current reported from a to b. */
+export interface ElC { kind: 'C'; a: number; b: number; c: number }
+/** Inductor a–b (H), with DC resistance rdc (> 0) used at DC. Current reported from a to b. */
+export interface ElL { kind: 'L'; a: number; b: number; l: number; rdc: number }
+
+export type Element = ElR | ElV | ElI | ElD | ElC | ElL;
+
+/** Source value of a voltage source at time t. */
+export const sourceValue = (e: ElV, t: number) => (e.wave ? waveValue(e.wave, t) : e.v);
 
 export interface DcCircuit {
   nodeCount: number;
@@ -136,15 +153,34 @@ export function luSolve(a: Float64Array, b: Float64Array, n: number): boolean {
   return true;
 }
 
-interface Attempt {
+export interface Attempt {
   ok: boolean;
   x: Float64Array;
   iterations: number;
   singular?: boolean;
 }
 
-/** One Newton solve at the given source scale and extra node-to-reference conductance. */
-function newton(c: DcCircuit, x0: Float64Array, scale: number, gshunt: number, maxIter: number): Attempt {
+export interface NewtonOptions {
+  /** Source scale (source stepping), default 1. */
+  scale?: number;
+  /** Extra conductance from every node to the reference (gmin stepping), default 0. */
+  gshunt?: number;
+  maxIter: number;
+  /** Time at which waveform sources are evaluated (default 0). */
+  t?: number;
+  /**
+   * Transient companion models: for element index j (C or L), [g, ieq] meaning a current
+   * g·v(a,b) + ieq from a to b. Absent = DC (C open, L = rdc).
+   */
+  reactive?: Map<number, [number, number]>;
+}
+
+/** One Newton solve. */
+export function newton(c: DcCircuit, x0: Float64Array, o: NewtonOptions): Attempt {
+  const scale = o.scale ?? 1;
+  const gshunt = o.gshunt ?? 0;
+  const maxIter = o.maxIter;
+  const t = o.t ?? 0;
   const nn = c.nodeCount;
   const vsrc = c.elements.filter((e): e is ElV => e.kind === 'V');
   const n = nn + vsrc.length;
@@ -177,7 +213,16 @@ function newton(c: DcCircuit, x0: Float64Array, scale: number, gshunt: number, m
     if (gshunt > 0) for (let k = 0; k < nn; k++) A[k * n + k] += gshunt;
     let vi = 0;
     let di = 0;
-    for (const e of c.elements) {
+    for (let j = 0; j < c.elements.length; j++) {
+      const e = c.elements[j];
+      if (e.kind === 'C' || e.kind === 'L') {
+        const comp = o.reactive?.get(j);
+        if (comp) {
+          g(e.a, e.b, comp[0]);
+          cur(e.a, e.b, comp[1]);
+        } else if (e.kind === 'L') g(e.a, e.b, 1 / e.rdc);
+        continue;
+      }
       if (e.kind === 'R') g(e.a, e.b, 1 / e.r);
       else if (e.kind === 'I') cur(e.from, e.to, e.i * scale);
       else if (e.kind === 'V') {
@@ -190,7 +235,7 @@ function newton(c: DcCircuit, x0: Float64Array, scale: number, gshunt: number, m
           A[e.n * n + row] -= 1;
           A[row * n + e.n] -= 1;
         }
-        B[row] = e.v * scale;
+        B[row] = sourceValue(e, t) * scale;
       } else {
         const v = vd[di++];
         const [id, gd] = diodeIV(e, v);
@@ -233,7 +278,7 @@ function newton(c: DcCircuit, x0: Float64Array, scale: number, gshunt: number, m
   return { ok: false, x, iterations: maxIter };
 }
 
-/** Element currents at solution x. */
+/** Element currents at DC solution x (capacitors 0, inductors through rdc). */
 function currents(c: DcCircuit, x: Float64Array): Float64Array {
   const nn = c.nodeCount;
   const out = new Float64Array(c.elements.length);
@@ -243,6 +288,8 @@ function currents(c: DcCircuit, x: Float64Array): Float64Array {
     if (e.kind === 'R') out[j] = (nv(e.a) - nv(e.b)) / e.r;
     else if (e.kind === 'I') out[j] = e.i;
     else if (e.kind === 'V') out[j] = x[nn + vi++];
+    else if (e.kind === 'C') out[j] = 0;
+    else if (e.kind === 'L') out[j] = (nv(e.a) - nv(e.b)) / e.rdc;
     else out[j] = diodeIV(e, nv(e.a) - nv(e.k))[0];
   });
   return out;
@@ -278,7 +325,7 @@ export function solveDc(c: DcCircuit, opts: DcOptions = {}): DcSolution {
   }
   starts.push(zero);
   for (const s of starts) {
-    const a = newton(c, s, 1, 0, maxIter);
+    const a = newton(c, s, { maxIter });
     total += a.iterations;
     if (a.ok) return done(a, 'newton');
     if (a.singular && !hasD) return fail('The circuit equations have no unique solution.');
@@ -288,7 +335,7 @@ export function solveDc(c: DcCircuit, opts: DcOptions = {}): DcSolution {
   let x: Float64Array = zero;
   let ok = true;
   for (let gs = 1e-2; gs >= 1e-13; gs /= 10) {
-    const a = newton(c, x, 1, gs, maxIter);
+    const a = newton(c, x, { gshunt: gs, maxIter });
     total += a.iterations;
     if (!a.ok) {
       ok = false;
@@ -297,7 +344,7 @@ export function solveDc(c: DcCircuit, opts: DcOptions = {}): DcSolution {
     x = a.x;
   }
   if (ok) {
-    const a = newton(c, x, 1, 0, maxIter);
+    const a = newton(c, x, { maxIter });
     total += a.iterations;
     if (a.ok) return done(a, 'gmin');
   }
@@ -308,7 +355,7 @@ export function solveDc(c: DcCircuit, opts: DcOptions = {}): DcSolution {
   let step = 0.1;
   while (s < 1 && step > 1e-4) {
     const next = Math.min(1, s + step);
-    const a = newton(c, x, next, 0, maxIter);
+    const a = newton(c, x, { scale: next, maxIter });
     total += a.iterations;
     if (a.ok) {
       x = a.x;

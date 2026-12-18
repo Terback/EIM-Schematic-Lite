@@ -16,9 +16,10 @@
 //   resistor       R = value (> 0)
 //   potentiometer  pin 1 – wiper – pin 2, wiper position config.wiper % from pin 1 (default 50)
 //   switch / pushbutton / spdt  closed = R_ON, open = nothing
-//   capacitor      open at DC (value still checked)       inductor  R_ON at DC (value checked)
+//   capacitor      C (open at DC)                          inductor  L (R_ON at DC)
 //   diode / zener / led  Shockley junction + series resistance (catalog.ts)
 //   vdc / idc      ideal sources
+//   vsine / vsquare / vtriangle / vpulse  ideal waveform voltage sources (waves.ts; value at t = 0 at DC)
 
 import type { ComponentInstance, SchematicDoc, SimBinding, SymbolDef } from '../../types';
 import type { GetSym } from '../../editor/tools/docOps';
@@ -30,6 +31,7 @@ import { naturalCompare, partName } from '../netlist/identity';
 import { isGroundSymbol, powerName } from '../netlist/extract';
 import { parseValue, type Unit } from './values';
 import { diodeModel, ledColour, ledParams, LED_VF, zenerModel, type DiodeParams } from './catalog';
+import { resolveWave, waveValue, WAVE_MODELS, type Wave } from './waves';
 
 /** Disjoint sets over 0 … n − 1. */
 class IntSets {
@@ -80,8 +82,10 @@ export interface PartModel {
   /** Human-readable state, e.g. "closed", "common → 3", "wiper 30 %". */
   state?: string;
   led?: { colour: string };
-  /** Sources: the set value (V or A). */
+  /** Sources: the set value (V or A; waveform sources: the value at t = 0). */
   source?: { kind: 'V' | 'I'; value: number };
+  /** Waveform sources. */
+  wave?: Wave;
 }
 
 export interface Compiled {
@@ -108,8 +112,10 @@ export function simBindingOf(sym: SymbolDef): SimBinding | undefined {
   return Object.values(b.pins).every((p) => pins.has(p)) ? b : undefined;
 }
 
-const SOURCE_MODELS = new Set(['vdc', 'idc']);
-const KNOWN_MODELS = new Set(['resistor', 'potentiometer', 'capacitor', 'inductor', 'diode', 'zener', 'led', 'switch', 'pushbutton', 'spdt', 'vdc', 'idc']);
+/** Voltage-source models (terminals p, n). */
+const V_MODELS = new Set(['vdc', ...Object.keys(WAVE_MODELS)]);
+const SOURCE_MODELS = new Set([...V_MODELS, 'idc']);
+const KNOWN_MODELS = new Set(['resistor', 'potentiometer', 'capacitor', 'inductor', 'diode', 'zener', 'led', 'switch', 'pushbutton', 'spdt', 'idc', ...V_MODELS]);
 
 interface Part {
   c: ComponentInstance;
@@ -122,7 +128,7 @@ interface Part {
   error?: { message: string; hint?: string };
 }
 
-const endsOf = (e: Element): number[] => (e.kind === 'R' ? [e.a, e.b] : e.kind === 'V' ? [e.p, e.n] : e.kind === 'I' ? [e.from, e.to] : [e.a, e.k]);
+const endsOf = (e: Element): number[] => (e.kind === 'V' ? [e.p, e.n] : e.kind === 'I' ? [e.from, e.to] : e.kind === 'D' ? [e.a, e.k] : [e.a, e.b]);
 
 /** Parse a part's value for its model (sets `value` or `error`). */
 function parsePart(d: Part) {
@@ -142,6 +148,11 @@ function parsePart(d: Part) {
   else if (m === 'inductor') need('H', true);
   else if (m === 'vdc') need('V', false);
   else if (m === 'idc') need('A', false);
+  else if (WAVE_MODELS[m]) {
+    const r = resolveWave(WAVE_MODELS[m], d.c.config?.wave);
+    if (r.ok) d.value = r.wave;
+    else d.error = { message: `${d.name}: ${r.errors.join('; ')}.`, hint: 'Double-click the source to edit its waveform.' };
+  }
   else if (m === 'diode' || m === 'zener' || m === 'led') {
     const r = m === 'diode' ? diodeModel(d.c.value) : m === 'zener' ? zenerModel(d.c.value) : ledColour(d.c.value, d.c.color);
     if (r.ok) d.value = r.value;
@@ -220,7 +231,7 @@ export function compileDc(doc: SchematicDoc, getSym: GetSym, nl: Netlist, rt: Si
       diagnostics.push({ code: 'sim-value', severity: 'error', message: d.error.message, hint: d.error.hint, at: { components: [d.c.id] } });
     }
     for (const d of modelled) {
-      if (d.binding!.model !== 'vdc' || d.error) continue;
+      if (!V_MODELS.has(d.binding!.model) || d.error) continue;
       const p = d.pinNet[d.binding!.pins.p];
       if (p !== d.pinNet[d.binding!.pins.n]) continue;
       bad = true;
@@ -271,6 +282,18 @@ export function compileDc(doc: SchematicDoc, getSym: GetSym, nl: Netlist, rt: Si
         at: { components: [p.c.id], net: p.net },
       });
     }
+  }
+
+  // 6. Waveform sources in a DC analysis (transient analysis drops this note).
+  const waves = [...built.models.values()].filter((pm) => pm.wave);
+  if (waves.length) {
+    diagnostics.push({
+      code: 'sim-wave-dc',
+      severity: 'info',
+      message: `DC analysis uses each waveform source's value at t = 0 (${waves.map((pm) => pm.name).join(', ')}).`,
+      hint: 'Switch the analysis to Transient to see how voltages and currents change over time.',
+      at: { components: waves.map((pm) => pm.component) },
+    });
   }
 
   return {
@@ -349,14 +372,13 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime): Built {
         break;
       }
       case 'capacitor':
+      case 'inductor': {
+        const el = add(pm.model === 'capacitor' ? { kind: 'C', a: net('p'), b: net('n'), c: d.value as number } : { kind: 'L', a: net('p'), b: net('n'), l: d.value as number, rdc: R_ON });
+        into(pin.p, el, 1);
+        into(pin.n, el, -1);
         pm.main = [pin.p, pin.n];
-        pm.state = 'open at DC';
         break;
-      case 'inductor':
-        resistor('p', 'n', R_ON);
-        pm.main = [pin.p, pin.n];
-        pm.state = 'short at DC';
-        break;
+      }
       case 'switch':
       case 'pushbutton': {
         const closed = pm.model === 'switch' ? cfg?.switchClosed === true : !!rt.pressed?.has(d.c.id);
@@ -386,6 +408,20 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime): Built {
         into(pin.n, el, -1);
         pm.main = [pin.p, pin.n];
         pm.source = { kind: 'V', value: d.value as number };
+        break;
+      }
+      case 'vsine':
+      case 'vsquare':
+      case 'vtriangle':
+      case 'vpulse': {
+        const wave = d.value as Wave;
+        const v0 = waveValue(wave, 0);
+        const el = add({ kind: 'V', p: net('p'), n: net('n'), v: v0, wave });
+        into(pin.p, el, 1);
+        into(pin.n, el, -1);
+        pm.main = [pin.p, pin.n];
+        pm.source = { kind: 'V', value: v0 };
+        pm.wave = wave;
         break;
       }
       case 'idc': {
@@ -430,7 +466,7 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime): Built {
   const touched = new Uint8Array(total);
   raw.forEach((e) => {
     const [a, b] = endsOf(e);
-    if (e.kind !== 'I') g.union(a, b);
+    if (e.kind !== 'I' && e.kind !== 'C') g.union(a, b);
     touched[a] = touched[b] = 1;
   });
   for (const pm of models.values()) for (const n of Object.values(pm.pinNet)) touched[n] = 1;
@@ -524,7 +560,7 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime): Built {
     if (ends.some((k) => nodeOfPseudo[k] < -1)) return;
     const m = (k: number) => nodeOfPseudo[k];
     remap.set(j, elements.length);
-    elements.push(e.kind === 'R' ? { ...e, a: m(e.a), b: m(e.b) } : e.kind === 'V' ? { ...e, p: m(e.p), n: m(e.n) } : e.kind === 'I' ? { ...e, from: m(e.from), to: m(e.to) } : { ...e, a: m(e.a), k: m(e.k) });
+    elements.push(e.kind === 'V' ? { ...e, p: m(e.p), n: m(e.n) } : e.kind === 'I' ? { ...e, from: m(e.from), to: m(e.to) } : e.kind === 'D' ? { ...e, a: m(e.a), k: m(e.k) } : { ...e, a: m(e.a), b: m(e.b) });
     owner.push(rawOwner[j].c.id);
   });
   for (const pm of models.values()) {

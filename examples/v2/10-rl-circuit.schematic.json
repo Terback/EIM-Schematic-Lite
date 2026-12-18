@@ -1,0 +1,277 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-18T20:23:21.347Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "c-V1-1",
+      "symbolId": "vsource_pulse",
+      "name": "Pulse Voltage Source",
+      "ref": "V1",
+      "value": "PULSE 0–5 V 1 kHz 50 %",
+      "x": 100,
+      "y": 200,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-R1-2",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R1",
+      "value": "100",
+      "x": 220,
+      "y": 100,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-L1-3",
+      "symbolId": "inductor",
+      "name": "Inductor",
+      "ref": "L1",
+      "value": "10m",
+      "x": 320,
+      "y": 200,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-PWR4-4",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR4",
+      "value": "GND",
+      "x": 100,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR5-5",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR5",
+      "value": "GND",
+      "x": 320,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    }
+  ],
+  "wires": [
+    {
+      "id": "w_mxtfr0u6r8nag74",
+      "a": {
+        "x": 100,
+        "y": 170
+      },
+      "b": {
+        "x": 100,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "c-V1-1",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u6kahgn75",
+      "a": {
+        "x": 100,
+        "y": 100
+      },
+      "b": {
+        "x": 190,
+        "y": 100
+      },
+      "attach": {
+        "b": {
+          "component": "c-R1-2",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u6r8lbq76",
+      "a": {
+        "x": 250,
+        "y": 100
+      },
+      "b": {
+        "x": 320,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "c-R1-2",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u652lri77",
+      "a": {
+        "x": 320,
+        "y": 100
+      },
+      "b": {
+        "x": 320,
+        "y": 170
+      },
+      "attach": {
+        "b": {
+          "component": "c-L1-3",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u6g4vhp78",
+      "a": {
+        "x": 100,
+        "y": 230
+      },
+      "b": {
+        "x": 100,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-V1-1",
+          "pin": "-"
+        },
+        "b": {
+          "component": "c-PWR4-4",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u6x09i87a",
+      "a": {
+        "x": 320,
+        "y": 230
+      },
+      "b": {
+        "x": 320,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-L1-3",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-PWR5-5",
+          "pin": "1"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [
+    {
+      "id": "t1",
+      "kind": "text",
+      "x": 480,
+      "y": 90,
+      "text": "RL circuit",
+      "size": 13,
+      "rotation": 0,
+      "bold": true
+    },
+    {
+      "id": "t2",
+      "kind": "text",
+      "x": 480,
+      "y": 105,
+      "text": "Time constant τ = L / R = 10 mH / 100 Ω = 0.1 ms. The current cannot jump: it rises as",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t3",
+      "kind": "text",
+      "x": 480,
+      "y": 120,
+      "text": "I = 5 V / 100 Ω × (1 − e^(−t/τ)) → 50 mA, reaching 31.61 mA after 1 τ.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t4",
+      "kind": "text",
+      "x": 480,
+      "y": 135,
+      "text": "The inductor voltage jumps to 5 V at each edge and decays as 5 V × e^(−t/τ);",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t5",
+      "kind": "text",
+      "x": 480,
+      "y": 150,
+      "text": "when the source switches off it goes negative while the inductor keeps the current flowing.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    }
+  ],
+  "shapes": [],
+  "probes": [
+    {
+      "id": "probe-1",
+      "kind": "voltage",
+      "component": "c-V1-1",
+      "pin": "+",
+      "label": "Vin",
+      "color": "#2563eb"
+    },
+    {
+      "id": "probe-2",
+      "kind": "current",
+      "component": "c-L1-3",
+      "label": "I(L1)",
+      "color": "#dc2626"
+    },
+    {
+      "id": "probe-3",
+      "kind": "voltage",
+      "component": "c-L1-3",
+      "pin": "1",
+      "label": "V(L1)",
+      "color": "#16a34a"
+    }
+  ],
+  "simSetup": {
+    "analysis": "tran",
+    "stop": 0.003
+  }
+}

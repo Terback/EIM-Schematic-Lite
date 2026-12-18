@@ -1,5 +1,7 @@
-// V2 toolbar group: Run / Stop DC simulation and the Probe tool.
+// V2 toolbar group: Run / Stop simulation, the analysis (DC / Transient, saved with the project,
+// undoable) and the Probe tool.
 import { useEditor } from '../../store/editorStore';
+import { analysisOf, withSimSetup } from '../setup';
 import { toggleSim, useSim } from './simStore';
 
 const btn = (active: boolean, tone: 'run' | 'stop' | 'tool') =>
@@ -17,6 +19,8 @@ export function SimToolbar() {
   const running = useSim((s) => s.running);
   const probing = useEditor((s) => s.tool.kind === 'probe');
   const setTool = useEditor((s) => s.setTool);
+  const analysis = useEditor((s) => analysisOf(s.doc));
+  const label = analysis === 'tran' ? 'Transient' : 'DC';
   return (
     <div className="flex items-center gap-0.5" data-testid="sim-toolbar">
       <button
@@ -24,7 +28,13 @@ export function SimToolbar() {
         onClick={toggleSim}
         data-testid="sim-run"
         aria-pressed={running}
-        title={running ? 'Stop the DC simulation' : 'Run a DC simulation of the schematic (operating point; updates live while you edit)'}
+        title={
+          running
+            ? 'Stop the simulation'
+            : analysis === 'tran'
+              ? 'Run a transient simulation (voltages and currents over time, shown in the waveform viewer; reruns when you edit)'
+              : 'Run a DC simulation of the schematic (operating point; updates live while you edit)'
+        }
       >
         {running ? (
           <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
@@ -35,8 +45,23 @@ export function SimToolbar() {
             <path d="M3.5 2.2v9.6L11.6 7z" fill="currentColor" />
           </svg>
         )}
-        <span className="hidden min-[1100px]:inline">{running ? 'Stop' : 'Run DC'}</span>
+        <span className="hidden min-[1100px]:inline">{running ? 'Stop' : `Run ${label}`}</span>
       </button>
+      <select
+        className="h-7 shrink-0 rounded-md border border-slate-200 bg-white px-1 text-[12px] text-slate-700 hover:border-slate-300 focus:border-blue-400 focus:outline-none"
+        value={analysis}
+        onChange={(e) => {
+          const s = useEditor.getState();
+          s.commit(withSimSetup(s.doc, { analysis: e.target.value === 'tran' ? 'tran' : undefined }));
+          (e.target as HTMLSelectElement).blur();
+        }}
+        data-testid="sim-analysis"
+        title="Analysis: DC operating point, or Transient (over time). Saved with the project."
+        aria-label="Simulation analysis"
+      >
+        <option value="dc">DC</option>
+        <option value="tran">Transient</option>
+      </select>
       <button
         className={btn(probing, 'tool')}
         onClick={() => setTool(probing ? { kind: 'select' } : { kind: 'probe' })}

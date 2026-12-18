@@ -358,6 +358,21 @@ const AFTER_CONNECTORS: SymbolDef[] = [
     pins: V2, bounds: { x: -12, y: -30, w: 24, h: 60 }, refPos: { x: 18, y: -6 }, valuePos: { x: 18, y: 6 },
     keywords: ['current source', 'source'],
   }),
+  // V2: ideal waveform voltage sources (parameters in config.wave; value = a summary).
+  ...([
+    ['vsource_sine', 'Sine Voltage Source', 'SINE 1 V 1 kHz', 'M -8 0 C -6 -8 -2 -8 0 0 S 6 8 8 0', ['sine', 'ac', 'sinusoidal', 'signal']],
+    ['vsource_square', 'Square Wave Source', 'SQUARE 1 V 1 kHz', 'M -8 4 L -5 4 L -5 -4 L 1 -4 L 1 4 L 6 4 L 6 -4 L 8 -4', ['square', 'clock', 'signal']],
+    ['vsource_triangle', 'Triangle Wave Source', 'TRIANGLE 1 V 1 kHz', 'M -8 2 L -5 -4 L 1 4 L 7 -4 L 8 -2', ['triangle', 'ramp', 'signal']],
+    ['vsource_pulse', 'Pulse Voltage Source', 'PULSE 0–5 V 1 kHz 50 %', 'M -8 4 L -4 4 L -3 -4 L 3 -4 L 4 4 L 8 4', ['pulse', 'step', 'signal']],
+  ] as const).map(([id, name, value, glyph, kw]) =>
+    def({
+      id, name, category: 'Power', refPrefix: 'V', defaultValue: value,
+      body: vleads(12) + circle(0, 0, 12) + path(glyph) + plus(6, -19, 2.5),
+      pins: [{ id: '+', x: 0, y: -30, name: '+' }, { id: '-', x: 0, y: 30, name: '-' }],
+      bounds: { x: -12, y: -30, w: 24, h: 60 }, refPos: { x: 18, y: -6 }, valuePos: { x: 18, y: 6 },
+      keywords: ['voltage source', 'waveform', 'function generator', 'source', ...kw],
+    }),
+  ),
   def({
     id: 'buzzer', name: 'Buzzer', category: 'Other Components', refPrefix: 'BZ', defaultValue: 'Buzzer',
     body: path('M -14 4 L 14 4 A 14 14 0 0 0 -14 4 Z') + line(-10, 4, -10, 20) + line(10, 4, 10, 20) + plus(-17, 12, 2.5),
@@ -404,6 +419,10 @@ const SIM_BINDINGS: Record<string, SimBinding> = {
   battery: { model: 'vdc', pins: { p: '+', n: '-' } },
   vsource_dc: { model: 'vdc', pins: { p: '+', n: '-' } },
   isource: { model: 'idc', pins: { from: '2', to: '1' } },
+  vsource_sine: { model: 'vsine', pins: { p: '+', n: '-' } },
+  vsource_square: { model: 'vsquare', pins: { p: '+', n: '-' } },
+  vsource_triangle: { model: 'vtriangle', pins: { p: '+', n: '-' } },
+  vsource_pulse: { model: 'vpulse', pins: { p: '+', n: '-' } },
 };
 
 export const BUILTIN_SYMBOLS: SymbolDef[] = [...BEFORE_CONNECTORS, ...AFTER_CONNECTORS].map((s) => (SIM_BINDINGS[s.id] ? { ...s, sim: SIM_BINDINGS[s.id] } : s));

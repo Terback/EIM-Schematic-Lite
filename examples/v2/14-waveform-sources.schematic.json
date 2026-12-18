@@ -1,0 +1,686 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-18T20:23:21.348Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "c-V1-1",
+      "symbolId": "vsource_sine",
+      "name": "Sine Voltage Source",
+      "ref": "V1",
+      "value": "SINE 2 V +1 V 500 Hz",
+      "x": 100,
+      "y": 200,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true,
+      "config": {
+        "wave": {
+          "amplitude": 2,
+          "offset": 1,
+          "frequency": 500
+        }
+      }
+    },
+    {
+      "id": "c-R1-2",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R1",
+      "value": "1k",
+      "x": 320,
+      "y": 200,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-V2-3",
+      "symbolId": "vsource_square",
+      "name": "Square Wave Source",
+      "ref": "V2",
+      "value": "SQUARE 1 V 1 kHz 25 %",
+      "x": 440,
+      "y": 200,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true,
+      "config": {
+        "wave": {
+          "duty": 25
+        }
+      }
+    },
+    {
+      "id": "c-R2-4",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R2",
+      "value": "1k",
+      "x": 660,
+      "y": 200,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-V3-5",
+      "symbolId": "vsource_triangle",
+      "name": "Triangle Wave Source",
+      "ref": "V3",
+      "value": "TRIANGLE 1 V 1 kHz",
+      "x": 780,
+      "y": 200,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-R3-6",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R3",
+      "value": "1k",
+      "x": 1000,
+      "y": 200,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-V4-7",
+      "symbolId": "vsource_pulse",
+      "name": "Pulse Voltage Source",
+      "ref": "V4",
+      "value": "PULSE 0–5 V 1 kHz 30 %",
+      "x": 1120,
+      "y": 200,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true,
+      "config": {
+        "wave": {
+          "duty": 30,
+          "rise": 0.0001,
+          "fall": 0.0001
+        }
+      }
+    },
+    {
+      "id": "c-R4-8",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R4",
+      "value": "1k",
+      "x": 1340,
+      "y": 200,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-PWR9-9",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR9",
+      "value": "GND",
+      "x": 100,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR10-10",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR10",
+      "value": "GND",
+      "x": 320,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR11-11",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR11",
+      "value": "GND",
+      "x": 440,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR12-12",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR12",
+      "value": "GND",
+      "x": 660,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR13-13",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR13",
+      "value": "GND",
+      "x": 780,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR14-14",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR14",
+      "value": "GND",
+      "x": 1000,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR15-15",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR15",
+      "value": "GND",
+      "x": 1120,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR16-16",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR16",
+      "value": "GND",
+      "x": 1340,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    }
+  ],
+  "wires": [
+    {
+      "id": "w_mxtfr0u77me0k98",
+      "a": {
+        "x": 100,
+        "y": 170
+      },
+      "b": {
+        "x": 100,
+        "y": 120
+      },
+      "attach": {
+        "a": {
+          "component": "c-V1-1",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u78juyd99",
+      "a": {
+        "x": 100,
+        "y": 120
+      },
+      "b": {
+        "x": 320,
+        "y": 120
+      }
+    },
+    {
+      "id": "w_mxtfr0u7r1vka9a",
+      "a": {
+        "x": 320,
+        "y": 120
+      },
+      "b": {
+        "x": 320,
+        "y": 170
+      },
+      "attach": {
+        "b": {
+          "component": "c-R1-2",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u71prdr9b",
+      "a": {
+        "x": 100,
+        "y": 230
+      },
+      "b": {
+        "x": 100,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-V1-1",
+          "pin": "-"
+        },
+        "b": {
+          "component": "c-PWR9-9",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u7ukua49d",
+      "a": {
+        "x": 320,
+        "y": 230
+      },
+      "b": {
+        "x": 320,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-R1-2",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-PWR10-10",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u7wxpl19f",
+      "a": {
+        "x": 440,
+        "y": 170
+      },
+      "b": {
+        "x": 440,
+        "y": 120
+      },
+      "attach": {
+        "a": {
+          "component": "c-V2-3",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u7a2iqa9g",
+      "a": {
+        "x": 440,
+        "y": 120
+      },
+      "b": {
+        "x": 660,
+        "y": 120
+      }
+    },
+    {
+      "id": "w_mxtfr0u7no0h59h",
+      "a": {
+        "x": 660,
+        "y": 120
+      },
+      "b": {
+        "x": 660,
+        "y": 170
+      },
+      "attach": {
+        "b": {
+          "component": "c-R2-4",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u7w36bu9i",
+      "a": {
+        "x": 440,
+        "y": 230
+      },
+      "b": {
+        "x": 440,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-V2-3",
+          "pin": "-"
+        },
+        "b": {
+          "component": "c-PWR11-11",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u7jdaul9k",
+      "a": {
+        "x": 660,
+        "y": 230
+      },
+      "b": {
+        "x": 660,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-R2-4",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-PWR12-12",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u7mocj29m",
+      "a": {
+        "x": 780,
+        "y": 170
+      },
+      "b": {
+        "x": 780,
+        "y": 120
+      },
+      "attach": {
+        "a": {
+          "component": "c-V3-5",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u796jyb9n",
+      "a": {
+        "x": 780,
+        "y": 120
+      },
+      "b": {
+        "x": 1000,
+        "y": 120
+      }
+    },
+    {
+      "id": "w_mxtfr0u7esuof9o",
+      "a": {
+        "x": 1000,
+        "y": 120
+      },
+      "b": {
+        "x": 1000,
+        "y": 170
+      },
+      "attach": {
+        "b": {
+          "component": "c-R3-6",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u7w3x6l9p",
+      "a": {
+        "x": 780,
+        "y": 230
+      },
+      "b": {
+        "x": 780,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-V3-5",
+          "pin": "-"
+        },
+        "b": {
+          "component": "c-PWR13-13",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u7j34ok9r",
+      "a": {
+        "x": 1000,
+        "y": 230
+      },
+      "b": {
+        "x": 1000,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-R3-6",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-PWR14-14",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u7n88cm9t",
+      "a": {
+        "x": 1120,
+        "y": 170
+      },
+      "b": {
+        "x": 1120,
+        "y": 120
+      },
+      "attach": {
+        "a": {
+          "component": "c-V4-7",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u7ounfl9u",
+      "a": {
+        "x": 1120,
+        "y": 120
+      },
+      "b": {
+        "x": 1340,
+        "y": 120
+      }
+    },
+    {
+      "id": "w_mxtfr0u7d61599v",
+      "a": {
+        "x": 1340,
+        "y": 120
+      },
+      "b": {
+        "x": 1340,
+        "y": 170
+      },
+      "attach": {
+        "b": {
+          "component": "c-R4-8",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u7thyj49w",
+      "a": {
+        "x": 1120,
+        "y": 230
+      },
+      "b": {
+        "x": 1120,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-V4-7",
+          "pin": "-"
+        },
+        "b": {
+          "component": "c-PWR15-15",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u7yky689y",
+      "a": {
+        "x": 1340,
+        "y": 230
+      },
+      "b": {
+        "x": 1340,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-R4-8",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-PWR16-16",
+          "pin": "1"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [
+    {
+      "id": "t1",
+      "kind": "text",
+      "x": 100,
+      "y": 330,
+      "text": "Waveform sources",
+      "size": 13,
+      "rotation": 0,
+      "bold": true
+    },
+    {
+      "id": "t2",
+      "kind": "text",
+      "x": 100,
+      "y": 345,
+      "text": "Double-click a source to set its waveform: amplitude (peak), DC offset, frequency, duty cycle, phase, delay,",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t3",
+      "kind": "text",
+      "x": 100,
+      "y": 360,
+      "text": "and for the pulse: low / high levels and rise / fall times. These settings are saved with the project.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t4",
+      "kind": "text",
+      "x": 100,
+      "y": 375,
+      "text": "Sine 2 V peak + 1 V offset: −1 V … 3 V. Square 25 % duty: high a quarter of each period.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t5",
+      "kind": "text",
+      "x": 100,
+      "y": 390,
+      "text": "Pulse 0–5 V with 0.1 ms edges. The value text updates when you change the waveform.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    }
+  ],
+  "shapes": [],
+  "probes": [
+    {
+      "id": "probe-1",
+      "kind": "voltage",
+      "component": "c-V1-1",
+      "pin": "+",
+      "label": "Sine",
+      "color": "#2563eb"
+    },
+    {
+      "id": "probe-2",
+      "kind": "voltage",
+      "component": "c-V2-3",
+      "pin": "+",
+      "label": "Square",
+      "color": "#dc2626"
+    },
+    {
+      "id": "probe-3",
+      "kind": "voltage",
+      "component": "c-V3-5",
+      "pin": "+",
+      "label": "Triangle",
+      "color": "#16a34a"
+    },
+    {
+      "id": "probe-4",
+      "kind": "voltage",
+      "component": "c-V4-7",
+      "pin": "+",
+      "label": "Pulse",
+      "color": "#9333ea"
+    }
+  ],
+  "simSetup": {
+    "analysis": "tran",
+    "stop": 0.005
+  }
+}

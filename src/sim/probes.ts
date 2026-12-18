@@ -87,7 +87,7 @@ export function removeProbe(doc: SchematicDoc, id: string): SchematicDoc {
   return keep.length ? { ...rest, probes: keep } : rest;
 }
 
-export function updateProbe(doc: SchematicDoc, id: string, patch: Partial<Pick<Probe, 'label' | 'color'>>): SchematicDoc {
+export function updateProbe(doc: SchematicDoc, id: string, patch: Partial<Pick<Probe, 'label' | 'color' | 'hidden'>>): SchematicDoc {
   return {
     ...doc,
     probes: (doc.probes ?? []).map((p) => {
@@ -95,6 +95,7 @@ export function updateProbe(doc: SchematicDoc, id: string, patch: Partial<Pick<P
       const n = { ...p, ...patch };
       if (!n.label?.trim()) delete n.label;
       else n.label = n.label.trim().slice(0, 40);
+      if (!n.hidden) delete n.hidden;
       return n;
     }),
   };

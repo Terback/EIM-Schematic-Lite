@@ -138,6 +138,8 @@ export interface InstrumentConfig {
   switchThrow?: '2' | '3';
   /** V2 potentiometer wiper position, 0–100 % from pin 1 to pin 2 (absent = 50). */
   wiper?: number;
+  /** V2 waveform voltage source parameters (absent fields = defaults of the source shape). */
+  wave?: WaveConfig;
   /** All instruments: opacity of the product illustration, 0–100 % (terminals stay opaque). */
   opacity?: number;
 }
@@ -627,6 +629,8 @@ export interface SchematicDoc {
   images?: Record<string, ImageAsset>;
   /** V2 pinned simulation probes (absent when there are none: use `?? []`). Never results. */
   probes?: Probe[];
+  /** V2 simulation setup (analysis and transient settings; absent = DC, default transient). */
+  simSetup?: SimSetup;
   /** Custom symbol definitions used by this document (built-ins are not embedded). */
   symbols: Record<string, SymbolDef>;
 }
@@ -649,6 +653,37 @@ export interface Probe {
   label?: string;
   /** Tag colour #rrggbb (absent = default). */
   color?: string;
+  /** Not drawn in the waveform viewer (absent = drawn). */
+  hidden?: boolean;
+}
+
+/**
+ * V2 waveform source parameters (SI units: V, Hz, %, degrees, s). Which ones apply depends on the
+ * source shape (src/sim/models/waves.ts).
+ */
+export interface WaveConfig {
+  amplitude?: number;
+  offset?: number;
+  frequency?: number;
+  duty?: number;
+  phase?: number;
+  delay?: number;
+  low?: number;
+  high?: number;
+  rise?: number;
+  fall?: number;
+}
+
+/** V2 simulation setup saved with the project (like an LTspice analysis directive). */
+export interface SimSetup {
+  /** Analysis run by Run (absent = 'dc'). */
+  analysis?: 'dc' | 'tran';
+  /** Transient stop time in seconds (absent = automatic: 5 periods of the slowest source, else 10 ms). */
+  stop?: number;
+  /** Largest time step in seconds (absent = automatic). */
+  maxStep?: number;
+  /** Initial state: DC operating point (absent) or every capacitor discharged / inductor current zero. */
+  start?: 'op' | 'zero';
 }
 
 export type ItemType = 'component' | 'wire' | 'junction' | 'text' | 'shape' | 'noconnect';

@@ -15,6 +15,9 @@ import { HeaderFields, type HeaderDraft } from './HeaderFields';
 import { headerShape, headerSymbolId, headerValue, parsePinNames, removedHeaderPins } from '../../library/builtin/pinHeader';
 import { pinWorldPositions } from '../../editor/geometry/bounds';
 import { samePoint } from '../../editor/geometry/snap';
+import { simBindingOf } from '../../sim/models/compile';
+import { storedWave, waveSummary, WAVE_MODELS } from '../../sim/models/waves';
+import { readWaveDraft, waveDraftOf, WaveFields, type WaveDraft } from '../../sim/ui/WaveFields';
 
 /** E / double-click: compact component property editor. */
 export function PropertiesDialog({ id }: { id: string }) {
@@ -46,8 +49,25 @@ export function PropertiesDialog({ id }: { id: string }) {
     const shape = hs && headerShape(hs);
     return shape ? { ...shape, names: c?.config?.pinNames ?? [], numbers: hs.header ? (c?.config?.showPinNumbers ?? true) : false } : null;
   });
+  // V2: waveform voltage sources (simulation settings, document data).
+  const [waveDraft, setWaveDraft] = useState<WaveDraft | null>(() => {
+    const ws = c ? WAVE_MODELS[simBindingOf(getSym(c.symbolId))?.model ?? ''] : undefined;
+    return ws ? waveDraftOf(ws, c?.config?.wave) : null;
+  });
   if (!c) return null;
   const sym = getSym(c.symbolId);
+  const waveShape = WAVE_MODELS[simBindingOf(sym)?.model ?? ''];
+  const waveRead = waveShape && waveDraft ? readWaveDraft(waveShape, waveDraft) : null;
+  const waveErrors = waveRead && !waveRead.ok ? waveRead.errors : [];
+  /** Config with the edited waveform; the value text follows it while it is the automatic summary. */
+  const wavePatch = () => {
+    if (!waveShape || !waveRead?.ok) return {};
+    const { wave: _old, ...rest } = c.config ?? {};
+    const wave = storedWave(waveShape, waveRead.wave);
+    const config = wave ? { ...rest, wave } : Object.keys(rest).length ? rest : undefined;
+    const auto = value === waveSummary(waveShape, c.config?.wave) || value.trim() === '';
+    return { config, ...(auto ? { value: waveSummary(waveShape, wave) } : {}) };
+  };
   // Breadboards and parts inserted into one keep their physical size (holes and pins must align).
   const sizeLocked = isBreadboard(sym) || !!c.mount?.hole;
   const board = c.mount ? doc.components.find((b) => b.id === c.mount!.board) : undefined;
@@ -183,6 +203,7 @@ export function PropertiesDialog({ id }: { id: string }) {
     ...(inst || physCfg ? { config: unchangedConfig() ? c.config : configFor(cfg) } : {}),
     ...(hdr ? { config: headerConfig(hdr) } : {}),
     ...(resetLabels ? { refPos: undefined, valuePos: undefined, productPos: undefined } : {}),
+    ...wavePatch(),
   });
 
   /** Apply pending field edits, then edit the stretchable leads on the canvas / reset them. */
@@ -205,6 +226,7 @@ export function PropertiesDialog({ id }: { id: string }) {
   };
 
   const apply = () => {
+    if (waveErrors.length) return;
     if (errors.length) {
       setVoltageReveal(true);
       return;
@@ -227,7 +249,7 @@ export function PropertiesDialog({ id }: { id: string }) {
           <button className="btn" onClick={close}>
             Cancel
           </button>
-          <button className="btn-primary" onClick={apply} disabled={shownErrors.length > 0} data-testid="props-ok">
+          <button className="btn-primary" onClick={apply} disabled={shownErrors.length > 0 || waveErrors.length > 0} data-testid="props-ok">
             OK
           </button>
         </>
@@ -286,6 +308,7 @@ export function PropertiesDialog({ id }: { id: string }) {
           </div>
         )}
         {hdr && <HeaderFields draft={hdr} onChange={setHdr} />}
+        {waveShape && waveDraft && <WaveFields shape={waveShape} draft={waveDraft} onChange={setWaveDraft} errors={waveErrors} />}
         {sym.physical?.slider && (
           <div className="col-span-2 flex items-center gap-3 text-[12px] text-slate-600" data-testid="props-switch">
             <span className="label mb-0">Switch position</span>

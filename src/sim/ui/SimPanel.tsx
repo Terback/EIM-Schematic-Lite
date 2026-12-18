@@ -13,6 +13,7 @@ import { naturalCompare } from '../netlist/identity';
 import { showDiagnostic } from './netUi';
 import { SEVERITY_COLOR } from './NetOverlay';
 import { press, release, setWiper, stopSim, toggleSwitch, useSim } from './simStore';
+import { fmtT } from './plot';
 
 const SEVERITY_LABEL: Record<Severity, string> = { error: 'Error', warning: 'Warning', info: 'Note' };
 
@@ -21,6 +22,10 @@ export function SimPanel() {
   const res = useSim((s) => s.result);
   const ms = useSim((s) => s.ms);
   const pressed = useSim((s) => s.pressed);
+  const analysis = useSim((s) => s.analysis);
+  const tranRun = useSim((s) => s.tran);
+  const progress = useSim((s) => s.progress);
+  const cursorA = useSim((s) => s.cursorA);
   const doc = useEditor((s) => s.doc);
   const getSym = useEditor((s) => s.getSym);
   const commit = useEditor((s) => s.commit);
@@ -32,7 +37,19 @@ export function SimPanel() {
 
   const diags = (res?.diagnostics ?? []).filter((d) => d.code.startsWith('sim-'));
   const errors = diags.filter((d) => d.severity === 'error').length;
-  const status = !res
+  const tr = tranRun?.tran;
+  const tranEnd = tr && tr.points ? tr.t[tr.points - 1] : 0;
+  const status = analysis === 'tran'
+    ? progress !== null && !res
+      ? 'Simulating…'
+      : !res
+        ? 'Starting…'
+        : !res.stats.elements
+          ? 'Nothing to simulate'
+          : cursorA !== null
+            ? `values at A = ${fmtT(cursorA)}`
+            : `values at t = ${fmtT(tranEnd)}`
+    : !res
     ? 'Starting…'
     : !res.stats.elements
       ? 'Nothing to simulate'
@@ -53,7 +70,7 @@ export function SimPanel() {
     >
       <div className="flex items-center gap-2 border-b border-slate-200 px-3 py-2">
         <span className={`h-2 w-2 rounded-full ${errors || (res && !res.ok) ? 'bg-red-500' : 'bg-emerald-500'}`} />
-        <span className="font-semibold text-slate-800">DC simulation</span>
+        <span className="font-semibold text-slate-800">{analysis === 'tran' ? 'Transient' : 'DC simulation'}</span>
         <span className="tabular-nums text-slate-500" data-testid="sim-status">
           {status}
         </span>
@@ -188,7 +205,9 @@ export function SimPanel() {
               ))}
             </Section>
           )}
-          <p className="px-2 pb-1 pt-2 text-[11px] text-slate-400">Ideal models · DC operating point · values are not saved</p>
+          <p className="px-2 pb-1 pt-2 text-[11px] text-slate-400">
+            {analysis === 'tran' ? 'Ideal models · transient · values at cursor A, else the end of the run · not saved' : 'Ideal models · DC operating point · values are not saved'}
+          </p>
         </div>
       )}
     </div>

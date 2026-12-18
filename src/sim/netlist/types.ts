@@ -74,7 +74,9 @@ export type DiagnosticCode =
   | 'sim-short-circuit'
   | 'sim-led-overcurrent'
   | 'sim-led-reverse'
-  | 'sim-no-convergence';
+  | 'sim-no-convergence'
+  | 'sim-wave-dc'
+  | 'sim-tran-failed';
 
 export interface DiagnosticTarget {
   components?: string[];

@@ -262,6 +262,15 @@ export function parseInstrumentConfig(v: unknown): InstrumentConfig | undefined 
   if (v.switchClosed === true) out.switchClosed = true;
   if (v.switchThrow === '2' || v.switchThrow === '3') out.switchThrow = v.switchThrow;
   if (typeof v.wiper === 'number' && Number.isFinite(v.wiper) && v.wiper >= 0 && v.wiper <= 100) out.wiper = v.wiper;
+  // V2 waveform source parameters: finite numbers only (ranges are checked by the simulator).
+  if (v.wave && typeof v.wave === 'object' && !Array.isArray(v.wave)) {
+    const src = v.wave as Record<string, unknown>;
+    const wave: Record<string, number> = {};
+    for (const k of ['amplitude', 'offset', 'frequency', 'duty', 'phase', 'delay', 'low', 'high', 'rise', 'fall']) {
+      if (typeof src[k] === 'number' && Number.isFinite(src[k])) wave[k] = src[k] as number;
+    }
+    if (Object.keys(wave).length) out.wave = wave;
+  }
   return Object.keys(out).length ? out : undefined;
 }
 

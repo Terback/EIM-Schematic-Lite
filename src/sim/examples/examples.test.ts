@@ -1,5 +1,5 @@
-// V2 Milestone 2 example projects: every committed file in examples/v2 is simulated and its pinned
-// probes must read the expected values. Regenerate the files with
+// V2 example projects: every committed file in examples/v2 is simulated (DC, or transient when the
+// file says so) and its pinned probes must read the expected values. Regenerate the files with
 //   UPDATE_V2_EXAMPLES=1 npx vitest run src/sim/examples
 import { describe, expect, it } from 'vitest';
 import { parseProject, serializeProject } from '../../persistence/serialize';
@@ -7,6 +7,9 @@ import { DEFAULT_SETTINGS } from '../../store/editorStore';
 import { resolveSymbol } from '../../library/registry';
 import { simulateDc } from '../analyze';
 import { probeReading } from '../probes';
+import { measure, probeTrace, simulateTran } from '../transient';
+import { formatSi } from '../models/values';
+import { valueAt } from '../ui/plot';
 import { buildExamples } from './build';
 
 const fs: {
@@ -28,6 +31,22 @@ if (env.UPDATE_V2_EXAMPLES) {
 describe('V2 example projects (examples/v2)', () => {
   it.each(examples.map((e) => [e.file, e] as const))('%s simulates to the documented values', (file, ex) => {
     const doc = parseProject(fs.readFileSync(`${DIR}/${file}.schematic.json`, 'utf8')).doc;
+    if (ex.tran) {
+      expect(doc.simSetup?.analysis).toBe('tran');
+      const run = simulateTran(doc, getSym);
+      expect(run.ok).toBe(true);
+      expect(run.diagnostics.filter((d) => d.severity !== 'info').map((d) => d.message)).toEqual([]);
+      expect(run.nl.diagnostics.filter((d) => d.severity !== 'info').map((d) => `${d.code}: ${d.message}`)).toEqual([]);
+      const got = ex.tran.map((c) => {
+        const p = doc.probes!.find((x) => x.label === c.probe)!;
+        const tr = probeTrace(run, p)!;
+        const t = run.tran!.t;
+        const v = c.at !== undefined ? valueAt(t, tr.y, c.at) : measure(t, tr.y, c.from, c.to)[c.measure!];
+        return { ...c, text: formatSi(v, c.measure === 'frequency' ? 'Hz' : tr.unit) };
+      });
+      expect(got).toEqual(ex.tran);
+      return;
+    }
     const res = simulateDc(doc, getSym);
     const readings = Object.fromEntries((doc.probes ?? []).map((p) => [p.label!, probeReading(p, res.nl, res).text]));
     expect(readings).toEqual(ex.expect);

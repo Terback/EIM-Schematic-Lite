@@ -1260,3 +1260,85 @@ reference (info). After solving: a source above 10 A is a short circuit (error),
   SPDT, the potentiometer slider, LED glow, the mistakes example, and that the rendered scene
   (= exports) is unchanged while simulating.
 - V1 golden test unchanged.
+
+
+## 22. Milestone 3 implementation notes (transient simulation)
+
+### 22.1 Pipeline and settings
+
+`extractNetlist` → `compileDc` (unchanged; it now also emits C, L and waveform V elements) →
+`solveTran` (`src/sim/engine/tran.ts`, in its own Web Worker, `worker/tranWorker.ts` through
+`tranAsync`) → `finishTran` / `snapshotAt` / `probeTrace` (`src/sim/transient.ts`). The analysis
+and its settings are document data, `doc.simSetup` (analysis, stop, maxStep, start), undoable and
+saved only when not default. The waveforms, cursors and zoom are session state.
+
+A transient run starts 150 ms after the last change; a newer change terminates the worker (the
+run stops at once) and starts again. A change that leaves the compiled circuit, its node keys and
+the settings identical (a probe, a label text, moving parts) keeps the finished waveforms.
+
+### 22.2 Numerical method
+
+- Companion models: capacitor TR g = 2C/h, i_eq = −(g·v_n + i_n); BE g = C/h, i_eq = −g·v_n.
+  Inductor TR g = h/2L, i_eq = i_n + g·v_n; BE g = h/L, i_eq = i_n. Stamped through the DC
+  Newton (`newton(…, { reactive, t })`), so diodes work unchanged.
+- Trapezoidal rule, with a backward-Euler step at t = 0 and after every waveform corner (where
+  the derivative jumps), which avoids the trapezoidal ringing after discontinuities.
+- Time step: the local truncation error h³/12·x‴ of every capacitor voltage and inductor
+  current, x‴ from third divided differences; tolerance 1e-4 relative to the running peak plus a
+  small absolute floor; rejected steps shrink by the cube-root rule, accepted ones grow up to 2×,
+  never above maxStep. Newton failure divides the step by 8; below a minimum step the run stops
+  with "no convergence at t = …". Every waveform corner is hit exactly (`circuitBreakpoints`).
+- Automatic settings: stop = 5 periods of the slowest source (plus its delay), else 10 ms;
+  maxStep = stop / 1000 and ≤ shortest period / 200. At most 200 000 points: beyond that the run
+  stops with an error naming the time reached and suggesting a shorter duration or a larger
+  maximum step; the points so far are shown.
+- Initial state: the DC operating point at t = 0 (capacitors open, inductors 1 mΩ, sources at
+  their t = 0 value), or 'zero' (capacitors discharged, inductor currents 0).
+- Edges of "instant" waveforms (square, pulse without rise / fall) last 10⁻⁶ of a period, so the
+  source is a continuous function and the solver steps onto both ends of each edge.
+
+### 22.3 Waveform sources (fidelity `ideal`)
+
+| Symbol | Model | Parameters (`config.wave`, defaults) |
+|---|---|---|
+| Sine Voltage Source | vsine | amplitude 1 V (peak), offset 0, frequency 1 kHz, phase 0°, delay 0 |
+| Square Wave Source | vsquare | amplitude 1 V, offset 0, 1 kHz, duty 50 %, delay 0 (offset ± amplitude) |
+| Triangle Wave Source | vtriangle | amplitude 1 V, offset 0, 1 kHz, duty (rising part) 50 %, delay 0 |
+| Pulse Voltage Source | vpulse | low 0 V, high 5 V, 1 kHz, duty 50 %, delay 0, rise / fall 0 (= edge) |
+
+Invalid values (frequency ≤ 0 or > 1 GHz, duty outside 1–99 %, negative delay, rise + fall not
+shorter than the period …) are `sim-value` errors that stop the source's cluster. In DC analysis a
+waveform source uses its value at t = 0 and an info message (`sim-wave-dc`) says so.
+
+### 22.4 Viewer and measurements
+
+- One trace per pinned probe (voltage: net minus optional reference net; current: the part's DC
+  reading convention). Voltages on the left axis, currents on the right; each axis auto-scales to
+  its visible traces (1-2-5 per division) unless V/div or A/div is set. 10 × 8 divisions.
+- Drawing decimates to at most two points (min and max) per pixel column, so peaks survive.
+- Cursors snap to computed time points, so the viewer and the schematic (probe tags, hover,
+  panel, which show cursor A, else the end) display the same computed values.
+- Measurements over A–B (both set) or the visible time: peak-peak, min, max, time-weighted
+  average and RMS, frequency from rising mid-level crossings (10 % hysteresis) — reported only
+  when the crossings are evenly spaced and the signal repeats (y(t + T) ≈ y(t) within 5 % of
+  peak-peak), never for a ringing or settling signal.
+- Ratings are checked over the whole run: a source above 10 A at any time (short circuit), an LED
+  above 30 mA or 5 V reverse, each message naming the time of the worst case.
+
+### 22.5 Verification
+
+- `src/sim/tran.test.ts`: waveform values, breakpoints, validation and summaries; RC charging
+  (max error < 2 mV of 5 V) and current; RC from the operating point; RC charge / discharge by a
+  pulse; RL current and voltage; RC low-pass and high-pass with a sine against the exact solution
+  including the start-up term; series RLC under-, critically and over-damped against the closed
+  forms (< 3 mV of 1 V; measured 0.07 % / 0.006 % / 0.0006 %); a nearly lossless LC keeps its
+  amplitude and frequency; a half-wave rectifier against Vp − Vf and I / (f·C); automatic settings;
+  exact corner steps; snapshots; the point limit and error messages; measurements.
+- `src/sim/tranUi.test.ts`: 1-2-5 scales, interpolation, decimation, value entry, dialog drafts,
+  `simSetup` / `config.wave` / `hidden` round trip and sanitising.
+- `src/sim/examples/examples.test.ts`: examples 09–15 measure their documented values.
+- `e2e/transient.mjs` (Edge, production build): 52 checks — analysis selector, background run and
+  progress, traces, cursors and their link to the schematic, zoom / pan / fit, trace visibility and
+  duration as undoable document data, live reruns on edits, the waveform dialog, DC mode with
+  waveform sources, the point-limit error, responsiveness during a long run (main thread lag
+  < 250 ms; measured 7 ms) and cancellation, and that the scene (= exports) is unchanged.

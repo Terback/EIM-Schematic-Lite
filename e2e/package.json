@@ -29,7 +29,8 @@
     "review-v094": "node review-v094.mjs http://localhost:4317/ ../review/v0.9.4",
     "examples": "node examples.mjs http://localhost:4317/ output/examples",
     "connectivity": "node connectivity.mjs http://localhost:4317/ output/connectivity",
-    "sim": "node sim.mjs http://localhost:4317/ output/sim"
+    "sim": "node sim.mjs http://localhost:4317/ output/sim",
+    "transient": "node transient.mjs http://localhost:4317/ output/transient"
   },
   "devDependencies": {
     "playwright-core": "^1.66.0"

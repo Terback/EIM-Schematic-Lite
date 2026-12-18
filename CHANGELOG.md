@@ -5,6 +5,41 @@ The project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] - V2 development (branch develop/v2, not deployed)
 
+### V2 Milestone 3: transient simulation and waveform viewer
+- Analysis selector next to Run: DC or Transient. The choice, the duration, the maximum time step
+  and the initial state (DC operating point, or everything discharged) are saved with the project
+  and undoable; empty duration / step = automatic (5 periods of the slowest source, else 10 ms;
+  step ≤ duration / 1000 and ≤ period / 200).
+- Ideal waveform voltage sources (Standard Library → Power): sine (amplitude, offset, frequency,
+  phase, delay), square and triangle (amplitude, offset, frequency, duty cycle, delay) and pulse
+  (low / high level, frequency, duty cycle, delay, rise / fall time). Set in the Properties dialog
+  (SI prefixes: 1k, 10m, 500u …); invalid settings are errors, never clamped; the value text follows
+  the waveform. In DC analysis a waveform source uses its value at t = 0 (a note says so).
+- Capacitors and inductors store energy: trapezoidal integration (backward Euler at t = 0 and
+  after every waveform corner), automatic time step from the local truncation error, steps onto
+  every corner exactly, Newton step reduction on difficult steps. A run that cannot finish says
+  where it stopped and why, and keeps the waveforms up to there; more than 200 000 points is
+  reported with a hint.
+- Runs in a background worker with a progress bar; every edit reruns it (an older run is
+  cancelled); edits that do not change the circuit (probes, labels, moving parts) keep the result.
+- Waveform viewer (docked below the canvas, resizable, collapsible): every pinned probe as a
+  trace (voltages left axis, currents right axis), 10 × 8 grid, Time/div, V/div, A/div (1-2-5 or
+  automatic), wheel zoom, drag pan, Fit; cursors A and B (click / Shift+click, draggable, snapped
+  to computed points) with Δt and 1/Δt; per trace: value at A and B, B − A, peak-peak, min, max,
+  average, RMS and frequency (over A–B, else the visible time; only for signals that really
+  repeat). Traces can be hidden (saved with the probe). The schematic's probe tags, hover readings
+  and the results panel show the values at cursor A, else at the end of the run.
+- Short circuits and LED ratings are checked over the whole run (with the time of the worst case).
+- Example projects `examples/v2/09`–`15`: RC charging / discharging, RL, RC low-pass and
+  high-pass, series RLC (underdamped and critically damped), the four waveform sources, and a
+  half-wave rectifier with a smoothing capacitor; each checked by a test.
+- Accuracy tests against analytical solutions: RC charge (within 2 mV of 5 V), RC discharge, RL
+  current rise, RC low-pass and high-pass driven by a sine including the start-up transient
+  (within 3 mV), series RLC under / critically / over-damped (within 3 mV of 1 V), a nearly lossless
+  LC (no numerical damping), and a rectifier against the ripple formula.
+- Design Mode is unchanged: the V1 golden test still requires byte-identical exports; waveforms,
+  cursors and readings are never in the document, history, autosave or exports.
+
 ### V2 Milestone 2: DC schematic simulation
 - Run DC (toolbar): a DC operating point of the schematic, recomputed live on every edit (values,
   wiring, switch positions, undo / redo) in a Web Worker. Stop clears every reading.

@@ -1,0 +1,358 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-18T20:23:21.348Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "c-V1-1",
+      "symbolId": "vsource_sine",
+      "name": "Sine Voltage Source",
+      "ref": "V1",
+      "value": "SINE 10 V 50 Hz",
+      "x": 100,
+      "y": 220,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true,
+      "config": {
+        "wave": {
+          "amplitude": 10,
+          "frequency": 50
+        }
+      }
+    },
+    {
+      "id": "c-D1-2",
+      "symbolId": "diode",
+      "name": "Diode",
+      "ref": "D1",
+      "value": "1N4001",
+      "x": 220,
+      "y": 100,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-C1-3",
+      "symbolId": "capacitor_pol",
+      "name": "Polarized Capacitor",
+      "ref": "C1",
+      "value": "100u",
+      "x": 340,
+      "y": 220,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-RL-4",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "RL",
+      "value": "1k",
+      "x": 440,
+      "y": 220,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-PWR5-5",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR5",
+      "value": "GND",
+      "x": 100,
+      "y": 270,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR6-6",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR6",
+      "value": "GND",
+      "x": 340,
+      "y": 270,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR7-7",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR7",
+      "value": "GND",
+      "x": 440,
+      "y": 270,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    }
+  ],
+  "wires": [
+    {
+      "id": "w_mxtfr0u7lxawaa4",
+      "a": {
+        "x": 100,
+        "y": 190
+      },
+      "b": {
+        "x": 100,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "c-V1-1",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u7qsslja5",
+      "a": {
+        "x": 100,
+        "y": 100
+      },
+      "b": {
+        "x": 190,
+        "y": 100
+      },
+      "attach": {
+        "b": {
+          "component": "c-D1-2",
+          "pin": "A"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u78fztca6",
+      "a": {
+        "x": 250,
+        "y": 100
+      },
+      "b": {
+        "x": 340,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "c-D1-2",
+          "pin": "K"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u7dbvpba9",
+      "a": {
+        "x": 340,
+        "y": 100
+      },
+      "b": {
+        "x": 440,
+        "y": 100
+      }
+    },
+    {
+      "id": "w_mxtfr0u743lg0a7",
+      "a": {
+        "x": 440,
+        "y": 100
+      },
+      "b": {
+        "x": 440,
+        "y": 190
+      },
+      "attach": {
+        "b": {
+          "component": "c-RL-4",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u77c7c2a8",
+      "a": {
+        "x": 340,
+        "y": 100
+      },
+      "b": {
+        "x": 340,
+        "y": 190
+      },
+      "attach": {
+        "b": {
+          "component": "c-C1-3",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u7hox8saa",
+      "a": {
+        "x": 100,
+        "y": 250
+      },
+      "b": {
+        "x": 100,
+        "y": 270
+      },
+      "attach": {
+        "a": {
+          "component": "c-V1-1",
+          "pin": "-"
+        },
+        "b": {
+          "component": "c-PWR5-5",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u7dldf0ac",
+      "a": {
+        "x": 340,
+        "y": 250
+      },
+      "b": {
+        "x": 340,
+        "y": 270
+      },
+      "attach": {
+        "a": {
+          "component": "c-C1-3",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-PWR6-6",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u7e15saae",
+      "a": {
+        "x": 440,
+        "y": 250
+      },
+      "b": {
+        "x": 440,
+        "y": 270
+      },
+      "attach": {
+        "a": {
+          "component": "c-RL-4",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-PWR7-7",
+          "pin": "1"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [
+    {
+      "id": "t1",
+      "kind": "text",
+      "x": 540,
+      "y": 90,
+      "text": "Half-wave rectifier with smoothing capacitor",
+      "size": 13,
+      "rotation": 0,
+      "bold": true
+    },
+    {
+      "id": "t2",
+      "kind": "text",
+      "x": 540,
+      "y": 105,
+      "text": "The diode conducts only near the positive peaks, recharging C1 in short current pulses (I(D1)).",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t3",
+      "kind": "text",
+      "x": 540,
+      "y": 120,
+      "text": "Between peaks C1 supplies the load: ripple ≈ I / (f × C) = 8.5 mA / (50 Hz × 100 µF) ≈ 1.7 V (simulated: about 1.5 V).",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t4",
+      "kind": "text",
+      "x": 540,
+      "y": 135,
+      "text": "Vout peaks about 0.7–0.8 V below the input peak (diode drop).",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t5",
+      "kind": "text",
+      "x": 540,
+      "y": 150,
+      "text": "Try C1 = 470u (less ripple) or delete C1 (pure half-wave). Watch I(D1) peak grow with C1.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    }
+  ],
+  "shapes": [],
+  "probes": [
+    {
+      "id": "probe-1",
+      "kind": "voltage",
+      "component": "c-V1-1",
+      "pin": "+",
+      "label": "Vin",
+      "color": "#2563eb"
+    },
+    {
+      "id": "probe-2",
+      "kind": "voltage",
+      "component": "c-RL-4",
+      "pin": "1",
+      "label": "Vout",
+      "color": "#dc2626"
+    },
+    {
+      "id": "probe-3",
+      "kind": "current",
+      "component": "c-D1-2",
+      "label": "I(D1)",
+      "color": "#16a34a"
+    }
+  ],
+  "simSetup": {
+    "analysis": "tran",
+    "stop": 0.1
+  }
+}

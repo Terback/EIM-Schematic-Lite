@@ -15,6 +15,7 @@ import type {
   NoConnect,
   Point,
   Probe,
+  SimSetup,
   ReferenceImage,
   Representation,
   SchematicDoc,
@@ -77,6 +78,8 @@ export interface ProjectFileV1 {
   images?: Record<string, ImageAsset>;
   /** V2 pinned probes (written only when there are any; never values). */
   probes?: Probe[];
+  /** V2 simulation setup (written only when set). */
+  simSetup?: SimSetup;
   referenceImage?: ReferenceImage | null;
 }
 
@@ -136,6 +139,7 @@ export function serializeProject(
       return images && Object.keys(images).length ? { images } : {};
     })(),
     ...(doc.probes?.length ? { probes: doc.probes } : {}),
+    ...(doc.simSetup && Object.keys(doc.simSetup).length ? { simSetup: doc.simSetup } : {}),
     ...(includeRefImage && refImage ? { referenceImage: refImage } : {}),
   };
   return JSON.stringify(file, null, 2);
@@ -536,7 +540,20 @@ export function parseProbe(v: unknown, compIds: Set<string>): Probe | null {
   }
   if (typeof v.label === 'string' && v.label.trim()) out.label = v.label.trim().slice(0, 40);
   if (typeof v.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(v.color)) out.color = v.color.toLowerCase();
+  if (v.hidden === true) out.hidden = true;
   return out;
+}
+
+/** V2 simulation setup: known fields with valid values only; nothing valid = absent. */
+export function parseSimSetup(v: unknown): SimSetup | undefined {
+  if (!isObj(v)) return undefined;
+  const out: SimSetup = {};
+  if (v.analysis === 'dc' || v.analysis === 'tran') out.analysis = v.analysis;
+  const time = (x: unknown) => typeof x === 'number' && Number.isFinite(x) && x > 0 && x <= 1e4;
+  if (time(v.stop)) out.stop = v.stop as number;
+  if (time(v.maxStep)) out.maxStep = v.maxStep as number;
+  if (v.start === 'op' || v.start === 'zero') out.start = v.start;
+  return Object.keys(out).length ? out : undefined;
 }
 
 /** Optional layer order (v0.9.2): a finite number within a sane range, else absent. */
@@ -686,12 +703,13 @@ export function parseProject(text: string): ParsedProject {
 
   // V2 pinned probes: only on components of this file; values are never stored.
   const probes: Probe[] = arr(raw.probes).map((p) => parseProbe(p, compIds)).filter((p): p is Probe => !!p);
+  const simSetup = parseSimSetup(raw.simSetup);
 
   // Image data: only assets an image shape of this file uses.
   const images = pruneImages({ ...emptyDocShape, shapes, images: parseImages(raw.images) }).images;
 
   return {
-    doc: { components, wires, junctions, texts, shapes, ...(noConnects.length ? { noConnects } : {}), ...(images ? { images } : {}), ...(probes.length ? { probes } : {}), symbols },
+    doc: { components, wires, junctions, texts, shapes, ...(noConnects.length ? { noConnects } : {}), ...(images ? { images } : {}), ...(probes.length ? { probes } : {}), ...(simSetup ? { simSetup } : {}), symbols },
     settings: parseSettings(raw.settings),
     refImage: parseRefImage(raw.referenceImage),
   };

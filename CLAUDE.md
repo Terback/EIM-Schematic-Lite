@@ -418,9 +418,22 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
 - Simulation runtime: `sim/ui/simStore.ts` (`useSim`: running, result, pressed); it subscribes to
   the document while running and coalesces solves. Canvas hooks (`simPointerDown`, `simClick`,
   `release`) do nothing unless running, so Design Mode input is unchanged.
-- Tests: `src/sim/dc.test.ts` (accuracy), `probes.test.ts`, `examples/examples.test.ts` (every
-  `examples/v2` file; regenerate with `UPDATE_V2_EXAMPLES=1 npx vitest run src/sim/examples`).
-  Browser checks: `e2e/sim.mjs`.
+- Transient (Milestone 3): `doc.simSetup` (`SimSetup`: analysis 'dc' | 'tran', stop, maxStep, start
+  'op' | 'zero'; absent = DC / automatic; `withSimSetup` drops defaults, `parseSimSetup` sanitises)
+  is document data. Waveform sources (`vsource_sine` / `_square` / `_triangle` / `_pulse`, models
+  vsine … vpulse) keep their settings in `config.wave` (`WaveConfig`, only non-default fields,
+  `storedWave`); `resolveWave` validates (errors, never clamped). Engine: `engine/tran.ts`
+  (`solveTran`: companion models through `newton(…, { reactive })`, TR with BE after corners, LTE
+  step control, `circuitBreakpoints`); `transient.ts` (`simulateTran`, `finishTran`,
+  `snapshotAt` = a DC-style `SimResult` at a time point so overlays / panel are unchanged,
+  `probeTrace`, `measure`). Worker: `worker/tranWorker.ts` via `tranAsync` (cancel = terminate).
+  Viewer: `ui/WaveViewer.tsx` + pure `ui/plot.ts`; cursors (`useSim.cursorA/B`, snapped to points),
+  zoom and waveforms are session state; `Probe.hidden` (trace visibility) is document data.
+  Frequency is shown only for signals that repeat (`repeats`): never a misleading number.
+- Tests: `src/sim/dc.test.ts` (accuracy), `tran.test.ts` (analytical transient solutions),
+  `tranUi.test.ts`, `probes.test.ts`, `examples/examples.test.ts` (every `examples/v2` file;
+  regenerate with `UPDATE_V2_EXAMPLES=1 npx vitest run src/sim/examples`).
+  Browser checks: `e2e/sim.mjs`, `e2e/transient.mjs`.
 
 ## Interaction rules (do not break)
 
