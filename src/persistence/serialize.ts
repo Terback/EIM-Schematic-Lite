@@ -14,6 +14,7 @@ import type {
   Mount,
   NoConnect,
   Point,
+  Probe,
   ReferenceImage,
   Representation,
   SchematicDoc,
@@ -74,6 +75,8 @@ export interface ProjectFileV1 {
   noConnects?: NoConnect[];
   /** Inserted image data by content key (v0.9.3; written only when an image uses it). */
   images?: Record<string, ImageAsset>;
+  /** V2 pinned probes (written only when there are any; never values). */
+  probes?: Probe[];
   referenceImage?: ReferenceImage | null;
 }
 
@@ -101,10 +104,10 @@ export function computeAttachments(doc: SchematicDoc): Map<string, { a?: Attachm
   return out;
 }
 
-/** A symbol as written to files: runtime-only flags (`official`, `library`) removed. */
+/** A symbol as written to files: runtime-only data (`official`, `library`, V2 `sim`) removed. */
 export function portableSymbol(sym: SymbolDef): SymbolDef {
-  if (!('official' in sym) && !('library' in sym)) return sym;
-  const { official: _official, library: _library, ...rest } = sym;
+  if (!('official' in sym) && !('library' in sym) && !('sim' in sym)) return sym;
+  const { official: _official, library: _library, sim: _sim, ...rest } = sym;
   return rest;
 }
 
@@ -132,6 +135,7 @@ export function serializeProject(
       const images = pruneImages(doc).images;
       return images && Object.keys(images).length ? { images } : {};
     })(),
+    ...(doc.probes?.length ? { probes: doc.probes } : {}),
     ...(includeRefImage && refImage ? { referenceImage: refImage } : {}),
   };
   return JSON.stringify(file, null, 2);
@@ -514,6 +518,27 @@ function parseMount(v: unknown): Mount | undefined {
   return typeof v.hole === 'string' && /^[A-Z]{1,2}\d{1,3}$/.test(v.hole) ? { board: v.board, hole: v.hole } : undefined;
 }
 
+/**
+ * V2 pinned probe: a measurement location on a component of this file (pin ids are free text from
+ * symbols, so only length-checked) and display preferences. Never a value.
+ */
+export function parseProbe(v: unknown, compIds: Set<string>): Probe | null {
+  if (!isObj(v) || (v.kind !== 'voltage' && v.kind !== 'current')) return null;
+  if (typeof v.component !== 'string' || !compIds.has(v.component)) return null;
+  const pinOk = (p: unknown): p is string => typeof p === 'string' && p.length > 0 && p.length <= 80;
+  const out: Probe = { id: id(v.id, 'probe'), kind: v.kind, component: v.component };
+  if (v.kind === 'voltage') {
+    if (!pinOk(v.pin)) return null;
+    out.pin = v.pin;
+    if (isObj(v.ref) && typeof v.ref.component === 'string' && compIds.has(v.ref.component) && pinOk(v.ref.pin)) {
+      out.ref = { component: v.ref.component, pin: v.ref.pin };
+    }
+  }
+  if (typeof v.label === 'string' && v.label.trim()) out.label = v.label.trim().slice(0, 40);
+  if (typeof v.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(v.color)) out.color = v.color.toLowerCase();
+  return out;
+}
+
 /** Optional layer order (v0.9.2): a finite number within a sane range, else absent. */
 function layerZ(v: unknown): { z?: number } {
   return typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 1e6 ? { z: v } : {};
@@ -659,11 +684,14 @@ export function parseProject(text: string): ParsedProject {
       return true;
     });
 
+  // V2 pinned probes: only on components of this file; values are never stored.
+  const probes: Probe[] = arr(raw.probes).map((p) => parseProbe(p, compIds)).filter((p): p is Probe => !!p);
+
   // Image data: only assets an image shape of this file uses.
   const images = pruneImages({ ...emptyDocShape, shapes, images: parseImages(raw.images) }).images;
 
   return {
-    doc: { components, wires, junctions, texts, shapes, ...(noConnects.length ? { noConnects } : {}), ...(images ? { images } : {}), symbols },
+    doc: { components, wires, junctions, texts, shapes, ...(noConnects.length ? { noConnects } : {}), ...(images ? { images } : {}), ...(probes.length ? { probes } : {}), symbols },
     settings: parseSettings(raw.settings),
     refImage: parseRefImage(raw.referenceImage),
   };

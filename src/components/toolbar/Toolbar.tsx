@@ -11,6 +11,7 @@ import { openLtspiceImport } from '../dialogs/LtspiceImportDialog';
 import { GraphicsGallery } from './GraphicsGallery';
 import { InsertTable } from './InsertTable';
 import { openBom } from '../../editor/bom/bomActions';
+import { SimToolbar } from '../../sim/ui/SimToolbar';
 
 /** v0.9.6: a small list / table glyph for Component List (BOM). */
 /** v0.9.6: a 3 × 3 grid glyph for Insert Table. */
@@ -486,6 +487,8 @@ export function Toolbar() {
       <ToolButton title="Fit to view" shortcut="Home" onClick={A.fitAll}>
         <Icon.Fit />
       </ToolButton>
+      <Sep />
+      <SimToolbar />
 
       <div className="mx-auto min-w-0 truncate px-4 text-[12.5px] text-slate-500" title={fileName ?? 'Untitled'}>
         {fileName ?? 'Untitled'}

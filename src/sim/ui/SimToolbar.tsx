@@ -1,0 +1,55 @@
+// V2 toolbar group: Run / Stop DC simulation and the Probe tool.
+import { useEditor } from '../../store/editorStore';
+import { toggleSim, useSim } from './simStore';
+
+const btn = (active: boolean, tone: 'run' | 'stop' | 'tool') =>
+  `flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-[12.5px] font-medium transition-colors min-[1000px]:h-[38px] ${
+    tone === 'stop'
+      ? 'bg-red-50 text-red-700 hover:bg-red-100'
+      : tone === 'run'
+        ? 'text-emerald-700 hover:bg-emerald-50'
+        : active
+          ? 'bg-blue-100 text-blue-700'
+          : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+  }`;
+
+export function SimToolbar() {
+  const running = useSim((s) => s.running);
+  const probing = useEditor((s) => s.tool.kind === 'probe');
+  const setTool = useEditor((s) => s.setTool);
+  return (
+    <div className="flex items-center gap-0.5" data-testid="sim-toolbar">
+      <button
+        className={btn(running, running ? 'stop' : 'run')}
+        onClick={toggleSim}
+        data-testid="sim-run"
+        aria-pressed={running}
+        title={running ? 'Stop the DC simulation' : 'Run a DC simulation of the schematic (operating point; updates live while you edit)'}
+      >
+        {running ? (
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
+            <rect x="2.5" y="2.5" width="9" height="9" rx="1.2" fill="currentColor" />
+          </svg>
+        ) : (
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
+            <path d="M3.5 2.2v9.6L11.6 7z" fill="currentColor" />
+          </svg>
+        )}
+        <span className="hidden min-[1100px]:inline">{running ? 'Stop' : 'Run DC'}</span>
+      </button>
+      <button
+        className={btn(probing, 'tool')}
+        onClick={() => setTool(probing ? { kind: 'select' } : { kind: 'probe' })}
+        data-testid="probe-tool"
+        aria-pressed={probing}
+        title="Probe: click a wire or pin to pin a voltage probe, a part to pin a current probe (saved with the project; values are not)"
+      >
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d="M2.5 13.5 6 10" />
+          <path d="M6 10l1.2 1.2 6.3-6.3a1.7 1.7 0 0 0-2.4-2.4L4.8 8.8z" />
+        </svg>
+        <span className="hidden min-[1100px]:inline">Probe</span>
+      </button>
+    </div>
+  );
+}

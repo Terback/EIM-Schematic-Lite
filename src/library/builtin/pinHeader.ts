@@ -83,6 +83,8 @@ export function headerSymbol(rows: HeaderRows, perRow: number): SymbolDef {
     valuePos: { x: rows === 1 ? -3 : 0, y: top + h + 7 },
     keywords: ['header', 'pin header', 'connector', 'terminal', 'jumper', `${rows}x${n}`],
     header: { rows, perRow: n },
+    // V2: a connector only joins what is wired to each pin; nothing inside it.
+    sim: { model: 'connector', pins: {} },
   };
 }
 

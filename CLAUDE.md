@@ -397,6 +397,30 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
 - Persistent settings changed during simulation (MEGO voltage, VEGO mode, Zoolark settings, values,
   switch and potentiometer positions) are normal undoable document edits; button presses, instrument
   power, readings, LED brightness and waveforms are runtime state only.
+- DC simulation (Milestone 2): `SymbolDef.sim` (`SimBinding`: model id + model terminal → pin id) is
+  runtime data from code (`SIM_BINDINGS` in `builtin/symbols.ts`, `connector` for pin headers),
+  stripped by `portableSymbol` and ignored by `sameSymbolDef`; `simBindingOf` falls back to the
+  built-in definition with the same id and pins. Pipeline: `extractNetlist` → `compileDc`
+  (`models/compile.ts`: values, clusters, topology checks, reference, primitives R / V / I / D) →
+  `solveDc` (`engine/dc.ts`, dense MNA + Newton, in `worker/dcWorker.ts` via `solveAsync`) →
+  `finishDc` (`analyze.ts`: readings, ratings). Error scope = a cluster of parts joined through
+  nets other than GND (circuits sharing only GND are independent). Closed switches / inductors are
+  `R_ON` (1 mΩ). Model parameters live in `models/catalog.ts`; never add a part number or colour
+  without stated parameters, and never fall back to a default value (`parseValue` errors).
+- Settings: `config.switchClosed` (SPST, default open), `config.switchThrow` '2' | '3' (SPDT,
+  default 2), `config.wiper` 0–100 % from pin 1 (default 50): document data, undoable.
+  Push buttons are pressed only while held (`useSim.pressed`).
+- Probes (D17): `doc.probes` (`Probe`: voltage = component + pin [+ ref terminal], current =
+  component; optional label / colour) are saved only when non-empty, parsed by `parseProbe`,
+  pruned by `store.commit` (`pruneProbes`, after `pruneImages`). Values are never stored; hover
+  readings are not data. `SimOverlay` / `SimPanel` / `SimChip` are editor UI only: never in
+  `renderScene`, exports or autosave. Tool `probe` (toolbar) pins / unpins with each click.
+- Simulation runtime: `sim/ui/simStore.ts` (`useSim`: running, result, pressed); it subscribes to
+  the document while running and coalesces solves. Canvas hooks (`simPointerDown`, `simClick`,
+  `release`) do nothing unless running, so Design Mode input is unchanged.
+- Tests: `src/sim/dc.test.ts` (accuracy), `probes.test.ts`, `examples/examples.test.ts` (every
+  `examples/v2` file; regenerate with `UPDATE_V2_EXAMPLES=1 npx vitest run src/sim/examples`).
+  Browser checks: `e2e/sim.mjs`.
 
 ## Interaction rules (do not break)
 

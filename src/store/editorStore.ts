@@ -23,6 +23,7 @@ import type { WireType } from '../editor/tools/wireType';
 import { resolveSymbol } from '../library/registry';
 import { GRID } from '../editor/geometry/snap';
 import { pruneNoConnects } from '../editor/tools/noConnect';
+import { pruneProbes } from '../sim/probes';
 import { pruneMounts } from '../editor/tools/breadboard';
 import { pruneImages } from '../editor/images/images';
 
@@ -68,7 +69,9 @@ export type ToolState =
    * Editing the stretchable leads of part `id` (v0.9.4): its lead tips show handles. `drag`: a
    * tip is being dragged (mouse only; commits on release, `orig` = the document before).
    */
-  | { kind: 'leads'; id: string; drag?: { pin: string; orig: SchematicDoc } };
+  | { kind: 'leads'; id: string; drag?: { pin: string; orig: SchematicDoc } }
+  /** V2: pin / unpin simulation probes with each click (Esc ends). Probes are document data. */
+  | { kind: 'probe' };
 
 export type Dialog =
   | null
@@ -303,7 +306,8 @@ export const useEditor = create<EditorState>((set, get) => ({
       // of its board; annotation attachments end with their board.
       const sym = (id: string) => resolveSymbol(id, next.symbols, s.officialLibrary, s.customLibrary);
       // Image data no image uses any more is dropped (undo restores it with the older snapshot).
-      const doc = pruneImages(pruneMounts(pruneNoConnects(next, sym), sym));
+      // V2 pinned probes on deleted parts / pins go in the same step.
+      const doc = pruneProbes(pruneImages(pruneMounts(pruneNoConnects(next, sym), sym)), sym);
       if (prev === doc) return {};
       return { doc, past: [...s.past, prev].slice(-HISTORY_LIMIT), future: [], dirty: true };
     }),

@@ -1,4 +1,4 @@
-import type { PinDef, Point, Rect, SymbolDef, SymbolText } from '../../types';
+import type { PinDef, Point, Rect, SimBinding, SymbolDef, SymbolText } from '../../types';
 import { arrow, arrowHead, circle, line, minus, path, plus, poly, rect } from '../../symbols/draw';
 import { generateIcSymbol } from '../custom/icGenerator';
 import { BREADBOARD_SYMBOLS, DIP_VARIANTS } from '../breadboard/parts';
@@ -302,7 +302,7 @@ const BEFORE_CONNECTORS: SymbolDef[] = [
  * v0.9.9: Connector (2-pin) and Pin Header (1x4) are replaced in the library by the configurable
  * Pin Header / Connector; they stay resolvable for saved projects (never listed).
  */
-export const LEGACY_SYMBOLS: SymbolDef[] = [
+export const LEGACY_SYMBOLS: SymbolDef[] = ([
   def({
     id: 'conn_2', name: 'Connector (2-pin)', category: 'Switches & Connectors', refPrefix: 'J', defaultValue: 'Conn_01x02',
     body: rect(-10, -18, 14, 36) + line(-30, -10, -10, -10) + line(-30, 10, -10, 10) + circle(-3, -10, 2.5) + circle(-3, 10, 2.5),
@@ -318,7 +318,7 @@ export const LEGACY_SYMBOLS: SymbolDef[] = [
     bounds: { x: -30, y: -38, w: 34, h: 76 }, refPos: { x: -3, y: -45 }, valuePos: { x: -3, y: 45 },
     keywords: ['header', 'pin header', 'connector', 'jumper'],
   }),
-];
+] as SymbolDef[]).map((s) => ({ ...s, sim: { model: 'connector', pins: {} } }));
 
 const AFTER_CONNECTORS: SymbolDef[] = [
 
@@ -382,7 +382,31 @@ const AFTER_CONNECTORS: SymbolDef[] = [
   }),
 ];
 
-export const BUILTIN_SYMBOLS: SymbolDef[] = [...BEFORE_CONNECTORS, ...AFTER_CONNECTORS];
+/**
+ * V2 electrical models of built-in symbols (data, read only by src/sim): model id and
+ * model terminal → pin id. Symbols not listed are not simulated (reported, never guessed).
+ * Current source: its arrow points to pin 1, so current flows from pin 2 through it to pin 1.
+ */
+const SIM_BINDINGS: Record<string, SimBinding> = {
+  resistor_us: { model: 'resistor', pins: { p: '1', n: '2' } },
+  resistor_iec: { model: 'resistor', pins: { p: '1', n: '2' } },
+  potentiometer: { model: 'potentiometer', pins: { a: '1', b: '2', w: '3' } },
+  capacitor: { model: 'capacitor', pins: { p: '1', n: '2' } },
+  capacitor_pol: { model: 'capacitor', pins: { p: '1', n: '2' } },
+  inductor: { model: 'inductor', pins: { p: '1', n: '2' } },
+  diode: { model: 'diode', pins: { a: 'A', k: 'K' } },
+  diode_schottky: { model: 'diode', pins: { a: 'A', k: 'K' } },
+  diode_zener: { model: 'zener', pins: { a: 'A', k: 'K' } },
+  led: { model: 'led', pins: { a: 'A', k: 'K' } },
+  switch_spst: { model: 'switch', pins: { p: '1', n: '2' } },
+  pushbutton: { model: 'pushbutton', pins: { p: '1', n: '2' } },
+  switch_spdt: { model: 'spdt', pins: { c: '1', t2: '2', t3: '3' } },
+  battery: { model: 'vdc', pins: { p: '+', n: '-' } },
+  vsource_dc: { model: 'vdc', pins: { p: '+', n: '-' } },
+  isource: { model: 'idc', pins: { from: '2', to: '1' } },
+};
+
+export const BUILTIN_SYMBOLS: SymbolDef[] = [...BEFORE_CONNECTORS, ...AFTER_CONNECTORS].map((s) => (SIM_BINDINGS[s.id] ? { ...s, sim: SIM_BINDINGS[s.id] } : s));
 
 /** Built-in lookup: Standard Library built-ins plus the Breadboard Library (listed separately). */
 export const BUILTIN_BY_ID: Record<string, SymbolDef> = Object.fromEntries(

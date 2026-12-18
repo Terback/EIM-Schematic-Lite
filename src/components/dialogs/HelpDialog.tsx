@@ -13,6 +13,8 @@ const ROWS: [string, string][] = [
   ['X on a pin', 'No Connect marker on / off (nothing selected; mouse on the pin)'],
   ['J', 'Connect wires at cursor (junction)'],
   ['`', 'Highlight the net of the wire, pin or label under the cursor (again / Esc clears)'],
+  ['Run DC', 'Toolbar: DC simulation on / off. While running, hover to read, click switches, hold push buttons'],
+  ['Probe', 'Toolbar: click a wire / pin (voltage) or a part (current) to pin a probe; again removes; Esc ends'],
   ['B', 'Edit the leads of one resistor, diode, capacitor, LED or TO-92 (drag a tip; snaps to holes; Alt = free; B / Esc to finish)'],
   ['T / L', 'Text / net label'],
   ['Delete', 'Delete hovered or selected'],

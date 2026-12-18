@@ -1,0 +1,536 @@
+// Document → DC circuit (V2 Milestone 2). Pure: no DOM, no store.
+//
+// Turns the electrical netlist (src/sim/netlist) and the component values into solver primitives
+// (src/sim/engine/dc.ts). Every decision that would otherwise be a guess is a diagnostic instead.
+//
+// Scope of an error: a CLUSTER = parts joined through nets other than GND. Circuits that share only
+// the ground net are independent at DC (GND is the fixed 0 V reference), so a problem in one of
+// them never stops the others:
+//  - a connected part without a model, or with a value that cannot be read, stops its cluster;
+//  - a source shorted by a wire, a loop of voltage sources, or a current source with no path stop
+//    their cluster (found before solving);
+//  - each DC-connected group of nets needs a reference: GND, else the − terminal of a voltage
+//    source (reported), else the group is floating (reported, no values shown).
+//
+// Models (all fidelity 'ideal'):
+//   resistor       R = value (> 0)
+//   potentiometer  pin 1 – wiper – pin 2, wiper position config.wiper % from pin 1 (default 50)
+//   switch / pushbutton / spdt  closed = R_ON, open = nothing
+//   capacitor      open at DC (value still checked)       inductor  R_ON at DC (value checked)
+//   diode / zener / led  Shockley junction + series resistance (catalog.ts)
+//   vdc / idc      ideal sources
+
+import type { ComponentInstance, SchematicDoc, SimBinding, SymbolDef } from '../../types';
+import type { GetSym } from '../../editor/tools/docOps';
+import { BUILTIN_BY_ID } from '../../library/builtin/symbols';
+import { isBreadboard } from '../../library/breadboard';
+import type { DcCircuit, Element } from '../engine/dc';
+import type { Diagnostic, Netlist } from '../netlist/types';
+import { naturalCompare, partName } from '../netlist/identity';
+import { isGroundSymbol, powerName } from '../netlist/extract';
+import { parseValue, type Unit } from './values';
+import { diodeModel, ledColour, ledParams, LED_VF, zenerModel, type DiodeParams } from './catalog';
+
+/** Disjoint sets over 0 … n − 1. */
+class IntSets {
+  private p: Int32Array;
+  constructor(n: number) {
+    this.p = Int32Array.from({ length: n }, (_, i) => i);
+  }
+  find(k: number): number {
+    while (this.p[k] !== k) {
+      this.p[k] = this.p[this.p[k]];
+      k = this.p[k];
+    }
+    return k;
+  }
+  union(a: number, b: number) {
+    this.p[this.find(a)] = this.find(b);
+  }
+}
+
+/** Resistance of a closed switch / an inductor at DC. Small enough to be invisible in readings. */
+export const R_ON = 1e-3;
+
+/** Runtime inputs that are not document data (design §17 D8). */
+export interface SimRuntime {
+  /** Push buttons held down (component ids). */
+  pressed?: ReadonlySet<string>;
+}
+
+/** How a net is simulated. */
+export const NET_OFF = -2; // not simulated (no source, unsupported part, error, or nothing on it)
+export const NET_FLOATING = -3; // in a simulated circuit but no DC path to a reference
+
+export type PartStatus = 'ok' | 'floating';
+
+export interface PartModel {
+  component: string;
+  name: string;
+  model: string;
+  status: PartStatus;
+  /** Pin id → net index. */
+  pinNet: Record<string, number>;
+  /** Current INTO the part through each pin = Σ sign × element current. */
+  pinCurrent: Record<string, { el: number; sign: 1 | -1 }[]>;
+  /** The two pins the part's voltage / current is read across (first = +, current flows in there). */
+  main?: [string, string];
+  /** Diode-like parts: the junction element. */
+  junction?: number;
+  /** Human-readable state, e.g. "closed", "common → 3", "wiper 30 %". */
+  state?: string;
+  led?: { colour: string };
+  /** Sources: the set value (V or A). */
+  source?: { kind: 'V' | 'I'; value: number };
+}
+
+export interface Compiled {
+  circuit: DcCircuit;
+  /** Per net index: node ≥ 0, −1 = reference (0 V), NET_OFF or NET_FLOATING. */
+  nodeOfNet: Int32Array;
+  /** Stable key of every solver node (net key, or "<net key>#<part>" for inner nodes): warm start. */
+  nodeKeys: string[];
+  /** Simulated parts only. */
+  parts: Map<string, PartModel>;
+  /** Per element: the component it belongs to. */
+  owner: string[];
+  diagnostics: Diagnostic[];
+  /** Anything to solve at all. */
+  active: boolean;
+}
+
+/** The electrical model of a symbol: its own `sim`, else the built-in definition with the same id and pins. */
+export function simBindingOf(sym: SymbolDef): SimBinding | undefined {
+  if (sym.sim) return sym.sim;
+  const b = BUILTIN_BY_ID[sym.id]?.sim;
+  if (!b) return undefined;
+  const pins = new Set(sym.pins.map((p) => p.id));
+  return Object.values(b.pins).every((p) => pins.has(p)) ? b : undefined;
+}
+
+const SOURCE_MODELS = new Set(['vdc', 'idc']);
+const KNOWN_MODELS = new Set(['resistor', 'potentiometer', 'capacitor', 'inductor', 'diode', 'zener', 'led', 'switch', 'pushbutton', 'spdt', 'vdc', 'idc']);
+
+interface Part {
+  c: ComponentInstance;
+  sym: SymbolDef;
+  name: string;
+  binding?: SimBinding;
+  cluster: number;
+  pinNet: Record<string, number>;
+  value?: unknown;
+  error?: { message: string; hint?: string };
+}
+
+const endsOf = (e: Element): number[] => (e.kind === 'R' ? [e.a, e.b] : e.kind === 'V' ? [e.p, e.n] : e.kind === 'I' ? [e.from, e.to] : [e.a, e.k]);
+
+/** Parse a part's value for its model (sets `value` or `error`). */
+function parsePart(d: Part) {
+  const m = d.binding!.model;
+  if (!KNOWN_MODELS.has(m)) {
+    d.error = { message: `${d.name}: simulation model “${m}” is not available.` };
+    return;
+  }
+  const need = (unit: Unit, positive: boolean) => {
+    const r = parseValue(d.c.value, unit);
+    if (!r.ok) d.error = { message: `${d.name}: ${r.error}.`, hint: r.hint };
+    else if (positive && !(r.value > 0)) d.error = { message: `${d.name}: the value must be greater than 0 ${unit}.`, hint: unit === 'Ω' ? 'To connect two points directly, use a wire.' : undefined };
+    else d.value = r.value;
+  };
+  if (m === 'resistor' || m === 'potentiometer') need('Ω', true);
+  else if (m === 'capacitor') need('F', true);
+  else if (m === 'inductor') need('H', true);
+  else if (m === 'vdc') need('V', false);
+  else if (m === 'idc') need('A', false);
+  else if (m === 'diode' || m === 'zener' || m === 'led') {
+    const r = m === 'diode' ? diodeModel(d.c.value) : m === 'zener' ? zenerModel(d.c.value) : ledColour(d.c.value, d.c.color);
+    if (r.ok) d.value = r.value;
+    else d.error = { message: `${d.name}: ${r.error}.`, hint: r.hint };
+  }
+}
+
+/**
+ * Compile the document for a DC operating point. `nl` must be the netlist of `doc` (extracted
+ * with the same `getSym`).
+ */
+export function compileDc(doc: SchematicDoc, getSym: GetSym, nl: Netlist, rt: SimRuntime = {}): Compiled {
+  const diagnostics: Diagnostic[] = [];
+  const byId = new Map(doc.components.map((c) => [c.id, c]));
+  const nets = nl.nets;
+  const connected = (net: number, self: string) => {
+    const n = nets[net];
+    return n.wires.length > 0 || n.labels.length > 0 || n.junctions.length > 0 || n.terminals.some((t) => t.component !== self);
+  };
+
+  // 1. Parts that take part in a circuit (power symbols name nets; connectors and loose parts are skipped).
+  const parts: Part[] = [];
+  const powerNets: { net: number; name: string; c: ComponentInstance }[] = [];
+  for (const ct of nl.components) {
+    const c = byId.get(ct.component);
+    if (!c || !ct.pins.length) continue;
+    const sym = getSym(c.symbolId);
+    if (isBreadboard(sym)) continue;
+    if (sym.isPower) {
+      if (!isGroundSymbol(c, sym)) powerNets.push({ net: ct.pins[0].net, name: powerName(c, sym), c });
+      continue;
+    }
+    const binding = simBindingOf(sym);
+    if (binding?.model === 'connector') continue;
+    if (!ct.pins.some((p) => connected(p.net, c.id))) continue; // a loose part (M1 reports it)
+    const pinNet: Record<string, number> = {};
+    for (const p of ct.pins) pinNet[p.pin] = p.net;
+    parts.push({ c, sym, name: partName(c, sym), binding, cluster: -1, pinNet });
+  }
+  parts.sort((a, b) => naturalCompare(a.name, b.name));
+  for (const d of parts) if (d.binding) parsePart(d);
+
+  // 2. Clusters: parts joined through nets other than GND.
+  const sets = new IntSets(nets.length);
+  for (const d of parts) {
+    const own = Object.values(d.pinNet).filter((n) => !nets[n].isGround);
+    for (let i = 1; i < own.length; i++) sets.union(own[0], own[i]);
+  }
+  parts.forEach((d, i) => {
+    const own = Object.values(d.pinNet).find((n) => !nets[n].isGround);
+    d.cluster = own !== undefined ? sets.find(own) : nets.length + i; // every pin on GND: its own cluster
+  });
+  const clusters = new Map<number, Part[]>();
+  for (const d of parts) clusters.set(d.cluster, [...(clusters.get(d.cluster) ?? []), d]);
+
+  // 3. Per-cluster checks before building anything.
+  const simulated = new Set<number>();
+  for (const [cl, list] of clusters) {
+    const modelled = list.filter((d) => d.binding);
+    const hasSource = modelled.some((d) => SOURCE_MODELS.has(d.binding!.model));
+    let bad = false;
+    for (const d of list) {
+      if (d.binding) continue;
+      bad = true;
+      diagnostics.push({
+        code: 'sim-unsupported',
+        severity: hasSource ? 'error' : 'info',
+        message: `${d.name} (${d.sym.name}) has no simulation model${hasSource ? ', so the circuit it is part of is not simulated' : ''}.`,
+        hint: hasSource ? 'Remove it or replace it with a supported part (resistors, potentiometers, diodes, LEDs, switches, sources …).' : undefined,
+        at: { components: [d.c.id] },
+      });
+    }
+    for (const d of modelled) {
+      if (!d.error) continue;
+      bad = true;
+      diagnostics.push({ code: 'sim-value', severity: 'error', message: d.error.message, hint: d.error.hint, at: { components: [d.c.id] } });
+    }
+    for (const d of modelled) {
+      if (d.binding!.model !== 'vdc' || d.error) continue;
+      const p = d.pinNet[d.binding!.pins.p];
+      if (p !== d.pinNet[d.binding!.pins.n]) continue;
+      bad = true;
+      diagnostics.push({
+        code: 'sim-source-shorted',
+        severity: 'error',
+        message: `${d.name} is short-circuited: its + and − terminals are connected directly.`,
+        hint: 'A wire (or a label with the same name) joins both terminals. Remove that connection.',
+        at: { components: [d.c.id], net: p },
+      });
+    }
+    if (!hasSource) {
+      if (!bad && modelled.length) {
+        diagnostics.push({
+          code: 'sim-no-source',
+          severity: 'info',
+          message: `No source in the circuit with ${modelled.slice(0, 3).map((d) => d.name).join(', ')}${modelled.length > 3 ? ' …' : ''}: nothing to simulate.`,
+          hint: 'Add a DC voltage source or a battery (and a GND symbol).',
+          at: { components: modelled.map((d) => d.c.id) },
+        });
+      }
+      continue;
+    }
+    if (!bad) simulated.add(cl);
+  }
+
+  // 4. Build; a topology error removes its cluster and the build is repeated without it.
+  let built = build(parts.filter((d) => simulated.has(d.cluster)), nets, rt);
+  while (built.bad.size) {
+    diagnostics.push(...built.topology);
+    for (const cl of built.bad) simulated.delete(cl);
+    built = build(parts.filter((d) => simulated.has(d.cluster)), nets, rt);
+  }
+  diagnostics.push(...built.topology, ...built.reference);
+
+  // 5. Power symbols that name a net nothing drives.
+  const seen = new Set<string>();
+  for (const p of powerNets) {
+    if (seen.has(p.name)) continue;
+    seen.add(p.name);
+    const driven = [...built.models.values()].some((pm) => pm.source?.kind === 'V' && Object.values(pm.pinNet).includes(p.net));
+    if (!driven && built.nodeOfNet[p.net] !== -1) {
+      diagnostics.push({
+        code: 'sim-power-symbol',
+        severity: 'info',
+        message: `The power symbol ${p.name} only names its net; it does not supply a voltage.`,
+        hint: `Connect a DC voltage source or battery between ${p.name} and GND.`,
+        at: { components: [p.c.id], net: p.net },
+      });
+    }
+  }
+
+  return {
+    circuit: { nodeCount: built.nodeKeys.length, elements: built.elements },
+    nodeOfNet: built.nodeOfNet,
+    nodeKeys: built.nodeKeys,
+    parts: built.models,
+    owner: built.owner,
+    diagnostics,
+    active: built.elements.length > 0,
+  };
+}
+
+interface Built {
+  elements: Element[];
+  owner: string[];
+  models: Map<string, PartModel>;
+  nodeOfNet: Int32Array;
+  nodeKeys: string[];
+  /** Clusters with a topology error (loop of sources, current source without a path). */
+  bad: Set<number>;
+  topology: Diagnostic[];
+  reference: Diagnostic[];
+}
+
+/** Elements of the given (valid) parts, reference choice and node numbering. */
+function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime): Built {
+  // Elements on "pseudo-nodes": net indices, then inner nodes after them.
+  const raw: Element[] = [];
+  const rawOwner: Part[] = [];
+  const models = new Map<string, PartModel>();
+  const innerKeys: string[] = [];
+  const inner = (key: string) => nets.length + innerKeys.push(key) - 1;
+  for (const d of list) {
+    const pin = d.binding!.pins;
+    const net = (t: string) => d.pinNet[pin[t]];
+    const pm: PartModel = { component: d.c.id, name: d.name, model: d.binding!.model, status: 'ok', pinNet: d.pinNet, pinCurrent: {} };
+    for (const p of Object.keys(d.pinNet)) pm.pinCurrent[p] = [];
+    const add = (e: Element) => {
+      raw.push(e);
+      rawOwner.push(d);
+      return raw.length - 1;
+    };
+    const into = (p: string, el: number, sign: 1 | -1) => pm.pinCurrent[p]?.push({ el, sign });
+    const resistor = (t1: string, t2: string, r: number) => {
+      const el = add({ kind: 'R', a: net(t1), b: net(t2), r });
+      into(pin[t1], el, 1);
+      into(pin[t2], el, -1);
+    };
+    const junction = (dp: DiodeParams) => {
+      let ja = net('a');
+      if (dp.rs > 0) {
+        const mid = inner(`${nets[net('a')].key}#${d.name}`);
+        into(pin.a, add({ kind: 'R', a: net('a'), b: mid, r: dp.rs }), 1);
+        ja = mid;
+      }
+      const el = add({ kind: 'D', a: ja, k: net('k'), is: dp.is, n: dp.n, bv: dp.bv, ibv: dp.ibv, nbv: dp.nbv });
+      if (!(dp.rs > 0)) into(pin.a, el, 1);
+      into(pin.k, el, -1);
+      pm.junction = el;
+      pm.main = [pin.a, pin.k];
+    };
+    const cfg = d.c.config;
+    switch (pm.model) {
+      case 'resistor':
+        resistor('p', 'n', d.value as number);
+        pm.main = [pin.p, pin.n];
+        break;
+      case 'potentiometer': {
+        const pos = Math.min(100, Math.max(0, cfg?.wiper ?? 50));
+        const r = d.value as number;
+        resistor('a', 'w', Math.max(R_ON, (r * pos) / 100));
+        resistor('w', 'b', Math.max(R_ON, (r * (100 - pos)) / 100));
+        pm.main = [pin.a, pin.b];
+        pm.state = `wiper ${Math.round(pos)} %`;
+        break;
+      }
+      case 'capacitor':
+        pm.main = [pin.p, pin.n];
+        pm.state = 'open at DC';
+        break;
+      case 'inductor':
+        resistor('p', 'n', R_ON);
+        pm.main = [pin.p, pin.n];
+        pm.state = 'short at DC';
+        break;
+      case 'switch':
+      case 'pushbutton': {
+        const closed = pm.model === 'switch' ? cfg?.switchClosed === true : !!rt.pressed?.has(d.c.id);
+        if (closed) resistor('p', 'n', R_ON);
+        pm.main = [pin.p, pin.n];
+        pm.state = pm.model === 'switch' ? (closed ? 'closed' : 'open') : closed ? 'pressed' : 'released';
+        break;
+      }
+      case 'spdt': {
+        const t = cfg?.switchThrow === '3' ? 't3' : 't2';
+        resistor('c', t, R_ON);
+        pm.main = [pin.c, pin[t]];
+        pm.state = `common → ${pin[t]}`;
+        break;
+      }
+      case 'diode':
+      case 'zener':
+        junction(d.value as DiodeParams);
+        break;
+      case 'led':
+        junction(ledParams(LED_VF[d.value as string]));
+        pm.led = { colour: d.value as string };
+        break;
+      case 'vdc': {
+        const el = add({ kind: 'V', p: net('p'), n: net('n'), v: d.value as number });
+        into(pin.p, el, 1);
+        into(pin.n, el, -1);
+        pm.main = [pin.p, pin.n];
+        pm.source = { kind: 'V', value: d.value as number };
+        break;
+      }
+      case 'idc': {
+        const el = add({ kind: 'I', from: net('from'), to: net('to'), i: d.value as number });
+        into(pin.from, el, 1);
+        into(pin.to, el, -1);
+        pm.main = [pin.to, pin.from];
+        pm.source = { kind: 'I', value: d.value as number };
+        break;
+      }
+    }
+    models.set(d.c.id, pm);
+  }
+
+  const total = nets.length + innerKeys.length;
+  const bad = new Set<number>();
+  const topology: Diagnostic[] = [];
+  const reference: Diagnostic[] = [];
+
+  // Loops of ideal voltage sources (two in parallel, or a ring).
+  const vsets = new IntSets(total);
+  raw.forEach((e, j) => {
+    if (e.kind !== 'V') return;
+    if (vsets.find(e.p) !== vsets.find(e.n)) {
+      vsets.union(e.p, e.n);
+      return;
+    }
+    const root = vsets.find(e.p);
+    const ids = [...new Set(raw.flatMap((x, k) => (x.kind === 'V' && vsets.find(x.p) === root ? [rawOwner[k]] : [])).concat(rawOwner[j]))];
+    topology.push({
+      code: 'sim-source-loop',
+      severity: 'error',
+      message: `Voltage sources ${ids.map((d) => d.name).join(', ')} are connected in parallel (a loop of ideal voltage sources has no solution).`,
+      hint: 'Remove one of them, or put a resistor in series.',
+      at: { components: ids.map((d) => d.c.id) },
+    });
+    for (const d of ids) bad.add(d.cluster);
+  });
+
+  // DC-connected groups (through R, V, D; not through current sources or open parts).
+  const g = new IntSets(total);
+  const touched = new Uint8Array(total);
+  raw.forEach((e) => {
+    const [a, b] = endsOf(e);
+    if (e.kind !== 'I') g.union(a, b);
+    touched[a] = touched[b] = 1;
+  });
+  for (const pm of models.values()) for (const n of Object.values(pm.pinNet)) touched[n] = 1;
+  raw.forEach((e, j) => {
+    if (e.kind !== 'I' || e.from === e.to || g.find(e.from) === g.find(e.to)) return;
+    topology.push({
+      code: 'sim-isource-open',
+      severity: 'error',
+      message: `${rawOwner[j].name} has no closed path: its current cannot flow.`,
+      hint: 'Connect a resistor (or another conducting path) between its terminals.',
+      at: { components: [rawOwner[j].c.id] },
+    });
+    bad.add(rawOwner[j].cluster);
+  });
+  const nodeOfPseudo = new Int32Array(total).fill(NET_OFF);
+  const empty: Built = { elements: [], owner: [], models: new Map(), nodeOfNet: new Int32Array(nets.length).fill(NET_OFF), nodeKeys: [], bad, topology, reference };
+  if (bad.size) return empty;
+
+  const groups = new Map<number, number[]>();
+  for (let k = 0; k < total; k++) if (touched[k]) groups.set(g.find(k), [...(groups.get(g.find(k)) ?? []), k]);
+  const groundUsed = [...groups.values()].some((m) => m.some((k) => k < nets.length && nets[k].isGround));
+  const nodeKeys: string[] = [];
+  const keyOf = (k: number) => (k < nets.length ? nets[k].key : innerKeys[k - nets.length]);
+  const partsOn = (members: number[]) => {
+    const set = new Set(members);
+    return [...models.values()].filter((pm) => Object.values(pm.pinNet).some((n) => set.has(n)));
+  };
+  for (const [root, members] of groups) {
+    let ref = members.find((k) => k < nets.length && nets[k].isGround);
+    if (ref === undefined) {
+      // The first voltage source (by name) in the group: its − terminal is 0 V.
+      const v = raw.map((e, k) => ({ e, k })).find(({ e }) => e.kind === 'V' && g.find(e.p) === root);
+      const shown = partsOn(members);
+      if (v && v.e.kind === 'V') {
+        ref = v.e.n;
+        const src = rawOwner[v.k];
+        reference.push(
+          groundUsed
+            ? {
+                code: 'sim-floating',
+                severity: 'warning',
+                message: `Part of the circuit (${shown.slice(0, 4).map((p) => p.name).join(', ')}${shown.length > 4 ? ' …' : ''}) has no DC path to GND; its voltages are measured from the − terminal of ${src.name}.`,
+                hint: 'It is joined to the rest only through capacitors or current sources. Connect it to GND if that is intended.',
+                at: { components: shown.map((p) => p.component), net: ref < nets.length ? ref : undefined },
+              }
+            : {
+                code: 'sim-reference',
+                severity: 'info',
+                message: `No GND symbol: voltages are measured from the − terminal of ${src.name} (0 V).`,
+                hint: 'Add a GND symbol to choose the 0 V reference yourself.',
+                at: { components: [src.c.id], net: ref < nets.length ? ref : undefined },
+              },
+        );
+      } else if (raw.some((e) => e.kind === 'I' && g.find(e.from) === root)) {
+        ref = Math.min(...members);
+        reference.push({
+          code: 'sim-reference',
+          severity: 'info',
+          message: `No GND symbol: voltages are measured from net ${keyOf(ref)} (0 V).`,
+          hint: 'Add a GND symbol to choose the 0 V reference yourself.',
+          at: { net: ref < nets.length ? ref : undefined },
+        });
+      } else {
+        // No reference and nothing driving it: floating.
+        for (const k of members) nodeOfPseudo[k] = NET_FLOATING;
+        const visible = members.filter((k) => k < nets.length && nets[k].terminals.length + nets[k].wires.length + nets[k].labels.length >= 2);
+        if (visible.length) {
+          reference.push({
+            code: 'sim-floating',
+            severity: 'warning',
+            message: `${visible.length === 1 ? `Net ${nets[visible[0]].key} is` : `Nets ${visible.slice(0, 4).map((k) => nets[k].key).join(', ')}${visible.length > 4 ? ' …' : ''} are`} floating: no DC path to GND or a source, so the voltage is undefined.`,
+            hint: 'Only capacitors (open at DC) or open switches connect it. Add a resistor to GND, or close the path.',
+            at: { components: shown.map((p) => p.component), net: visible[0] },
+          });
+        }
+        continue;
+      }
+    }
+    for (const k of members) {
+      if (k === ref) nodeOfPseudo[k] = -1;
+      else nodeOfPseudo[k] = nodeKeys.push(keyOf(k)) - 1;
+    }
+  }
+
+  // Final elements (floating ones dropped) and part bookkeeping.
+  const elements: Element[] = [];
+  const owner: string[] = [];
+  const remap = new Map<number, number>();
+  raw.forEach((e, j) => {
+    const ends = endsOf(e);
+    if (ends.some((k) => nodeOfPseudo[k] < -1)) return;
+    const m = (k: number) => nodeOfPseudo[k];
+    remap.set(j, elements.length);
+    elements.push(e.kind === 'R' ? { ...e, a: m(e.a), b: m(e.b) } : e.kind === 'V' ? { ...e, p: m(e.p), n: m(e.n) } : e.kind === 'I' ? { ...e, from: m(e.from), to: m(e.to) } : { ...e, a: m(e.a), k: m(e.k) });
+    owner.push(rawOwner[j].c.id);
+  });
+  for (const pm of models.values()) {
+    if (Object.values(pm.pinNet).some((n) => nodeOfPseudo[n] === NET_FLOATING)) pm.status = 'floating';
+    for (const p of Object.keys(pm.pinCurrent)) pm.pinCurrent[p] = pm.pinCurrent[p].filter((x) => remap.has(x.el)).map((x) => ({ el: remap.get(x.el)!, sign: x.sign }));
+    if (pm.junction !== undefined) pm.junction = remap.get(pm.junction);
+  }
+  return { elements, owner, models, nodeOfNet: nodeOfPseudo.slice(0, nets.length), nodeKeys, bad, topology, reference };
+}

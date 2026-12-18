@@ -1,0 +1,519 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-18T19:03:01.609Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "c-V1-1",
+      "symbolId": "vsource_dc",
+      "name": "DC Voltage Source",
+      "ref": "V1",
+      "value": "5V",
+      "x": 100,
+      "y": 200,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-RV1-2",
+      "symbolId": "potentiometer",
+      "name": "Potentiometer",
+      "ref": "RV1",
+      "value": "10k",
+      "x": 240,
+      "y": 200,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true,
+      "config": {
+        "wiper": 30
+      }
+    },
+    {
+      "id": "c-V2-3",
+      "symbolId": "vsource_dc",
+      "name": "DC Voltage Source",
+      "ref": "V2",
+      "value": "9V",
+      "x": 480,
+      "y": 200,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-R1-4",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R1",
+      "value": "220",
+      "x": 580,
+      "y": 100,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-RV2-5",
+      "symbolId": "potentiometer",
+      "name": "Potentiometer",
+      "ref": "RV2",
+      "value": "1k",
+      "x": 680,
+      "y": 180,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-D1-6",
+      "symbolId": "led",
+      "name": "LED",
+      "ref": "D1",
+      "value": "Red",
+      "x": 680,
+      "y": 290,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-PWR7-7",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR7",
+      "value": "GND",
+      "x": 100,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR8-8",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR8",
+      "value": "GND",
+      "x": 240,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR9-9",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR9",
+      "value": "GND",
+      "x": 480,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR10-10",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR10",
+      "value": "GND",
+      "x": 680,
+      "y": 340,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    }
+  ],
+  "wires": [
+    {
+      "id": "w_mxtcvpwllz8h21m",
+      "a": {
+        "x": 100,
+        "y": 170
+      },
+      "b": {
+        "x": 100,
+        "y": 120
+      },
+      "attach": {
+        "a": {
+          "component": "c-V1-1",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwl6wkbf1n",
+      "a": {
+        "x": 100,
+        "y": 120
+      },
+      "b": {
+        "x": 240,
+        "y": 120
+      }
+    },
+    {
+      "id": "w_mxtcvpwlp09fk1o",
+      "a": {
+        "x": 240,
+        "y": 120
+      },
+      "b": {
+        "x": 240,
+        "y": 170
+      },
+      "attach": {
+        "b": {
+          "component": "c-RV1-2",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwlvqquy1p",
+      "a": {
+        "x": 270,
+        "y": 200
+      },
+      "b": {
+        "x": 320,
+        "y": 200
+      },
+      "attach": {
+        "a": {
+          "component": "c-RV1-2",
+          "pin": "3"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwl2ou8b1q",
+      "a": {
+        "x": 100,
+        "y": 230
+      },
+      "b": {
+        "x": 100,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-V1-1",
+          "pin": "-"
+        },
+        "b": {
+          "component": "c-PWR7-7",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwlp72z01s",
+      "a": {
+        "x": 240,
+        "y": 230
+      },
+      "b": {
+        "x": 240,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-RV1-2",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-PWR8-8",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwl0jr9r1u",
+      "a": {
+        "x": 480,
+        "y": 170
+      },
+      "b": {
+        "x": 480,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "c-V2-3",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwlw6i9e1v",
+      "a": {
+        "x": 480,
+        "y": 100
+      },
+      "b": {
+        "x": 550,
+        "y": 100
+      },
+      "attach": {
+        "b": {
+          "component": "c-R1-4",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwl77hoh1w",
+      "a": {
+        "x": 610,
+        "y": 100
+      },
+      "b": {
+        "x": 680,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "c-R1-4",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwlhls6p1x",
+      "a": {
+        "x": 680,
+        "y": 100
+      },
+      "b": {
+        "x": 680,
+        "y": 150
+      },
+      "attach": {
+        "b": {
+          "component": "c-RV2-5",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwl8s7s11y",
+      "a": {
+        "x": 710,
+        "y": 180
+      },
+      "b": {
+        "x": 740,
+        "y": 180
+      },
+      "attach": {
+        "a": {
+          "component": "c-RV2-5",
+          "pin": "3"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwln7xp81z",
+      "a": {
+        "x": 740,
+        "y": 180
+      },
+      "b": {
+        "x": 740,
+        "y": 240
+      }
+    },
+    {
+      "id": "w_mxtcvpwl1a5q320",
+      "a": {
+        "x": 740,
+        "y": 240
+      },
+      "b": {
+        "x": 680,
+        "y": 240
+      }
+    },
+    {
+      "id": "w_mxtcvpwln7exi21",
+      "a": {
+        "x": 680,
+        "y": 210
+      },
+      "b": {
+        "x": 680,
+        "y": 240
+      },
+      "attach": {
+        "a": {
+          "component": "c-RV2-5",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwlrlaay22",
+      "a": {
+        "x": 680,
+        "y": 240
+      },
+      "b": {
+        "x": 680,
+        "y": 260
+      },
+      "attach": {
+        "b": {
+          "component": "c-D1-6",
+          "pin": "A"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwlt83cu23",
+      "a": {
+        "x": 480,
+        "y": 230
+      },
+      "b": {
+        "x": 480,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-V2-3",
+          "pin": "-"
+        },
+        "b": {
+          "component": "c-PWR9-9",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwl59t4i25",
+      "a": {
+        "x": 680,
+        "y": 320
+      },
+      "b": {
+        "x": 680,
+        "y": 340
+      },
+      "attach": {
+        "a": {
+          "component": "c-D1-6",
+          "pin": "K"
+        },
+        "b": {
+          "component": "c-PWR10-10",
+          "pin": "1"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [
+    {
+      "id": "t1",
+      "kind": "label",
+      "x": 320,
+      "y": 200,
+      "text": "WIPER",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t2",
+      "kind": "text",
+      "x": 100,
+      "y": 380,
+      "text": "Potentiometer",
+      "size": 13,
+      "rotation": 0,
+      "bold": true
+    },
+    {
+      "id": "t3",
+      "kind": "text",
+      "x": 100,
+      "y": 395,
+      "text": "Left: RV1 as a voltage divider. The wiper is at 30 % from pin 1, so V wiper = 5 V × 0.70 = 3.500 V.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t4",
+      "kind": "text",
+      "x": 100,
+      "y": 410,
+      "text": "Right: RV2 as a variable resistor (rheostat) setting the LED current (wiper 50 % = 500 Ω).",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t5",
+      "kind": "text",
+      "x": 100,
+      "y": 425,
+      "text": "While running, drag the sliders in the simulation panel: readings and LED brightness follow.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t6",
+      "kind": "text",
+      "x": 100,
+      "y": 440,
+      "text": "Slider positions are saved with the project (undo with Ctrl+Z); the readings are not.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    }
+  ],
+  "shapes": [],
+  "probes": [
+    {
+      "id": "probe-1",
+      "kind": "voltage",
+      "component": "c-RV1-2",
+      "pin": "3",
+      "label": "V wiper",
+      "color": "#2563eb"
+    },
+    {
+      "id": "probe-2",
+      "kind": "current",
+      "component": "c-D1-6",
+      "label": "I(LED)",
+      "color": "#dc2626"
+    }
+  ]
+}

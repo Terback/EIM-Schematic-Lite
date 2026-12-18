@@ -1542,6 +1542,8 @@ export function toolLabel(t: ToolState): string {
       return t.drag ? 'Edit leads (dragging a lead tip)' : 'Edit leads';
     case 'crop':
       return 'Crop image';
+    case 'probe':
+      return 'Probe';
   }
 }
 

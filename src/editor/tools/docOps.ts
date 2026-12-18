@@ -119,11 +119,11 @@ export function addComponent(doc: SchematicDoc, c: ComponentInstance, sym: Symbo
 
 /** Comparable form of a definition: no id or runtime-only fields, keys sorted, no undefined. */
 function symbolKey(sym: SymbolDef): string {
-  const { id: _id, official: _o, library: _l, ...rest } = sym;
+  const { id: _id, official: _o, library: _l, sim: _s, ...rest } = sym;
   return JSON.stringify(rest, (_k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().filter((k) => v[k] !== undefined).map((k) => [k, v[k]])) : v));
 }
 
-/** Do two definitions describe the same symbol (ignoring their ids and runtime-only fields)? */
+/** Do two definitions describe the same symbol (ignoring their ids and runtime-only fields: official, library, V2 sim)? */
 export function sameSymbolDef(a: SymbolDef, b: SymbolDef): boolean {
   return a === b || symbolKey(a) === symbolKey(b);
 }

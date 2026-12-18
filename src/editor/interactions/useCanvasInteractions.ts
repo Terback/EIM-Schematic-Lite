@@ -9,6 +9,7 @@ import { labelLocalFromWorld, updateComponent } from '../tools/docOps';
 import * as A from '../actions';
 import * as BA from '../table/tableActions';
 import * as IA from '../images/imageActions';
+import * as SIM from '../../sim/ui/simStore';
 
 /** Pick tolerance in screen pixels. */
 const PICK_PX = 5;
@@ -70,7 +71,7 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
 
   const updateHover = useCallback((raw: Point) => {
     const s = st();
-    if (s.tool.kind !== 'select' && s.tool.kind !== 'wire') {
+    if (s.tool.kind !== 'select' && s.tool.kind !== 'wire' && s.tool.kind !== 'probe') {
       s.setHover(null);
       return;
     }
@@ -144,6 +145,10 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
           // Region mode only edits the export rectangle: nothing in the drawing is picked.
           A.regionDown(raw, HANDLE_PX / s.view.zoom);
           return;
+        case 'probe':
+          // V2 probe tool: pin / unpin a probe; nothing is selected or moved.
+          SIM.probeClick(raw, hitTest(s.doc, raw, PICK_PX / s.view.zoom, s.getSym, null), 8 / s.view.zoom);
+          return;
       }
 
       // Bend handles of the selected angled / curve jumper wire: drag to move (or create) a point.
@@ -177,6 +182,8 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
       const additive = e.shiftKey || e.ctrlKey || e.metaKey;
       if (hit && hit.type !== 'refimage') {
         const id = hit.id;
+        // V2: while simulating, holding a push button presses it (released on pointer-up).
+        SIM.simPointerDown(hit);
         if (additive) {
           s.setSelection(s.selection.includes(id) ? s.selection.filter((x) => x !== id) : [...s.selection, id]);
         } else if (!s.selection.includes(id)) {
@@ -300,6 +307,9 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
       const s = st();
       const d = drag.current;
       drag.current = null;
+      SIM.release();
+      // V2: while simulating, a click (no drag) on a switch toggles it (one undoable edit).
+      if (d?.type === 'pending' && !e.shiftKey && !e.ctrlKey && !e.metaKey) SIM.simClick(d.hit);
       if (d?.type === 'box') {
         setBox(null);
         const raw = screenToWorld(s.view, screenPoint(e));

@@ -5,6 +5,35 @@ The project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] - V2 development (branch develop/v2, not deployed)
 
+### V2 Milestone 2: DC schematic simulation
+- Run DC (toolbar): a DC operating point of the schematic, recomputed live on every edit (values,
+  wiring, switch positions, undo / redo) in a Web Worker. Stop clears every reading.
+- Ideal educational models (fidelity 'ideal'): resistors, potentiometers (wiper position),
+  SPST / SPDT switches, push buttons, capacitors (open at DC), inductors (short at DC), diodes
+  1N4148 / 1N914 / 1N4001–1N4007 / 1N5819, Zener diodes by voltage (5V1, 3.3V …), LEDs by colour
+  (red, orange, yellow, green, blue, white, purple; typical forward voltage at 20 mA), batteries,
+  DC voltage and current sources. Values such as 4k7, 2R2, 1meg, 10kΩ, 0.5mA are understood; a
+  value that cannot be read, an unknown part number or a part without a model is an error naming
+  the part, never replaced by a default.
+- Solver: Modified Nodal Analysis with Newton–Raphson, junction limiting, gmin and source
+  stepping, and warm starts. If it cannot converge it says so and shows no numbers.
+- Readings: hover a wire, pin or label for the net voltage, a part for its voltage and current.
+  Pinned probes (Probe tool): voltage at a pin / wire, current through a part, with a name and a
+  colour. Probe locations and display settings are saved with the project; values never are.
+- Interaction while running: click a switch to toggle it (an undoable document setting), hold a
+  push button with the mouse (runtime only), potentiometer sliders in the simulation panel. LEDs
+  glow in proportion to their current.
+- Messages: short circuits (a wire across a source, or > 10 A), loops of voltage sources, current
+  sources without a path, floating nodes, missing GND (the − terminal of a source is used and
+  reported), power symbols that name a net but supply nothing, LED over-current (> 30 mA) and
+  reverse voltage (> 5 V), unsupported parts and solver failures. Circuits that share only GND are
+  checked separately, so a mistake in one does not stop the others.
+- Example projects in `examples/v2/` (divider, series / parallel, Kirchhoff, potentiometer,
+  diodes, LEDs, switches, common mistakes), each checked by a test.
+- Numerical tests: hand-calculated circuits, random resistor networks checked against KCL, KVL
+  and power balance, diode / LED / Zener circuits against independent bisection solutions.
+- Design Mode is unchanged: the V1 golden test still requires byte-identical exports.
+
 ### V2 Milestone 1: electrical connectivity
 - Electrical netlist extraction (`src/sim/netlist`): one connectivity core with schematic rules
   that follow the editor's complete connection rules (wire ends, wires passing through an end,
@@ -18,7 +47,7 @@ The project follows [Semantic Versioning](https://semver.org/).
   capital letters, nets with two names, pin-to-pin contacts, No Connect pins that are connected,
   duplicate references or pin ids, unavailable symbols. Clicking an item selects and shows it.
 - Simulation engine and model interfaces (types only) for Milestone 2, with model fidelity
-  'ideal' or 'eim-verified'.
+  'ideal' or 'eim-instrument'.
 - V1 regression guard: exports of the example, review and LTspice fixture drawings must stay
   byte-identical to v1.0.0. Highlighting and diagnostics never change the document, history,
   autosave or exports.

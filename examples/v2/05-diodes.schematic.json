@@ -1,0 +1,716 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-18T19:03:01.609Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "c-V1-1",
+      "symbolId": "vsource_dc",
+      "name": "DC Voltage Source",
+      "ref": "V1",
+      "value": "5V",
+      "x": 100,
+      "y": 200,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-R1-2",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R1",
+      "value": "1k",
+      "x": 200,
+      "y": 100,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-D1-3",
+      "symbolId": "diode",
+      "name": "Diode",
+      "ref": "D1",
+      "value": "1N4148",
+      "x": 300,
+      "y": 200,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-V2-4",
+      "symbolId": "vsource_dc",
+      "name": "DC Voltage Source",
+      "ref": "V2",
+      "value": "5V",
+      "x": 420,
+      "y": 200,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-R2-5",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R2",
+      "value": "1k",
+      "x": 520,
+      "y": 100,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-D2-6",
+      "symbolId": "diode",
+      "name": "Diode",
+      "ref": "D2",
+      "value": "1N4001",
+      "x": 620,
+      "y": 200,
+      "rotation": 90,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-V3-7",
+      "symbolId": "vsource_dc",
+      "name": "DC Voltage Source",
+      "ref": "V3",
+      "value": "12V",
+      "x": 740,
+      "y": 200,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-R3-8",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R3",
+      "value": "1k",
+      "x": 840,
+      "y": 100,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-D3-9",
+      "symbolId": "diode_zener",
+      "name": "Zener Diode",
+      "ref": "D3",
+      "value": "5V1",
+      "x": 940,
+      "y": 200,
+      "rotation": 90,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-RL-10",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "RL",
+      "value": "10k",
+      "x": 1020,
+      "y": 200,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-PWR11-11",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR11",
+      "value": "GND",
+      "x": 100,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR12-12",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR12",
+      "value": "GND",
+      "x": 300,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR13-13",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR13",
+      "value": "GND",
+      "x": 420,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR14-14",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR14",
+      "value": "GND",
+      "x": 620,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR15-15",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR15",
+      "value": "GND",
+      "x": 740,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR16-16",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR16",
+      "value": "GND",
+      "x": 940,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR17-17",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR17",
+      "value": "GND",
+      "x": 1020,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    }
+  ],
+  "wires": [
+    {
+      "id": "w_mxtcvpwl2lwqh2h",
+      "a": {
+        "x": 100,
+        "y": 170
+      },
+      "b": {
+        "x": 100,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "c-V1-1",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwlmjizf2i",
+      "a": {
+        "x": 100,
+        "y": 100
+      },
+      "b": {
+        "x": 170,
+        "y": 100
+      },
+      "attach": {
+        "b": {
+          "component": "c-R1-2",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwlj6aws2j",
+      "a": {
+        "x": 230,
+        "y": 100
+      },
+      "b": {
+        "x": 300,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "c-R1-2",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwlod5262k",
+      "a": {
+        "x": 300,
+        "y": 100
+      },
+      "b": {
+        "x": 300,
+        "y": 170
+      },
+      "attach": {
+        "b": {
+          "component": "c-D1-3",
+          "pin": "A"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwle2y9k2l",
+      "a": {
+        "x": 100,
+        "y": 230
+      },
+      "b": {
+        "x": 100,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-V1-1",
+          "pin": "-"
+        },
+        "b": {
+          "component": "c-PWR11-11",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwl3ypab2n",
+      "a": {
+        "x": 300,
+        "y": 230
+      },
+      "b": {
+        "x": 300,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-D1-3",
+          "pin": "K"
+        },
+        "b": {
+          "component": "c-PWR12-12",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwlrcb0v2p",
+      "a": {
+        "x": 420,
+        "y": 170
+      },
+      "b": {
+        "x": 420,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "c-V2-4",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwlpplzz2q",
+      "a": {
+        "x": 420,
+        "y": 100
+      },
+      "b": {
+        "x": 490,
+        "y": 100
+      },
+      "attach": {
+        "b": {
+          "component": "c-R2-5",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwlmfxrg2r",
+      "a": {
+        "x": 550,
+        "y": 100
+      },
+      "b": {
+        "x": 620,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "c-R2-5",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwl9pqpg2s",
+      "a": {
+        "x": 620,
+        "y": 100
+      },
+      "b": {
+        "x": 620,
+        "y": 170
+      },
+      "attach": {
+        "b": {
+          "component": "c-D2-6",
+          "pin": "K"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwlko7lj2t",
+      "a": {
+        "x": 420,
+        "y": 230
+      },
+      "b": {
+        "x": 420,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-V2-4",
+          "pin": "-"
+        },
+        "b": {
+          "component": "c-PWR13-13",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwl4jll42v",
+      "a": {
+        "x": 620,
+        "y": 230
+      },
+      "b": {
+        "x": 620,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-D2-6",
+          "pin": "A"
+        },
+        "b": {
+          "component": "c-PWR14-14",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwlr6szv2x",
+      "a": {
+        "x": 740,
+        "y": 170
+      },
+      "b": {
+        "x": 740,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "c-V3-7",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwliv6jf2y",
+      "a": {
+        "x": 740,
+        "y": 100
+      },
+      "b": {
+        "x": 810,
+        "y": 100
+      },
+      "attach": {
+        "b": {
+          "component": "c-R3-8",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwlz30ty2z",
+      "a": {
+        "x": 870,
+        "y": 100
+      },
+      "b": {
+        "x": 940,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "c-R3-8",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwl3k9by30",
+      "a": {
+        "x": 940,
+        "y": 100
+      },
+      "b": {
+        "x": 940,
+        "y": 140
+      }
+    },
+    {
+      "id": "w_mxtcvpwlq3vk833",
+      "a": {
+        "x": 940,
+        "y": 140
+      },
+      "b": {
+        "x": 940,
+        "y": 170
+      },
+      "attach": {
+        "b": {
+          "component": "c-D3-9",
+          "pin": "K"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwlcmyv631",
+      "a": {
+        "x": 940,
+        "y": 140
+      },
+      "b": {
+        "x": 1020,
+        "y": 140
+      }
+    },
+    {
+      "id": "w_mxtcvpwl1w1x132",
+      "a": {
+        "x": 1020,
+        "y": 140
+      },
+      "b": {
+        "x": 1020,
+        "y": 170
+      },
+      "attach": {
+        "b": {
+          "component": "c-RL-10",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwlulf3034",
+      "a": {
+        "x": 740,
+        "y": 230
+      },
+      "b": {
+        "x": 740,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-V3-7",
+          "pin": "-"
+        },
+        "b": {
+          "component": "c-PWR15-15",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwl4pybv36",
+      "a": {
+        "x": 940,
+        "y": 230
+      },
+      "b": {
+        "x": 940,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-D3-9",
+          "pin": "A"
+        },
+        "b": {
+          "component": "c-PWR16-16",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwlt7nc638",
+      "a": {
+        "x": 1020,
+        "y": 230
+      },
+      "b": {
+        "x": 1020,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-RL-10",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-PWR17-17",
+          "pin": "1"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [
+    {
+      "id": "t1",
+      "kind": "text",
+      "x": 100,
+      "y": 330,
+      "text": "Diodes",
+      "size": 13,
+      "rotation": 0,
+      "bold": true
+    },
+    {
+      "id": "t2",
+      "kind": "text",
+      "x": 100,
+      "y": 345,
+      "text": "D1 (1N4148) conducts: about 0.65 V across it, (5 − 0.65) / 1k ≈ 4.35 mA.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t3",
+      "kind": "text",
+      "x": 100,
+      "y": 360,
+      "text": "D2 (1N4001) is reversed: only its tiny leakage current flows (≈ 14 nA); it blocks.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t4",
+      "kind": "text",
+      "x": 100,
+      "y": 375,
+      "text": "D3 is a 5.1 V Zener in breakdown: it holds about 5.1 V across the 10k load.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t5",
+      "kind": "text",
+      "x": 100,
+      "y": 390,
+      "text": "Diode models: 1N4148, 1N914, 1N4001 … 1N4007, 1N5819; Zeners by voltage (e.g. 5V1, 3V3).",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    }
+  ],
+  "shapes": [],
+  "probes": [
+    {
+      "id": "probe-1",
+      "kind": "voltage",
+      "component": "c-D1-3",
+      "pin": "A",
+      "label": "V forward",
+      "color": "#2563eb"
+    },
+    {
+      "id": "probe-2",
+      "kind": "current",
+      "component": "c-D1-3",
+      "label": "I(D1)",
+      "color": "#dc2626"
+    },
+    {
+      "id": "probe-3",
+      "kind": "current",
+      "component": "c-D2-6",
+      "label": "I reverse",
+      "color": "#16a34a"
+    },
+    {
+      "id": "probe-4",
+      "kind": "voltage",
+      "component": "c-D3-9",
+      "pin": "K",
+      "label": "V zener",
+      "color": "#9333ea"
+    }
+  ]
+}

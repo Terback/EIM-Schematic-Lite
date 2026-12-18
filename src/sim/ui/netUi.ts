@@ -102,11 +102,16 @@ export function diagnosticRect(doc: SchematicDoc, getSym: GetSym, nl: Netlist, d
 
 /** Select what a diagnostic is about and bring it into view (no document change). */
 export function focusDiagnostic(i: number) {
-  const s = useEditor.getState();
   const nl = currentNetlist();
   const d = nl.diagnostics[i];
   if (!d) return;
   useNetUi.getState().setFocused(i);
+  showDiagnostic(d, nl);
+}
+
+/** Select and frame what a diagnostic points at (V2 simulation diagnostics use it too). */
+export function showDiagnostic(d: Diagnostic, nl: Netlist) {
+  const s = useEditor.getState();
   const ids = [...(d.at.components ?? []), ...(d.at.terminals ?? []).map((t) => t.component), ...(d.at.wires ?? []), ...(d.at.texts ?? [])];
   s.setSelection([...new Set(ids)]);
   if (d.at.net !== undefined) {

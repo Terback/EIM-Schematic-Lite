@@ -23,6 +23,7 @@ import { ShapeContextMenu } from './components/ShapeContextMenu';
 import { RegionBar } from './components/RegionBar';
 import { CropBar } from './components/CropBar';
 import { ConnectionsPanel } from './sim/ui/ConnectionsPanel';
+import { SimPanel } from './sim/ui/SimPanel';
 import { ImageDialog } from './components/dialogs/ImageDialog';
 import { BomDialog } from './components/dialogs/BomDialog';
 import { TableDialog } from './components/dialogs/TableDialog';
@@ -149,6 +150,7 @@ export default function App() {
           <RegionBar />
           <CropBar />
           <ConnectionsPanel />
+          <SimPanel />
         </main>
       </div>
       <StatusBar />

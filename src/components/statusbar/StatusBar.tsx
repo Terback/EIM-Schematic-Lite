@@ -4,6 +4,7 @@ import type { ToolState } from '../../store/editorStore';
 import type { Hit } from '../../editor/geometry/hitTest';
 import { GridSettings } from './GridSettings';
 import { NetChip } from '../../sim/ui/NetChip';
+import { SimChip } from '../../sim/ui/SimChip';
 import { MAX_BEND_POINTS, isFlexible } from '../../editor/geometry/jumperPath';
 
 type Hint = [string, string];
@@ -45,6 +46,8 @@ function hintsFor(tool: ToolState, hover: Hit | null, hasSelection: boolean, ben
       return tool.drag
         ? [['Release', 'place lead tip (snaps to a hole)'], ['Alt', 'off grid'], ['Esc', 'cancel']]
         : [['Drag ▫', 'move a lead tip'], ['B / Esc', 'done']];
+    case 'probe':
+      return [['Click wire / pin', 'voltage probe'], ['Click part', 'current probe'], ['Click probe target', 'remove'], ['Esc', 'done']];
   }
   if (hover?.type === 'noconnect' && !hasSelection) {
     return [['X', 'remove marker'], ['Del', 'delete']];
@@ -126,6 +129,7 @@ export function StatusBar() {
         X {cursor.x} Y {cursor.y}
       </span>
       {selCount > 0 && <span className="text-blue-700">{selCount} selected</span>}
+      <SimChip />
       <NetChip />
       <div className="ml-auto flex min-w-0 items-center gap-3.5 overflow-hidden whitespace-nowrap">
         {hintsFor(tool, hover, selCount > 0, bending, continuous, table).map(([k, v]) => (

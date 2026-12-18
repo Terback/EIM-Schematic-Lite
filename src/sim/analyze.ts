@@ -1,0 +1,173 @@
+// DC simulation results (V2 Milestone 2). Pure: compile → solve → readings + diagnostics.
+//
+// Readings are runtime state only: never written to the document, history, autosave or exports
+// (design §17 D8 / D17). Probes and hover read them through `netVoltage` / `partReading`.
+
+import type { SchematicDoc } from '../types';
+import type { GetSym } from '../editor/tools/docOps';
+import { solveDc, type DcSolution, type Strategy } from './engine/dc';
+import { compileDc, NET_FLOATING, NET_OFF, type Compiled, type PartModel, type SimRuntime } from './models/compile';
+import { LED_IF, LED_MAX, LED_MAX_REVERSE } from './models/catalog';
+import { formatSi } from './models/values';
+import { extractNetlist } from './netlist/extract';
+import type { Diagnostic, Netlist } from './netlist/types';
+import { terminalKey } from './netlist/identity';
+
+/** A source delivering more than this is reported as a short circuit. */
+export const SHORT_CIRCUIT_A = 10;
+
+export type ReadingState = 'ok' | 'floating' | 'off' | 'failed';
+
+export interface PartReading {
+  state: ReadingState;
+  model: string;
+  /** Voltage across main[0] → main[1] (V). */
+  v?: number;
+  /** Current into main[0] through the part (A). Sources: current delivered out of + (vdc) / out of the arrow end (idc). */
+  i?: number;
+  /** Current into each pin (A). */
+  pinI?: Record<string, number>;
+  /** LEDs: 0 … 1 (current / 20 mA, clamped). */
+  brightness?: number;
+  state2?: string;
+}
+
+export interface SimResult {
+  ok: boolean;
+  /** Per net index: voltage (V); NaN when there is no value (see netState). */
+  netV: Float64Array;
+  netState: ReadingState[];
+  parts: Map<string, PartReading>;
+  diagnostics: Diagnostic[];
+  stats: { iterations: number; strategy: Strategy | 'none'; nodes: number; elements: number };
+  /** Solver node voltages by node key (warm start for the next run). */
+  warm: Map<string, number>;
+}
+
+const SEVERITY_RANK = { error: 0, warning: 1, info: 2 } as const;
+
+/** Initial guess for `compiled` from a previous result (by stable node key). */
+export function warmStart(compiled: Compiled, warm?: Map<string, number>): Float64Array | undefined {
+  if (!warm?.size) return undefined;
+  const x = new Float64Array(compiled.nodeKeys.length);
+  compiled.nodeKeys.forEach((k, i) => (x[i] = warm.get(k) ?? 0));
+  return x;
+}
+
+/** Combine a compiled circuit with its solution. */
+export function finishDc(nl: Netlist, compiled: Compiled, sol: DcSolution | null): SimResult {
+  const diagnostics = [...compiled.diagnostics];
+  const nets = nl.nets;
+  const netV = new Float64Array(nets.length).fill(NaN);
+  const netState: ReadingState[] = new Array(nets.length).fill('off');
+  const failed = !!sol && !sol.ok;
+  const v = (node: number) => (node === -1 ? 0 : node >= 0 && sol?.ok ? sol.v[node] : NaN);
+  for (let k = 0; k < nets.length; k++) {
+    const node = compiled.nodeOfNet[k];
+    if (node === NET_OFF) continue;
+    if (node === NET_FLOATING) netState[k] = 'floating';
+    else if (failed) netState[k] = 'failed';
+    else {
+      netState[k] = 'ok';
+      netV[k] = v(node);
+    }
+  }
+  if (failed) {
+    diagnostics.push({
+      code: 'sim-no-convergence',
+      severity: 'error',
+      message: `The simulation did not find a solution (${sol!.error ?? 'no convergence'}). No values are shown.`,
+      hint: 'Check for unusual values (very large or very small), or simplify the circuit to find the cause.',
+      at: {},
+    });
+  }
+
+  const parts = new Map<string, PartReading>();
+  for (const pm of compiled.parts.values()) {
+    const r = reading(pm, netV, netState, sol);
+    parts.set(pm.component, r);
+    if (r.state !== 'ok') continue;
+    checkRatings(pm, r, diagnostics);
+  }
+  diagnostics.sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity]);
+
+  const warm = new Map<string, number>();
+  if (sol?.ok) compiled.nodeKeys.forEach((k, i) => warm.set(k, sol.v[i]));
+  return {
+    ok: !failed,
+    netV,
+    netState,
+    parts,
+    diagnostics,
+    stats: { iterations: sol?.iterations ?? 0, strategy: sol ? sol.strategy : 'none', nodes: compiled.circuit.nodeCount, elements: compiled.circuit.elements.length },
+    warm,
+  };
+}
+
+function reading(pm: PartModel, netV: Float64Array, netState: ReadingState[], sol: DcSolution | null): PartReading {
+  const pins = Object.values(pm.pinNet);
+  const st = pins.map((n) => netState[n]);
+  const state: ReadingState = pm.status === 'floating' || st.includes('floating') ? 'floating' : st.includes('failed') ? 'failed' : st.every((s) => s === 'ok') ? 'ok' : 'off';
+  const r: PartReading = { state, model: pm.model, state2: pm.state };
+  if (state !== 'ok' || !sol?.ok) return r;
+  const pinI: Record<string, number> = {};
+  for (const [pin, list] of Object.entries(pm.pinCurrent)) pinI[pin] = list.reduce((s, x) => s + x.sign * sol.i[x.el], 0);
+  r.pinI = pinI;
+  if (pm.main) {
+    const [a, b] = pm.main;
+    r.v = netV[pm.pinNet[a]] - netV[pm.pinNet[b]];
+    r.i = pinI[a] ?? 0;
+    // A voltage source delivers current out of its + terminal: report that (positive = delivering).
+    if (pm.source?.kind === 'V') r.i = -(pinI[a] ?? 0);
+    if (pm.source?.kind === 'I') r.i = pm.source.value;
+  }
+  if (pm.led && r.i !== undefined) r.brightness = Math.max(0, Math.min(1, r.i / LED_IF));
+  return r;
+}
+
+function checkRatings(pm: PartModel, r: PartReading, out: Diagnostic[]) {
+  if (pm.source?.kind === 'V' && r.i !== undefined && Math.abs(r.i) > SHORT_CIRCUIT_A) {
+    out.push({
+      code: 'sim-short-circuit',
+      severity: 'error',
+      message: `${pm.name} is short-circuited: it would deliver ${formatSi(Math.abs(r.i), 'A')}.`,
+      hint: 'A closed switch, an inductor or a very small resistance connects its terminals almost directly. Add a resistor in series.',
+      at: { components: [pm.component] },
+    });
+  }
+  if (pm.led && r.i !== undefined && r.v !== undefined) {
+    if (r.i > LED_MAX) {
+      out.push({
+        code: 'sim-led-overcurrent',
+        severity: 'warning',
+        message: `${pm.name} carries ${formatSi(r.i, 'A', 3)}, more than a typical LED's 30 mA maximum: a real LED would be damaged.`,
+        hint: 'Add a series resistor, or increase it: R = (supply − LED voltage) / 20 mA.',
+        at: { components: [pm.component] },
+      });
+    }
+    if (-r.v > LED_MAX_REVERSE) {
+      out.push({
+        code: 'sim-led-reverse',
+        severity: 'warning',
+        message: `${pm.name} has ${formatSi(-r.v, 'V', 3)} in reverse, more than a typical LED's 5 V limit.`,
+        hint: 'Check the LED direction: current flows from the anode (A) to the cathode (K).',
+        at: { components: [pm.component] },
+      });
+    }
+  }
+}
+
+/** Run the whole DC simulation synchronously (tests, and the in-process fallback). */
+export function simulateDc(doc: SchematicDoc, getSym: GetSym, rt: SimRuntime = {}, opts: { nl?: Netlist; warm?: Map<string, number> } = {}): SimResult & { nl: Netlist; compiled: Compiled } {
+  const nl = opts.nl ?? extractNetlist(doc, getSym);
+  const compiled = compileDc(doc, getSym, nl, rt);
+  const sol = compiled.active ? solveDc(compiled.circuit, { x0: warmStart(compiled, opts.warm) }) : null;
+  return { ...finishDc(nl, compiled, sol), nl, compiled };
+}
+
+/** Voltage of the net a terminal is on (NaN when it has no value). */
+export function terminalVoltage(nl: Netlist, res: SimResult, component: string, pin: string): { v: number; state: ReadingState } {
+  const net = nl.netOfTerminal.get(terminalKey({ component, pin }));
+  if (net === undefined) return { v: NaN, state: 'off' };
+  return { v: res.netV[net], state: res.netState[net] };
+}

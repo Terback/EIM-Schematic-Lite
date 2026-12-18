@@ -1,9 +1,16 @@
-// Simulation engine and component-model interfaces (V2). TYPES ONLY: Milestone 1 implements no
-// solver and no models. These contracts are fixed now so Milestone 2 (DC, MNA in a Web Worker)
-// and a future ngspice-WASM backend plug in without changing the editor.
-// See docs/v2/SIMULATION_DESIGN.md §6–§10.
+// Simulation engine and component-model interfaces (V2). TYPES ONLY.
+//
+// Milestone 2 implements the DC operating point more directly: models compile to solver
+// primitives (R, V, I, D) in src/sim/models/compile.ts, solved by src/sim/engine/dc.ts. The
+// per-device contracts below (Device, ModelDef, SimBackend) are the target for transient analysis
+// (Milestone 3) and a possible ngspice-WASM backend; nothing implements them yet.
+// See docs/v2/SIMULATION_DESIGN.md §6–§10 and §21.
 
 import type { Diagnostic } from '../netlist/types';
+import type { SimBinding } from '../../types';
+
+/** Electrical model of a symbol (`SymbolDef.sim`, runtime only, defined in src/types). */
+export type { SimBinding };
 
 /**
  * How trustworthy a model is, shown to the user with every result that depends on it:
@@ -14,16 +21,6 @@ import type { Diagnostic } from '../netlist/types';
  *                    hardware non-idealities (internal circuitry, ripple, ADC error, fuses …).
  */
 export type ModelFidelity = 'ideal' | 'eim-instrument';
-
-/** Electrical model of a symbol (future `SymbolDef.sim`). Absent = not simulated (reported). */
-export interface SimBinding {
-  model: string;
-  /** Model terminal → symbol pin id. */
-  pins: Record<string, string>;
-  params?: Record<string, number | string>;
-  /** Pins joined inside the part (e.g. instrument GND contacts, breadboard strips). */
-  internal?: string[][];
-}
 
 export type ParamValue = number | string | boolean;
 

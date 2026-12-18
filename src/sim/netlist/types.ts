@@ -60,7 +60,21 @@ export type DiagnosticCode =
   | 'nc-pin-connected'
   | 'duplicate-ref'
   | 'duplicate-pin-id'
-  | 'unresolved-symbol';
+  | 'unresolved-symbol'
+  // V2 Milestone 2: DC simulation (src/sim/models/compile.ts, src/sim/analyze.ts).
+  | 'sim-unsupported'
+  | 'sim-value'
+  | 'sim-source-shorted'
+  | 'sim-source-loop'
+  | 'sim-isource-open'
+  | 'sim-floating'
+  | 'sim-reference'
+  | 'sim-no-source'
+  | 'sim-power-symbol'
+  | 'sim-short-circuit'
+  | 'sim-led-overcurrent'
+  | 'sim-led-reverse'
+  | 'sim-no-convergence';
 
 export interface DiagnosticTarget {
   components?: string[];

@@ -1,0 +1,286 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-18T19:03:01.607Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "c-V1-1",
+      "symbolId": "vsource_dc",
+      "name": "DC Voltage Source",
+      "ref": "V1",
+      "value": "5V",
+      "x": 100,
+      "y": 200,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-R1-2",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R1",
+      "value": "10k",
+      "x": 260,
+      "y": 150,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-R2-3",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R2",
+      "value": "10k",
+      "x": 260,
+      "y": 250,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-PWR4-4",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR4",
+      "value": "GND",
+      "x": 100,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR5-5",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR5",
+      "value": "GND",
+      "x": 260,
+      "y": 300,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    }
+  ],
+  "wires": [
+    {
+      "id": "w_mxtcvpwjt3s594",
+      "a": {
+        "x": 100,
+        "y": 170
+      },
+      "b": {
+        "x": 100,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "c-V1-1",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwj67hry5",
+      "a": {
+        "x": 100,
+        "y": 100
+      },
+      "b": {
+        "x": 260,
+        "y": 100
+      }
+    },
+    {
+      "id": "w_mxtcvpwjhwk536",
+      "a": {
+        "x": 260,
+        "y": 100
+      },
+      "b": {
+        "x": 260,
+        "y": 120
+      },
+      "attach": {
+        "b": {
+          "component": "c-R1-2",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwjweh4r7",
+      "a": {
+        "x": 260,
+        "y": 180
+      },
+      "b": {
+        "x": 260,
+        "y": 200
+      },
+      "attach": {
+        "a": {
+          "component": "c-R1-2",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwjvna2a9",
+      "a": {
+        "x": 260,
+        "y": 200
+      },
+      "b": {
+        "x": 260,
+        "y": 220
+      },
+      "attach": {
+        "b": {
+          "component": "c-R2-3",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwjwaynm8",
+      "a": {
+        "x": 260,
+        "y": 200
+      },
+      "b": {
+        "x": 340,
+        "y": 200
+      }
+    },
+    {
+      "id": "w_mxtcvpwjwa7gea",
+      "a": {
+        "x": 100,
+        "y": 230
+      },
+      "b": {
+        "x": 100,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-V1-1",
+          "pin": "-"
+        },
+        "b": {
+          "component": "c-PWR4-4",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwj4dv8nc",
+      "a": {
+        "x": 260,
+        "y": 280
+      },
+      "b": {
+        "x": 260,
+        "y": 300
+      },
+      "attach": {
+        "a": {
+          "component": "c-R2-3",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-PWR5-5",
+          "pin": "1"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [
+    {
+      "id": "t1",
+      "kind": "label",
+      "x": 340,
+      "y": 200,
+      "text": "VOUT",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t2",
+      "kind": "text",
+      "x": 440,
+      "y": 90,
+      "text": "Voltage divider",
+      "size": 13,
+      "rotation": 0,
+      "bold": true
+    },
+    {
+      "id": "t3",
+      "kind": "text",
+      "x": 440,
+      "y": 105,
+      "text": "Press Run DC. Vout = 5 V × R2 / (R1 + R2) = 2.500 V; I = 5 V / 20 kΩ = 250 µA.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t4",
+      "kind": "text",
+      "x": 440,
+      "y": 120,
+      "text": "Try: double-click R2 and change it to 30k → Vout = 3.750 V (updates live).",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t5",
+      "kind": "text",
+      "x": 440,
+      "y": 135,
+      "text": "Hover any wire or part to read it; use the Probe tool to pin more readings.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    }
+  ],
+  "shapes": [],
+  "probes": [
+    {
+      "id": "probe-1",
+      "kind": "voltage",
+      "component": "c-R2-3",
+      "pin": "1",
+      "label": "Vout",
+      "color": "#2563eb"
+    },
+    {
+      "id": "probe-2",
+      "kind": "current",
+      "component": "c-R1-2",
+      "label": "I(R1)",
+      "color": "#dc2626"
+    }
+  ]
+}

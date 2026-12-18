@@ -1194,3 +1194,69 @@ Consequences for the architecture, already compatible:
   a single branch current (M3).
 - Pinned probes feed the M3 waveform viewer. Whether pinned probes are saved in the project
   (like LTspice plot settings) or are session-only is decided at the start of M2 (D17).
+
+## 21. Milestone 2 implementation notes (DC schematic simulation)
+
+Decision D17 (2026-12-18): **temporary probes** (hover readings) save nothing; **pinned probes**
+save the measurement location and display preferences (name, colour) in the project, so a
+teacher can prepare a file. Calculated values are never saved.
+
+### 21.1 Pipeline
+
+`extractNetlist` (M1) → `compileDc` (`src/sim/models/compile.ts`) → `solveDc`
+(`src/sim/engine/dc.ts`, in a Web Worker through `src/sim/worker/client.ts`, in-process where
+workers are unavailable) → `finishDc` (`src/sim/analyze.ts`). Compile and analysis run on the main
+thread (they need the netlist and are fast); only the solve crosses the worker boundary, as a
+plain `DcCircuit`. While running, every document change schedules a recompute; solves are
+coalesced (one in flight, the newest document next) and warm-started from the last solution by
+stable node key (net key).
+
+The `Device` / `ModelDef` contracts of §9 are not used yet: for DC every model compiles directly
+to four primitives (R, V, I, D). They stay the target for transient analysis (M3).
+
+### 21.2 Models (all fidelity `ideal`)
+
+| Symbol | Model | Notes |
+|---|---|---|
+| resistor (US / IEC) | R | value > 0 |
+| potentiometer | 2 × R | `config.wiper` 0–100 % from pin 1, default 50; ends ≥ 1 mΩ |
+| SPST switch / push button / SPDT | R_ON = 1 mΩ when closed | `config.switchClosed`, pressed while held, `config.switchThrow` |
+| capacitor | open at DC | value checked |
+| inductor | 1 mΩ at DC | value checked |
+| diode, Schottky | Shockley + Rs | 1N4148 / 1N914 (Is 2.52 nA, N 1.752, Rs 0.568 Ω), 1N4001–7 (14.11 nA, 1.984, 33.9 mΩ), 1N5819 (31.7 µA, 1.373, 51 mΩ) |
+| Zener | Shockley + breakdown + 5 Ω | value = Zener voltage at 5 mA (1–200 V) |
+| LED | Shockley, N 2, Rs 10 Ω, Is fitted | colour from the value or the instance colour: red / orange 2.0 V, yellow 2.1, green 2.2, blue / white 3.1, purple 3.2 V at 20 mA; brightness = I / 20 mA (0–1) |
+| battery, DC voltage source | V | |
+| current source | I | arrow towards pin 1 |
+| pin header / connector | none | joins what is wired to each pin |
+
+Anything else connected to a circuit is reported as unsupported. Power symbols name nets and
+supply nothing (an info message says so when nothing drives the net).
+
+### 21.3 Error scope and messages
+
+A **cluster** is a set of parts joined through nets other than GND. Clusters that share only the
+ground net are independent at DC, so each is checked and simulated on its own: an unsupported
+part, an unreadable value, a source shorted by a wire, a loop of voltage sources or a current
+source without a path stops only its cluster. Floating groups (no DC path to GND or a source)
+are warnings with no values; without any GND the − terminal of the first source is the
+reference (info). After solving: a source above 10 A is a short circuit (error), an LED above
+30 mA or more than 5 V in reverse is a warning. A solver failure shows no numbers.
+
+### 21.4 Verification
+
+- `src/sim/dc.test.ts`: value parsing; LU and Newton against independent solutions; the M2
+  acceptance divider (2.500 V); series / parallel; 25 random resistor networks with two sources
+  checked for KCL at every node, Ohm / KVL per resistor and power balance; potentiometer sweep;
+  1N4148 / 1N4001 / Zener / LED circuits (LED Vf per colour within 20 mV at 20 mA; LED + resistor
+  current within 1 % — in fact 1e-6 — of a bisection solution); switches, buttons, SPDT; every
+  diagnostic.
+- `src/sim/probes.test.ts`: probe toggling, labels, round trip, pruning, no values in files,
+  settings round trip, bindings vs. symbol pins.
+- `src/sim/examples/examples.test.ts`: the eight `examples/v2` projects read their documented
+  values.
+- `e2e/sim.mjs` (Edge, production build): 44 checks — Run / Stop, live edits and undo, hover
+  readings, the Probe tool, switch clicks (undoable), held push buttons (not document data), the
+  SPDT, the potentiometer slider, LED glow, the mistakes example, and that the rendered scene
+  (= exports) is unchanged while simulating.
+- V1 golden test unchanged.

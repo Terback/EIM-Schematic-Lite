@@ -258,6 +258,10 @@ export function parseInstrumentConfig(v: unknown): InstrumentConfig | undefined 
   if (names) out.pinNames = names;
   if (validOpacity(v.opacity)) out.opacity = v.opacity;
   if (v.switchPosition === 'left' || v.switchPosition === 'right') out.switchPosition = v.switchPosition;
+  // V2 switch / potentiometer settings (simulation inputs, normal document data).
+  if (v.switchClosed === true) out.switchClosed = true;
+  if (v.switchThrow === '2' || v.switchThrow === '3') out.switchThrow = v.switchThrow;
+  if (typeof v.wiper === 'number' && Number.isFinite(v.wiper) && v.wiper >= 0 && v.wiper <= 100) out.wiper = v.wiper;
   return Object.keys(out).length ? out : undefined;
 }
 

@@ -1,0 +1,39 @@
+// V2 Milestone 2 example projects: every committed file in examples/v2 is simulated and its pinned
+// probes must read the expected values. Regenerate the files with
+//   UPDATE_V2_EXAMPLES=1 npx vitest run src/sim/examples
+import { describe, expect, it } from 'vitest';
+import { parseProject, serializeProject } from '../../persistence/serialize';
+import { DEFAULT_SETTINGS } from '../../store/editorStore';
+import { resolveSymbol } from '../../library/registry';
+import { simulateDc } from '../analyze';
+import { probeReading } from '../probes';
+import { buildExamples } from './build';
+
+const fs: {
+  readFileSync(p: string, enc: 'utf8'): string;
+  writeFileSync(p: string, d: string): void;
+  mkdirSync(p: string, o: { recursive: boolean }): void;
+} = await import('node:' + 'fs');
+const env = ((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {}) as Record<string, string | undefined>;
+
+const DIR = 'examples/v2';
+const getSym = (id: string) => resolveSymbol(id);
+const examples = buildExamples();
+
+if (env.UPDATE_V2_EXAMPLES) {
+  fs.mkdirSync(DIR, { recursive: true });
+  for (const ex of examples) fs.writeFileSync(`${DIR}/${ex.file}.schematic.json`, serializeProject(ex.doc, DEFAULT_SETTINGS, null) + '\n');
+}
+
+describe('V2 example projects (examples/v2)', () => {
+  it.each(examples.map((e) => [e.file, e] as const))('%s simulates to the documented values', (file, ex) => {
+    const doc = parseProject(fs.readFileSync(`${DIR}/${file}.schematic.json`, 'utf8')).doc;
+    const res = simulateDc(doc, getSym);
+    const readings = Object.fromEntries((doc.probes ?? []).map((p) => [p.label!, probeReading(p, res.nl, res).text]));
+    expect(readings).toEqual(ex.expect);
+    const problems = [...new Set(res.diagnostics.filter((d) => d.severity !== 'info' && d.code.startsWith('sim-')).map((d) => d.code))].sort();
+    expect(problems).toEqual(ex.problems ?? []);
+    // Drawn cleanly: no connection problems (open wire ends, pins on wires, near misses …).
+    if (!ex.problems) expect(res.nl.diagnostics.filter((d) => d.severity !== 'info').map((d) => `${d.code}: ${d.message}`)).toEqual([]);
+  });
+});
