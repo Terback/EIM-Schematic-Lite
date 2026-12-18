@@ -386,9 +386,14 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
 - Net highlight (`` ` ``, KiCad style; Esc clears) and the Connections panel (More menu) are session
   state (`netHighlight`, `connectionsOpen`) drawn in `NetOverlay`: never in `renderScene`, the
   document, history, autosave or exports.
-- Never guess: unsupported parts are reported, unknown part numbers / values are errors, and EIM
-  instrument behaviour (MEGO, VEGO, Zoolark) is modelled only from specifications EIM supplies.
-  Models declare `fidelity` 'ideal' (educational) or 'eim-verified' (`src/sim/engine/interfaces.ts`).
+- Priorities (design §20): generic schematic simulation first (ideal sources, passives, probes,
+  generic waveform viewer; DC in M2, transient in M3), independent of MEGO / VEGO / Zoolark and the
+  breadboard. Instruments come later as IDEALIZED functional models (ranges, terminals and
+  interaction from the official documentation only; no internal circuitry, ripple, ADC error,
+  fuses or other hardware non-idealities), built from generic elements, with basic educational
+  warnings. Do not implement instruments before that milestone.
+- Never guess: unsupported parts are reported and unknown part numbers / values are errors.
+  Models declare `fidelity` 'ideal' or 'eim-instrument' (`src/sim/engine/interfaces.ts`).
 - Persistent settings changed during simulation (MEGO voltage, VEGO mode, Zoolark settings, values,
   switch and potentiometer positions) are normal undoable document edits; button presses, instrument
   power, readings, LED brightness and waveforms are runtime state only.

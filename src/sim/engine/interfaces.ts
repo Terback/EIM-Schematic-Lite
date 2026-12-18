@@ -9,10 +9,11 @@ import type { Diagnostic } from '../netlist/types';
  * How trustworthy a model is, shown to the user with every result that depends on it:
  *  - 'ideal':        an educational textbook model (ideal source, linear resistor, Shockley diode
  *                    with stated parameters). Correct physics, not a specific product.
- *  - 'eim-verified': an EIM instrument / product model built only from specifications supplied
- *                    and confirmed by EIM (MEGO, VEGO, Zoolark). Never filled with "typical" values.
+ *  - 'eim-instrument': an idealized functional model of an EIM product (MEGO, VEGO, Zoolark). Its
+ *                    ranges, terminals and interaction come from the official documentation; no
+ *                    hardware non-idealities (internal circuitry, ripple, ADC error, fuses …).
  */
-export type ModelFidelity = 'ideal' | 'eim-verified';
+export type ModelFidelity = 'ideal' | 'eim-instrument';
 
 /** Electrical model of a symbol (future `SymbolDef.sim`). Absent = not simulated (reported). */
 export interface SimBinding {

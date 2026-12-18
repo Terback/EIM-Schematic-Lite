@@ -1,9 +1,9 @@
 # EIM Schematic Lite V2: Simulation and Virtual Lab, Technical Design
 
-Status: **draft for review**. No simulation code exists yet. Branch: `develop/v2` (from `main` at
-57d69ad = v0.9.12).
-Scope: the whole V2 roadmap. Milestones 1 (connectivity) and 2 (DC simulation with MEGO and VEGO)
-are covered in detail; later milestones in outline.
+Status: **approved** (§18). Milestone 1 implemented (§19). **Priorities revised in §20**, which takes
+precedence over §8, §15 and D12 / D16 wherever they differ. Branch: `develop/v2`.
+Scope: the whole V2 roadmap. The next milestones are generic schematic simulation (DC, then
+transient); the EIM instruments come later as idealized functional models.
 
 The decisions that need approval are collected in **section 17**. Every other section refers to
 them by number (D1, D2, …).
@@ -644,6 +644,11 @@ error. It is a realistic CC event, exactly as on the bench.
 
 ## 8. Virtual instruments
 
+> **Superseded in part by §20.** The instruments are idealized functional models, not hardware
+> models: everything below marked [spec] (output resistance, current limit, shunts, fuses, input
+> impedance, test currents) is **not** modelled. Instruments are implemented after generic
+> schematic simulation.
+
 Each instrument is an electrical model plus a control panel. The numbers below marked **[spec]**
 are product facts that must come from EIM (D12). Until they are confirmed, the design uses no
 value for them.
@@ -942,6 +947,8 @@ display refresh rate.
 
 ## 15. Milestones, complexity and risks
 
+> **Milestone order revised in §20.2.**
+
 Complexity: S ≈ a few days, M ≈ 1–2 weeks, L ≈ 3–5 weeks, XL ≈ 6+ weeks of focused work.
 
 ### 15.0 Milestone 0: guard rails (S)
@@ -1128,3 +1135,62 @@ The overall design and architecture are approved, with these decisions:
   `endpointInfo` / `danglingEnds` on every example and review project; cross-check with the
   LTspice source connectivity of every cleanly imported fixture), `src/regression/v1Golden.test.ts`
   (114 byte-identical export hashes), `e2e/connectivity.mjs` (browser check).
+
+## 20. Revised priorities (2026-12-18)
+
+### 20.1 Direction
+
+1. **Schematic simulation comes first, independently of MEGO, VEGO, Zoolark and the breadboard.**
+   The engine is developed and validated with generic ideal voltage and current sources, passive
+   components, voltage / current probes and a generic waveform viewer. The target is a
+   lightweight, educational LTspice-like schematic simulator.
+2. The missing EIM instrument specifications **do not delay** anything: none are needed for the
+   generic simulator.
+3. **Instruments are idealized functional educational models, not digital twins.**
+   - **MEGO:** an adjustable ideal DC voltage source.
+   - **VEGO:** an ideal voltmeter, ammeter and ohmmeter with interactive measurement modes.
+   - **Zoolark:** an ideal waveform generator and a dual-channel waveform viewer.
+
+   Only the **official EIM documentation** is used, for basic operating ranges (e.g. MEGO 3–24 V),
+   terminal definitions and user interaction. Not modelled: internal circuitry, battery discharge,
+   ADC inaccuracy, ripple, conversion efficiency, detailed fuse behaviour, or any other
+   hardware-specific non-ideality.
+4. Instruments do include **basic educational warnings**: incorrect connections (an ammeter across
+   a source, an ohmmeter on a powered circuit, a short across an ideal source) and out-of-range
+   settings or measurements (OL).
+5. This **replaces D12 and D16**: no hardware specification is required. Only the official
+   documentation's ranges and terminal roles (for example which VEGO terminal is COM, V/Ω or
+   A) are needed, and only when the instruments are built.
+
+### 20.2 Revised milestones
+
+| Milestone | Content | Acceptance |
+|---|---|---|
+| **M1** Connectivity | done (§19) | — |
+| **M2** DC schematic simulation | MNA solver in a Web Worker, Run / Stop, ideal DC voltage and current sources, resistor, potentiometer, switches, push button, diode family, LED; **voltage probe** (net to ground, or between two nets) and **current probe** (through a two-terminal part); unsupported-part reporting; educational error messages; live parameter changes | Divider: a 5 V ideal source with R1 = R2 = 10 k reads 2.500 V at the midpoint; editing the source or a resistor updates the probe immediately; LED + resistor current matches the model within 1 % |
+| **M3** Transient + waveform viewer | capacitors, inductors, ideal waveform sources (sine, square, triangle, pulse), transient analysis, **generic waveform viewer** (probes plotted against time, cursors, time/div, V/div, auto-scale, frequency and Vpp readouts) | RC low-pass driven by an ideal sine source: input and output plotted; at f = fc the output is −3 dB and −45° |
+| **M4** Analog electronics | BJT, MOSFET, op-amp, NE555; rectifiers, amplifiers, oscillators | reference circuits match ngspice fixtures within tolerance |
+| **M5** Virtual Lab instruments (idealized) | MEGO = wrapper around the ideal adjustable DC source; VEGO = ideal meter (V: infinite impedance, A: zero impedance, Ω: ideal test source) on probe logic; Zoolark = ideal generator + 2-channel view of the M3 viewer; interactive controls on the artwork; educational warnings | functional checks per instrument; ranges and terminals from the official documentation |
+| **M6** Breadboard simulation | strips and rails, seated parts, leads, jumpers; the same models and instruments | as §16.1 |
+| **M7** Educational verification | schematic ↔ breadboard comparison, official experiments | as §15.3 (M6) |
+
+Consequences for the architecture, already compatible:
+- The instruments are **compositions of generic elements** (an ideal source plus controls; an ideal
+  meter = probe logic plus an ideal 0 Ω or ∞ Ω element). They need no special engine support,
+  only the `ModelDef` interface and a display.
+- **Model fidelity:** `ModelFidelity` is `'ideal'` (every generic educational model) or
+  `'eim-instrument'` (an idealized functional model of an EIM product, whose ranges, terminals and
+  interaction come from the official documentation). There is no hardware-level fidelity level.
+- Probes and the waveform viewer are generic simulation UI: they belong to M2 / M3 and later
+  serve the instrument displays.
+
+### 20.3 Probe design (for M2)
+
+- **Voltage probe:** anchored to a `NetAnchor` (§5.5), optionally with a reference anchor
+  (differential). The default reference is the island's ground / reference node (§7.3).
+  Hovering a wire or pin in Simulation Mode shows its voltage; a click pins a probe.
+- **Current probe:** anchored to a two-terminal component (current through it, with the sign
+  defined from pin 1 to pin 2 and an arrow drawn), or to a wire segment where the wire carries
+  a single branch current (M3).
+- Pinned probes feed the M3 waveform viewer. Whether pinned probes are saved in the project
+  (like LTspice plot settings) or are session-only is decided at the start of M2 (D17).
