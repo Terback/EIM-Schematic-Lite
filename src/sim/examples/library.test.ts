@@ -12,6 +12,7 @@ import { probeReading } from '../probes';
 import { measure, probeTrace, simulateTran } from '../transient';
 import { formatSi } from '../models/values';
 import { valueAt } from '../ui/plot';
+import { instText } from '../instrumentReadings';
 import { extractNetlist } from '../netlist/extract';
 import { compareDocument } from '../verify/compare';
 import { buildLibrary } from './library';
@@ -63,6 +64,12 @@ function check(doc: SchematicDoc, src: Example) {
   const res = simulateDc(doc, getSym);
   const readings = Object.fromEntries((doc.probes ?? []).map((p) => [p.label!, probeReading(p, res.nl, res).text]));
   expect(readings).toEqual(src.expect);
+  // Instrument displays: every component with the ref (one per view) shows the source reading.
+  for (const [ref, text] of Object.entries(src.inst ?? {})) {
+    const shown = doc.components.filter((c) => c.ref === ref).map((c) => instText(res.parts.get(c.id)?.inst));
+    expect(shown.length).toBeGreaterThan(0);
+    for (const t of shown) expect(t).toBe(text);
+  }
   expect(res.diagnostics.filter((d) => d.severity !== 'info').map((d) => d.code)).toEqual([]);
   expect(res.nl.diagnostics.filter((d) => d.severity !== 'info').map((d) => `${d.code}: ${d.message}`)).toEqual([]);
 }
@@ -93,8 +100,8 @@ describe('Example Library registry', () => {
   });
 
   it('filters by search text and category', () => {
-    expect(filterExamples(EXAMPLES, '555', 'all').map((e) => e.id)).toEqual(['ne555-astable']);
-    expect(filterExamples(EXAMPLES, '', 'RC circuits').map((e) => e.id)).toEqual(['rc-charge-discharge', 'rc-low-pass', 'rc-charging']);
+    expect(filterExamples(EXAMPLES, '555', 'all').map((e) => e.id)).toEqual(['ne555-astable', 'ne555-monostable']);
+    expect(filterExamples(EXAMPLES, '', 'RC circuits').map((e) => e.id)).toEqual(['rc-charge-discharge', 'rc-low-pass', 'rc-charging', 'rc-high-pass']);
     expect(filterExamples(EXAMPLES, 'LED', 'Basics').length).toBeGreaterThanOrEqual(3);
     expect(filterExamples(EXAMPLES, 'no such thing', 'all')).toEqual([]);
   });
@@ -160,6 +167,10 @@ describe.each(library.map((l) => [l.entry.id, l] as const))('Example %s', (id, l
     expect(guideFor(e, { schematic: false, breadboard: false, circuit: false }).every((s) => !s.needs?.length)).toBe(true);
     const tex = [...`${e.body}\n${(e.tryIt ?? []).join('\n')}`.matchAll(/\$\$([\s\S]+?)\$\$|\$([^$\n]+)\$/g)].map((m) => (m[1] ?? m[2]).trim());
     expect(tex.length).toBeGreaterThan(2);
+    // At least one display formula, on lines of its own (how Markdown.tsx recognises display math).
+    const display = e.body.split('\n').filter((line) => line.trim().startsWith('$$'));
+    expect(display.length).toBeGreaterThan(0);
+    for (const line of display) expect(line.trim().endsWith('$$') && line.trim().length > 4, line).toBe(true);
     for (const t of tex) expect(renderLatex(t), t).toMatchObject({ ok: true });
   });
 });

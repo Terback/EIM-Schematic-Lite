@@ -1552,5 +1552,18 @@ export function libraryParts(): Record<string, { schematic: Example | null; brea
     ledSwitch: { schematic: ledSwitchSchem(), breadboard: ledSwitchBoard() },
     rcCharging: { schematic: rcSchem(), breadboard: rcBoard() },
     pot: { schematic: potSchem(), breadboard: potBoard() },
+    seriesParallel: { schematic: seriesParallel(), breadboard: null },
+    kirchhoff: { schematic: kirchhoff(), breadboard: null },
+    rcHighPass: { schematic: rcHighPass(), breadboard: null },
+    rl: { schematic: rlCircuit(), breadboard: null },
+    rlc: { schematic: rlcSeries(), breadboard: null },
+    ce: { schematic: ceAmplifier(), breadboard: null },
+    mosfet: { schematic: mosfetSwitch(), breadboard: null },
+    nonInverting: { schematic: nonInvertingAmp(), breadboard: null },
+    follower: { schematic: follower(), breadboard: null },
+    activeFilter: { schematic: activeFilter(), breadboard: null },
+    monostable: { schematic: timerMonostable(), breadboard: null },
+    megoVego: { schematic: megoVego(), breadboard: null },
+    ohmmeter: { schematic: ohmmeter(), breadboard: null },
   };
 }

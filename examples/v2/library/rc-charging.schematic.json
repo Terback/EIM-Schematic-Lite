@@ -2,7 +2,7 @@
   "format": "schematic-lite",
   "version": 1,
   "app": "EIM Schematic Lite",
-  "savedAt": "2026-12-19T09:03:38.386Z",
+  "savedAt": "2026-12-19T09:34:52.252Z",
   "settings": {
     "theme": "monochrome",
     "gridSize": 10,
@@ -228,7 +228,7 @@
   ],
   "wires": [
     {
-      "id": "s:w_mxu6wr5lu9bvb7q",
+      "id": "s:w_mxu80x1gehg9d7q",
       "a": {
         "x": 290,
         "y": 300
@@ -245,7 +245,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr5lttzfp7r",
+      "id": "s:w_mxu80x1gesmk27r",
       "a": {
         "x": 290,
         "y": 330
@@ -256,7 +256,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr5lzstzi7s",
+      "id": "s:w_mxu80x1gx1psm7s",
       "a": {
         "x": 280,
         "y": 300
@@ -277,7 +277,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr5lq5k1o7w",
+      "id": "s:w_mxu80x1g1u6f87w",
       "a": {
         "x": 400,
         "y": 150
@@ -294,7 +294,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr5lb20r17x",
+      "id": "s:w_mxu80x1g0mupe7x",
       "a": {
         "x": 490,
         "y": 150
@@ -311,7 +311,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr5lnwvm67y",
+      "id": "s:w_mxu80x1g63unq7y",
       "a": {
         "x": 520,
         "y": 150
@@ -328,7 +328,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr5lwuw6s7z",
+      "id": "s:w_mxu80x1gd4leq7z",
       "a": {
         "x": 520,
         "y": 250
@@ -474,7 +474,7 @@
   },
   "explanation": {
     "title": "RC Charging",
-    "body": "## Objective\nFollow a capacitor charging from empty.\n\n## Principle\n$$v_C(t) = V\\left(1 - e^{-t/\\tau}\\right) \\qquad i(t) = \\frac{V}{R}\\,e^{-t/\\tau} \\qquad \\tau = RC$$\n\n## Substitution\n$V = 5\\ \\mathrm{V}$, $R = 10\\ \\mathrm{k\\Omega}$, $C = 100\\ \\mathrm{\\mu F}$: $\\tau = 1\\ \\mathrm{s}$.\n\n$$v_C(1\\ \\mathrm{s}) = 5\\ \\mathrm{V}\\,(1 - e^{-1}) = 3.161\\ \\mathrm{V} \\qquad i(1\\ \\mathrm{s}) = 0.5\\ \\mathrm{mA} \\cdot e^{-1} = 183.9\\ \\mathrm{\\mu A}$$\n\n## Theory and simulation\n- $V_C(1\\ \\mathrm{s})$: theory 3.161 V, simulated **3.161 V**\n- $V_C(5\\ \\mathrm{s})$: theory 4.966 V, simulated **4.966 V**\n- $I(R_1)$ at 1 s: theory 183.9 µA, simulated **183.9 µA**",
+    "body": "## Objective\nFollow a capacitor charging from empty.\n\n## Principle\n$$v_C(t) = V\\left(1 - e^{-t/\\tau}\\right)$$\n\n$$i(t) = \\frac{V}{R}\\,e^{-t/\\tau}$$\n\n$$\\tau = RC$$\n\n## Substitution\n$V = 5\\ \\mathrm{V}$, $R = 10\\ \\mathrm{k\\Omega}$, $C = 100\\ \\mathrm{\\mu F}$: $\\tau = 1\\ \\mathrm{s}$.\n\n$$v_C(1\\ \\mathrm{s}) = 5\\ \\mathrm{V}\\,(1 - e^{-1}) = 3.161\\ \\mathrm{V}$$\n\n$$i(1\\ \\mathrm{s}) = 0.5\\ \\mathrm{mA} \\cdot e^{-1} = 183.9\\ \\mathrm{\\mu A}$$\n\n## Theory and simulation\n- $V_C(1\\ \\mathrm{s})$: theory 3.161 V, simulated **3.161 V**\n- $V_C(5\\ \\mathrm{s})$: theory 4.966 V, simulated **4.966 V**\n- $I(R_1)$ at 1 s: theory 183.9 µA, simulated **183.9 µA**",
     "guide": [
       {
         "text": "Press {run} to simulate. This example is set to **Transient**: the waveforms of the probes open in the waveform viewer.",

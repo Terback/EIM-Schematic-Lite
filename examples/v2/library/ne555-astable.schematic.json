@@ -2,7 +2,7 @@
   "format": "schematic-lite",
   "version": 1,
   "app": "EIM Schematic Lite",
-  "savedAt": "2026-12-19T09:03:38.384Z",
+  "savedAt": "2026-12-19T09:34:52.250Z",
   "settings": {
     "theme": "monochrome",
     "gridSize": 10,
@@ -423,7 +423,7 @@
   ],
   "wires": [
     {
-      "id": "s:w_mxu6wr4sw29y15g",
+      "id": "s:w_mxu80x0t6vm6q5g",
       "a": {
         "x": 210,
         "y": 400
@@ -440,7 +440,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4s1k8hr5h",
+      "id": "s:w_mxu80x0tmykoa5h",
       "a": {
         "x": 210,
         "y": 420
@@ -451,7 +451,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4sbdd4x5i",
+      "id": "s:w_mxu80x0u6my8q5i",
       "a": {
         "x": 200,
         "y": 400
@@ -472,7 +472,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4s9tcik5k",
+      "id": "s:w_mxu80x0u4xza55k",
       "a": {
         "x": 340,
         "y": 100
@@ -483,7 +483,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4skv8cf5n",
+      "id": "s:w_mxu80x0uvu9xe5n",
       "a": {
         "x": 390,
         "y": 100
@@ -494,7 +494,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4sjcpgk5l",
+      "id": "s:w_mxu80x0u0dci15l",
       "a": {
         "x": 560,
         "y": 100
@@ -511,7 +511,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4spvu165m",
+      "id": "s:w_mxu80x0uanbu95m",
       "a": {
         "x": 390,
         "y": 180
@@ -528,7 +528,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4sab5nt5q",
+      "id": "s:w_mxu80x0udmc1s5q",
       "a": {
         "x": 390,
         "y": 140
@@ -539,7 +539,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4sfe7zu5o",
+      "id": "s:w_mxu80x0uyivlf5o",
       "a": {
         "x": 410,
         "y": 180
@@ -556,7 +556,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4s63ijl5p",
+      "id": "s:w_mxu80x0u2x4f95p",
       "a": {
         "x": 410,
         "y": 140
@@ -567,7 +567,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4s2oith5r",
+      "id": "s:w_mxu80x0uu0gb15r",
       "a": {
         "x": 460,
         "y": 240
@@ -584,7 +584,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4sp5uux5s",
+      "id": "s:w_mxu80x0ub0wu05s",
       "a": {
         "x": 720,
         "y": 180
@@ -601,7 +601,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4sxmosy5t",
+      "id": "s:w_mxu80x0umdqgt5t",
       "a": {
         "x": 720,
         "y": 260
@@ -622,7 +622,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4se1q565u",
+      "id": "s:w_mxu80x0uwwond5u",
       "a": {
         "x": 460,
         "y": 260
@@ -639,7 +639,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4sjdjxu5v",
+      "id": "s:w_mxu80x0uy72kw5v",
       "a": {
         "x": 500,
         "y": 260
@@ -650,7 +650,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4s4zboq5w",
+      "id": "s:w_mxu80x0uthyu55w",
       "a": {
         "x": 500,
         "y": 200
@@ -661,7 +661,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4s32xo15x",
+      "id": "s:w_mxu80x0ugwyg85x",
       "a": {
         "x": 340,
         "y": 270
@@ -678,7 +678,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4sy9a3q5y",
+      "id": "s:w_mxu80x0uh90hw5y",
       "a": {
         "x": 330,
         "y": 270
@@ -695,7 +695,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4szo5rv5z",
+      "id": "s:w_mxu80x0uxf4bt5z",
       "a": {
         "x": 400,
         "y": 320
@@ -716,7 +716,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4skz3oh61",
+      "id": "s:w_mxu80x0u9rngu61",
       "a": {
         "x": 720,
         "y": 350
@@ -737,7 +737,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4snbvke63",
+      "id": "s:w_mxu80x0um55xk63",
       "a": {
         "x": 330,
         "y": 360
@@ -758,7 +758,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4s4sg8065",
+      "id": "s:w_mxu80x0uson6565",
       "a": {
         "x": 560,
         "y": 180
@@ -775,7 +775,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4st7mkf66",
+      "id": "s:w_mxu80x0uo1hg666",
       "a": {
         "x": 560,
         "y": 200
@@ -792,7 +792,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4sj2nxn67",
+      "id": "s:w_mxu80x0urz0e667",
       "a": {
         "x": 560,
         "y": 280
@@ -809,7 +809,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4sh85d76f",
+      "id": "s:w_mxu80x0uu0qkm6f",
       "a": {
         "x": 560,
         "y": 300
@@ -826,7 +826,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4sv71g568",
+      "id": "s:w_mxu80x0ufgmfo68",
       "a": {
         "x": 560,
         "y": 380
@@ -847,7 +847,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4sx44ua6a",
+      "id": "s:w_mxu80x0uoidhq6a",
       "a": {
         "x": 340,
         "y": 230
@@ -864,7 +864,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4sqhsu06b",
+      "id": "s:w_mxu80x0uiq1nf6b",
       "a": {
         "x": 300,
         "y": 230
@@ -875,7 +875,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4snc9ab6h",
+      "id": "s:w_mxu80x0upnjl96h",
       "a": {
         "x": 300,
         "y": 250
@@ -886,7 +886,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4sfeakw6c",
+      "id": "s:w_mxu80x0u228x26c",
       "a": {
         "x": 300,
         "y": 450
@@ -897,7 +897,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4s25zvb6d",
+      "id": "s:w_mxu80x0uuna706d",
       "a": {
         "x": 620,
         "y": 450
@@ -908,7 +908,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4sqrnyi6e",
+      "id": "s:w_mxu80x0u3pq576e",
       "a": {
         "x": 620,
         "y": 300
@@ -919,7 +919,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4sgjemy6g",
+      "id": "s:w_mxu80x0ucn7hy6g",
       "a": {
         "x": 340,
         "y": 250
@@ -1222,7 +1222,7 @@
   },
   "explanation": {
     "title": "NE555 Astable",
-    "body": "## Objective\nMake an LED blink with an NE555 timer.\n\n## Principle\n$C_1$ charges through $R_1 + R_2$ until it reaches $\\tfrac{2}{3}V_{CC}$, then discharges through $R_2$ into the DIS pin until it falls to $\\tfrac{1}{3}V_{CC}$. The output is high while charging:\n\n$$t_H = \\ln 2\\,(R_1 + R_2)\\,C_1 \\qquad t_L = \\ln 2\\,R_2\\,C_1 \\qquad f = \\frac{1.44}{(R_1 + 2R_2)\\,C_1}$$\n\n## Substitution\n$V_{CC} = 9\\ \\mathrm{V}$, $R_1 = 1\\ \\mathrm{k\\Omega}$, $R_2 = 10\\ \\mathrm{k\\Omega}$, $C_1 = 10\\ \\mathrm{\\mu F}$:\n\n$$t_H = 76.2\\ \\mathrm{ms} \\qquad t_L = 69.3\\ \\mathrm{ms} \\qquad f = \\frac{1.44}{21\\ \\mathrm{k\\Omega} \\cdot 10\\ \\mathrm{\\mu F}} = 6.857\\ \\mathrm{Hz}$$\n\nThe capacitor swings between 3 V and 6 V.\n\n## Theory and simulation\n- $V_C$: theory 3 V to 6 V, simulated **3.000 V to 6.000 V**\n- Frequency: theory 6.857 Hz, simulated **6.759 Hz**\n\nThe formula assumes ideal switching; the simulated frequency is 1.4 % lower.",
+    "body": "## Objective\nMake an LED blink with an NE555 timer.\n\n## Principle\n$C_1$ charges through $R_1 + R_2$ until it reaches $\\tfrac{2}{3}V_{CC}$, then discharges through $R_2$ into the DIS pin until it falls to $\\tfrac{1}{3}V_{CC}$. The output is high while charging:\n\n$$t_H = \\ln 2\\,(R_1 + R_2)\\,C_1$$\n\n$$t_L = \\ln 2\\,R_2\\,C_1$$\n\n$$f = \\frac{1.44}{(R_1 + 2R_2)\\,C_1}$$\n\n## Substitution\n$V_{CC} = 9\\ \\mathrm{V}$, $R_1 = 1\\ \\mathrm{k\\Omega}$, $R_2 = 10\\ \\mathrm{k\\Omega}$, $C_1 = 10\\ \\mathrm{\\mu F}$:\n\n$$t_H = 76.2\\ \\mathrm{ms}$$\n\n$$t_L = 69.3\\ \\mathrm{ms}$$\n\n$$f = \\frac{1.44}{21\\ \\mathrm{k\\Omega} \\cdot 10\\ \\mathrm{\\mu F}} = 6.857\\ \\mathrm{Hz}$$\n\nThe capacitor swings between 3 V and 6 V.\n\n## Theory and simulation\n- $V_C$: theory 3 V to 6 V, simulated **3.000 V to 6.000 V**\n- Frequency: theory 6.857 Hz, simulated **6.759 Hz**\n\nThe formula assumes ideal switching; the simulated frequency is 1.4 % lower.",
     "guide": [
       {
         "text": "Press {run} to simulate. This example is set to **Transient**: the waveforms of the probes open in the waveform viewer.",

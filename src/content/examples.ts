@@ -11,8 +11,12 @@ import type { SchematicDoc } from '../types';
 import { parseProject } from '../persistence/serialize';
 import { selectViews, type ViewSelection } from './exampleViews';
 
-export type ExampleCategory = 'Basics' | 'RC circuits' | 'Diodes' | 'Transistors' | 'Op-amps' | 'Timers';
-export const EXAMPLE_CATEGORIES: ExampleCategory[] = ['Basics', 'RC circuits', 'Diodes', 'Transistors', 'Op-amps', 'Timers'];
+export type ExampleCategory = 'Basics' | 'RC circuits' | 'RL and RLC' | 'Diodes' | 'Transistors' | 'Op-amps' | 'Timers' | 'EIM instruments';
+export const EXAMPLE_CATEGORIES: ExampleCategory[] = ['Basics', 'RC circuits', 'RL and RLC', 'Diodes', 'Transistors', 'Op-amps', 'Timers', 'EIM instruments'];
+
+const NO_BUILD = 'Schematic only: no breadboard build has been made for this example yet.';
+const NO_INDUCTOR = 'Schematic only: the Breadboard Library has no inductor.';
+const NO_DIP_OPAMP = 'Schematic only: on the breadboard only 555 timers are simulated in DIP form, so an op-amp build has no model yet.';
 
 export interface ExampleEntry {
   id: string;
@@ -50,13 +54,26 @@ export const EXAMPLES: ExampleEntry[] = [
     category: 'Op-amps',
     analysis: 'tran',
     views: { schematic: true, breadboard: false },
-    limitation: 'Schematic only: on the breadboard only 555 timers are simulated in DIP form, so an op-amp build has no model yet.',
+    limitation: NO_DIP_OPAMP,
     flagship: true,
   },
   { id: 'ne555-astable', title: 'NE555 Astable', summary: 'An NE555 blinks a red LED at about 6.8 Hz from MEGO 9 V.', category: 'Timers', analysis: 'tran', views: { schematic: true, breadboard: true }, flagship: true },
   { id: 'battery-led', title: 'Battery and LED', summary: 'A 9 V battery pack, 470 Ω and a red LED: about 15 mA.', category: 'Basics', analysis: 'dc', views: { schematic: true, breadboard: true } },
   { id: 'led-switch', title: 'LED and Switch', summary: 'MEGO 5 V, a switch, 330 Ω and a red LED: click the switch while running.', category: 'Basics', analysis: 'dc', views: { schematic: true, breadboard: true } },
   { id: 'rc-charging', title: 'RC Charging', summary: 'MEGO 5 V charges 100 µF through 10 kΩ from empty: τ = 1 s.', category: 'RC circuits', analysis: 'tran', views: { schematic: true, breadboard: true } },
+  { id: 'series-parallel', title: 'Series and Parallel Resistors', summary: '12 V across 1 kΩ, 2 kΩ ∥ 6 kΩ and 500 Ω: 4 mA total, split 3 : 1.', category: 'Basics', analysis: 'dc', views: { schematic: true, breadboard: false }, limitation: NO_BUILD },
+  { id: 'kirchhoff-laws', title: 'Kirchhoff’s Laws', summary: 'Two sources feed one node: node voltage and branch currents from KCL and KVL.', category: 'Basics', analysis: 'dc', views: { schematic: true, breadboard: false }, limitation: NO_BUILD },
+  { id: 'rc-high-pass', title: 'RC High-Pass Filter', summary: 'A sine and a square wave through 100 nF and 1 kΩ: attenuation and edge spikes.', category: 'RC circuits', analysis: 'tran', views: { schematic: true, breadboard: false }, limitation: NO_BUILD },
+  { id: 'rl-circuit', title: 'RL Circuit', summary: 'A 0–5 V pulse into 100 Ω and 10 mH: the current rises with τ = L / R = 0.1 ms.', category: 'RL and RLC', analysis: 'tran', views: { schematic: true, breadboard: false }, limitation: NO_INDUCTOR },
+  { id: 'rlc-step-response', title: 'RLC Step Response', summary: 'Series RLC with 20 Ω (ringing) and 200 Ω (critically damped).', category: 'RL and RLC', analysis: 'tran', views: { schematic: true, breadboard: false }, limitation: NO_INDUCTOR },
+  { id: 'ce-amplifier', title: 'Common-Emitter Amplifier', summary: 'A 2N3904 amplifier with divider bias: gain about −2.2.', category: 'Transistors', analysis: 'tran', views: { schematic: true, breadboard: false }, limitation: NO_BUILD },
+  { id: 'mosfet-switch', title: 'MOSFET LED Switch', summary: 'A 2N7000 driven by a 0–5 V square wave switches a green LED.', category: 'Transistors', analysis: 'tran', views: { schematic: true, breadboard: false }, limitation: NO_BUILD },
+  { id: 'op-amp-non-inverting-amplifier', title: 'Op-Amp Non-Inverting Amplifier', summary: 'A TL072 with gain 1 + 47k / 10k = 5.7, in phase.', category: 'Op-amps', analysis: 'tran', views: { schematic: true, breadboard: false }, limitation: NO_DIP_OPAMP },
+  { id: 'voltage-follower', title: 'Voltage Follower', summary: 'An LM358 buffer keeps a divider at 4.5 V under a 1 kΩ load.', category: 'Op-amps', analysis: 'dc', views: { schematic: true, breadboard: false }, limitation: NO_DIP_OPAMP },
+  { id: 'active-low-pass-filter', title: 'Active Low-Pass Filter', summary: 'A Sallen–Key filter with an LM358: f0 ≈ 1.07 kHz, 40 dB per decade.', category: 'Op-amps', analysis: 'tran', views: { schematic: true, breadboard: false }, limitation: NO_DIP_OPAMP },
+  { id: 'ne555-monostable', title: 'NE555 Monostable', summary: 'One 110 ms pulse per trigger: T = 1.1 R C.', category: 'Timers', analysis: 'tran', views: { schematic: true, breadboard: false }, limitation: NO_BUILD },
+  { id: 'mego-vego-ohms-law', title: 'MEGO and VEGO: Ohm’s Law', summary: 'MEGO 9 V on 1 kΩ + 2 kΩ, VEGO as ammeter and voltmeter.', category: 'EIM instruments', analysis: 'dc', views: { schematic: true, breadboard: false }, limitation: NO_BUILD },
+  { id: 'vego-ohmmeter', title: 'VEGO as an Ohmmeter', summary: 'VEGO in Ω mode reads 6.9 kΩ and 1 MΩ.', category: 'EIM instruments', analysis: 'dc', views: { schematic: true, breadboard: false }, limitation: NO_BUILD },
   { id: 'loaded-potentiometer', title: 'Loaded Potentiometer', summary: 'A 10 kΩ potentiometer divider loaded by 10 kΩ, measured with VEGO.', category: 'Basics', analysis: 'dc', views: { schematic: true, breadboard: true } },
 ];
 

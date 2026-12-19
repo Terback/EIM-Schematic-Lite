@@ -2,7 +2,7 @@
   "format": "schematic-lite",
   "version": 1,
   "app": "EIM Schematic Lite",
-  "savedAt": "2026-12-19T09:03:38.379Z",
+  "savedAt": "2026-12-19T09:34:52.246Z",
   "settings": {
     "theme": "monochrome",
     "gridSize": 10,
@@ -313,7 +313,7 @@
   ],
   "wires": [
     {
-      "id": "s:w_mxu6wr48o04qq16",
+      "id": "s:w_mxu80x0b9zamj16",
       "a": {
         "x": 470,
         "y": 200
@@ -330,7 +330,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr4830jjh17",
+      "id": "s:w_mxu80x0bgmme517",
       "a": {
         "x": 460,
         "y": 200
@@ -341,7 +341,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr489fxoi18",
+      "id": "s:w_mxu80x0boxl7418",
       "a": {
         "x": 460,
         "y": 380
@@ -358,7 +358,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr486qs7a19",
+      "id": "s:w_mxu80x0b3gvrl19",
       "a": {
         "x": 470,
         "y": 220
@@ -375,7 +375,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr486r7wd1a",
+      "id": "s:w_mxu80x0bmcmaa1a",
       "a": {
         "x": 450,
         "y": 220
@@ -386,7 +386,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr48llsp61b",
+      "id": "s:w_mxu80x0br22k11b",
       "a": {
         "x": 450,
         "y": 380
@@ -397,7 +397,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr483vbe21c",
+      "id": "s:w_mxu80x0be25pi1c",
       "a": {
         "x": 470,
         "y": 230
@@ -414,7 +414,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr486684d1d",
+      "id": "s:w_mxu80x0b6c3rr1d",
       "a": {
         "x": 440,
         "y": 230
@@ -425,7 +425,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr48ecboi1e",
+      "id": "s:w_mxu80x0biixg51e",
       "a": {
         "x": 440,
         "y": 320
@@ -436,7 +436,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr48uehbc1f",
+      "id": "s:w_mxu80x0bbzk881f",
       "a": {
         "x": 640,
         "y": 320
@@ -447,7 +447,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr49gj1051g",
+      "id": "s:w_mxu80x0bokdgq1g",
       "a": {
         "x": 560,
         "y": 380
@@ -464,7 +464,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr49ocg9i1h",
+      "id": "s:w_mxu80x0barw7d1h",
       "a": {
         "x": 640,
         "y": 380
@@ -481,7 +481,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr490qao71i",
+      "id": "s:w_mxu80x0buvlm41i",
       "a": {
         "x": 480,
         "y": 200
@@ -498,7 +498,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr49djsyt1j",
+      "id": "s:w_mxu80x0bxn0wv1j",
       "a": {
         "x": 520,
         "y": 200
@@ -509,7 +509,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr49bvdxw1l",
+      "id": "s:w_mxu80x0bm94ww1l",
       "a": {
         "x": 520,
         "y": 220
@@ -520,7 +520,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr49swsd51n",
+      "id": "s:w_mxu80x0bmvj991n",
       "a": {
         "x": 520,
         "y": 230
@@ -537,7 +537,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr49u8mcy1k",
+      "id": "s:w_mxu80x0bworm61k",
       "a": {
         "x": 480,
         "y": 220
@@ -554,7 +554,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr494n74t1m",
+      "id": "s:w_mxu80x0bu099o1m",
       "a": {
         "x": 480,
         "y": 230
@@ -571,7 +571,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr49t4tdc1p",
+      "id": "s:w_mxu80x0czbuos1p",
       "a": {
         "x": 640,
         "y": 460
@@ -859,7 +859,7 @@
   },
   "explanation": {
     "title": "RC Charging and Discharging",
-    "body": "## Objective\nWatch a capacitor charge and discharge through a resistor.\n\n## Principle\nThe time constant is $\\tau = RC$. While the square wave is high the capacitor charges towards $V$; while it is low it discharges towards 0:\n\n$$v_C(t) = V\\left(1 - e^{-t/\\tau}\\right) \\qquad v_C(t) = V\\,e^{-t/\\tau}$$\n\nAfter $5\\tau$ the capacitor is within 1 % of its final value.\n\n## Substitution\n$R = 1\\ \\mathrm{k\\Omega}$, $C = 1\\ \\mathrm{\\mu F}$: $\\tau = 1\\ \\mathrm{ms}$. The 100 Hz square wave (0 V ↔ 2 V) stays high for 5 ms $= 5\\tau$. In the steady state the peaks are\n\n$$V_{max} = \\frac{2\\ \\mathrm{V}}{1 + e^{-5}} = 1.987\\ \\mathrm{V} \\qquad V_{min} = \\frac{2\\ \\mathrm{V}\\,e^{-5}}{1 + e^{-5}} = 13.4\\ \\mathrm{mV}$$\n\n## Theory and simulation\n- $V_{max}$: theory 1.987 V, simulated **1.985 V**\n- $V_{min}$: theory 13.4 mV, simulated **13.30 mV**\n- Frequency: 100 Hz, simulated **100.0 Hz**\n\nThe small difference comes from the 1 MΩ input of the Zoolark channel connected to the capacitor.",
+    "body": "## Objective\nWatch a capacitor charge and discharge through a resistor.\n\n## Principle\nThe time constant is $\\tau = RC$. While the square wave is high the capacitor charges towards $V$; while it is low it discharges towards 0:\n\n$$v_C(t) = V\\left(1 - e^{-t/\\tau}\\right)$$\n\n$$v_C(t) = V\\,e^{-t/\\tau}$$\n\nAfter $5\\tau$ the capacitor is within 1 % of its final value.\n\n## Substitution\n$R = 1\\ \\mathrm{k\\Omega}$, $C = 1\\ \\mathrm{\\mu F}$: $\\tau = 1\\ \\mathrm{ms}$. The 100 Hz square wave (0 V ↔ 2 V) stays high for 5 ms $= 5\\tau$. In the steady state the peaks are\n\n$$V_{max} = \\frac{2\\ \\mathrm{V}}{1 + e^{-5}} = 1.987\\ \\mathrm{V} \\qquad V_{min} = \\frac{2\\ \\mathrm{V}\\,e^{-5}}{1 + e^{-5}} = 13.4\\ \\mathrm{mV}$$\n\n## Theory and simulation\n- $V_{max}$: theory 1.987 V, simulated **1.985 V**\n- $V_{min}$: theory 13.4 mV, simulated **13.30 mV**\n- Frequency: 100 Hz, simulated **100.0 Hz**\n\nThe small difference comes from the 1 MΩ input of the Zoolark channel connected to the capacitor.",
     "guide": [
       {
         "text": "Press {run} to simulate. This example is set to **Transient**: the waveforms of the probes open in the waveform viewer.",

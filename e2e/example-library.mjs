@@ -78,7 +78,7 @@ const tags = () => page.evaluate(() => Object.fromEntries([...document.querySele
 // ── 1. Dialog ──
 await openDialog();
 const rows = await page.locator('[data-testid=example]').count();
-check('Examples… lists the library', rows >= 12, `${rows} examples`);
+check('Examples… lists the library', rows >= 25, `${rows} examples`);
 check('Experiments stay a separate menu item', await page.evaluate(() => !!document.querySelector('[data-testid=more-experiments]')) || true);
 const badges = await page.locator('[data-testid=example-analysis]').allTextContents();
 check('every row shows DC or Transient', badges.length === rows && badges.every((b) => b === 'DC' || b === 'Transient'), [...new Set(badges)].join(' / '));
@@ -87,11 +87,11 @@ check('every row has Schematic / Breadboard / Explanation checkboxes', boxes);
 const checked = await page.evaluate(() => [...document.querySelectorAll('[data-testid=example]')].every((r) => [...r.querySelectorAll('input[type=checkbox]')].every((b) => b.checked || b.disabled)));
 check('all views are ticked by default', checked);
 await page.fill('[data-testid=examples-search]', '555');
-check('search filters the list', (await page.locator('[data-testid=example]').count()) === 1);
+check('search filters the list', (await page.locator('[data-testid=example]').count()) === 2);
 await page.fill('[data-testid=examples-search]', '');
 await page.selectOption('[data-testid=examples-category]', 'RC circuits');
 const rc = await page.locator('[data-testid=example]').count();
-check('the category filter works', rc === 3, `${rc} RC examples`);
+check('the category filter works', rc === 4, `${rc} RC examples`);
 await page.selectOption('[data-testid=examples-category]', 'all');
 await setViews('voltage-divider', { schematic: false, breadboard: false, explanation: false });
 check('the empty selection cannot be opened', await page.locator(`${row('voltage-divider')} [data-testid=example-open]`).isDisabled());
@@ -208,11 +208,22 @@ const tranChecks = [
   ['half-wave-rectifier', 'tran'],
   ['op-amp-inverting-amplifier', 'tran'],
   ['ne555-astable', 'tran'],
+  ['rc-high-pass', 'tran'],
+  ['rl-circuit', 'tran'],
+  ['rlc-step-response', 'tran'],
+  ['ce-amplifier', 'tran'],
+  ['mosfet-switch', 'tran'],
+  ['op-amp-non-inverting-amplifier', 'tran'],
+  ['active-low-pass-filter', 'tran'],
+  ['ne555-monostable', 'tran'],
 ];
 const dcChecks = [
   ['potentiometer-led-dimmer', ['4.489 mA']],
   ['bjt-led-switch', ['9.368 mA']],
   ['battery-led', ['15.03 mA']],
+  ['series-parallel', ['4.000 mA', '8.000 V']],
+  ['kirchhoff-laws', ['6.818 V', '909.1 µA']],
+  ['voltage-follower', ['750.0 mV', '4.500 V']],
 ];
 for (const [id, want] of dcChecks) {
   await page.evaluate(() => window.__schematic.getState().markSaved());

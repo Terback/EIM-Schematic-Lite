@@ -103,7 +103,9 @@ Watch a capacitor charge and discharge through a resistor.
 ## Principle
 The time constant is $\tau = RC$. While the square wave is high the capacitor charges towards $V$; while it is low it discharges towards 0:
 
-$$v_C(t) = V\left(1 - e^{-t/\tau}\right) \qquad v_C(t) = V\,e^{-t/\tau}$$
+$$v_C(t) = V\left(1 - e^{-t/\tau}\right)$$
+
+$$v_C(t) = V\,e^{-t/\tau}$$
 
 After $5\tau$ the capacitor is within 1 % of its final value.
 
@@ -215,12 +217,20 @@ Make an LED blink with an NE555 timer.
 ## Principle
 $C_1$ charges through $R_1 + R_2$ until it reaches $\tfrac{2}{3}V_{CC}$, then discharges through $R_2$ into the DIS pin until it falls to $\tfrac{1}{3}V_{CC}$. The output is high while charging:
 
-$$t_H = \ln 2\,(R_1 + R_2)\,C_1 \qquad t_L = \ln 2\,R_2\,C_1 \qquad f = \frac{1.44}{(R_1 + 2R_2)\,C_1}$$
+$$t_H = \ln 2\,(R_1 + R_2)\,C_1$$
+
+$$t_L = \ln 2\,R_2\,C_1$$
+
+$$f = \frac{1.44}{(R_1 + 2R_2)\,C_1}$$
 
 ## Substitution
 $V_{CC} = 9\ \mathrm{V}$, $R_1 = 1\ \mathrm{k\Omega}$, $R_2 = 10\ \mathrm{k\Omega}$, $C_1 = 10\ \mathrm{\mu F}$:
 
-$$t_H = 76.2\ \mathrm{ms} \qquad t_L = 69.3\ \mathrm{ms} \qquad f = \frac{1.44}{21\ \mathrm{k\Omega} \cdot 10\ \mathrm{\mu F}} = 6.857\ \mathrm{Hz}$$
+$$t_H = 76.2\ \mathrm{ms}$$
+
+$$t_L = 69.3\ \mathrm{ms}$$
+
+$$f = \frac{1.44}{21\ \mathrm{k\Omega} \cdot 10\ \mathrm{\mu F}} = 6.857\ \mathrm{Hz}$$
 
 The capacitor swings between 3 V and 6 V.
 
@@ -272,12 +282,18 @@ $$I = \frac{5\ \mathrm{V} - 1.857\ \mathrm{V}}{330\ \Omega} = 9.524\ \mathrm{mA}
 Follow a capacitor charging from empty.
 
 ## Principle
-$$v_C(t) = V\left(1 - e^{-t/\tau}\right) \qquad i(t) = \frac{V}{R}\,e^{-t/\tau} \qquad \tau = RC$$
+$$v_C(t) = V\left(1 - e^{-t/\tau}\right)$$
+
+$$i(t) = \frac{V}{R}\,e^{-t/\tau}$$
+
+$$\tau = RC$$
 
 ## Substitution
 $V = 5\ \mathrm{V}$, $R = 10\ \mathrm{k\Omega}$, $C = 100\ \mathrm{\mu F}$: $\tau = 1\ \mathrm{s}$.
 
-$$v_C(1\ \mathrm{s}) = 5\ \mathrm{V}\,(1 - e^{-1}) = 3.161\ \mathrm{V} \qquad i(1\ \mathrm{s}) = 0.5\ \mathrm{mA} \cdot e^{-1} = 183.9\ \mathrm{\mu A}$$
+$$v_C(1\ \mathrm{s}) = 5\ \mathrm{V}\,(1 - e^{-1}) = 3.161\ \mathrm{V}$$
+
+$$i(1\ \mathrm{s}) = 0.5\ \mathrm{mA} \cdot e^{-1} = 183.9\ \mathrm{\mu A}$$
 
 ## Theory and simulation
 - $V_C(1\ \mathrm{s})$: theory 3.161 V, simulated **3.161 V**
@@ -306,6 +322,331 @@ Without the load it would be $5\ \mathrm{V} \cdot 0.7 = 3.5\ \mathrm{V}$.
 - $I(R_2)$: theory 289.3 µA, simulated **289.3 µA**`,
     tryIt: ['Delete R2 and run again: $V_w$ rises to 3.5 V.', 'Drag the wiper in the simulation panel and watch VEGO follow.'],
   },
+  'series-parallel': {
+    body: T`## Objective
+Reduce a series-parallel network to one resistance and find every current.
+
+## Principle
+Parallel resistors combine as $R_2 \parallel R_3 = \dfrac{R_2 R_3}{R_2 + R_3}$; series resistors add. In the parallel branch the current splits in inverse proportion to the resistances.
+
+## Substitution
+$R_2 \parallel R_3 = \dfrac{2\ \mathrm{k\Omega} \cdot 6\ \mathrm{k\Omega}}{8\ \mathrm{k\Omega}} = 1.5\ \mathrm{k\Omega}$, so $R_{total} = 1\ \mathrm{k\Omega} + 1.5\ \mathrm{k\Omega} + 500\ \Omega = 3\ \mathrm{k\Omega}$:
+
+$$I = \frac{12\ \mathrm{V}}{3\ \mathrm{k\Omega}} = 4.000\ \mathrm{mA}$$
+
+$$V_B = 12\ \mathrm{V} - 4\ \mathrm{mA} \cdot 1\ \mathrm{k\Omega} = 8.000\ \mathrm{V}$$
+
+$$V_C = 4\ \mathrm{mA} \cdot 500\ \Omega = 2.000\ \mathrm{V}$$
+
+The parallel branch has $6\ \mathrm{V}$ across it: $I(R_2) = 6\ \mathrm{V} / 2\ \mathrm{k\Omega} = 3\ \mathrm{mA}$, $I(R_3) = 6\ \mathrm{V} / 6\ \mathrm{k\Omega} = 1\ \mathrm{mA}$.
+
+## Theory and simulation
+- $I$: theory 4.000 mA, simulated **4.000 mA**
+- $V_B$ / $V_C$: theory 8.000 V / 2.000 V, simulated **8.000 V** / **2.000 V**
+- $I(R_2)$ / $I(R_3)$: theory 3.000 mA / 1.000 mA, simulated **3.000 mA** / **1.000 mA**`,
+    tryIt: ['Change R3 to 2k: the branch becomes 1 kΩ and the total current 4.8 mA.', 'Delete R3: only R2 is left in the branch, and the current falls to 3.43 mA.'],
+  },
+  'kirchhoff-laws': {
+    body: T`## Objective
+Use Kirchhoff's current and voltage laws on a circuit with two sources.
+
+## Principle
+**KCL:** the currents leaving node A add up to zero. With node voltage $V_A$:
+
+$$\frac{V_A - V_1}{R_1} + \frac{V_A - V_2}{R_2} + \frac{V_A}{R_3} = 0$$
+
+**KVL:** around any loop the voltages add up to zero, e.g. $V_1 - I_1 R_1 - V_A = 0$.
+
+## Substitution
+$V_1 = 10\ \mathrm{V}$, $V_2 = 5\ \mathrm{V}$, $R_1 = 1\ \mathrm{k\Omega}$, $R_2 = 2\ \mathrm{k\Omega}$, $R_3 = 3\ \mathrm{k\Omega}$. Multiplying by $6\ \mathrm{k\Omega}$: $6(V_A - 10) + 3(V_A - 5) + 2V_A = 0$, so
+
+$$V_A = \frac{75}{11}\ \mathrm{V} = 6.818\ \mathrm{V}$$
+
+$$I_1 = \frac{10 - 6.818}{1\ \mathrm{k\Omega}} = 3.182\ \mathrm{mA}$$
+
+$$I_2 = \frac{6.818 - 5}{2\ \mathrm{k\Omega}} = 909.1\ \mathrm{\mu A}$$
+
+$$I_3 = \frac{6.818}{3\ \mathrm{k\Omega}} = 2.273\ \mathrm{mA}$$
+
+$I_1 = I_2 + I_3$: because $V_A > 5\ \mathrm{V}$, $R_2$ carries current into the + terminal of $V_2$.
+
+## Theory and simulation
+- $V_A$: theory 6.818 V, simulated **6.818 V**
+- $I_1$, $I_2$, $I_3$: theory 3.182 mA, 909.1 µA, 2.273 mA; simulated **3.182 mA**, **909.1 µA**, **2.273 mA**`,
+    tryIt: ['Set V2 to 8V: now $V_A$ is below 8 V and the current in R2 reverses.', 'Hover node A while running and check KVL around the left loop.'],
+  },
+  'rc-high-pass': {
+    body: T`## Objective
+See what a high-pass filter does to a sine wave and to a square wave.
+
+## Principle
+The capacitor blocks slow changes and passes fast ones. The cutoff frequency and the gain of the RC high-pass are
+
+$$f_c = \frac{1}{2\pi R C}$$
+
+$$\left|\frac{V_{out}}{V_{in}}\right| = \frac{1}{\sqrt{1 + (f_c/f)^2}}$$
+
+## Substitution
+$R = 1\ \mathrm{k\Omega}$, $C = 100\ \mathrm{nF}$: $f_c = 1.592\ \mathrm{kHz}$. At $f = 1\ \mathrm{kHz}$:
+
+$$\left|\frac{V_{out}}{V_{in}}\right| = \frac{1}{\sqrt{1 + 1.592^2}} = 0.532$$
+
+$$V_{out} = 0.532 \cdot 2\ \mathrm{Vpp} = 1.064\ \mathrm{Vpp}$$
+
+On the right, a ±1 V square wave at 200 Hz: $\tau = RC = 0.1\ \mathrm{ms}$ is much shorter than the 2.5 ms half period, so only the edges pass. Each 2 V step appears as a 2 V spike that decays to 0.
+
+## Theory and simulation
+- Sine output: theory 1.064 Vpp, simulated **1.064 Vpp**
+- Square output: theory spikes of ±2 V, simulated **+2.000 V** / **−2.000 V**`,
+    tryIt: ['Set the sine to 10 kHz: the output is almost the whole input.', 'Change C2 to 10u: $\\tau$ = 10 ms and the square wave passes with only a slight tilt.', 'Zoom into one edge of the square wave with the mouse wheel.'],
+  },
+  'rl-circuit': {
+    body: T`## Objective
+Watch the current in an inductor rise and fall gradually.
+
+## Principle
+An inductor opposes changes in current ($v_L = L\,di/dt$). After a step of $V$ the current rises with time constant $\tau = L/R$:
+
+$$i(t) = \frac{V}{R}\left(1 - e^{-t/\tau}\right)$$
+
+$$v_L(t) = V\,e^{-t/\tau}$$
+
+## Substitution
+$V = 5\ \mathrm{V}$ (0–5 V pulse, 1 kHz), $R = 100\ \Omega$, $L = 10\ \mathrm{mH}$: $\tau = 0.1\ \mathrm{ms}$, final current $50\ \mathrm{mA}$.
+
+$$i(\tau) = 50\ \mathrm{mA}\,(1 - e^{-1}) = 31.61\ \mathrm{mA}$$
+
+$$i(0.5\ \mathrm{ms}) = 50\ \mathrm{mA}\,(1 - e^{-5}) = 49.66\ \mathrm{mA}$$
+
+$$v_L(\tau) = 5\ \mathrm{V} \cdot e^{-1} = 1.839\ \mathrm{V}$$
+
+When the source falls back to 0 V, the inductor keeps the 49.66 mA flowing: $v_L$ jumps to $-49.66\ \mathrm{mA} \cdot 100\ \Omega \approx -4.97\ \mathrm{V}$.
+
+## Theory and simulation
+- $I(L_1)$ at 0.1 ms / 0.5 ms: theory 31.61 mA / 49.66 mA, simulated **31.61 mA** / **49.66 mA**
+- $V(L_1)$ at 0.1 ms: theory 1.839 V, simulated **1.839 V**
+- $V(L_1)$ minimum: theory about −4.97 V, simulated **−4.967 V**`,
+    tryIt: ['Change L1 to 47m: $\\tau$ = 0.47 ms and the current no longer reaches 50 mA in each half period.', 'Put cursor A at 0.1 ms and read the current.'],
+  },
+  'rlc-step-response': {
+    body: T`## Objective
+Compare a ringing (underdamped) and a critically damped series RLC circuit.
+
+## Principle
+$L$ and $C$ exchange energy at the natural frequency; $R$ damps it. The damping ratio decides whether the capacitor voltage overshoots:
+
+$$f_0 = \frac{1}{2\pi\sqrt{LC}}$$
+
+$$\zeta = \frac{R}{2}\sqrt{\frac{C}{L}}$$
+
+$$\text{overshoot} = e^{-\pi\zeta/\sqrt{1-\zeta^2}}$$
+
+## Substitution
+$L = 10\ \mathrm{mH}$, $C = 1\ \mathrm{\mu F}$: $f_0 = 1.59\ \mathrm{kHz}$, $\sqrt{L/C} = 100\ \Omega$. The source steps from 0 to 5 V.
+
+Left, $R = 20\ \Omega$: $\zeta = 0.1$, overshoot $e^{-0.316} = 0.729$:
+
+$$V_{C,max} = 5\ \mathrm{V}\,(1 + 0.729) = 8.646\ \mathrm{V}$$
+
+Right, $R = 200\ \Omega$: $\zeta = 1$, critically damped: $V_C$ rises to 5 V without overshoot.
+
+## Theory and simulation
+- $V_C$ maximum, $R = 20\ \Omega$: theory 8.646 V, simulated **8.645 V**
+- $I(L_1)$ maximum: theory about 43.1 mA, simulated **43.11 mA**
+- $V_C$ maximum, $R = 200\ \Omega$: theory 5.000 V, simulated **5.000 V**`,
+    tryIt: ['Change R1 to 50: $\\zeta$ = 0.25 and the ringing dies out faster.', 'Change R2 to 1k: overdamped, the rise becomes slower.'],
+  },
+  'ce-amplifier': {
+    body: T`## Objective
+Amplify a small sine wave with a transistor.
+
+## Principle
+$R_1$ and $R_2$ bias the base so that the transistor conducts all the time. A small change in base voltage changes the emitter current, and that current flows through $R_C$. With an unbypassed emitter resistor the voltage gain is
+
+$$A_v \approx -\frac{R_C}{R_E + r_e}$$
+
+$$r_e = \frac{V_T}{I_C} \approx \frac{26\ \mathrm{mV}}{I_C}$$
+
+## Substitution
+The simulated collector sits at 8.943 V on average: $I_C = (12 - 8.943)\ \mathrm{V} / 2.2\ \mathrm{k\Omega} = 1.39\ \mathrm{mA}$, $r_e \approx 18.7\ \Omega$:
+
+$$A_v \approx -\frac{2.2\ \mathrm{k\Omega}}{1\ \mathrm{k\Omega} + 18.7\ \Omega} = -2.16$$
+
+$$V_{out} \approx 2.16 \cdot 200\ \mathrm{mVpp} = 432\ \mathrm{mVpp}$$
+
+## Theory and simulation
+- $V_{in}$: **200.0 mVpp**
+- $V_{out}$: estimate 432 mVpp, simulated **430.2 mVpp**, inverted
+- $V_{out}$ average: simulated **8.943 V**
+
+The estimate is a small-signal approximation; the simulation uses the 2N3904 model.`,
+    tryIt: ['Change RE to 470: the gain roughly doubles.', 'Set the input amplitude to 1 V: the output clips when Q1 saturates or cuts off.'],
+  },
+  'mosfet-switch': {
+    body: T`## Objective
+Switch an LED with a MOSFET driven by a logic-level signal.
+
+## Principle
+Above its threshold voltage the MOSFET conducts between drain and source; below it, it is off. When it is fully on, almost the whole supply is across the resistor and the LED:
+
+$$I_D = \frac{V_{DD} - V_{LED} - V_{DS}}{R_D}$$
+
+No gate current flows at DC: RG and the 100 kΩ pull-down only set the gate voltage.
+
+## Substitution
+$V_{DD} = 12\ \mathrm{V}$, $R_D = 470\ \Omega$, gate 0–5 V at 500 Hz. With the simulated on-state $V_{DS} = 68.87\ \mathrm{mV}$ and $I_D = 20.69\ \mathrm{mA}$:
+
+$$R_{DS(on)} = \frac{68.87\ \mathrm{mV}}{20.69\ \mathrm{mA}} \approx 3.3\ \Omega$$
+
+## Theory and simulation
+- $V_{DS}$ when on: simulated **68.87 mV**
+- $I(D_1)$ when on: simulated **20.69 mA**
+- Switching frequency: **500.0 Hz**
+
+Model: square law fitted to the onsemi 2N7000 datasheet ($V_{GS(th)}$ 2.1 V).`,
+    tryIt: ['Double-click VG and set the high level to 3 V: the MOSFET only partly turns on and $V_{DS}$ rises.', 'Change RD to 1k: about half the LED current.'],
+  },
+  'op-amp-non-inverting-amplifier': {
+    body: T`## Objective
+Amplify a signal without inverting it.
+
+## Principle
+Negative feedback makes the inverting input follow the input voltage. $R_F$ and $R_G$ divide the output back to the inverting input, so
+
+$$V_{out} = \left(1 + \frac{R_F}{R_G}\right) V_{in}$$
+
+The source sees only the op-amp input, so it is not loaded.
+
+## Substitution
+$R_F = 47\ \mathrm{k\Omega}$, $R_G = 10\ \mathrm{k\Omega}$: gain $= 5.7$. Input: 1 kHz sine, 0.5 V amplitude (1 Vpp):
+
+$$V_{out} = 5.7 \cdot 1\ \mathrm{Vpp} = 5.700\ \mathrm{Vpp}$$
+
+$$V_{out,max} = 5.7 \cdot 0.5\ \mathrm{V} = 2.850\ \mathrm{V}$$
+
+## Theory and simulation
+- $V_{out}$: theory 5.700 Vpp, simulated **5.700 Vpp**, in phase
+- $V_{out}$ maximum: theory 2.850 V, simulated **2.850 V**
+
+The TL072 runs from ±12 V (net labels on its supply pins).`,
+    tryIt: ['Change RG to 4.7k: the gain becomes 11.', 'Set the input amplitude to 2 V: the output clips near the supply.'],
+  },
+  'voltage-follower': {
+    body: T`## Objective
+See why a buffer is needed to drive a load from a voltage divider.
+
+## Principle
+A loaded divider drops because the load is in parallel with the lower resistor. A voltage follower ($V_{out} = V_{in}$) takes no input current and drives the load itself.
+
+$$V_{direct} = V_S\,\frac{R_2 \parallel R_L}{R_1 + R_2 \parallel R_L}$$
+
+## Substitution
+$V_S = 9\ \mathrm{V}$, $R_1 = R_2 = 10\ \mathrm{k\Omega}$, $R_L = 1\ \mathrm{k\Omega}$: $R_2 \parallel R_L = 909.1\ \Omega$.
+
+$$V_{direct} = 9\ \mathrm{V} \cdot \frac{909.1}{10909.1} = 0.750\ \mathrm{V}$$
+
+$$V_{buffered} = 4.500\ \mathrm{V}$$
+
+$$I(R_{L2}) = \frac{4.5\ \mathrm{V}}{1\ \mathrm{k\Omega}} = 4.500\ \mathrm{mA}$$
+
+## Theory and simulation
+- Divider with load: theory 750.0 mV, simulated **750.0 mV**
+- Follower output: theory 4.500 V, simulated **4.500 V**
+- $I(R_{L2})$: theory 4.500 mA, simulated **4.500 mA**`,
+    tryIt: ['Delete RL1: the direct divider returns to 4.5 V.', 'Change R4 to 100k: the input is 8.2 V, above what the LM358 output can reach on 9 V, and the output stops near 7.4 V.'],
+  },
+  'active-low-pass-filter': {
+    body: T`## Objective
+Build a second-order low-pass filter with an op-amp.
+
+## Principle
+In the unity-gain Sallen–Key filter, $C_1$ feeds the output back and sharpens the corner. Above $f_0$ the response falls 40 dB per decade:
+
+$$f_0 = \frac{1}{2\pi\sqrt{R_1 R_2 C_1 C_2}}$$
+
+$$Q = \frac{\sqrt{R_1 R_2 C_1 C_2}}{C_2\,(R_1 + R_2)}$$
+
+$$|H(f)| = \frac{1}{\sqrt{\left(1 - (f/f_0)^2\right)^2 + \left(\dfrac{f}{f_0 Q}\right)^2}}$$
+
+## Substitution
+$R_1 = R_2 = 10\ \mathrm{k\Omega}$, $C_1 = 22\ \mathrm{nF}$, $C_2 = 10\ \mathrm{nF}$: $f_0 = 1.07\ \mathrm{kHz}$, $Q = 0.74$. At 1 kHz, $|H| = 0.792$:
+
+$$V_{out} = 0.792 \cdot 2\ \mathrm{Vpp} = 1.584\ \mathrm{Vpp}$$
+
+## Theory and simulation
+- $V_{in}$: **2.000 Vpp**
+- $V_{out}$: theory 1.584 Vpp, simulated **1.583 Vpp**`,
+    tryIt: ['Set the source to 3 kHz: the output falls to about 0.12 of the input.', 'Set the source to 300 Hz: the output is almost the whole input.'],
+  },
+  'ne555-monostable': {
+    body: T`## Objective
+Make one pulse of fixed length for every trigger.
+
+## Principle
+A short low pulse on TRIG sets the output high and releases $C_1$. $C_1$ charges through $R_1$ until it reaches $\tfrac{2}{3}V_{CC}$; then the output goes low and DIS empties $C_1$. The pulse width is
+
+$$T = \ln 3 \cdot R_1 C_1 \approx 1.1\,R_1 C_1$$
+
+## Substitution
+$R_1 = 10\ \mathrm{k\Omega}$, $C_1 = 10\ \mathrm{\mu F}$, $V_{CC} = 9\ \mathrm{V}$:
+
+$$T = 1.1 \cdot 10\ \mathrm{k\Omega} \cdot 10\ \mathrm{\mu F} = 110\ \mathrm{ms}$$
+
+$$V_{C,max} = \tfrac{2}{3} \cdot 9\ \mathrm{V} = 6\ \mathrm{V}$$
+
+The first trigger comes at 0.1 s, so the output is high at 0.15 s and low again at 0.25 s.
+
+## Theory and simulation
+- $V_C$ maximum: theory 6.000 V, simulated **6.000 V**
+- Output at 0.15 s: high, simulated **7.564 V** (the NE555 output stays below $V_{CC}$)
+- Output at 0.25 s: low, simulated **50.00 mV**`,
+    tryIt: ['Change R1 to 47k: the pulse becomes about 0.52 s long.', 'Put the cursors on the rising and falling edges of the output to measure the pulse width.'],
+  },
+  'mego-vego-ohms-law': {
+    body: T`## Objective
+Check Ohm's law with the Virtual Lab: EIM MEGO as the supply, two EIM VEGO meters.
+
+## Principle
+An ammeter goes **in series** with the circuit; a voltmeter goes **in parallel** with the part it measures.
+
+$$I = \frac{V}{R_1 + R_2}$$
+
+$$V_{R_2} = I\,R_2$$
+
+## Substitution
+MEGO at 9 V, $R_1 = 1\ \mathrm{k\Omega}$, $R_2 = 2\ \mathrm{k\Omega}$:
+
+$$I = \frac{9\ \mathrm{V}}{3\ \mathrm{k\Omega}} = 3.000\ \mathrm{mA}$$
+
+$$V_{R_2} = 3\ \mathrm{mA} \cdot 2\ \mathrm{k\Omega} = 6.000\ \mathrm{V}$$
+
+## Theory and simulation
+- VEGO M2 (mA): theory 3.000 mA, simulated **3.000 mA**
+- VEGO M1 (V): theory 6.000 V, simulated **6.000 V**
+- MEGO display: **9.000 V, 3.000 mA**
+
+The instruments are idealized functional models.`,
+    tryIt: ['Change the MEGO voltage in the simulation panel: both readings follow.', 'Switch M2 to V: a voltmeter in series blocks the current and M1 drops to 0.', 'Click the ON/OFF button on MEGO.'],
+  },
+  'vego-ohmmeter': {
+    body: T`## Objective
+Measure resistance with EIM VEGO.
+
+## Principle
+In Ω mode VEGO measures the resistance between its leads. Resistors in series add:
+
+$$R = R_1 + R_2$$
+
+## Substitution
+$R_1 = 4.7\ \mathrm{k\Omega}$, $R_2 = 2.2\ \mathrm{k\Omega}$: $R = 6.9\ \mathrm{k\Omega}$. $R_3 = 1\ \mathrm{M\Omega}$.
+
+## Theory and simulation
+- VEGO M1: theory 6.9 kΩ, simulated **6.9 kΩ**
+- VEGO M2: theory 1 MΩ, simulated **1 MΩ**
+
+VEGO picks Ω, kΩ or MΩ automatically. Measure resistance only with the circuit unpowered: on a live circuit VEGO shows dashes and a warning.`,
+    tryIt: ['Delete one lead of M2: VEGO shows OL (open circuit).', 'Change R3 to 22Meg.'],
+  },
 };
 
 /** Which build.ts drawings make each example. */
@@ -322,6 +663,19 @@ const SOURCES: Record<string, string> = {
   'led-switch': 'ledSwitch',
   'rc-charging': 'rcCharging',
   'loaded-potentiometer': 'pot',
+  'series-parallel': 'seriesParallel',
+  'kirchhoff-laws': 'kirchhoff',
+  'rc-high-pass': 'rcHighPass',
+  'rl-circuit': 'rl',
+  'rlc-step-response': 'rlc',
+  'ce-amplifier': 'ce',
+  'mosfet-switch': 'mosfet',
+  'op-amp-non-inverting-amplifier': 'nonInverting',
+  'voltage-follower': 'follower',
+  'active-low-pass-filter': 'activeFilter',
+  'ne555-monostable': 'monostable',
+  'mego-vego-ohms-law': 'megoVego',
+  'vego-ohmmeter': 'ohmmeter',
 };
 
 export interface LibraryExample {

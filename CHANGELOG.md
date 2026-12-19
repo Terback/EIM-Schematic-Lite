@@ -5,6 +5,50 @@ The project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] - V2 development (branch develop/v2, not deployed)
 
+### V2: Examples, explanations, Share and Embed (local release candidate, not deployed)
+- **Examples…** (More menu, next to Experiments, which are unchanged): 25 practice examples, 8 of
+  them flagship (Voltage Divider, Potentiometer LED Dimmer, RC Charging and Discharging, RC
+  Low-Pass Filter, Half-Wave Rectifier, BJT LED Switch, Op-Amp Inverting Amplifier, NE555
+  Astable). Compact list with search, category filter, DC / Transient badges and per-row
+  **Schematic / Breadboard / Explanation** checkboxes (any non-empty combination). Opens an
+  untitled, editable copy (schematic left, breadboard right, fitted); **Reset** restores it;
+  unsaved work: Save and Open / Discard and Open / Cancel. Examples without a breadboard build say
+  why (rectifier: input beyond Zoolark's ±4 V; op-amps: no DIP op-amp model; RL / RLC: no
+  breadboard inductor; others: no build made yet). Every example is
+  checked in all view combinations, for no connection between its two drawings, and for M7
+  equivalence (`docs/v2/EXAMPLE_LIBRARY.md`).
+- **Explanation panel** beside the canvas (never over it; collapsible): objective, principle,
+  formulas (MathJax), substitution, theory vs simulation; **Quick guide** with the application's
+  own icons, Previous / Next and the control highlighted, adapted to the opened views; **Try it
+  yourself**. Explanations travel with projects (`doc.explanation`, text only, sanitised).
+- **Share** (toolbar): a link that carries the project in the URL fragment (nothing uploaded, no
+  account). Recipients get an editable copy (run, operate instruments, edit, Save a copy, Reset);
+  their own autosaved work is never replaced. Size and decompression limits with readable
+  messages; content sanitised like opened files; official library artwork is left out of the link
+  and restored only when identical (`docs/v2/SHARE_EMBED.md`).
+- **Embed** (Share → Embed): `?embed=1&mode=viewer|interactive|editor&show=…` iframe snippet with
+  live preview, size, Copy HTML / Direct Link; compact bar with Run, Explanation, Reset, Full
+  screen and Open in Circuit Studio; read-only modes enforced; no session restore or autosave.
+  Frame permissions on a public site still need an edge rule for the embed route only (not done).
+- **Battery Pack** (Breadboard Library → Power): 1 × AA 1.5 V, 2 × AA 3.0 V, 3 × AA 4.5 V,
+  4 × AA 6.0 V and 9 V, original artwork, red / black flexible leads that seat in rail holes, an
+  ideal DC source in simulation with the voltage of the chosen pack (no custom voltage).
+  Properties: type, read-only voltage and "Need an adjustable voltage? Use EIM MEGO Portable
+  Power Supply." with **Add MEGO**. The schematic battery symbol is unchanged.
+- **Search aliases** for MEGO, VEGO, Zoolark and the battery pack (e.g. "power supply", "multimeter",
+  "oscilloscope", "function generator"); schematic results are unchanged.
+- **Automatic 0 V reference** is an info message naming the supply ("Using the negative (−)
+  terminal of MEGO U1 as the 0 V reference."); genuine floating nets remain warnings.
+- **Simulation start** fits the drawing above the waveform viewer and simulation panel when they
+  would cover it.
+- When the full application is shown inside another page's frame, a notice offers its own tab.
+- Documentation: `docs/v2/EXAMPLE_LIBRARY.md`, `docs/v2/SHARE_EMBED.md`,
+  `docs/v2/RELEASE_AND_ROLLBACK.md` (local start-up, single-website deployment, rollback to
+  v1.0.0, V1 / V2 project compatibility).
+- Tests: `src/sim/examples/library.test.ts`, `src/share/shareLink.test.ts`, `src/share/embed.test.ts`,
+  `src/sim/battery.test.ts`, `src/sim/reference.test.ts`; browser checks `e2e/example-library.mjs`,
+  `e2e/share-embed.mjs`.
+
 ### V2 release candidate
 - **Name:** the interface is **EIM Circuit Studio** with a small **Beta** badge (opens Help, which
   shows the name, stage, tagline "Design. Simulate. Verify. Learn." and the build). Name and stage
