@@ -14,6 +14,7 @@ import { localToWorld } from '../../editor/geometry/orientation';
 import type { SymbolDef } from '../../types';
 import { MEGO, MEGO_DUAL, VEGO, ZOOLARK } from '../testSymbols';
 import { settleMounts } from '../../editor/tools/breadboard';
+import { ZOOLARK_GROUND_PINS } from '../models/instruments';
 import { isBreadboard } from '../../library/breadboard';
 
 /** Official EIM instrument definitions (loaded from public/library like the app loads them). */
@@ -48,6 +49,24 @@ export class Sheet {
   doc: SchematicDoc = emptyDoc();
   parts: Record<string, ComponentInstance> = {};
   private n = 0;
+  /** Zoolark ref → the GND terminal its one external ground wire uses (CLAUDE.md wiring standard). */
+  private zGround = new Map<string, string>();
+
+  /**
+   * Zoolark has a shared internal ground: a generated circuit uses ONE external GND wire per
+   * Zoolark. A second wire from any of its GND terminals is a builder error (never silently kept).
+   */
+  private zoolarkGround(term: Point | string) {
+    if (typeof term !== 'string') return;
+    const i = term.lastIndexOf('.');
+    const ref = term.slice(0, i);
+    const pin = term.slice(i + 1);
+    const part = this.parts[ref];
+    if (!part || part.symbolId.replace(/--earlier(-\d+)?$/, '') !== ZOOLARK.id || !(ZOOLARK_GROUND_PINS as readonly string[]).includes(pin)) return;
+    const had = this.zGround.get(ref);
+    if (had) throw new Error(`${ref}: a second external GND wire (${had}, then ${pin}). Zoolark's GND pins are common inside: use one GND wire per instrument.`);
+    this.zGround.set(ref, pin);
+  }
 
   place(symbolId: string, ref: string, value: string, x: number, y: number, rotation: Rotation = 0, patch: Partial<ComponentInstance> = {}) {
     const sym = symOf(symbolId);
@@ -68,6 +87,8 @@ export class Sheet {
 
   /** Orthogonal wire through the given points ("REF.pin" or points). */
   wire(...pts: (Point | string)[]) {
+    this.zoolarkGround(pts[0]);
+    if (pts.length > 1) this.zoolarkGround(pts[pts.length - 1]);
     const path = pts.map((q) => (typeof q === 'string' ? this.p(q) : q));
     for (let i = 1; i < path.length; i++) {
       if (path[i].x !== path[i - 1].x && path[i].y !== path[i - 1].y) throw new Error(`diagonal wire ${JSON.stringify(path[i - 1])} → ${JSON.stringify(path[i])}`);
@@ -162,6 +183,8 @@ export class Sheet {
    * on MEGO) keeps male–male. Ends are graphics only: connectivity comes from the wire ends.
    */
   jumper(from: Point | string, to: Point | string, color: string, bow = 12) {
+    this.zoolarkGround(from);
+    this.zoolarkGround(to);
     const a = typeof from === 'string' ? this.p(from) : from;
     const b = typeof to === 'string' ? this.p(to) : to;
     const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
@@ -995,14 +1018,12 @@ function zoolarkLowPass(): Example {
     .place('resistor_us', 'R1', '1k', 530, 380)
     .place('capacitor', 'C1', '159n', 640, 430, V)
     .setup({ ...TRAN, stop: 0.01 });
-  // Signals leave the header to the left, grounds to the right (no wire passes over another pin).
+  // Signals leave the header to the left, its one GND wire to the right (no wire passes over another pin).
   s.wire('Z1.wav', { x: 460, y: 200 }, { x: 460, y: 380 }, 'R1.1');
   s.wire('Z1.ch1', { x: 450, y: 220 }, { x: 450, y: 380 }, { x: 460, y: 380 });
   s.wire('Z1.ch2', { x: 440, y: 230 }, { x: 440, y: 320 }, { x: 640, y: 320 }, { x: 640, y: 380 });
   s.wire('R1.2', { x: 640, y: 380 }, 'C1.1');
   s.wire('Z1.gnd', { x: 520, y: 200 }, { x: 520, y: 290 });
-  s.wire('Z1.gnd-ch1', { x: 520, y: 220 });
-  s.wire('Z1.gnd-ch2', { x: 520, y: 230 });
   s.gndAt(520, 290).gnd('C1.2');
   s.probeV('R1.1', 'Vin', BLUE).probeV('C1.1', 'Vout', RED);
   s.notes(100, 520, [
@@ -1201,11 +1222,11 @@ function zoolarkBoard(): Example {
     .place(ZOOLARK.id, 'Z1', 'Zoolark', 420, 470, 0, { config: ZOOLARK_LP })
     .setup({ ...TRAN, stop: 0.01 });
   s.jumper('Z1.wav', 'BB1.A10', YELLOW, 25).jumper('Z1.ch1', 'BB1.B10', '#f2c94c', 25).jumper('Z1.ch2', 'BB1.A14', '#27c7d9', 25);
-  s.jumper('BB1.A16', 'BB1.BP16', BLACK).jumper('Z1.gnd', 'BB1.BP14', BLACK, -15).jumper('Z1.gnd-ch1', 'BB1.BP15', BLACK, -15).jumper('Z1.gnd-ch2', 'BB1.BP17', BLACK, -15).mountAll();
+  s.jumper('BB1.A16', 'BB1.BP16', BLACK).jumper('Z1.gnd', 'BB1.BP14', BLACK, -15).mountAll();
   s.probeV('R1.1', 'Vin', BLUE).probeV('C1.1', 'Vout', RED);
   bbNotes(s, 'Zoolark RC low-pass on a breadboard', [
     'WAV (1 kHz sine, 2 V) feeds R1 1k (columns 10–14); C1 159 nF (columns 14–16) goes to the bottom − rail, which',
-    "the Zoolark grounds use as the common return. CH1 watches the input (column 10), CH2 the output (column 14).",
+    "Zoolark's one black GND lead also joins (its GND pins are common inside). CH1 watches the input (column 10), CH2 the output (column 14).",
   ]);
   return { file: '33-zoolark-low-pass-breadboard', doc: s.doc, expect: {}, tran: zoolarkLowPass().tran };
 }
@@ -1310,8 +1331,6 @@ function rcSquareSchem(): Example {
   s.wire('Z1.ch2', { x: 440, y: 230 }, { x: 440, y: 320 }, { x: 640, y: 320 }, { x: 640, y: 380 });
   s.wire('R1.2', { x: 640, y: 380 }, 'C1.1');
   s.wire('Z1.gnd', { x: 520, y: 200 }, { x: 520, y: 290 });
-  s.wire('Z1.gnd-ch1', { x: 520, y: 220 });
-  s.wire('Z1.gnd-ch2', { x: 520, y: 230 });
   s.gndAt(520, 290).gnd('C1.2');
   s.probeV('R1.1', 'Vin', BLUE).probeV('C1.1', 'Vout', RED);
   s.notes(100, 520, [
@@ -1331,11 +1350,11 @@ function rcSquareBoard(): Example {
     .place(ZOOLARK.id, 'Z1', 'Zoolark', 420, 470, 0, { config: ZOOLARK_SQ })
     .setup({ ...TRAN, stop: 0.03 });
   s.jumper('Z1.wav', 'BB1.A10', YELLOW, 25).jumper('Z1.ch1', 'BB1.B10', '#f2c94c', 25).jumper('Z1.ch2', 'BB1.A14', '#27c7d9', 25);
-  s.jumper('BB1.A16', 'BB1.BP16', BLACK).jumper('Z1.gnd', 'BB1.BP14', BLACK, -15).jumper('Z1.gnd-ch1', 'BB1.BP15', BLACK, -15).jumper('Z1.gnd-ch2', 'BB1.BP17', BLACK, -15).mountAll();
+  s.jumper('BB1.A16', 'BB1.BP16', BLACK).jumper('Z1.gnd', 'BB1.BP14', BLACK, -15).mountAll();
   s.probeV('R1.1', 'Vin', BLUE).probeV('C1.1', 'Vout', RED);
   bbNotes(s, 'RC charging and discharging on a breadboard', [
     'WAV (100 Hz square, 0 V ↔ 2 V) feeds R1 1k (columns 10–14); C1 1 µF (columns 14–16) returns to the bottom − rail,',
-    'the common ground of the Zoolark leads. CH1 watches the input (column 10), CH2 the capacitor (column 14).',
+    "where Zoolark's one black GND lead joins. CH1 watches the input (column 10), CH2 the capacitor (column 14).",
   ]);
   return { file: '36-rc-charge-discharge-breadboard', doc: s.doc, expect: {}, tran: RC_SQ_TRAN };
 }
@@ -1422,15 +1441,13 @@ function lmFollow(s: Sheet, unit: 'A' | 'B', x: number, y: number) {
   return s.wire(`U1${unit}.${inn}`, { x: x - 50, y: y - 10 }, { x: x - 50, y: y - 70 }, { x: x + 60, y: y - 70 }, { x: x + 60, y });
 }
 
-/** Zoolark Z1 at (x, y): WAV and CH1 on the net `input`, CH2 on `output`, its grounds on GND. */
+/** Zoolark Z1 at (x, y): WAV and CH1 on the net `input`, CH2 on `output`, one GND wire to GND (its GND pins are common inside). */
 function zoolarkLabels(s: Sheet, x: number, y: number, cfg: object, input: string, output: string) {
   s.place(ZOOLARK.id, 'Z1', 'Zoolark', x, y, 0, { config: cfg });
   s.wire('Z1.wav', { x: x + 60, y }, { x: x + 60, y: y + 150 }, { x: x - 40, y: y + 150 }).label(input, x - 40, y + 150);
   s.wire('Z1.ch1', { x: x + 50, y: y + 20 }, { x: x + 50, y: y + 130 }, { x: x - 40, y: y + 130 }).label(input, x - 40, y + 130);
   s.wire('Z1.ch2', { x: x + 40, y: y + 30 }, { x: x + 40, y: y + 110 }, { x: x - 40, y: y + 110 }).label(output, x - 40, y + 110);
   s.wire('Z1.gnd', { x: x + 120, y }, { x: x + 120, y: y + 80 });
-  s.wire('Z1.gnd-ch1', { x: x + 120, y: y + 20 });
-  s.wire('Z1.gnd-ch2', { x: x + 120, y: y + 30 });
   return s.gndAt(x + 120, y + 80);
 }
 
@@ -1453,11 +1470,11 @@ function vegoBoard(s: Sheet, hole: string, com: string) {
   return s.jumper('M1.right-terminal', hole, RED, 30).jumper('M1.center-terminal', com, BLACK, -20);
 }
 
-/** Zoolark Z1 left of the board: WAV / CH1 / CH2 to the holes given, its grounds to the bottom − rail. */
+/** Zoolark Z1 left of the board: WAV / CH1 / CH2 to the holes given, one black GND lead to the bottom − rail. */
 function zoolarkBoardLeads(s: Sheet, cfg: object, wav: string, ch1: string, ch2: string) {
   s.place(ZOOLARK.id, 'Z1', 'Zoolark', 420, 470, 0, { config: cfg });
   s.jumper('Z1.wav', wav, YELLOW, 25).jumper('Z1.ch1', ch1, '#f2c94c', 25).jumper('Z1.ch2', ch2, '#27c7d9', 25);
-  return s.jumper('Z1.gnd', 'BB1.BP3', BLACK, -15).jumper('Z1.gnd-ch1', 'BB1.BP4', BLACK, -15).jumper('Z1.gnd-ch2', 'BB1.BP5', BLACK, -15);
+  return s.jumper('Z1.gnd', 'BB1.BP3', BLACK, -15);
 }
 
 const LM_FOLLOW_EXPECT: Record<string, string> = { 'Vin A': '4.500 V', 'Vout A': '4.500 V', 'Vin B': '3.600 V', 'Vout B': '3.600 V', 'I(RL1)': '4.500 mA', 'I(RL2)': '3.600 mA' };
@@ -1724,7 +1741,7 @@ export function verifyBuilds(): VerifyBuild[] {
       .place(ZOOLARK.id, 'Z1', 'Zoolark', 420, 470, 0, { config: ZOOLARK_LP })
       .setup({ ...TRAN, stop: 0.01 });
     s.jumper('Z1.wav', 'BB1.A10', YELLOW, 25).jumper('Z1.ch1', 'BB1.B10', '#f2c94c', 25).jumper('Z1.ch2', 'BB1.A14', '#27c7d9', 25);
-    s.jumper('BB1.A16', 'BB1.BP16', BLACK).jumper('Z1.gnd', 'BB1.BP14', BLACK, -15).jumper('Z1.gnd-ch1', 'BB1.BP15', BLACK, -15).jumper('Z1.gnd-ch2', 'BB1.BP17', BLACK, -15).mountAll();
+    s.jumper('BB1.A16', 'BB1.BP16', BLACK).jumper('Z1.gnd', 'BB1.BP14', BLACK, -15).mountAll();
     verifyNotes(s, 'RC low-pass: find the mistake', ['CH2 shows the same signal as… nothing at all?']);
     add({ file: '33-low-pass-cap-shorted', template: '33-zoolark-low-pass', schematic: '33-zoolark-low-pass-schematic', title: 'RC low-pass: capacitor in one strip', expect: { ok: false, kinds: ['unconnected-pin', 'extra-connection'] } }, s);
   }
@@ -1765,7 +1782,7 @@ export function verifyBuilds(): VerifyBuild[] {
       .place(ZOOLARK.id, 'Z1', 'Zoolark', 420, 470, 0, { config: ZOOLARK_SQ })
       .setup({ ...TRAN, stop: 0.03 });
     s.jumper('Z1.wav', 'BB1.A10', YELLOW, 25).jumper('Z1.ch1', 'BB1.B10', '#f2c94c', 25).jumper('Z1.ch2', 'BB1.A14', '#27c7d9', 25);
-    s.jumper('Z1.gnd', 'BB1.BP14', BLACK, -15).jumper('Z1.gnd-ch1', 'BB1.BP15', BLACK, -15).jumper('Z1.gnd-ch2', 'BB1.BP17', BLACK, -15).mountAll();
+    s.jumper('Z1.gnd', 'BB1.BP14', BLACK, -15).mountAll();
     verifyNotes(s, 'RC charging and discharging: find the mistake', ['CH2 just follows CH1.']);
     add({ file: '36-rc-no-ground', template: '36-rc-charge-discharge', schematic: '36-rc-charge-discharge-schematic', title: 'RC charge / discharge: capacitor not grounded', expect: { ok: false, kinds: ['missing-connection'] } }, s);
   }

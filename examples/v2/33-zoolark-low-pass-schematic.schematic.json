@@ -2,7 +2,7 @@
   "format": "schematic-lite",
   "version": 1,
   "app": "EIM Schematic Lite",
-  "savedAt": "2026-12-19T04:26:14.486Z",
+  "savedAt": "2026-12-19T23:11:25.882Z",
   "settings": {
     "theme": "monochrome",
     "gridSize": 10,
@@ -244,7 +244,7 @@
   ],
   "wires": [
     {
-      "id": "w_mxtx00mu08q96ne",
+      "id": "w_mxv170qen7ee2na",
       "a": {
         "x": 470,
         "y": 200
@@ -261,7 +261,7 @@
       }
     },
     {
-      "id": "w_mxtx00mu6s1k0nf",
+      "id": "w_mxv170qe0jrovnb",
       "a": {
         "x": 460,
         "y": 200
@@ -272,7 +272,7 @@
       }
     },
     {
-      "id": "w_mxtx00mufzy5qng",
+      "id": "w_mxv170qe5iaobnc",
       "a": {
         "x": 460,
         "y": 380
@@ -289,7 +289,7 @@
       }
     },
     {
-      "id": "w_mxtx00mulfzt6nh",
+      "id": "w_mxv170qe14wzlnd",
       "a": {
         "x": 470,
         "y": 220
@@ -306,7 +306,7 @@
       }
     },
     {
-      "id": "w_mxtx00muf3doxni",
+      "id": "w_mxv170qel8pcmne",
       "a": {
         "x": 450,
         "y": 220
@@ -317,7 +317,7 @@
       }
     },
     {
-      "id": "w_mxtx00mu429konj",
+      "id": "w_mxv170qepgpy0nf",
       "a": {
         "x": 450,
         "y": 380
@@ -328,7 +328,7 @@
       }
     },
     {
-      "id": "w_mxtx00mukdwt5nk",
+      "id": "w_mxv170qekdafdng",
       "a": {
         "x": 470,
         "y": 230
@@ -345,7 +345,7 @@
       }
     },
     {
-      "id": "w_mxtx00muq2te4nl",
+      "id": "w_mxv170qevrlo0nh",
       "a": {
         "x": 440,
         "y": 230
@@ -356,7 +356,7 @@
       }
     },
     {
-      "id": "w_mxtx00mup6zd4nm",
+      "id": "w_mxv170qe8ifplni",
       "a": {
         "x": 440,
         "y": 320
@@ -367,7 +367,7 @@
       }
     },
     {
-      "id": "w_mxtx00muuepflnn",
+      "id": "w_mxv170qes7eyknj",
       "a": {
         "x": 640,
         "y": 320
@@ -378,7 +378,7 @@
       }
     },
     {
-      "id": "w_mxtx00mullzxbno",
+      "id": "w_mxv170qekzfobnk",
       "a": {
         "x": 560,
         "y": 380
@@ -395,7 +395,7 @@
       }
     },
     {
-      "id": "w_mxtx00muuy405np",
+      "id": "w_mxv170qeyv5xcnl",
       "a": {
         "x": 640,
         "y": 380
@@ -412,7 +412,7 @@
       }
     },
     {
-      "id": "w_mxtx00mueeo8gnq",
+      "id": "w_mxv170qeas8s4nm",
       "a": {
         "x": 480,
         "y": 200
@@ -429,32 +429,10 @@
       }
     },
     {
-      "id": "w_mxtx00muovidbnr",
+      "id": "w_mxv170qeramufnn",
       "a": {
         "x": 520,
         "y": 200
-      },
-      "b": {
-        "x": 520,
-        "y": 220
-      }
-    },
-    {
-      "id": "w_mxtx00mue8zeynt",
-      "a": {
-        "x": 520,
-        "y": 220
-      },
-      "b": {
-        "x": 520,
-        "y": 230
-      }
-    },
-    {
-      "id": "w_mxtx00mvdngw0nv",
-      "a": {
-        "x": 520,
-        "y": 230
       },
       "b": {
         "x": 520,
@@ -468,41 +446,7 @@
       }
     },
     {
-      "id": "w_mxtx00mue2iumns",
-      "a": {
-        "x": 480,
-        "y": 220
-      },
-      "b": {
-        "x": 520,
-        "y": 220
-      },
-      "attach": {
-        "a": {
-          "component": "c-Z1-1",
-          "pin": "gnd-ch1"
-        }
-      }
-    },
-    {
-      "id": "w_mxtx00mvnpoutnu",
-      "a": {
-        "x": 480,
-        "y": 230
-      },
-      "b": {
-        "x": 520,
-        "y": 230
-      },
-      "attach": {
-        "a": {
-          "component": "c-Z1-1",
-          "pin": "gnd-ch2"
-        }
-      }
-    },
-    {
-      "id": "w_mxtx00mvph0adnx",
+      "id": "w_mxv170qeywgr0np",
       "a": {
         "x": 640,
         "y": 460

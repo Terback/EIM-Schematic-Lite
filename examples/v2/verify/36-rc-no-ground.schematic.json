@@ -2,7 +2,7 @@
   "format": "schematic-lite",
   "version": 1,
   "app": "EIM Schematic Lite",
-  "savedAt": "2026-12-19T05:51:16.362Z",
+  "savedAt": "2026-12-19T23:11:25.936Z",
   "settings": {
     "theme": "monochrome",
     "gridSize": 10,
@@ -363,70 +363,6 @@
         "b": {
           "component": "c-BB1-1",
           "pin": "BP14"
-        }
-      }
-    },
-    {
-      "id": "jw-5",
-      "a": {
-        "x": 500,
-        "y": 490
-      },
-      "b": {
-        "x": 600,
-        "y": 360
-      },
-      "color": "#111111",
-      "style": "jumper",
-      "route": "curve",
-      "via": [
-        {
-          "x": 562,
-          "y": 434
-        }
-      ],
-      "capA": "female",
-      "capB": "male",
-      "attach": {
-        "a": {
-          "component": "c-Z1-4",
-          "pin": "gnd-ch1"
-        },
-        "b": {
-          "component": "c-BB1-1",
-          "pin": "BP15"
-        }
-      }
-    },
-    {
-      "id": "jw-6",
-      "a": {
-        "x": 500,
-        "y": 500
-      },
-      "b": {
-        "x": 620,
-        "y": 360
-      },
-      "color": "#111111",
-      "style": "jumper",
-      "route": "curve",
-      "via": [
-        {
-          "x": 571,
-          "y": 440
-        }
-      ],
-      "capA": "female",
-      "capB": "male",
-      "attach": {
-        "a": {
-          "component": "c-Z1-4",
-          "pin": "gnd-ch2"
-        },
-        "b": {
-          "component": "c-BB1-1",
-          "pin": "BP17"
         }
       }
     }

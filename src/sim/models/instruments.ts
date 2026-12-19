@@ -86,6 +86,8 @@ export const vegoJack = (mode: MeasurementMode): 'a10' | 'v' => (mode === 'A' ? 
 export const VEGO_JACK_NAME = { a10: '10A', v: 'VΩ / mA' } as const;
 
 // ── Zoolark ──
+/** Zoolark's header GND pins: one common ground inside (any one of them is the reference). */
+export const ZOOLARK_GROUND_PINS = ['gnd', 'gnd-dc', 'gnd-ch1', 'gnd-ch2'] as const;
 export const ZOOLARK_MIN_F = 0.1;
 export const ZOOLARK_MAX_F = 1e6;
 export const ZOOLARK_MAX_AMPLITUDE = 4;
