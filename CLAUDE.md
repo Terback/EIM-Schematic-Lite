@@ -509,6 +509,31 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
   never from the value text (`batteryPackOf`). Never add a custom voltage to it; the schematic
   `battery` symbol is unchanged. Search aliases (`SEARCH_ALIASES` in `library/search.ts`) are
   search data only, never symbol keywords.
+- Example Library (`src/content/`, More → Examples…; Experiments stay separate and unchanged):
+  ONE generated document per example (`examples/v2/library/<id>.schematic.json`, built by
+  `src/sim/examples/library.ts` from build.ts drawings with `combineViews`): schematic left,
+  build right, every object id prefixed `s:` / `bb:` (characters `parseProject` keeps);
+  `selectViews` opens any non-empty combination by prefix only. Registry `EXAMPLES` in
+  `content/examples.ts`. Never expose an example `library.test.ts` does not check (readings in
+  every view combination, no net joining the views, M7 equivalence, formulas render); an example
+  without a build carries a `limitation`, never a fake. Opening = untitled copy + `useContent`
+  origin (session only, dropped on any other document load); Reset reloads the origin.
+- Explanations: `doc.explanation` (title, Markdown-subset body with TeX, guide steps with
+  `target` from `GUIDE_TARGETS` and `needs`, tryIt) parsed by `parseExplanation`; rendered as
+  React text by `Markdown.tsx` (never HTML), TeX via the lazy MathJax chunk. The Explanation panel
+  is a flex sibling of `<main>` (never over the canvas).
+- Share links (`src/share/shareLink.ts`): `#share=s1.<base64url(deflate-raw(envelope))>`; only
+  the drawing (default settings, no file name / prefs / storage). Official definitions identical
+  to the library go in `lib` (FNV hash) and are restored only on a hash match: never substitute.
+  Keep the limits (`MAX_SHARE_CHARS`, streamed `MAX_SHARE_JSON`), `parseProject` as the only
+  gate, readable `ShareError`s, no truncation. A shared copy (`origin.kind 'share'`) is never
+  autosaved (`setAutosaveGuard`); a failed link restores the user's session.
+- Embeds (`src/share/embed.ts`, `?embed=1&mode=…&show=…`): no restoreSession, no autosave, no
+  My Library. Read-only modes are enforced at canvas input, shortcuts, drop and
+  `setCommitGuard(embedAllows)` (viewer: nothing; interactive: component `config` only). Public
+  address from `VITE_PUBLIC_URL`. Frame permissions belong to the embed route only (edge rule,
+  owner's authorisation): never add a global `frame-ancestors *`. Never claim public share /
+  embed availability from localhost tests.
 - Board topology is per board MODEL (`sim/netlist/boardTopology.ts`, `BOARD_TOPOLOGY` keyed by
   base symbol id, `--earlier` copies included): continuous rails are a provisional assumption;
   split rails are `{ segments }`. Unknown models join nothing (`board-topology-unknown`).

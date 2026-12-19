@@ -1674,3 +1674,21 @@ entry with `official: true`.
   views, matching without references (renamed, R?, interchangeable parts, ambiguity, equivalence,
   user pairs, regions), every finding kind, every verify build, simulation comparison (match,
   mismatch, values, unsupported, failed, transient frequency). `e2e/compare.mjs` (45 checks).
+
+## 29. Examples, explanations, Share and Embed (overnight plan, 2026-12-19)
+
+Not simulation features, but they carry simulation content:
+
+- **Example Library** (`docs/v2/EXAMPLE_LIBRARY.md`): one document per example (schematic left,
+  build right, `s:` / `bb:` id prefixes), generated from the validated drawings of `build.ts` and
+  checked in every view combination, for separation of the two drawings and for M7 equivalence.
+  Examples whose build cannot be simulated (DIP op-amp, inputs beyond Zoolark's range) are
+  schematic-only with a stated limitation.
+- **Explanations** travel with documents (`doc.explanation`); theory values are worked out in the
+  text and compared with the simulated values the tests pin.
+- **Share / Embed** (`docs/v2/SHARE_EMBED.md`): links carry a snapshot; results are always
+  recalculated by the recipient, never carried. Embed modes are read-only except operating controls
+  (interactive) or full editing (editor), never saved.
+- **Battery Pack**: an ideal `vdc` whose voltage comes from the pack configuration only.
+- **Automatic 0 V reference**: info `sim-reference` naming the supply terminal used.
+- **Simulation start** fits the drawing above the panels when they would cover it (view only).
