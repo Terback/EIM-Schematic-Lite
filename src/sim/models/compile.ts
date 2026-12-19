@@ -499,6 +499,15 @@ interface Built {
   reference: Diagnostic[];
 }
 
+/** Physical power: their − terminal is the natural 0 V of a breadboard circuit (no GND symbol needed). */
+const PHYSICAL_SUPPLIES = new Set(['mego', 'zoolark', 'battery-pack']);
+const SUPPLY_LABEL: Record<string, string> = { mego: 'MEGO', zoolark: 'Zoolark', 'battery-pack': 'battery', vego: 'VEGO' };
+/** "MEGO U1", "battery BT1", "V1". */
+const referenceLabel = (p: Part) => {
+  const label = SUPPLY_LABEL[p.binding?.model ?? ''];
+  return label ? `${label} ${p.name}` : p.name;
+};
+
 /** Elements of the given (valid) parts, reference choice and node numbering. */
 function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime, boards: Set<string>): Built {
   // Elements on "pseudo-nodes": net indices, then inner nodes after them.
@@ -875,27 +884,33 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime, boards: Set<
     const all = dcGroups.flat();
     let ref = all.find((k) => k < nets.length && nets[k].isGround);
     if (ref === undefined) {
-      // The first voltage source (by name) in the coupled group: its − terminal is 0 V.
-      const v = raw.map((e, k) => ({ e, k })).find(({ e }) => e.kind === 'V' && cs.find(e.p) === root);
+      // A voltage source in the coupled group sets 0 V at its − terminal: a supply first (MEGO, battery,
+      // Zoolark, a schematic source …), a VEGO (ammeter / ohmmeter test source) only when nothing else.
+      const vs = raw.map((e, k) => ({ e, k })).filter(({ e }) => e.kind === 'V' && cs.find(e.p) === root);
+      const v = vs.find(({ k }) => rawOwner[k].binding?.model !== 'vego') ?? vs[0];
       const shown = partsOn(all);
       if (v && v.e.kind === 'V') {
         ref = v.e.n;
         const src = rawOwner[v.k];
+        const model = src.binding?.model;
+        // Joined to a grounded part of the drawing only through a current source: probably meant to be
+        // one circuit, so say so (its voltages are still defined, relative to this source).
+        const viaCurrent = groundUsed && raw.some((e) => e.kind === 'I' && (cs.find(e.from) === root) !== (cs.find(e.to) === root));
         // An ohmmeter on a part with no GND: its COM is the natural 0 V; nothing to report.
-        if (src.binding?.model !== 'vego' || groundUsed) reference.push(
-          groundUsed
+        if (model !== 'vego' || groundUsed) reference.push(
+          viaCurrent
             ? {
                 code: 'sim-floating',
                 severity: 'warning',
-                message: `Part of the circuit (${names(shown)}) is not connected to GND, not even through a capacitor; its voltages are measured from the − terminal of ${src.name}.`,
-                hint: 'It is joined to the rest only through current sources, or not at all. Connect it to GND if that is intended.',
+                message: `Part of the circuit (${names(shown)}) is connected to the GND part only through a current source; its voltages are measured from the − terminal of ${src.name}.`,
+                hint: 'Connect it to GND as well if it is meant to be one circuit.',
                 at: { components: shown.map((p) => p.component), net: ref < nets.length ? ref : undefined },
               }
             : {
                 code: 'sim-reference',
                 severity: 'info',
-                message: `No GND symbol: voltages are measured from the − terminal of ${src.name} (0 V).`,
-                hint: 'Add a GND symbol to choose the 0 V reference yourself.',
+                message: `Using the ${model === 'zoolark' ? 'GND terminal' : 'negative (−) terminal'} of ${referenceLabel(src)} as the 0 V reference${groundUsed ? ' for this circuit (it has no GND connection)' : ''}.`,
+                hint: PHYSICAL_SUPPLIES.has(model ?? '') ? undefined : 'Add a GND symbol to choose the 0 V reference yourself.',
                 at: { components: [src.c.id], net: ref < nets.length ? ref : undefined },
               },
         );
