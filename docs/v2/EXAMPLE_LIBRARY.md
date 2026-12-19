@@ -20,7 +20,7 @@ More → **Examples…** (next to Experiments, which is a separate feature and u
 
 These are practice examples of the application, not official EIM curriculum.
 
-## Examples (25; flagship ★)
+## Examples (29; flagship ★)
 
 | Example | Analysis | Views | Checked values (simulated) |
 |---|---|---|---|
@@ -49,11 +49,16 @@ These are practice examples of the application, not official EIM curriculum.
 | NE555 Monostable | Transient | S | 110 ms pulse, Vc max 6.000 V |
 | MEGO and VEGO: Ohm's Law | DC | S | 3.000 mA, 6.000 V |
 | VEGO as an Ohmmeter | DC | S | 6.9 kΩ, 1 MΩ |
+| LM358 Voltage Follower | DC | S + B | 4.500 V and 3.600 V (both amplifiers), MEGO 9.610 mA |
+| LM358 Inverting Amplifier | Transient | S + B | 4.700 Vpp around 4.5 V (6.853 / 2.154 V) |
+| LM358 Non-Inverting Amplifier | Transient | S + B | 3.200–6.400 V (gain 3.2), follower 1.000 Vpp |
+| LM358 Voltage Comparator | Transient | S + B | 7.443 V / 5.044 mV, averages 2.805 V / 4.658 V |
 
 Without a breadboard build (reported in the list, never faked):
 
 - Half-Wave Rectifier: the 10 V peak input is beyond the ±4 V of the Zoolark generator.
-- Op-amp examples (inverting, non-inverting, follower, active filter): only 555 timers are simulated in DIP form on the breadboard.
+- Op-Amp Inverting / Non-Inverting Amplifier: in DIP form the breadboard simulates only 555 timers and the LM358, and these use a TL072 on ±12 V.
+- Voltage Follower, Active Low-Pass Filter (LM358): no breadboard build has been made yet; the four LM358 examples have builds.
 - RL Circuit, RLC Step Response: the Breadboard Library has no inductor.
 - The other schematic-only examples: no breadboard build has been made yet (the list says so).
 
@@ -95,3 +100,14 @@ characters, ≤ 24 guide steps, ≤ 12 Try-it lines; unknown fields dropped).
   may show the application's own control icons: `{run}`, `{stop}`, `{probe}`, `{setup}`,
   `{export}`, `{more}`, `{fit}`. The guide is optional and never blocks the drawing.
 - **Try it yourself**: suggestions with their expected effect.
+
+## LM358 examples
+
+All four run from MEGO at 9 V (single supply) with one LM358: the schematic draws units U1A and U1B,
+the build one DIP-8 with pin 1 in E10 (row E: 1OUT, 1IN−, 1IN+, GND; row F: VCC, 2OUT, 2IN−,
+2IN+). Every input stays inside 0 … 7.5 V (VCC − 1.5 V) and every output inside the LM358's swing:
+the inverting amplifier is biased at a 4.5 V reference buffered by amplifier B; the non-inverting
+amplifier's input carries a 1.5 V offset from Zoolark (1.0 … 2.0 V in, 3.2 … 6.4 V out); the
+comparator's triangle spans 2 … 6 V. Instrument leads follow the generated-layout conventions
+(VEGO female–clip, Zoolark female–male, internal jumpers None–None, MEGO unchanged). Both
+amplifiers work in every example; `src/sim/lm358.test.ts` and `e2e/lm358.mjs` check them.

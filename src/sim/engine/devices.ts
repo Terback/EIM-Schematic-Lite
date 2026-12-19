@@ -17,7 +17,11 @@
 //     bandwidth); X is held near the rails by a soft clamp; the output follows X, limited to the
 //     part's output swing, through Rout with separate source / sink current limits. Output current
 //     is drawn from V+ (sourcing) or returned to V− (sinking); a quiescent current flows V+ → V−.
-//     No input offset, bias currents, common-mode limits or phase reversal.
+//     Input common-mode range (optional, `cmLo` / `cmHi`; only models that state it, e.g. the
+//     LM358): each input is limited smoothly to V− − cmLo … V+ − cmHi before the difference is
+//     taken, an educational approximation of an input stage that stops working outside its range
+//     (it is not a model of what a real part then does). No input offset, bias currents or phase
+//     reversal.
 //  T  555 timer (functional): comparators against CV (threshold) and CV / 2 (trigger), an RS
 //     latch held as a logic state outside Newton (`logic`), reset below 0.7 V; output stage and
 //     discharge switch by state. The CV divider and the supply current are separate resistors.
@@ -61,6 +65,9 @@ export interface OpAmpParams {
   isnk: number;
   /** Quiescent supply current (A). */
   iq: number;
+  /** Input common-mode range V− − cmLo … V+ − cmHi (V); absent = unlimited. */
+  cmLo?: number;
+  cmHi?: number;
 }
 export interface ElOA { kind: 'OA'; inp: number; inn: number; out: number; vp: number; vn: number; x: number; p: OpAmpParams }
 
@@ -222,6 +229,13 @@ function softplus(z: number, s: number): number {
 /** Positive part of a current, smooth (the share drawn from the positive supply). */
 const posPart = (i: number) => (i + Math.sqrt(i * i + 1e-12)) / 2;
 
+/** An input voltage limited (smoothly, 2 mV rounding) to the op-amp's common-mode range. */
+export function cmLimit(p: OpAmpParams, vin: number, vp: number, vn: number): number {
+  const lo = vn - (p.cmLo ?? 0);
+  const hi = vp - (p.cmHi ?? 0);
+  return hi > lo ? smin(smax(vin, lo, 0.002), hi, 0.002) : (lo + hi) / 2;
+}
+
 /** Voltage the op-amp output stage drives towards (before Rout), at terminal voltages v. */
 export function opampTarget(p: OpAmpParams, v: number[]): number {
   const [, , , vp, vn, vx] = v;
@@ -238,7 +252,8 @@ export function timerTarget(p: TimerParams, v: number[], q: number): number {
 /** Op-amp output current (into the output node) and supply split, at terminal voltages v. */
 function opampCurrents(p: OpAmpParams, v: number[]): number[] {
   const [vinp, vinn, vout, vp, vn, vx] = v;
-  const igm = p.imax * Math.tanh((p.gm * (vinp - vinn)) / p.imax);
+  const vd = p.cmHi === undefined ? vinp - vinn : cmLimit(p, vinp, vp, vn) - cmLimit(p, vinn, vp, vn);
+  const igm = p.imax * Math.tanh((p.gm * vd) / p.imax);
   const mid = (vp + vn) / 2;
   const ir = (vx - mid) / p.r0;
   // Keep X within half a volt of the rails (no wind-up far beyond them).

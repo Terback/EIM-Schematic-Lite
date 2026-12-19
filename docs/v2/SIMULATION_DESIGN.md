@@ -1692,3 +1692,39 @@ Not simulation features, but they carry simulation content:
 - **Battery Pack**: an ideal `vdc` whose voltage comes from the pack configuration only.
 - **Automatic 0 V reference**: info `sim-reference` naming the supply terminal used.
 - **Simulation start** fits the drawing above the panels when they would cover it (view only).
+
+## 30. LM358 dual op-amp (2026-12-19)
+
+- **Parts.** Standard Library: one symbol per amplifier, `lm358_a` (listed) and `lm358_b`
+  (reached through Properties → Amplifier), both with the supply pins 8 (VCC) and 4 (GND / V−).
+  Breadboard Library: `bb-lm358`, the Generic DIP-8 footprint with the LM358 pin names (seats,
+  rotates and snaps like every DIP-8). A Generic DIP-8 whose value is LM358 is the same part.
+  Pinout from the TI LM358 datasheet (D / P package): 1 1OUT, 2 1IN−, 3 1IN+, 4 GND, 5 2IN+,
+  6 2IN−, 7 2OUT, 8 VCC.
+- **Model.** Model `opamp2` (package, `models/physical.ts` `DUAL_OPAMP_BINDING`) compiles to two
+  `OA` elements of the existing op-amp model on shared `vp` / `vn` (unit terminals `inpA` … `outB`,
+  `unitTerm`). A schematic unit is the single `opamp` model on its pins, so two units on the same
+  supply equal one package. An unused amplifier (no input or output connected) still draws its
+  quiescent current (info `sim-opamp-unit-unused`); its open pins do not make the package floating.
+  Used amplifiers need both inputs; the package needs pins 8 and 4.
+- **Parameters** (`OPAMP_MODELS.LM358`, TI datasheet typical values): A 100 V/mV, GBW 0.7 MHz,
+  SR 0.3 V/µs, output from V− + 5 mV to VCC − 1.5 V through 10 Ω, source 40 mA / sink 20 mA,
+  0.35 mA per amplifier, 3–32 V. Not rail-to-rail.
+- **Input common-mode range** (new, optional `cm` on an op-amp model; only the LM358 has it): the
+  differential input is computed from inputs limited smoothly to [V− − 0.3 V, VCC − 1.5 V]
+  (`cmLimit` in `engine/devices.ts`), and a rating warning names an input outside V− … VCC − 1.5 V.
+  This is an educational approximation: a real LM358 beyond the range is not specified (it may
+  give a wrong output); the model only limits and warns. Op-amps without `cm` are unchanged.
+- **Not modelled:** input offset voltage and bias / offset currents, noise, temperature, output
+  crossover distortion, phase reversal, the input stage's behaviour beyond the stated range, and
+  supply-voltage dependence of the parameters other than the output and input limits that follow
+  the supply. A follower with its inputs swapped has a DC operating point identical to the correct
+  one (an unstable balance point), so only the connection check reports it, as an error.
+- **Comparison (M7).** A package is split into one virtual op-amp part per amplifier (`unitsOf`,
+  key `<id>#A` / `#B`; used = own pins connected; none used → A only), each carrying the shared
+  pins, so schematic units match amplifiers by their connections (unit A may be built on amplifier
+  B). Swapped + / − inputs are a 'reversed' error naming the pins. Findings are deduplicated, and a
+  shared pin is named once, so a missing supply jumper is one finding.
+- **Examples:** LM358 Voltage Follower (DC), Inverting Amplifier, Non-Inverting Amplifier and
+  Voltage Comparator (transient), each schematic + build on MEGO 9 V with VEGO / Zoolark, inputs
+  inside 0 … 7.5 V and outputs inside the swing (`docs/v2/EXAMPLE_LIBRARY.md`).

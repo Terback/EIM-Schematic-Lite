@@ -203,6 +203,11 @@ export interface OpAmpModel {
   vsMin?: number;
   vsMax: number;
   railToRail?: boolean;
+  /**
+   * Input common-mode range, where the datasheet states it: the inputs work from `below` V under
+   * V− up to `headroom` V under V+ (V). Outside, the model limits the input and warns.
+   */
+  cm?: { below: number; headroom: number };
   source: string;
 }
 
@@ -214,7 +219,9 @@ export const OPAMP_CCOMP = 1e-9;
 export const OPAMP_MODELS: Record<string, OpAmpModel> = {
   // TI LM358: AVD 100 V/mV, GBW 0.7 MHz, SR 0.3 V/µs, output 0 … VCC − 1.5 V, VOL 5 mV,
   // source 40 mA / sink 20 mA typ, supply current 0.7 mA for two amplifiers, 3 … 32 V.
-  LM358: { a0: 1e5, gbw: 0.7e6, sr: 0.3e6, vol: 0.005, voh: 1.5, isrc: 0.04, isnk: 0.02, iq: 0.35e-3, vsMin: 3, vsMax: 32, source: 'TI LM358 datasheet (typical)' },
+  // Input common-mode range 0 … VCC − 1.5 V (25 °C); inputs may go 0.3 V below GND (absolute
+  // maximum −0.3 V): the model's input limit sits there, the warning at the stated range.
+  LM358: { a0: 1e5, gbw: 0.7e6, sr: 0.3e6, vol: 0.005, voh: 1.5, isrc: 0.04, isnk: 0.02, iq: 0.35e-3, vsMin: 3, vsMax: 32, cm: { below: 0.3, headroom: 1.5 }, source: 'TI LM358 datasheet (typical)' },
   // TI TL072: AVD 200 V/mV, GBW 3 MHz, SR 13 V/µs, ±13.5 V swing at ±15 V (10 kΩ), 1.4 mA per
   // amplifier, ±18 V maximum; short-circuit current about 40 mA (older TI datasheet).
   TL072: { a0: 2e5, gbw: 3e6, sr: 13e6, vol: 1.5, voh: 1.5, isrc: 0.04, isnk: 0.04, iq: 1.4e-3, vsMax: 36, source: 'TI TL072 datasheet (typical)' },

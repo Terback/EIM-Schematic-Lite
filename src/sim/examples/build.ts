@@ -1396,6 +1396,262 @@ function dimmerBoard(): Example {
   return { file: '38-led-dimmer-breadboard', doc: s.doc, expect: DIMMER_EXPECT, inst: DIMMER_INST };
 }
 
+// ───────────── LM358 dual op-amp (Example Library) ─────────────
+//
+// Single 9 V supply from MEGO. The schematic draws the two amplifiers as units U1A / U1B (both with
+// the shared supply pins 8 / 4 wired); the build uses ONE LM358 DIP-8 (`bb-lm358`, pin 1 in E10):
+// row E = 1OUT, 1IN−, 1IN+, GND (columns 10–13), row F = VCC, 2OUT, 2IN−, 2IN+ (columns 10–13).
+// Every input stays inside 0 … V+ − 1.5 V and every output inside the LM358's swing (not rail-to-rail).
+
+/** The colour the LED colour check reads as Green (src/sim/ledColour.test.ts). */
+const GREEN_LED = '#43a047';
+const LM_SINE_INV = { instrumentMode: 'oscilloscope', waveform: 'sine', amplitude: '0.5', frequency: '1', frequencyUnit: 'kHz', dcOffset: '0', showValues: true } as const;
+const LM_SINE_NONINV = { instrumentMode: 'oscilloscope', waveform: 'sine', amplitude: '0.5', frequency: '1', frequencyUnit: 'kHz', dcOffset: '1.5', showValues: true } as const;
+const LM_TRIANGLE = { instrumentMode: 'oscilloscope', waveform: 'triangle', amplitude: '2', frequency: '100', frequencyUnit: 'Hz', dcOffset: '4', showValues: true } as const;
+
+/** LM358 unit `ref` (U1A / U1B) at (x, y) with V+ on the +9V label and V− on GND. */
+function lmUnit(s: Sheet, unit: 'A' | 'B', x: number, y: number) {
+  s.place(unit === 'A' ? 'lm358_a' : 'lm358_b', `U1${unit}`, 'LM358', x, y);
+  s.wire(`U1${unit}.8`, { x, y: y - 50 }).label('+9V', x, y - 50);
+  return s.gnd(`U1${unit}.4`);
+}
+
+/** Feedback wire from the − input over the top of the unit to its output (a follower). */
+function lmFollow(s: Sheet, unit: 'A' | 'B', x: number, y: number) {
+  const inn = unit === 'A' ? '2' : '6';
+  return s.wire(`U1${unit}.${inn}`, { x: x - 50, y: y - 10 }, { x: x - 50, y: y - 70 }, { x: x + 60, y: y - 70 }, { x: x + 60, y });
+}
+
+/** Zoolark Z1 at (x, y): WAV and CH1 on the net `input`, CH2 on `output`, its grounds on GND. */
+function zoolarkLabels(s: Sheet, x: number, y: number, cfg: object, input: string, output: string) {
+  s.place(ZOOLARK.id, 'Z1', 'Zoolark', x, y, 0, { config: cfg });
+  s.wire('Z1.wav', { x: x + 60, y }, { x: x + 60, y: y + 150 }, { x: x - 40, y: y + 150 }).label(input, x - 40, y + 150);
+  s.wire('Z1.ch1', { x: x + 50, y: y + 20 }, { x: x + 50, y: y + 130 }, { x: x - 40, y: y + 130 }).label(input, x - 40, y + 130);
+  s.wire('Z1.ch2', { x: x + 40, y: y + 30 }, { x: x + 40, y: y + 110 }, { x: x - 40, y: y + 110 }).label(output, x - 40, y + 110);
+  s.wire('Z1.gnd', { x: x + 120, y }, { x: x + 120, y: y + 80 });
+  s.wire('Z1.gnd-ch1', { x: x + 120, y: y + 20 });
+  s.wire('Z1.gnd-ch2', { x: x + 120, y: y + 30 });
+  return s.gndAt(x + 120, y + 80);
+}
+
+/** VEGO M1 in V mode at (x, y): VΩ lead on the net `net`, COM on GND. */
+function vegoLabel(s: Sheet, x: number, y: number, net: string) {
+  s.place(VEGO.id, 'M1', 'VEGO', x, y, 0, { config: { measurementMode: 'V' } });
+  s.wire('M1.right-terminal', { x: x + 30, y: y + 90 }).label(net, x + 30, y + 90);
+  return s.gnd('M1.center-terminal', 30);
+}
+
+/** The LM358 package on BB1 (pin 1 in E10) with VCC on the top + rail and GND on the bottom − rail. */
+function lmBoard(s: Sheet) {
+  s.seat('bb-lm358', 'U1', 'LM358', 'BB1.E10');
+  return s.jumper('BB1.J10', 'BB1.TN10', RED).jumper('BB1.A13', 'BB1.BP14', BLACK);
+}
+
+/** VEGO M1 (V) below the board: red lead to `hole`, black (COM) to `com`. */
+function vegoBoard(s: Sheet, hole: string, com: string) {
+  s.place(VEGO.id, 'M1', 'VEGO', 880, 480, 0, { config: { measurementMode: 'V' } });
+  return s.jumper('M1.right-terminal', hole, RED, 30).jumper('M1.center-terminal', com, BLACK, -20);
+}
+
+/** Zoolark Z1 left of the board: WAV / CH1 / CH2 to the holes given, its grounds to the bottom − rail. */
+function zoolarkBoardLeads(s: Sheet, cfg: object, wav: string, ch1: string, ch2: string) {
+  s.place(ZOOLARK.id, 'Z1', 'Zoolark', 420, 470, 0, { config: cfg });
+  s.jumper('Z1.wav', wav, YELLOW, 25).jumper('Z1.ch1', ch1, '#f2c94c', 25).jumper('Z1.ch2', ch2, '#27c7d9', 25);
+  return s.jumper('Z1.gnd', 'BB1.BP3', BLACK, -15).jumper('Z1.gnd-ch1', 'BB1.BP4', BLACK, -15).jumper('Z1.gnd-ch2', 'BB1.BP5', BLACK, -15);
+}
+
+const LM_FOLLOW_EXPECT: Record<string, string> = { 'Vin A': '4.500 V', 'Vout A': '4.500 V', 'Vin B': '3.600 V', 'Vout B': '3.600 V', 'I(RL1)': '4.500 mA', 'I(RL2)': '3.600 mA' };
+const LM_FOLLOW_INST: Record<string, string> = { U2: '9.000 V 9.610 mA', M1: '4.500 V' };
+
+function lmFollowerSchem(): Example {
+  const s = megoSchem(new Sheet(), 'U2', 9, '+9V')
+    .place('resistor_us', 'R1', '10k', 500, 150, V)
+    .place('resistor_us', 'R2', '10k', 500, 270, V)
+    .place('resistor_us', 'R3', '15k', 500, 430, V)
+    .place('resistor_us', 'R4', '10k', 500, 550, V)
+    .place('resistor_us', 'RL1', '1k', 720, 260, V)
+    .place('resistor_us', 'RL2', '1k', 720, 540, V);
+  lmUnit(s, 'A', 600, 200);
+  lmUnit(s, 'B', 600, 480);
+  s.wire({ x: 500, y: 100 }, 'R1.1').label('+9V', 500, 100).wire('R1.2', 'R2.1').wire({ x: 500, y: 210 }, 'U1A.3').gnd('R2.2');
+  s.wire({ x: 500, y: 380 }, 'R3.1').label('+9V', 500, 380).wire('R3.2', 'R4.1').wire({ x: 500, y: 490 }, 'U1B.5').gnd('R4.2');
+  lmFollow(s, 'A', 600, 200).wire('U1A.1', { x: 780, y: 200 }).wire({ x: 720, y: 200 }, 'RL1.1').label('OUTA', 780, 200).gnd('RL1.2');
+  lmFollow(s, 'B', 600, 480).wire('U1B.7', { x: 720, y: 480 }, 'RL2.1').gnd('RL2.2');
+  vegoLabel(s, 900, 240, 'OUTA');
+  s.probeV('U1A.3', 'Vin A', ORANGE).probeV('U1A.1', 'Vout A', RED).probeV('U1B.5', 'Vin B', PURPLE).probeV('U1B.7', 'Vout B', BLUE);
+  s.probeI('RL1', 'I(RL1)', GREEN).probeI('RL2', 'I(RL2)', GREEN);
+  return { file: '39-lm358-voltage-follower-schematic', doc: s.doc, expect: LM_FOLLOW_EXPECT, inst: LM_FOLLOW_INST };
+}
+
+function lmFollowerBoard(): Example {
+  const s = megoBoard(new Sheet(), 'U2', 9);
+  lmBoard(s)
+    // Amplifier A (bottom half): R1 / R2 divider on 1IN+ (column 12), RL1 on 1OUT (column 10).
+    .seat('bb-resistor', 'R1', '10k', 'BB1.D12')
+    .seat('bb-resistor', 'R2', '10k', 'BB1.C12', 180)
+    .seat('bb-resistor', 'RL1', '1k', 'BB1.D10', 180)
+    // Amplifier B (top half): R3 / R4 divider on 2IN+ (column 13), RL2 on 2OUT (column 11).
+    .seat('bb-resistor', 'R3', '15k', 'BB1.G13')
+    .seat('bb-resistor', 'R4', '10k', 'BB1.I13', 180)
+    .seat('bb-resistor', 'RL2', '1k', 'BB1.G11', 180);
+  s.jumper('BB1.C10', 'BB1.C11', BLUE, 5).jumper('BB1.A16', 'BB1.BN16', RED).jumper('BB1.A8', 'BB1.BP8', BLACK).jumper('BB1.A6', 'BB1.BP6', BLACK);
+  s.jumper('BB1.H11', 'BB1.H12', BLUE, 5).jumper('BB1.J17', 'BB1.TN17', RED).jumper('BB1.J9', 'BB1.TP9', BLACK).jumper('BB1.J7', 'BB1.TP8', BLACK);
+  vegoBoard(s, 'BB1.A10', 'BB1.BP20').mountAll();
+  s.probeV('U1.3', 'Vin A', ORANGE).probeV('U1.1', 'Vout A', RED).probeV('U1.5', 'Vin B', PURPLE).probeV('U1.7', 'Vout B', BLUE);
+  s.probeI('RL1', 'I(RL1)', GREEN).probeI('RL2', 'I(RL2)', GREEN);
+  return { file: '39-lm358-voltage-follower-breadboard', doc: s.doc, expect: LM_FOLLOW_EXPECT, inst: LM_FOLLOW_INST };
+}
+
+const LM_INV_TRAN: TranCheck[] = [
+  { probe: 'Vin', measure: 'pp', text: '1.000 V' },
+  { probe: 'Vref', measure: 'avg', from: 0.002, to: 0.005, text: '4.500 V' },
+  { probe: 'Vout', measure: 'pp', from: 0.002, to: 0.005, text: '4.700 V' },
+  { probe: 'Vout', measure: 'max', from: 0.002, to: 0.005, text: '6.853 V' },
+  { probe: 'Vout', measure: 'min', from: 0.002, to: 0.005, text: '2.154 V' },
+  { probe: 'Vout', measure: 'frequency', from: 0.002, to: 0.005, text: '1.000 kHz' },
+];
+
+function lmInvertingSchem(): Example {
+  const s = megoSchem(new Sheet(), 'U2', 9, '+9V')
+    .place('resistor_us', 'R1', '10k', 480, 150, V)
+    .place('resistor_us', 'R2', '10k', 480, 270, V)
+    .place('capacitor_pol', 'CIN', '10u', 380, 470, 180)
+    .place('resistor_us', 'RIN', '10k', 480, 470)
+    .place('resistor_us', 'RF', '47k', 600, 400)
+    .setup({ ...TRAN, stop: 0.005 });
+  // Amplifier B buffers the 4.5 V reference; amplifier A is the inverting amplifier.
+  lmUnit(s, 'B', 600, 200);
+  lmUnit(s, 'A', 600, 480);
+  s.wire({ x: 480, y: 100 }, 'R1.1').label('+9V', 480, 100).wire('R1.2', 'R2.1').wire({ x: 480, y: 210 }, 'U1B.5').gnd('R2.2');
+  lmFollow(s, 'B', 600, 200).wire('U1B.7', { x: 720, y: 200 }).label('VREF', 720, 200);
+  s.wire('U1A.3', { x: 540, y: 490 }, { x: 540, y: 520 }).label('VREF', 540, 520);
+  s.wire({ x: 320, y: 470 }, 'CIN.2').label('VIN', 320, 470).wire('CIN.1', 'RIN.1').wire('RIN.2', 'U1A.2');
+  s.wire({ x: 530, y: 470 }, { x: 530, y: 400 }, 'RF.1').wire('RF.2', { x: 660, y: 400 }, { x: 660, y: 480 });
+  s.wire('U1A.1', { x: 720, y: 480 }).label('VOUT', 720, 480);
+  vegoLabel(s, 860, 240, 'VREF');
+  zoolarkLabels(s, 200, 560, LM_SINE_INV, 'VIN', 'VOUT');
+  s.probeV('CIN.2', 'Vin', BLUE).probeV('U1B.7', 'Vref', PURPLE).probeV('U1A.2', 'V−', ORANGE).probeV('U1A.1', 'Vout', RED);
+  return { file: '40-lm358-inverting-amplifier-schematic', doc: s.doc, expect: {}, tran: LM_INV_TRAN };
+}
+
+function lmInvertingBoard(): Example {
+  const s = megoBoard(new Sheet(), 'U2', 9).setup({ ...TRAN, stop: 0.005 });
+  lmBoard(s)
+    // Reference (top half): R1 / R2 on 2IN+ (column 13); amplifier B follows it (2OUT = column 11).
+    .seat('bb-resistor', 'R1', '10k', 'BB1.G13')
+    .seat('bb-resistor', 'R2', '10k', 'BB1.I13', 180)
+    // Amplifier A (bottom half): CIN (+ column 7, − column 6) → RIN → 1IN− (column 11); RF 1OUT → column 14.
+    .seat('bb-resistor', 'RIN', '10k', 'BB1.D11', 180)
+    .seat('bb-cap-electrolytic', 'CIN', '10u', 'BB1.C7', 180)
+    .seat('bb-resistor', 'RF', '47k', 'BB1.C10');
+  s.jumper('BB1.J17', 'BB1.TN17', RED).jumper('BB1.J9', 'BB1.TP9', BLACK).jumper('BB1.H11', 'BB1.H12', BLUE, 5);
+  s.jumper('BB1.J11', 'BB1.A12', PURPLE, 45).jumper('BB1.B14', 'BB1.B11', BLUE, 8);
+  zoolarkBoardLeads(s, LM_SINE_INV, 'BB1.A6', 'BB1.B6', 'BB1.A10');
+  vegoBoard(s, 'BB1.I11', 'BB1.TP22').mountAll();
+  s.probeV('CIN.2', 'Vin', BLUE).probeV('U1.7', 'Vref', PURPLE).probeV('U1.2', 'V−', ORANGE).probeV('U1.1', 'Vout', RED);
+  return { file: '40-lm358-inverting-amplifier-breadboard', doc: s.doc, expect: {}, tran: LM_INV_TRAN };
+}
+
+const LM_NONINV_TRAN: TranCheck[] = [
+  { probe: 'Vin', measure: 'max', text: '2.000 V' },
+  { probe: 'Vin', measure: 'min', text: '1.000 V' },
+  { probe: 'Vout A', measure: 'max', from: 0.002, to: 0.005, text: '6.400 V' },
+  { probe: 'Vout A', measure: 'min', from: 0.002, to: 0.005, text: '3.200 V' },
+  { probe: 'Vout B', measure: 'pp', from: 0.002, to: 0.005, text: '1.000 V' },
+  { probe: 'Vout A', measure: 'frequency', from: 0.002, to: 0.005, text: '1.000 kHz' },
+];
+
+function lmNonInvertingSchem(): Example {
+  const s = megoSchem(new Sheet(), 'U2', 9, '+9V')
+    .place('resistor_us', 'RG', '10k', 480, 250)
+    .place('resistor_us', 'RF', '22k', 600, 220)
+    .setup({ ...TRAN, stop: 0.005 });
+  lmUnit(s, 'A', 600, 300);
+  lmUnit(s, 'B', 600, 480);
+  s.wire('U1A.3', { x: 520, y: 310 }).label('VIN', 520, 310);
+  s.wire('U1A.2', { x: 540, y: 290 }, { x: 540, y: 220 }, 'RF.1').wire('RF.2', { x: 660, y: 220 }, { x: 660, y: 300 });
+  s.wire('RG.2', { x: 540, y: 250 }).wire('RG.1', { x: 420, y: 250 }, { x: 420, y: 270 }).gndAt(420, 270);
+  s.wire('U1A.1', { x: 720, y: 300 }).label('VOUTA', 720, 300);
+  // Amplifier B: a follower of the same input, for comparison (gain 1).
+  s.wire('U1B.5', { x: 520, y: 490 }).label('VIN', 520, 490);
+  lmFollow(s, 'B', 600, 480).wire('U1B.7', { x: 720, y: 480 }).label('VOUTB', 720, 480);
+  zoolarkLabels(s, 200, 560, LM_SINE_NONINV, 'VIN', 'VOUTA');
+  s.probeV('U1A.3', 'Vin', BLUE).probeV('U1A.1', 'Vout A', RED).probeV('U1B.7', 'Vout B', PURPLE);
+  return { file: '41-lm358-non-inverting-amplifier-schematic', doc: s.doc, expect: {}, tran: LM_NONINV_TRAN };
+}
+
+function lmNonInvertingBoard(): Example {
+  const s = megoBoard(new Sheet(), 'U2', 9).setup({ ...TRAN, stop: 0.005 });
+  lmBoard(s)
+    // Amplifier A: RF 1IN− (column 11) → column 15, jumpered to 1OUT (column 10); RG column 11 → 7 → − rail.
+    .seat('bb-resistor', 'RF', '22k', 'BB1.D11')
+    .seat('bb-resistor', 'RG', '10k', 'BB1.B11', 180);
+  s.jumper('BB1.C15', 'BB1.C10', BLUE, 8).jumper('BB1.A7', 'BB1.BP8', BLACK);
+  // Amplifier B follows the input: 2IN+ (column 13) joined to 1IN+ (column 12), feedback 2OUT → 2IN−.
+  s.jumper('BB1.C12', 'BB1.I13', ORANGE, -45).jumper('BB1.H11', 'BB1.H12', BLUE, 5);
+  zoolarkBoardLeads(s, LM_SINE_NONINV, 'BB1.A12', 'BB1.B12', 'BB1.A10').mountAll();
+  s.probeV('U1.3', 'Vin', BLUE).probeV('U1.1', 'Vout A', RED).probeV('U1.7', 'Vout B', PURPLE);
+  return { file: '41-lm358-non-inverting-amplifier-breadboard', doc: s.doc, expect: {}, tran: LM_NONINV_TRAN };
+}
+
+const LM_CMP_TRAN: TranCheck[] = [
+  { probe: 'Vtri', measure: 'max', text: '6.000 V' },
+  { probe: 'Vtri', measure: 'min', text: '2.000 V' },
+  { probe: 'Vref', at: 0.015, text: '4.500 V' },
+  { probe: 'Vout A', measure: 'max', from: 0.01, to: 0.03, text: '7.443 V' },
+  { probe: 'Vout A', measure: 'min', from: 0.01, to: 0.03, text: '5.044 mV' },
+  { probe: 'Vout A', measure: 'avg', from: 0.01, to: 0.03, text: '2.805 V' },
+  { probe: 'Vout B', measure: 'avg', from: 0.01, to: 0.03, text: '4.658 V' },
+  { probe: 'Vout B', measure: 'max', from: 0.01, to: 0.03, text: '7.445 V' },
+  { probe: 'I(D1)', measure: 'max', from: 0.01, to: 0.03, text: '5.652 mA' },
+];
+
+function lmComparatorSchem(): Example {
+  const s = megoSchem(new Sheet(), 'U2', 9, '+9V')
+    .place('resistor_us', 'R1', '10k', 480, 150, V)
+    .place('resistor_us', 'R2', '10k', 480, 270, V)
+    .place('resistor_us', 'RLED1', '1k', 760, 250, V)
+    .place('led', 'D1', 'Red', 760, 340, V)
+    .place('resistor_us', 'RLED2', '1k', 760, 490, V)
+    .place('led', 'D2', 'Green', 760, 580, V, { color: GREEN_LED })
+    .setup({ ...TRAN, stop: 0.03 });
+  lmUnit(s, 'A', 640, 200);
+  lmUnit(s, 'B', 640, 440);
+  s.wire({ x: 480, y: 100 }, 'R1.1').label('+9V', 480, 100).wire('R1.2', 'R2.1').wire({ x: 480, y: 210 }, { x: 540, y: 210 }).label('VREF', 540, 210).gnd('R2.2');
+  // A: + = triangle, − = reference → high above 4.5 V (red LED). B: inputs the other way round (green LED).
+  s.wire('U1A.3', { x: 590, y: 210 }, { x: 590, y: 240 }).label('VTRI', 590, 240).wire('U1A.2', { x: 590, y: 190 }, { x: 590, y: 160 }).label('VREF', 590, 160);
+  s.wire('U1B.5', { x: 590, y: 450 }, { x: 590, y: 480 }).label('VREF', 590, 480).wire('U1B.6', { x: 590, y: 430 }, { x: 590, y: 400 }).label('VTRI', 590, 400);
+  s.wire('U1A.1', { x: 760, y: 200 }, 'RLED1.1').label('VOUTA', 720, 200).wire('RLED1.2', 'D1.A').gnd('D1.K');
+  s.wire('U1B.7', { x: 760, y: 440 }, 'RLED2.1').wire('RLED2.2', 'D2.A').gnd('D2.K');
+  vegoLabel(s, 900, 240, 'VREF');
+  zoolarkLabels(s, 200, 560, LM_TRIANGLE, 'VTRI', 'VOUTA');
+  s.probeV('U1A.3', 'Vtri', BLUE).probeV('U1A.2', 'Vref', PURPLE).probeV('U1A.1', 'Vout A', RED).probeV('U1B.7', 'Vout B', GREEN);
+  s.probeI('D1', 'I(D1)', ORANGE).probeI('D2', 'I(D2)', YELLOW);
+  return { file: '42-lm358-comparator-schematic', doc: s.doc, expect: {}, tran: LM_CMP_TRAN };
+}
+
+function lmComparatorBoard(): Example {
+  const s = megoBoard(new Sheet(), 'U2', 9).setup({ ...TRAN, stop: 0.03 });
+  lmBoard(s)
+    // Reference (top half): R1 / R2 on 2IN+ (column 13), jumpered to 1IN− (column 11).
+    .seat('bb-resistor', 'R1', '10k', 'BB1.G13')
+    .seat('bb-resistor', 'R2', '10k', 'BB1.I13', 180)
+    // A: 1OUT (column 10) → RLED1 → column 6 → red LED (anode 6, cathode 5) → − rail.
+    .seat('bb-resistor', 'RLED1', '1k', 'BB1.D10', 180)
+    .seat('bb-led', 'D1', 'Red', 'BB1.B6', 180)
+    // B: 2OUT (column 11) → RLED2 → column 7 → green LED (anode 7, cathode 8) → − rail.
+    .seat('bb-resistor', 'RLED2', '1k', 'BB1.G11', 180)
+    .seat('bb-led', 'D2', 'Green', 'BB1.I7', 0, { color: GREEN_LED });
+  s.jumper('BB1.J17', 'BB1.TN17', RED).jumper('BB1.J9', 'BB1.TP9', BLACK).jumper('BB1.A5', 'BB1.BP6', BLACK).jumper('BB1.J8', 'BB1.TP8', BLACK);
+  // The triangle (1IN+, column 12) also feeds 2IN− (column 12, top); the reference feeds 1IN−.
+  s.jumper('BB1.C12', 'BB1.H12', ORANGE, -40).jumper('BB1.H13', 'BB1.C11', PURPLE, 40);
+  zoolarkBoardLeads(s, LM_TRIANGLE, 'BB1.A12', 'BB1.B12', 'BB1.A10');
+  vegoBoard(s, 'BB1.J13', 'BB1.TP22').mountAll();
+  s.probeV('U1.3', 'Vtri', BLUE).probeV('U1.2', 'Vref', PURPLE).probeV('U1.1', 'Vout A', RED).probeV('U1.7', 'Vout B', GREEN);
+  s.probeI('D1', 'I(D1)', ORANGE).probeI('D2', 'I(D2)', YELLOW);
+  return { file: '42-lm358-comparator-breadboard', doc: s.doc, expect: {}, tran: LM_CMP_TRAN };
+}
+
 // ───────────── Milestone 7: builds to verify (examples/v2/verify) ─────────────
 //
 // Breadboard builds compared against the schematic of their pair (src/sim/verify/compare.test.ts):
@@ -1565,6 +1821,14 @@ export function buildExamples(): Example[] {
     // Example Library only (not an Experiment): src/sim/examples/library.test.ts checks both views.
     dimmerSchem(),
     dimmerBoard(),
+    lmFollowerSchem(),
+    lmFollowerBoard(),
+    lmInvertingSchem(),
+    lmInvertingBoard(),
+    lmNonInvertingSchem(),
+    lmNonInvertingBoard(),
+    lmComparatorSchem(),
+    lmComparatorBoard(),
   ];
 }
 
@@ -1596,5 +1860,9 @@ export function libraryParts(): Record<string, { schematic: Example | null; brea
     monostable: { schematic: timerMonostable(), breadboard: null },
     megoVego: { schematic: megoVego(), breadboard: null },
     ohmmeter: { schematic: ohmmeter(), breadboard: null },
+    lmFollower: { schematic: lmFollowerSchem(), breadboard: lmFollowerBoard() },
+    lmInverting: { schematic: lmInvertingSchem(), breadboard: lmInvertingBoard() },
+    lmNonInverting: { schematic: lmNonInvertingSchem(), breadboard: lmNonInvertingBoard() },
+    lmComparator: { schematic: lmComparatorSchem(), breadboard: lmComparatorBoard() },
   };
 }

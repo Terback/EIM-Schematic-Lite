@@ -550,6 +550,15 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
 - Unchanged "Edit pins…" copies of a modelled built-in IC (`builtinTwin`, `sim/models/recover.ts`:
   name, ref prefix, pins, body, bounds identical) get a diagnostic `fix` (Restore, `applyFix`);
   never restore or bind a model automatically; any real edit = a drawing only.
+- LM358 dual op-amp (`library/builtin/lm358.ts`, `bb-lm358`, design §30): schematic units
+  `lm358_a` (listed) / `lm358_b` (Properties → Amplifier; same pin positions, so exchanging them keeps
+  wires) with shared pins 8 / 4; the package (and a DIP-8 valued LM358) is model `opamp2` =
+  two `OA` on shared vp / vn (`unitTerm`). Pinout only from the TI datasheet. LM358 is NOT
+  rail-to-rail: swing V− + 5 mV … VCC − 1.5 V, input common-mode range V− … VCC − 1.5 V
+  (`OpAmpModel.cm`: smooth input limit + rating warning, an approximation). Unused amplifier =
+  quiescent current only, info, not floating. Compare splits a package into amplifier parts
+  (`unitsOf`, `bUnit`); swapped inputs = 'reversed' error; a shared pin is named once. Generated
+  LM358 layouts keep every input within 0 … VCC − 1.5 V and every output inside the swing.
 - Zoolark amplitude = peak, labelled Vpk (`ZOOLARK_AMPLITUDE_NOTE`); never claim hardware equivalence.
 - Results export (`src/sim/export/results.ts`, Export dialog section, viewer Export menu):
   `buildResultsSvg` with every option off returns `buildExportSvg` unchanged (V1 bytes; Clean is
@@ -562,11 +571,11 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
 - Tests: `src/sim/dc.test.ts` (accuracy), `tran.test.ts` (analytical transient solutions),
   `tranUi.test.ts`, `probes.test.ts`, `analog.test.ts` (devices: analytical + LTspice fixture),
   `instruments.test.ts` / `instrumentsUi.test.ts` (M5), `breadboard.test.ts` (M6),
-  `exportResults.test.ts`, `ne555.test.ts`, `ledColour.test.ts`, `decisions.test.ts`, `verify/compare.test.ts`,
+  `exportResults.test.ts`, `ne555.test.ts`, `lm358.test.ts`, `ledColour.test.ts`, `decisions.test.ts`, `verify/compare.test.ts`,
   `examples/examples.test.ts` (every `examples/v2` file;
   regenerate with `UPDATE_V2_EXAMPLES=1 npx vitest run src/sim/examples`).
   Browser checks: `e2e/sim.mjs`, `e2e/transient.mjs`, `e2e/analog.mjs`, `e2e/instruments-sim.mjs`, `e2e/breadboard-sim.mjs`,
-  `e2e/ne555-sim.mjs`, `e2e/results-export.mjs`, `e2e/decisions.mjs`, `e2e/compare.mjs`.
+  `e2e/ne555-sim.mjs`, `e2e/lm358.mjs`, `e2e/results-export.mjs`, `e2e/decisions.mjs`, `e2e/compare.mjs`.
 
 ## Interaction rules (do not break)
 

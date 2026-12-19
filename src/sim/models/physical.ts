@@ -19,9 +19,20 @@
 //    the order the part's optional G / D / S letters show.
 //  - DIP-8 555 timers (NE555, LM555, SA555, NA555): the standard 555 pinout (TI NE555 datasheet),
 //    the same pin numbers as the schematic 555 symbol.
+//  - DIP-8 dual op-amp LM358 (TI LM358 datasheet, D / P package): 1 1OUT, 2 1IN−, 3 1IN+,
+//    4 GND (V−), 5 2IN+, 6 2IN−, 7 2OUT, 8 VCC (V+). Amplifier A = 1, amplifier B = 2; they share
+//    the supply pins. The listed part bb-lm358 is this package; a Generic DIP-8 with the value
+//    LM358 is the same.
 
 import type { ComponentInstance, SimBinding, SymbolDef } from '../../types';
 import { BJT_MODELS, MOS_MODELS, TIMER_MODELS } from './catalog';
+
+/** Dual op-amps in DIP-8 with the standard pinout (datasheet above). */
+export const DUAL_OPAMP_DIP8 = new Set(['LM358']);
+/** The dual op-amp DIP-8 pinout: amplifier A (1), amplifier B (2), shared supply. */
+export const DUAL_OPAMP_BINDING: SimBinding = { model: 'opamp2', pins: { outA: '1', innA: '2', inpA: '3', vn: '4', inpB: '5', innB: '6', outB: '7', vp: '8' } };
+/** The Breadboard Library's LM358 part (a DIP-8 package). */
+export const LM358_PART_ID = 'bb-lm358';
 
 export interface PhysicalModel {
   binding?: SimBinding;
@@ -87,6 +98,8 @@ export function physicalModel(sym: SymbolDef, c?: ComponentInstance): PhysicalMo
     return pins.every((p) => ids.has(p)) ? fixed : { unsupported: { message: 'its pins differ from the Breadboard Library part' } };
   }
   const value = key(c?.value ?? '');
+  // The LM358 part is always the dual op-amp package; its value names the model (LM358).
+  if (id === LM358_PART_ID) return { binding: DUAL_OPAMP_BINDING };
   if (id === 'bb-to92' || id === 'bb-mosfet-to220') {
     const table = id === 'bb-to92' ? TO92 : TO220;
     const order = table[value];
@@ -102,10 +115,11 @@ export function physicalModel(sym: SymbolDef, c?: ComponentInstance): PhysicalMo
   const dip = /^bb-dip-(\d+)$/.exec(id);
   if (dip) {
     if (dip[1] === '8' && TIMER_MODELS[value]) return { binding: { model: 'timer', pins: { vcc: '8', gnd: '1', trig: '2', thr: '6', cv: '5', rst: '4', out: '3', dis: '7' } } };
+    if (dip[1] === '8' && DUAL_OPAMP_DIP8.has(value)) return { binding: DUAL_OPAMP_BINDING };
     return {
       unsupported: {
         message: value ? `the generic DIP-${dip[1]} “${c!.value.trim()}” has no model` : `the generic DIP-${dip[1]} has no part number`,
-        hint: 'In DIP form only 555 timers are simulated: a DIP-8 with the value NE555, LM555, SA555 or NA555.',
+        hint: 'In DIP form only 555 timers and the LM358 dual op-amp are simulated: a DIP-8 with the value NE555, LM555, SA555, NA555 or LM358.',
       },
     };
   }

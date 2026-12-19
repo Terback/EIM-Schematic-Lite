@@ -647,6 +647,161 @@ $R_1 = 4.7\ \mathrm{k\Omega}$, $R_2 = 2.2\ \mathrm{k\Omega}$: $R = 6.9\ \mathrm{
 VEGO picks Ω, kΩ or MΩ automatically. Measure resistance only with the circuit unpowered: on a live circuit VEGO shows dashes and a warning.`,
     tryIt: ['Delete one lead of M2: VEGO shows OL (open circuit).', 'Change R3 to 22Meg.'],
   },
+  'lm358-voltage-follower': {
+    body: T`## Objective
+Use both amplifiers of one LM358 as voltage followers: each one copies a divider voltage and drives a 1 kΩ load that the divider alone could not.
+
+## Principle
+In a follower the output is wired to the inverting input. The op-amp drives its output until both inputs are equal, so the output copies the input, while the input draws almost no current and does not load the divider:
+
+$$V_{out} = V_{in} \qquad V_{in} = V_{CC}\,\frac{R_{bottom}}{R_{top} + R_{bottom}}$$
+
+The LM358 is **not** a rail-to-rail op-amp. On a single supply its inputs work from 0 V up to $V_{CC} - 1.5\ \mathrm{V}$, and its output reaches from about 5 mV up to about $V_{CC} - 1.5\ \mathrm{V}$:
+
+$$0\ \mathrm{V} \le V_{in} \le V_{CC} - 1.5\ \mathrm{V} = 7.5\ \mathrm{V}$$
+
+## Substitution
+$V_{CC} = 9\ \mathrm{V}$ from MEGO. Amplifier A: $R_1 = R_2 = 10\ \mathrm{k\Omega}$, load $R_{L1} = 1\ \mathrm{k\Omega}$. Amplifier B: $R_3 = 15\ \mathrm{k\Omega}$, $R_4 = 10\ \mathrm{k\Omega}$, load $R_{L2} = 1\ \mathrm{k\Omega}$:
+
+$$V_{in,A} = 9\ \mathrm{V} \cdot \frac{10}{20} = 4.500\ \mathrm{V} \qquad I_{RL1} = \frac{4.5\ \mathrm{V}}{1\ \mathrm{k\Omega}} = 4.500\ \mathrm{mA}$$
+
+$$V_{in,B} = 9\ \mathrm{V} \cdot \frac{10}{25} = 3.600\ \mathrm{V} \qquad I_{RL2} = \frac{3.6\ \mathrm{V}}{1\ \mathrm{k\Omega}} = 3.600\ \mathrm{mA}$$
+
+Both inputs are inside 0 … 7.5 V. MEGO supplies the two dividers, the two loads and the LM358 itself (about 0.35 mA per amplifier):
+
+$$I_{MEGO} = 0.450 + 0.360 + 4.500 + 3.600 + 0.700 = 9.610\ \mathrm{mA}$$
+
+## Theory and simulation
+- $V_{out,A}$: theory 4.500 V, simulated **4.500 V** (VEGO M1 shows 4.500 V)
+- $V_{out,B}$: theory 3.600 V, simulated **3.600 V**
+- $I(R_{L1})$ / $I(R_{L2})$: theory 4.500 mA / 3.600 mA, simulated **4.500 mA / 3.600 mA**
+- MEGO: theory 9.610 mA, simulated **9.610 mA**
+
+The load currents come from the op-amp outputs (powered from pin 8), not through the dividers. A 1 kΩ load hung directly on the 10k / 10k divider would pull it down to 0.75 V.
+
+## Simulation model
+The LM358 is an idealised educational model from typical datasheet values: open-loop gain 100 000, gain–bandwidth 0.7 MHz, slew rate 0.3 V/µs, output from 5 mV above pin 4 to 1.5 V below pin 8 (10 Ω output resistance, 40 mA source / 20 mA sink limit), 0.35 mA per amplifier, 3–32 V supply. An input outside its common-mode range gives a warning. Input offset voltage, bias currents, noise and temperature effects are not modelled.`,
+    tryIt: ['Change R4 to 100k: amplifier B’s input becomes 7.8 V, above 7.5 V. A warning names the input common-mode range and the output stops near 7.5 V.', 'Set MEGO to 5 V: both inputs and outputs scale to 2.5 V and 2.0 V.', 'Delete the wire to pin 8 of U1A (or the red rail jumper on the build): the simulation reports the missing supply.'],
+    extra: [
+      { text: 'MEGO supplies 9 V. While the simulation runs, click its ON/OFF button: both outputs fall to 0 V, then return.', needs: ['circuit'] },
+      { text: 'VEGO M1 measures amplifier A’s output in V mode (red lead on the output, black on 0 V). Click its dial to see the other modes.', needs: ['circuit'] },
+      { text: 'Hover pin 3 and pin 1 of amplifier A, then pin 5 and pin 7 of amplifier B: each output equals its own input. Both amplifiers work at the same time from one supply.', needs: ['circuit'] },
+      { text: 'On the breadboard both amplifiers are ONE LM358 (DIP-8, pin 1 in E10): amplifier A uses pins 1–3 (row E), amplifier B pins 5–7 (row F). Pin 8 (VCC) goes to the +9 V rail fed by MEGO’s red terminal, pin 4 (GND) to the 0 V rail.', needs: ['breadboard'] },
+    ],
+  },
+  'lm358-inverting-amplifier': {
+    body: T`## Objective
+Amplify and invert a 1 kHz sine with an LM358 on a single 9 V supply, biased at mid-supply.
+
+## Principle
+With feedback the inverting input stays at the voltage of the non-inverting input. On a single supply that cannot be 0 V, so it is a reference at half the supply, $V_{ref}$. Amplifier B buffers the 10k / 10k divider to make it. $C_{IN}$ blocks the DC, so the output rests at $V_{ref}$ and the signal swings around it:
+
+$$V_{out} = V_{ref} - \frac{R_F}{R_{IN}}\,v_{in} \qquad f_c = \frac{1}{2\pi R_{IN} C_{IN}}$$
+
+Every voltage must stay inside the LM358's ranges: inputs 0 … 7.5 V, output about 5 mV … 7.5 V.
+
+## Substitution
+$V_{CC} = 9\ \mathrm{V}$, $V_{ref} = 4.5\ \mathrm{V}$, $R_{IN} = 10\ \mathrm{k\Omega}$, $R_F = 47\ \mathrm{k\Omega}$, $C_{IN} = 10\ \mathrm{\mu F}$. Zoolark: 0.5 Vpk (1 Vpp), 1 kHz:
+
+$$A = -\frac{47\ \mathrm{k\Omega}}{10\ \mathrm{k\Omega}} = -4.7 \qquad V_{out,pp} = 4.7 \cdot 1\ \mathrm{V} = 4.700\ \mathrm{V}$$
+
+$$V_{out} = 4.5\ \mathrm{V} \pm 2.35\ \mathrm{V} = 2.150 \ldots 6.850\ \mathrm{V}$$
+
+$$f_c = \frac{1}{2\pi \cdot 10\ \mathrm{k\Omega} \cdot 10\ \mathrm{\mu F}} = 1.59\ \mathrm{Hz}$$
+
+The output stays inside 5 mV … 7.5 V and both inputs sit at 4.5 V. 1 kHz is far above $f_c$, so $C_{IN}$ passes the signal unchanged.
+
+## Theory and simulation
+- $V_{out}$ peak to peak: theory 4.700 V, simulated **4.700 V**
+- $V_{out}$ maximum / minimum: theory 6.850 V / 2.150 V, simulated **6.853 V / 2.154 V**
+- $V_{ref}$: theory 4.500 V, simulated **4.500 V** (VEGO M1)
+- Frequency: **1.000 kHz**, output inverted (Zoolark CH1 input, CH2 output)
+
+The sine starts at 0 V and rises, so $C_{IN}$ first gains a little charge: an offset of about 0.8 mV at the input, 3.7 mV at the output, which decays with $\tau = R_{IN} C_{IN} = 0.1\ \mathrm{s}$.
+
+## Simulation model
+Idealised LM358 from typical datasheet values (gain 100 000, 0.7 MHz, 0.3 V/µs, output 5 mV … $V_{CC} - 1.5$ V, input range 0 … $V_{CC} - 1.5$ V with a warning outside). No offset voltage, bias current or noise.`,
+    tryIt: ['Set the Zoolark amplitude to 1 V: the output would need 4.5 ± 4.7 V and is clipped near 7.5 V and near 0 V.', 'Change RF to 22k: gain −2.2, 2.2 Vpp at the output.', 'Measure the inversion with the cursors: the output peak comes half a period (0.5 ms) after the input peak.'],
+    extra: [
+      { text: 'Zoolark generates the sine on WAV; its screen shows CH1 (input) and CH2 (output). Click the Zoolark screen to open the Function Generator page.', needs: ['circuit'] },
+      { text: 'VEGO M1 reads the 4.5 V reference made by amplifier B. MEGO supplies 9 V to both amplifiers.', needs: ['circuit'] },
+      { text: 'In the waveform viewer, place cursor A on a peak of Vin and read Vout there: it is at a minimum (inverted).', target: 'wave-viewer', needs: ['circuit'] },
+      { text: 'On the breadboard: the LM358 (pin 1 in E10). Amplifier B (pins 5–7, row F) buffers R1 / R2; the purple jumper takes its output to pin 3 of amplifier A. CIN (stripe = − toward Zoolark) and RIN feed pin 2; RF returns pin 1 to pin 2.', needs: ['breadboard'] },
+    ],
+  },
+  'lm358-non-inverting-amplifier': {
+    body: T`## Objective
+Amplify a sine without inverting it, with an LM358 on a single 9 V supply, and compare gain 3.2 with a follower on the second amplifier.
+
+## Principle
+The input drives the non-inverting input directly; $R_F$ and $R_G$ feed back a fraction of the output:
+
+$$V_{out} = \left(1 + \frac{R_F}{R_G}\right) V_{in}$$
+
+$R_G$ goes to 0 V, so the DC part of the input is amplified too. On a single supply the input therefore needs a DC offset that keeps the output inside the LM358's range (about 5 mV … $V_{CC} - 1.5$ V), here from the Zoolark generator. Amplifier B is a follower of the same input (gain 1).
+
+## Substitution
+$R_F = 22\ \mathrm{k\Omega}$, $R_G = 10\ \mathrm{k\Omega}$. Zoolark: 0.5 Vpk, offset 1.5 V, 1 kHz, so $V_{in} = 1.0 \ldots 2.0\ \mathrm{V}$:
+
+$$A = 1 + \frac{22\ \mathrm{k\Omega}}{10\ \mathrm{k\Omega}} = 3.2$$
+
+$$V_{out,A} = 3.2 \cdot (1.0 \ldots 2.0\ \mathrm{V}) = 3.200 \ldots 6.400\ \mathrm{V} \qquad V_{out,B} = 1.000 \ldots 2.000\ \mathrm{V}$$
+
+The largest input that still fits is $7.5\ \mathrm{V} / 3.2 = 2.34\ \mathrm{V}$.
+
+## Theory and simulation
+- $V_{out,A}$ maximum / minimum: theory 6.400 V / 3.200 V, simulated **6.400 V / 3.200 V**
+- $V_{out,B}$ peak to peak: theory 1.000 V, simulated **1.000 V**
+- Frequency: **1.000 kHz**, in phase with the input
+
+## Simulation model
+Idealised LM358 from typical datasheet values (gain 100 000, 0.7 MHz, 0.3 V/µs, output 5 mV … $V_{CC} - 1.5$ V, input range 0 … $V_{CC} - 1.5$ V with a warning outside). No offset voltage, bias current or noise.`,
+    tryIt: ['Set the Zoolark offset to 2 V: the output would need 8 V at the peaks and is clipped at about 7.5 V: the LM358 is not rail-to-rail.', 'Set the offset to 0 V: the negative half of the sine is below 0 V, outside the input range, and the output stays near 0 V for it.', 'Change RG to 22k: gain 2, 2.0 … 4.0 V at the output.'],
+    extra: [
+      { text: 'Zoolark generates the input (WAV) and shows CH1 (input) and CH2 (amplifier A output) on its screen. Click the screen to change the amplitude or offset on the Function Generator page.', needs: ['circuit'] },
+      { text: 'Compare Vout A and Vout B in the waveform viewer: the same input, gain 3.2 and gain 1, both in phase.', target: 'wave-viewer', needs: ['circuit'] },
+      { text: 'On the breadboard: Zoolark WAV feeds pin 3 (column 12); the orange jumper also takes it to pin 5 of amplifier B. RF (pin 2 → column 15, jumpered to pin 1) and RG (pin 2 → 0 V rail) set the gain.', needs: ['breadboard'] },
+    ],
+  },
+  'lm358-voltage-comparator': {
+    body: T`## Objective
+Use the two amplifiers of an LM358 without feedback as comparators: a red LED lights while a triangle wave is above 4.5 V, a green LED while it is below.
+
+## Principle
+Without feedback the huge gain drives the output to one of its limits:
+
+$$V_{out} = \begin{cases} V_{OH} \approx V_{CC} - 1.5\ \mathrm{V} & v_+ > v_- \\ V_{OL} \approx 5\ \mathrm{mV} & v_+ < v_- \end{cases}$$
+
+Amplifier A gets the triangle on + and the reference on −; amplifier B gets them the other way round, so it is high exactly when A is low. A triangle spends a time in proportion to the voltage range above the reference:
+
+$$D_A = \frac{V_{max} - V_{ref}}{V_{max} - V_{min}} \qquad D_B = 1 - D_A$$
+
+## Substitution
+$V_{CC} = 9\ \mathrm{V}$, $V_{ref} = 4.5\ \mathrm{V}$ (10k / 10k). Zoolark: triangle 2 Vpk, offset 4 V, 100 Hz, so 2 … 6 V (inside the 0 … 7.5 V input range):
+
+$$D_A = \frac{6 - 4.5}{6 - 2} = 0.375 \qquad D_B = 0.625$$
+
+$$V_{OH} = 9 - 1.5 = 7.5\ \mathrm{V} \qquad I_{LED} \approx \frac{7.5\ \mathrm{V} - 1.8\ \mathrm{V}}{1\ \mathrm{k\Omega}} = 5.7\ \mathrm{mA}$$
+
+$$\overline{V_{out,A}} \approx 0.375 \cdot 7.44\ \mathrm{V} = 2.79\ \mathrm{V} \qquad \overline{V_{out,B}} \approx 0.625 \cdot 7.44\ \mathrm{V} = 4.65\ \mathrm{V}$$
+
+## Theory and simulation
+- $V_{out}$ high: theory about 7.5 V, simulated **7.443 V** (10 Ω output resistance at 5.65 mA)
+- $V_{out}$ low: theory about 5 mV, simulated **5.044 mV**
+- $I(D_1)$ while lit: theory about 5.7 mA, simulated **5.652 mA**
+- Average outputs: theory 2.79 V / 4.65 V, simulated **2.805 V / 4.658 V** (each edge takes about 25 µs at 0.3 V/µs)
+- $V_{ref}$: theory 4.500 V, simulated **4.500 V** (VEGO M1)
+
+## Simulation model
+Idealised LM358 from typical datasheet values (gain 100 000, 0.7 MHz, slew rate 0.3 V/µs, output 5 mV … $V_{CC} - 1.5$ V, input range 0 … $V_{CC} - 1.5$ V with a warning outside). The LM358 is an op-amp, not a dedicated comparator: it switches slowly, and this model has no hysteresis, offset or noise.`,
+    tryIt: ['Change R2 to 22k: the reference rises to 6.2 V, above the triangle, and the red LED stays off.', 'Set the Zoolark offset to 4.5 V: both LEDs are on for half of each period.', 'Raise the frequency to 10 kHz and zoom in on an edge: the 0.3 V/µs slew rate makes the edges visibly slow.'],
+    extra: [
+      { text: 'Zoolark generates the triangle (WAV); its screen shows CH1 (triangle) and CH2 (amplifier A output). VEGO M1 reads the 4.5 V reference.', needs: ['circuit'] },
+      { text: 'Watch the two LEDs while the waveforms run: red lights while the triangle is above 4.5 V, green while it is below. The panel shows each LED’s current.', target: 'sim-panel', needs: ['circuit'] },
+      { text: 'In the waveform viewer, use cursors A and B on one high pulse of Vout A: it lasts 3.75 ms of the 10 ms period.', target: 'wave-viewer', needs: ['circuit'] },
+      { text: 'On the breadboard: the orange jumper takes the triangle (pin 3) to pin 6, the purple jumper the reference (pin 5) to pin 2. RLED1 and the red LED hang on pin 1, RLED2 and the green LED on pin 7.', needs: ['breadboard'] },
+    ],
+  },
 };
 
 /** Which build.ts drawings make each example. */
@@ -676,6 +831,10 @@ const SOURCES: Record<string, string> = {
   'ne555-monostable': 'monostable',
   'mego-vego-ohms-law': 'megoVego',
   'vego-ohmmeter': 'ohmmeter',
+  'lm358-voltage-follower': 'lmFollower',
+  'lm358-inverting-amplifier': 'lmInverting',
+  'lm358-non-inverting-amplifier': 'lmNonInverting',
+  'lm358-voltage-comparator': 'lmComparator',
 };
 
 export interface LibraryExample {

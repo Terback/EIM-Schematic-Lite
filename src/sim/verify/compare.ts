@@ -19,13 +19,19 @@
 // electrolytic capacitor) that matches only when turned round is reported as reversed. A slide
 // switch may stand for an SPST switch (its common and one throw). Nothing is guessed: a part whose
 // terminals cannot be mapped is reported and left out of the connection check.
+//
+// A dual op-amp package (model 'opamp2', the LM358 DIP-8) is compared as its two amplifiers: each
+// is an ordinary op-amp part with its own + / − / output pins and the shared V+ / V− pins, so the
+// schematic's amplifier symbols (LM358 A and B, or any op-amp with supply pins) pair with them by
+// kind and wiring; amplifier A may be built on amplifier B. An amplifier with none of its own pins
+// connected is left out. An op-amp whose + and − inputs are swapped is reported as such.
 
 import { batteryPackOf } from '../../library/breadboard/battery';
-import type { ComponentInstance, SchematicDoc, SymbolDef } from '../../types';
+import type { ComponentInstance, PinDef, SchematicDoc, SymbolDef } from '../../types';
 import type { GetSym } from '../../editor/tools/docOps';
 import type { Netlist, TerminalRef } from '../netlist/types';
 import { naturalCompare, terminalKey, terminalLabel } from '../netlist/identity';
-import { simBindingOf } from '../models/compile';
+import { OPAMP_UNITS, simBindingOf, unitTerm } from '../models/compile';
 import { physicalModel } from '../models/physical';
 import { parseValue, type Unit } from '../models/values';
 import { componentConfig, instrumentType } from '../../editor/instruments';
@@ -94,7 +100,9 @@ export interface Pair {
   how: 'user' | 'ref' | 'type';
   /** Breadboard terminal class → schematic terminal class, where they differ (orientation). */
   map: Record<string, string>;
-  note?: 'reversed-polar' | 'reversed-pot';
+  note?: 'reversed-polar' | 'reversed-pot' | 'swapped-inputs';
+  /** Breadboard dual op-amp package: the amplifier (A / B) this pair uses. */
+  bUnit?: string;
 }
 
 /** A schematic node and the corresponding breadboard node (for comparing simulations). */
@@ -171,6 +179,7 @@ const TERM_NAMES: Record<string, Record<string, string>> = {
   slide: { c: 'common', t2: 'throw', t3: 'throw' },
   mego: { p: '+', n: '−' },
   zoolark: { gnd: 'GND' },
+  opamp: { inp: '+ input', inn: '− input', out: 'output', vp: 'V+', vn: 'V−' },
 };
 
 interface Part {
@@ -182,6 +191,12 @@ interface Part {
   model: string;
   /** Pin id → class (model terminal after internal ties). */
   cls: Record<string, string>;
+  /** The pins this part compares (an amplifier of a dual package: its own pins and the supply). */
+  pins: PinDef[];
+  /** Unique key: the component id, or "<id>#<unit>" for an amplifier of a dual package. */
+  key: string;
+  /** Amplifier of a dual op-amp package. */
+  unit?: string;
 }
 
 const validRef = (r: string) => !!r && !r.includes('?');
@@ -200,7 +215,30 @@ function partOf(c: ComponentInstance, sym: SymbolDef): Part {
     }
   }
   for (const p of sym.pins) cls[p.id] ??= `#${p.id}`;
-  return { c, sym, ref: c.ref.trim(), model: binding?.model ?? `sym:${sym.id.replace(/--earlier(-\d+)?$/, '')}`, cls };
+  return { c, sym, ref: c.ref.trim(), model: binding?.model ?? `sym:${sym.id.replace(/--earlier(-\d+)?$/, '')}`, cls, pins: sym.pins, key: c.id };
+}
+
+/**
+ * The amplifiers of a dual op-amp package as single op-amp parts. Amplifiers with none of their
+ * own pins connected are left out (the whole package unused: amplifier A stands for it).
+ */
+function unitsOf(p: Part, side: Side): Part[] {
+  const binding = simBindingOf(p.sym, p.c)!;
+  const used = (pin: string) => {
+    const net = side.nl.netOfTerminal.get(terminalKey({ component: p.c.id, pin }));
+    if (net === undefined) return false;
+    const n = side.nl.nets[net];
+    return n.wires.length > 0 || n.labels.length > 0 || n.terminals.some((t) => t.component !== p.c.id && side.getSym(side.doc.components.find((c) => c.id === t.component)?.symbolId ?? '').physical?.kind !== 'breadboard');
+  };
+  const units = OPAMP_UNITS.map((u) => {
+    const cls: Record<string, string> = {};
+    for (const t of ['inp', 'inn', 'out', 'vp', 'vn']) cls[binding.pins[unitTerm(t, u)]] = t;
+    const pins = p.sym.pins.filter((q) => cls[q.id]);
+    const own = ['inp', 'inn', 'out'].map((t) => binding.pins[unitTerm(t, u)]);
+    return { part: { ...p, model: 'opamp', cls, pins, key: `${p.c.id}#${u}`, unit: u, ref: p.ref ? `${p.ref}${u}` : '' } as Part, used: own.some(used) };
+  });
+  const live = units.filter((x) => x.used).map((x) => x.part);
+  return live.length ? live : [units[0].part];
 }
 
 /** Class maps the breadboard part may use, best first. */
@@ -216,6 +254,8 @@ function candidates(a: Part, b: Part): Candidate[] | null {
   const swap = ([x, y]: [string, string], note?: Candidate['note']): Candidate => ({ map: { [x]: y, [y]: x }, note });
   if (a.model === b.model || (SWITCHES.includes(a.model) && SWITCHES.includes(b.model))) {
     if (a.model.startsWith('sym:')) return [id];
+    // An op-amp with its + and − inputs swapped (a wiring mistake, reported as such).
+    if (a.model === 'opamp') return [id, swap(['inp', 'inn'], 'swapped-inputs')];
     const sym = SYMMETRIC[a.model];
     if (sym && !(a.model === 'capacitor' && (polarCap(a.sym) || polarCap(b.sym)))) return [id, swap(sym, a.model === 'potentiometer' ? 'reversed-pot' : undefined)];
     const pol = POLAR[a.model] ?? TURNED[a.model];
@@ -302,7 +342,9 @@ function partsOf(side: Side): Part[] {
     if (!side.ids.has(c.id)) continue;
     const sym = side.getSym(c.symbolId);
     if (sym.isPower || !sym.pins.length || sym.physical?.kind === 'breadboard') continue;
-    out.push(partOf(c, sym));
+    const p = partOf(c, sym);
+    if (p.model === 'opamp2') out.push(...unitsOf(p, side));
+    else out.push(p);
   }
   return out.sort((x, y) => naturalCompare(x.ref, y.ref) || naturalCompare(x.c.id, y.c.id));
 }
@@ -341,7 +383,7 @@ function groupsOf(side: Side, pairs: Live[], which: 'a' | 'b'): Groups {
   const keys = new Set<string>();
   pairs.forEach((l, i) => {
     const p = l[which];
-    for (const pin of p.sym.pins) {
+    for (const pin of p.pins) {
       const k = keyOf(i, which === 'a' ? p.cls[pin.id] : bClass(l, p.cls[pin.id]));
       uf.add(k);
       keys.add(k);
@@ -432,7 +474,7 @@ export function compareViews(sch: Side, bb: Side, opts: MatchOptions = {}): Comp
   // 1. Pairs the user confirmed.
   for (const [aId, bId] of opts.pairs ?? []) {
     const a = A.find((p) => p.c.id === aId);
-    const b = B.find((p) => p.c.id === bId);
+    const b = B.find((p) => p.key === bId);
     const cand = a && b && candidates(a, b);
     if (a && b && cand && !usedA.has(a) && !usedB.has(b)) add(a, b, cand, 'user');
   }
@@ -447,6 +489,8 @@ export function compareViews(sch: Side, bb: Side, opts: MatchOptions = {}): Comp
   const sameRefOtherKind: [Part, Part][] = [];
   for (const [ref, a] of unique(A)) {
     const b = uB.get(ref);
+    // Amplifiers of a dual package pair by wiring (A may be built on B), not by their letter.
+    if (b?.unit) continue;
     if (!b || usedA.has(a) || usedB.has(b)) continue;
     const cand = candidates(a, b);
     if (cand) add(a, b, cand, 'ref');
@@ -460,15 +504,15 @@ export function compareViews(sch: Side, bb: Side, opts: MatchOptions = {}): Comp
   const cluster = new UnionFind();
   const compat = new Map<Part, Part[]>();
   for (const a of restA) {
-    cluster.add(`a${a.c.id}`);
+    cluster.add(`a${a.key}`);
     for (const b of restB) {
       if (!candidates(a, b)) continue;
       compat.set(a, [...(compat.get(a) ?? []), b]);
-      cluster.union(`a${a.c.id}`, `b${b.c.id}`);
+      cluster.union(`a${a.key}`, `b${b.key}`);
     }
   }
   const clusters = new Map<string, Part[]>();
-  for (const a of restA) if (compat.get(a)?.length) clusters.set(cluster.find(`a${a.c.id}`), [...(clusters.get(cluster.find(`a${a.c.id}`)) ?? []), a]);
+  for (const a of restA) if (compat.get(a)?.length) clusters.set(cluster.find(`a${a.key}`), [...(clusters.get(cluster.find(`a${a.key}`)) ?? []), a]);
   const ambiguous: { as: Part[]; options: Map<Part, Set<Part>>; chosen: Map<Part, Part>; equivalent: boolean }[] = [];
   for (const as of clusters.values()) {
     // Every assignment with as many pairs as possible (small groups), else in order.
@@ -591,7 +635,7 @@ export function compareViews(sch: Side, bb: Side, opts: MatchOptions = {}): Comp
       if (!b) continue;
       const opts = [...amb.options.entries()].filter(([, bs]) => bs.has(b)).map(([x]) => x);
       if (opts.length < 2) continue;
-      choices.push({ b: b.c.id, bLabel: `${nameOf(b)} (${b.c.value || b.sym.name})`, options: opts.map((x) => ({ a: x.c.id, label: nameOf(x) })), chosen: a.c.id });
+      choices.push({ b: b.key, bLabel: `${nameOf(b)} (${b.c.value || b.sym.name})`, options: opts.map((x) => ({ a: x.c.id, label: nameOf(x) })), chosen: a.c.id });
     }
     if (!choices.length) continue;
     findings.push({
@@ -643,7 +687,7 @@ export function compareViews(sch: Side, bb: Side, opts: MatchOptions = {}): Comp
     if (note === 'reversed-polar') {
       const [x, y] = POLAR[a.model] ?? TURNED[a.model];
       const names = TERM_NAMES[a.model] ?? {};
-      const pinsOf = (p: Part, cls: string[]) => p.sym.pins.filter((q) => cls.includes(p.cls[q.id])).map((q) => ({ component: p.c.id, pin: q.id }));
+      const pinsOf = (p: Part, cls: string[]) => p.pins.filter((q) => cls.includes(p.cls[q.id])).map((q) => ({ component: p.c.id, pin: q.id }));
       findings.push({
         kind: 'reversed',
         severity: 'error',
@@ -658,6 +702,18 @@ export function compareViews(sch: Side, bb: Side, opts: MatchOptions = {}): Comp
         breadboard: [b.c.id],
         pins: [...pinsOf(a, [x, y]), ...pinsOf(b, [x, y])],
       });
+    } else if (note === 'swapped-inputs') {
+      const pinsOf = (p: Part) => p.pins.filter((q) => ['inp', 'inn'].includes(p.cls[q.id])).map((q) => ({ component: p.c.id, pin: q.id }));
+      const pinNo = (p: Part, cls: string) => p.pins.find((q) => p.cls[q.id] === cls)?.id;
+      findings.push({
+        kind: 'reversed',
+        severity: 'error',
+        message: `${nameOf(b)}'s + and − inputs are swapped on the breadboard: what the schematic connects to the + input (pin ${pinNo(a, 'inp')}) goes to the − input (pin ${pinNo(b, 'inn')}) and the other way round.`,
+        hint: 'Swap the two input connections. On an LM358, amplifier A has + on pin 3 and − on pin 2; amplifier B has + on pin 5 and − on pin 6. Swapped inputs turn negative feedback into positive feedback: the output goes to a limit.',
+        schematic: [a.c.id],
+        breadboard: [b.c.id],
+        pins: [...pinsOf(a), ...pinsOf(b)],
+      });
     } else if (note === 'reversed-pot') {
       findings.push({ kind: 'reversed', severity: 'info', message: `${nameOf(b)}'s two ends are swapped on the breadboard: it works, but turning the knob changes the voltage the other way than in the schematic.`, schematic: [a.c.id], breadboard: [b.c.id] });
     }
@@ -671,7 +727,7 @@ export function compareViews(sch: Side, bb: Side, opts: MatchOptions = {}): Comp
     const { i, cls } = splitKey(k);
     const l = pairs[i];
     const p = l[which];
-    const pin = p.sym.pins.find((x) => (which === 'a' ? p.cls[x.id] : bClass(l, p.cls[x.id])) === cls);
+    const pin = p.pins.find((x) => (which === 'a' ? p.cls[x.id] : bClass(l, p.cls[x.id])) === cls);
     return pin ? { component: p.c.id, pin: pin.id } : null;
   };
   const label = (k: string, which: 'a' | 'b') => {
@@ -836,6 +892,15 @@ export function compareViews(sch: Side, bb: Side, opts: MatchOptions = {}): Comp
 
   // ── Status ──
   const order: Record<Finding['severity'], number> = { error: 0, warning: 1, info: 2 };
+  const seenFinding = new Set<string>();
+  const distinct = findings.filter((f) => {
+    const k = `${f.kind}\u0001${f.message}`;
+    if (seenFinding.has(k)) return false;
+    seenFinding.add(k);
+    return true;
+  });
+  findings.length = 0;
+  findings.push(...distinct);
   findings.sort((x, y) => order[x.severity] - order[y.severity]);
   const status: Record<string, PartStatus> = {};
   for (const l of pairs) status[l.a.c.id] = status[l.b.c.id] = 'ok';
@@ -846,7 +911,7 @@ export function compareViews(sch: Side, bb: Side, opts: MatchOptions = {}): Comp
   }
   return {
     ok: !findings.some((f) => f.severity !== 'info'),
-    pairs: pairs.map((l) => ({ a: l.a.c.id, b: l.b.c.id, aRef: nameOf(l.a), bRef: nameOf(l.b), how: how.get(l)!, map: l.cand[l.pick].map, note: l.cand[l.pick].note })),
+    pairs: pairs.map((l) => ({ a: l.a.c.id, b: l.b.c.id, aRef: nameOf(l.a), bRef: nameOf(l.b), how: how.get(l)!, map: l.cand[l.pick].map, note: l.cand[l.pick].note, ...(l.b.unit ? { bUnit: l.b.unit } : {}) })),
     matched: pairs.map((l) => nameOf(l.a)),
     connections,
     findings,
@@ -856,7 +921,9 @@ export function compareViews(sch: Side, bb: Side, opts: MatchOptions = {}): Comp
   };
 }
 
-function list(xs: string[]): string {
+function list(all: string[]): string {
+  // A pin shared by two amplifiers of one package (LM358 supply) is named once.
+  const xs = [...new Set(all)];
   return xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
 }
 

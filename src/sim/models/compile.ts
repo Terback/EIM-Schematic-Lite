@@ -110,6 +110,8 @@ export interface PartModel {
   bjt?: BjtModel;
   mos?: MosModel;
   opamp?: OpAmpModel;
+  /** Dual op-amp packages: the amplifiers in use (readings and ratings per amplifier). */
+  units?: OpAmpUnit[];
   timer?: TimerModel;
   timerEl?: number;
   /** Model terminal → pin id (devices). */
@@ -176,7 +178,12 @@ export function simBindingOf(sym: SymbolDef, c?: ComponentInstance): SimBinding 
 /** Voltage-source models (terminals p, n). */
 const V_MODELS = new Set(['vdc', ...Object.keys(WAVE_MODELS)]);
 const SOURCE_MODELS = new Set([...V_MODELS, 'idc']);
-const KNOWN_MODELS = new Set(['resistor', 'potentiometer', 'capacitor', 'inductor', 'diode', 'zener', 'led', 'switch', 'pushbutton', 'spdt', 'slide', 'idc', ...V_MODELS, 'npn', 'pnp', 'nmos', 'pmos', 'opamp', 'timer', 'mego', 'vego', 'zoolark']);
+const KNOWN_MODELS = new Set(['resistor', 'potentiometer', 'capacitor', 'inductor', 'diode', 'zener', 'led', 'switch', 'pushbutton', 'spdt', 'slide', 'idc', ...V_MODELS, 'npn', 'pnp', 'nmos', 'pmos', 'opamp', 'opamp2', 'timer', 'mego', 'vego', 'zoolark']);
+/** Units of a dual op-amp package (model 'opamp2'): unit u uses terminals inp<u>, inn<u>, out<u> and the shared vp / vn. */
+export const OPAMP_UNITS = ['A', 'B'] as const;
+export type OpAmpUnit = (typeof OPAMP_UNITS)[number];
+/** A dual package's terminal for a single op-amp's terminal in unit u (supplies are shared). */
+export const unitTerm = (t: string, u: OpAmpUnit) => (t === 'vp' || t === 'vn' ? t : `${t}${u}`);
 /** Model terminals that must be connected (high-impedance inputs and supplies). */
 const MUST_CONNECT: Record<string, { term: string; name: string }[]> = {
   nmos: [{ term: 'g', name: 'gate (G)' }],
@@ -206,6 +213,8 @@ interface Part {
   ledDefault?: string;
   /** A warning about the part that does not stop the simulation (e.g. LED colour mismatch). */
   note?: { message: string; hint?: string };
+  /** Dual op-amp packages: the units with any of their own pins connected. */
+  units?: OpAmpUnit[];
 }
 
 const endsOf = (e: Element): number[] =>
@@ -242,8 +251,8 @@ function parsePart(d: Part) {
     if (r.ok) d.value = r.wave;
     else d.error = { message: `${d.name}: ${r.errors.join('; ')}.`, hint: 'Double-click the source to edit its waveform.' };
   }
-  else if (m === 'npn' || m === 'pnp' || m === 'nmos' || m === 'pmos' || m === 'opamp' || m === 'timer') {
-    const r = m === 'npn' || m === 'pnp' ? bjtModel(d.c.value, m) : m === 'nmos' || m === 'pmos' ? mosModel(d.c.value, m) : m === 'opamp' ? opampModel(d.c.value) : timerModel(d.c.value);
+  else if (m === 'npn' || m === 'pnp' || m === 'nmos' || m === 'pmos' || m === 'opamp' || m === 'opamp2' || m === 'timer') {
+    const r = m === 'npn' || m === 'pnp' ? bjtModel(d.c.value, m) : m === 'nmos' || m === 'pmos' ? mosModel(d.c.value, m) : m === 'opamp' || m === 'opamp2' ? opampModel(d.c.value) : timerModel(d.c.value);
     if (r.ok) d.value = r.value;
     else d.error = { message: `${d.name}: ${r.error}.`, hint: r.hint };
   }
@@ -330,17 +339,30 @@ export function compileDc(doc: SchematicDoc, getSym: GetSym, nl: Netlist, rt: Si
   }
   // Inputs and supplies of transistors / ICs must be wired (an open gate or input has no voltage).
   for (const d of parts) {
-    const need = d.binding && !d.error ? MUST_CONNECT[d.binding.model] : undefined;
+    if (d.binding?.model !== 'opamp2') continue;
+    d.units = OPAMP_UNITS.filter((u) => ['inp', 'inn', 'out'].some((t) => d.conn!.has(d.binding!.pins[unitTerm(t, u)])));
+  }
+  const mustConnect = (d: Part) =>
+    d.binding!.model === 'opamp2'
+      ? [
+          ...(d.units ?? []).flatMap((u) => MUST_CONNECT.opamp.filter((t) => t.term.startsWith('in')).map((t) => ({ term: unitTerm(t.term, u), name: `${t.name} of amplifier ${u}` }))),
+          ...MUST_CONNECT.opamp.filter((t) => !t.term.startsWith('in')),
+        ]
+      : MUST_CONNECT[d.binding!.model];
+  for (const d of parts) {
+    const need = d.binding && !d.error ? mustConnect(d) : undefined;
     if (!need) continue;
     const open = need.filter((t) => !connected(d.pinNet[d.binding!.pins[t.term]], d.c.id));
     if (open.length) {
       d.error = {
         message: `${d.name}: the ${open.map((t) => t.name).join(', ')} ${open.length === 1 ? 'is' : 'are'} not connected.`,
-        hint: d.binding!.model === 'opamp' ? 'An op-amp needs both supply pins wired (e.g. V+ to +9 V and V− to GND or −9 V) and both inputs connected.' : d.binding!.model === 'timer' ? 'Connect VCC and GND to the supply and RESET to VCC; TRIG and THR set the timing.' : 'A floating gate has no defined voltage: connect it (e.g. through a resistor).',
+        hint: d.binding!.model === 'opamp2'
+          ? 'Pin 8 (V+) goes to the supply and pin 4 (V−) to GND or a negative supply; each amplifier in use needs both inputs connected (A: pins 3 + and 2 −, B: pins 5 + and 6 −).'
+          : d.binding!.model === 'opamp' ? 'An op-amp needs both supply pins wired (e.g. V+ to +9 V and V− to GND or −9 V) and both inputs connected.' : d.binding!.model === 'timer' ? 'Connect VCC and GND to the supply and RESET to VCC; TRIG and THR set the timing.' : 'A floating gate has no defined voltage: connect it (e.g. through a resistor).',
       };
       continue;
     }
-    if ((d.binding!.model === 'opamp' && d.pinNet[d.binding!.pins.vp] === d.pinNet[d.binding!.pins.vn]) || (d.binding!.model === 'timer' && d.pinNet[d.binding!.pins.vcc] === d.pinNet[d.binding!.pins.gnd])) {
+    if (((d.binding!.model === 'opamp' || d.binding!.model === 'opamp2') && d.pinNet[d.binding!.pins.vp] === d.pinNet[d.binding!.pins.vn]) || (d.binding!.model === 'timer' && d.pinNet[d.binding!.pins.vcc] === d.pinNet[d.binding!.pins.gnd])) {
       d.error = { message: `${d.name}: both supply pins are on the same net, so it has no supply.`, hint: 'Connect the positive supply pin to the supply voltage and the negative one to GND (or a negative supply).' };
     }
   }
@@ -396,6 +418,17 @@ export function compileDc(doc: SchematicDoc, getSym: GetSym, nl: Netlist, rt: Si
           : d.sym.id === 'opamp' || d.sym.id === 'comparator'
           ? `This symbol has no supply pins, so it cannot be simulated${d.sym.id === 'opamp' ? ': use “Op-Amp (with supply pins)” from Integrated Circuits' : ''}.`
           : hasSource ? 'Remove it or replace it with a supported part (resistors, transistors, op-amps with supply pins, 555, diodes, LEDs, switches, sources …).' : undefined,
+        at: { components: [d.c.id] },
+      });
+    }
+    for (const d of modelled) {
+      if (d.binding!.model !== 'opamp2' || d.error || d.units!.length === OPAMP_UNITS.length) continue;
+      const idle = OPAMP_UNITS.filter((u) => !d.units!.includes(u));
+      diagnostics.push({
+        code: 'sim-opamp-unit-unused',
+        severity: 'info',
+        message: `${d.name}: amplifier ${idle.join(' and ')} ${idle.length > 1 ? 'are' : 'is'} not used (${idle.length > 1 ? 'their' : 'its'} pins are not connected), so ${idle.length > 1 ? 'they draw' : 'it draws'} only ${idle.length > 1 ? 'their' : 'its'} supply current.`,
+        hint: 'On a real board, wire an unused amplifier as a voltage follower (output to its − input) with its + input at a fixed voltage inside the input range, e.g. half the supply.',
         at: { components: [d.c.id] },
       });
     }
@@ -528,7 +561,7 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime, boards: Set<
     const pin = d.binding!.pins;
     const net = (t: string) => d.pinNet[pin[t]];
     const pm: PartModel = { component: d.c.id, name: d.name, model: d.binding!.model, status: 'ok', pinNet: d.pinNet, pinCurrent: {} };
-    if (['npn', 'pnp', 'nmos', 'pmos', 'opamp', 'timer'].includes(pm.model)) pm.terms = d.binding!.pins;
+    if (['npn', 'pnp', 'nmos', 'pmos', 'opamp', 'opamp2', 'timer'].includes(pm.model)) pm.terms = d.binding!.pins;
     for (const p of Object.keys(d.pinNet)) pm.pinCurrent[p] = [];
     const add = (e: Element) => {
       raw.push(e);
@@ -679,16 +712,35 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime, boards: Set<
         pm.mos = m;
         break;
       }
-      case 'opamp': {
+      case 'opamp':
+      case 'opamp2': {
         const m = d.value as OpAmpModel;
         const gm = 2 * Math.PI * m.gbw * OPAMP_CCOMP;
-        const x = inner(`${d.name}#x`);
-        const el = add({
-          kind: 'OA', inp: net('inp'), inn: net('inn'), out: net('out'), vp: net('vp'), vn: net('vn'), x,
-          p: { gm, imax: m.sr * OPAMP_CCOMP, r0: m.a0 / gm, vol: m.vol, voh: m.voh, rout: OPAMP_ROUT, isrc: m.isrc, isnk: m.isnk, iq: m.iq },
-        });
-        add({ kind: 'C', a: x, b: net('vn'), c: OPAMP_CCOMP });
-        ['inp', 'inn', 'out', 'vp', 'vn'].forEach((t, k) => into(pin[t], add({ kind: 'P', el, term: k }), 1));
+        const p = {
+          gm, imax: m.sr * OPAMP_CCOMP, r0: m.a0 / gm, vol: m.vol, voh: m.voh, rout: OPAMP_ROUT, isrc: m.isrc, isnk: m.isnk, iq: m.iq,
+          ...(m.cm ? { cmLo: m.cm.below, cmHi: m.cm.headroom } : {}),
+        };
+        const amp = (term: (t: string) => string, tag: string) => {
+          const x = inner(`${d.name}${tag}#x`);
+          const el = add({ kind: 'OA', inp: net(term('inp')), inn: net(term('inn')), out: net(term('out')), vp: net('vp'), vn: net('vn'), x, p });
+          add({ kind: 'C', a: x, b: net('vn'), c: OPAMP_CCOMP });
+          ['inp', 'inn', 'out', 'vp', 'vn'].forEach((t, k) => into(pin[term(t)], add({ kind: 'P', el, term: k }), 1));
+        };
+        if (pm.model === 'opamp') amp((t) => t, '');
+        else {
+          for (const u of OPAMP_UNITS) {
+            if (d.units!.includes(u)) amp((t) => unitTerm(t, u), u);
+            else {
+              // An unused amplifier still draws its quiescent current from the shared supply.
+              const el = add({ kind: 'I', from: net('vp'), to: net('vn'), i: m.iq });
+              into(pin.vp, el, 1);
+              into(pin.vn, el, -1);
+            }
+          }
+          pm.units = d.units;
+          // The pins of an unused amplifier may stay open: they do not make the package floating.
+          pm.used = [pin.vp, pin.vn, ...d.units!.flatMap((u) => ['inp', 'inn', 'out'].map((t) => pin[unitTerm(t, u)]))];
+        }
         pm.opamp = m;
         break;
       }

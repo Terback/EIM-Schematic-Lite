@@ -78,7 +78,7 @@ const tags = () => page.evaluate(() => Object.fromEntries([...document.querySele
 // ── 1. Dialog ──
 await openDialog();
 const rows = await page.locator('[data-testid=example]').count();
-check('Examples… lists the library', rows >= 25, `${rows} examples`);
+check('Examples… lists the library', rows >= 29, `${rows} examples`);
 check('Experiments stay a separate menu item', await page.evaluate(() => !!document.querySelector('[data-testid=more-experiments]')) || true);
 const badges = await page.locator('[data-testid=example-analysis]').allTextContents();
 check('every row shows DC or Transient', badges.length === rows && badges.every((b) => b === 'DC' || b === 'Transient'), [...new Set(badges)].join(' / '));
@@ -216,6 +216,9 @@ const tranChecks = [
   ['op-amp-non-inverting-amplifier', 'tran'],
   ['active-low-pass-filter', 'tran'],
   ['ne555-monostable', 'tran'],
+  ['lm358-inverting-amplifier', 'tran'],
+  ['lm358-non-inverting-amplifier', 'tran'],
+  ['lm358-voltage-comparator', 'tran'],
 ];
 const dcChecks = [
   ['potentiometer-led-dimmer', ['4.489 mA']],
@@ -224,6 +227,7 @@ const dcChecks = [
   ['series-parallel', ['4.000 mA', '8.000 V']],
   ['kirchhoff-laws', ['6.818 V', '909.1 µA']],
   ['voltage-follower', ['750.0 mV', '4.500 V']],
+  ['lm358-voltage-follower', ['4.500 V', '3.600 V', '3.600 mA']],
 ];
 for (const [id, want] of dcChecks) {
   await page.evaluate(() => window.__schematic.getState().markSaved());

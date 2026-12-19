@@ -5,6 +5,21 @@ The project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] - V2 development (branch develop/v2, not deployed)
 
+### V2: LM358 dual op-amp (local, not deployed)
+- **LM358** in the Standard Library (one symbol per amplifier; Properties → Amplifier A / B,
+  shared supply pins 8 / 4) and in the Breadboard Library as a DIP-8 that seats like every DIP-8
+  (a Generic DIP-8 valued LM358 is the same part). TI datasheet pinout.
+- Simulation (DC and transient) of both amplifiers at once on single or dual supplies, with probes
+  and MEGO / VEGO / Zoolark: output swing up to VCC − 1.5 V (not rail-to-rail), input common-mode
+  range 0 … VCC − 1.5 V (limited, with a warning outside), supply 3–32 V, current limits,
+  quiescent current also for an unused amplifier. Offset, bias currents, noise and phase reversal
+  are not modelled.
+- Compare schematic ↔ breadboard: units A / B are matched to the amplifiers of one package by
+  their connections; swapped inputs, missing supply connections (reported once) and wrong
+  connections are found; simulation comparison works for LM358 builds.
+- Four new examples with schematic, breadboard build, explanation and guide: LM358 Voltage
+  Follower, Inverting Amplifier, Non-Inverting Amplifier and Voltage Comparator.
+
 ### V2: Examples, explanations, Share and Embed (local release candidate, not deployed)
 - **Examples…** (More menu, next to Experiments, which are unchanged): 25 practice examples, 8 of
   them flagship (Voltage Divider, Potentiometer LED Dimmer, RC Charging and Discharging, RC

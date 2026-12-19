@@ -384,6 +384,24 @@ function dip(pins: number): SymbolDef {
   });
 }
 
+/**
+ * LM358 dual op-amp: the DIP-8 package as drawn for the Generic DIP (same artwork, seating and
+ * pins), with the LM358 pin names (TI LM358 datasheet) and the value LM358 printed on top.
+ */
+function lm358Part(): SymbolDef {
+  const base = dip(8);
+  const names: Record<string, string> = { '1': '1OUT', '2': '1IN−', '3': '1IN+', '4': 'GND', '5': '2IN+', '6': '2IN−', '7': '2OUT', '8': 'VCC' };
+  return {
+    ...base,
+    id: 'bb-lm358',
+    name: 'LM358 Dual Op-Amp (DIP-8, physical)',
+    defaultValue: 'LM358',
+    pins: base.pins.map((p) => ({ ...p, name: names[p.id] })),
+    keywords: ['lm358', 'op-amp', 'opamp', 'operational amplifier', 'dual', 'dip-8', 'dip8', 'ic', 'chip', 'physical', 'breadboard'],
+    description: 'LM358 dual op-amp in a DIP-8 package (2.54 mm pitch, 7.62 mm rows). Amplifier A: pins 1 OUT, 2 IN−, 3 IN+; amplifier B: 7 OUT, 6 IN−, 5 IN+; 8 VCC (V+), 4 GND (V−). Straddles the breadboard channel, pin 1 next to the notch.',
+  };
+}
+
 const RES_H = resH / 2;
 
 export const BREADBOARD_SYMBOLS: SymbolDef[] = [
@@ -507,6 +525,8 @@ export const BREADBOARD_SYMBOLS: SymbolDef[] = [
   }),
   // V2: the battery pack (2 × AA listed; the other configurations through Properties).
   BATTERY_LISTED,
+  // V2: the LM358 dual op-amp in its DIP-8 package, simulated as two op-amps on shared supply pins.
+  lm358Part(),
 ];
 
 /** Every Generic DIP variant (only DIP-8 is listed in the library; the others are picked in Properties). */

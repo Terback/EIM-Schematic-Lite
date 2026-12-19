@@ -80,6 +80,7 @@ export type DiagnosticCode =
   | 'sim-cap-coupled'
   | 'sim-rating'
   | 'sim-led-colour'
+  | 'sim-opamp-unit-unused'
   | 'sim-instrument'
   | 'sim-timer-dc'
   | 'sim-tran-failed';
