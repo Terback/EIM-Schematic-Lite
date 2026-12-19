@@ -2,7 +2,7 @@
   "format": "schematic-lite",
   "version": 1,
   "app": "EIM Schematic Lite",
-  "savedAt": "2026-12-19T23:15:36.119Z",
+  "savedAt": "2026-12-19T23:24:53.714Z",
   "settings": {
     "theme": "monochrome",
     "gridSize": 10,
@@ -295,7 +295,7 @@
       "ref": "RF",
       "value": "47k",
       "x": 600,
-      "y": 220,
+      "y": 190,
       "rotation": 0,
       "mirror": false,
       "showRef": true,
@@ -468,7 +468,7 @@
   ],
   "wires": [
     {
-      "id": "s:w_mxv1cdtfj2c4c45",
+      "id": "s:w_mxv1oc1vtqpie45",
       "a": {
         "x": 150,
         "y": 180
@@ -485,7 +485,7 @@
       }
     },
     {
-      "id": "s:w_mxv1cdtf04p0e46",
+      "id": "s:w_mxv1oc1v1bdil46",
       "a": {
         "x": 150,
         "y": 210
@@ -496,7 +496,7 @@
       }
     },
     {
-      "id": "s:w_mxv1cdtfqqe8347",
+      "id": "s:w_mxv1oc1vcqkeh47",
       "a": {
         "x": 340,
         "y": 180
@@ -513,7 +513,7 @@
       }
     },
     {
-      "id": "s:w_mxv1cdtfhw5q448",
+      "id": "s:w_mxv1oc1vjdv8448",
       "a": {
         "x": 340,
         "y": 210
@@ -524,7 +524,7 @@
       }
     },
     {
-      "id": "s:w_mxv1cdtf44fmp49",
+      "id": "s:w_mxv1oc1vibh9w49",
       "a": {
         "x": 160,
         "y": 180
@@ -545,7 +545,7 @@
       }
     },
     {
-      "id": "s:w_mxv1cdtfor20o4e",
+      "id": "s:w_mxv1oc1v7425q4e",
       "a": {
         "x": 600,
         "y": 270
@@ -562,7 +562,7 @@
       }
     },
     {
-      "id": "s:w_mxv1cdtfyda2y4f",
+      "id": "s:w_mxv1oc1v0zhjs4f",
       "a": {
         "x": 600,
         "y": 330
@@ -579,7 +579,7 @@
       }
     },
     {
-      "id": "s:w_mxv1cdtfjekxu4g",
+      "id": "s:w_mxv1oc1vatamj4g",
       "a": {
         "x": 400,
         "y": 290
@@ -596,7 +596,7 @@
       }
     },
     {
-      "id": "s:w_mxv1cdtfkq6px4h",
+      "id": "s:w_mxv1oc1vde2fm4h",
       "a": {
         "x": 510,
         "y": 290
@@ -613,7 +613,7 @@
       }
     },
     {
-      "id": "s:w_mxv1cdtf4z62t4k",
+      "id": "s:w_mxv1oc1vm03xi4k",
       "a": {
         "x": 530,
         "y": 290
@@ -630,25 +630,25 @@
       }
     },
     {
-      "id": "s:w_mxv1cdtf4e3pc4i",
+      "id": "s:w_mxv1oc1vhu1ly4i",
       "a": {
         "x": 530,
         "y": 290
       },
       "b": {
         "x": 530,
-        "y": 220
+        "y": 190
       }
     },
     {
-      "id": "s:w_mxv1cdtfmupcl4j",
+      "id": "s:w_mxv1oc1vl7e3d4j",
       "a": {
         "x": 530,
-        "y": 220
+        "y": 190
       },
       "b": {
         "x": 570,
-        "y": 220
+        "y": 190
       },
       "attach": {
         "b": {
@@ -658,14 +658,14 @@
       }
     },
     {
-      "id": "s:w_mxv1cdtferdum4l",
+      "id": "s:w_mxv1oc1v2l43i4l",
       "a": {
         "x": 630,
-        "y": 220
+        "y": 190
       },
       "b": {
         "x": 660,
-        "y": 220
+        "y": 190
       },
       "attach": {
         "a": {
@@ -675,10 +675,10 @@
       }
     },
     {
-      "id": "s:w_mxv1cdtfy2nek4m",
+      "id": "s:w_mxv1oc1vnff3v4m",
       "a": {
         "x": 660,
-        "y": 220
+        "y": 190
       },
       "b": {
         "x": 660,
@@ -686,7 +686,7 @@
       }
     },
     {
-      "id": "s:w_mxv1cdtfj7a2g4n",
+      "id": "s:w_mxv1oc1v83o2l4n",
       "a": {
         "x": 560,
         "y": 310
@@ -703,7 +703,7 @@
       }
     },
     {
-      "id": "s:w_mxv1cdtf90hbc4o",
+      "id": "s:w_mxv1oc1vvbv3h4o",
       "a": {
         "x": 540,
         "y": 310
@@ -720,7 +720,7 @@
       }
     },
     {
-      "id": "s:w_mxv1cdtfit8fx4q",
+      "id": "s:w_mxv1oc1v9sljs4q",
       "a": {
         "x": 640,
         "y": 300
@@ -737,7 +737,7 @@
       }
     },
     {
-      "id": "s:w_mxv1cdtfdudro4r",
+      "id": "s:w_mxv1oc1v2as0l4r",
       "a": {
         "x": 660,
         "y": 300
@@ -748,7 +748,7 @@
       }
     },
     {
-      "id": "s:w_mxv1cdtf53chk4t",
+      "id": "s:w_mxv1oc1vcq0n24t",
       "a": {
         "x": 270,
         "y": 480
@@ -765,7 +765,7 @@
       }
     },
     {
-      "id": "s:w_mxv1cdtfldm5z4u",
+      "id": "s:w_mxv1oc1vvotuv4u",
       "a": {
         "x": 260,
         "y": 480
@@ -776,7 +776,7 @@
       }
     },
     {
-      "id": "s:w_mxv1cdtffy7l54v",
+      "id": "s:w_mxv1oc1vi8yr94v",
       "a": {
         "x": 260,
         "y": 630
@@ -787,7 +787,7 @@
       }
     },
     {
-      "id": "s:w_mxv1cdtfwrc7o4w",
+      "id": "s:w_mxv1oc1v4zuyt4w",
       "a": {
         "x": 270,
         "y": 500
@@ -804,7 +804,7 @@
       }
     },
     {
-      "id": "s:w_mxv1cdtfi68tr4x",
+      "id": "s:w_mxv1oc1vxsjpj4x",
       "a": {
         "x": 250,
         "y": 500
@@ -815,7 +815,7 @@
       }
     },
     {
-      "id": "s:w_mxv1cdtfwmqkh4y",
+      "id": "s:w_mxv1oc1vcbhud4y",
       "a": {
         "x": 250,
         "y": 610
@@ -826,7 +826,7 @@
       }
     },
     {
-      "id": "s:w_mxv1cdtfr9tap4z",
+      "id": "s:w_mxv1oc1vm9f7w4z",
       "a": {
         "x": 270,
         "y": 510
@@ -843,7 +843,7 @@
       }
     },
     {
-      "id": "s:w_mxv1cdtfa82dx50",
+      "id": "s:w_mxv1oc1vp24rr50",
       "a": {
         "x": 240,
         "y": 510
@@ -854,7 +854,7 @@
       }
     },
     {
-      "id": "s:w_mxv1cdtfwvruk51",
+      "id": "s:w_mxv1oc1vos9bh51",
       "a": {
         "x": 240,
         "y": 590
@@ -865,7 +865,7 @@
       }
     },
     {
-      "id": "s:w_mxv1cdtf36ym452",
+      "id": "s:w_mxv1oc1wjz77q52",
       "a": {
         "x": 280,
         "y": 480
@@ -882,7 +882,7 @@
       }
     },
     {
-      "id": "s:w_mxv1cdtfezrny53",
+      "id": "s:w_mxv1oc1w34h6d53",
       "a": {
         "x": 320,
         "y": 480
@@ -965,6 +965,38 @@
     {
       "id": "bb:jw-3",
       "a": {
+        "x": 1330,
+        "y": 180
+      },
+      "b": {
+        "x": 1340,
+        "y": 460
+      },
+      "color": "#111111",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 1363,
+          "y": 319
+        }
+      ],
+      "capA": "male",
+      "capB": "male",
+      "attach": {
+        "a": {
+          "component": "bb:c-U2-2",
+          "pin": "gnd-right"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "BP30"
+        }
+      }
+    },
+    {
+      "id": "bb:jw-4",
+      "a": {
         "x": 1340,
         "y": 180
       },
@@ -977,8 +1009,8 @@
       "route": "curve",
       "via": [
         {
-          "x": 1290,
-          "y": 313
+          "x": 1383,
+          "y": 317
         }
       ],
       "capA": "male",
@@ -991,36 +1023,6 @@
         "b": {
           "component": "bb:c-BB1-1",
           "pin": "BN29"
-        }
-      }
-    },
-    {
-      "id": "bb:jw-4",
-      "a": {
-        "x": 1320,
-        "y": 280
-      },
-      "b": {
-        "x": 1320,
-        "y": 460
-      },
-      "color": "#111111",
-      "style": "jumper",
-      "route": "curve",
-      "via": [
-        {
-          "x": 1290,
-          "y": 370
-        }
-      ],
-      "attach": {
-        "a": {
-          "component": "bb:c-BB1-1",
-          "pin": "TP28"
-        },
-        "b": {
-          "component": "bb:c-BB1-1",
-          "pin": "BP28"
         }
       }
     },
@@ -1414,7 +1416,7 @@
   },
   "explanation": {
     "title": "Op-Amp Inverting Amplifier",
-    "body": "## Objective\nAmplify and invert a 1 kHz sine with a TL072 on a ±12 V dual supply (EIM MEGO Dual), and watch input and output on Zoolark.\n\n## Principle\nNegative feedback keeps the inverting input at the voltage of the non-inverting input. That input is on COM (0 V), so the inverting input is a virtual ground. The input current $v_{in}/R_{in}$ must flow on through $R_F$:\n\n$$V_{out} = -\\frac{R_F}{R_{in}}\\,V_{in}$$\n\nWith a dual supply the output can swing above and below 0 V, so no bias reference or coupling capacitor is needed (compare the LM358 example on a single 9 V supply).\n\n## Substitution\n$R_F = 47\\ \\mathrm{k\\Omega}$, $R_{in} = 10\\ \\mathrm{k\\Omega}$. Zoolark: 1 kHz sine, 0.5 Vpk (1 Vpp), no offset:\n\n$$A = -\\frac{47\\ \\mathrm{k\\Omega}}{10\\ \\mathrm{k\\Omega}} = -4.7 \\qquad V_{out,pp} = 4.7 \\cdot 1\\ \\mathrm{V} = 4.700\\ \\mathrm{V}$$\n\n$$V_{out} = \\pm 4.7 \\cdot 0.5\\ \\mathrm{V} = \\pm 2.350\\ \\mathrm{V}$$\n\nThe TL072's output swings to about ±10.5 V on ±12 V, so ±2.35 V is far from clipping. Its inputs must stay at least 3 V above V− (−9 V here): they sit at 0 V.\n\n## Theory and simulation\n- $V_{out}$ peak to peak: theory 4.700 V, simulated **4.700 V**\n- $V_{out}$ maximum / minimum: theory ±2.350 V, simulated **2.350 V / −2.350 V**\n- Phase: at the input peak (t = 2.25 ms, $V_{in}$ = **500.0 mV**) the output is at its minimum, **−2.350 V**: inverted (180°)\n- Virtual ground: the inverting input stays within **447.9 µV** of 0 V (the TL072's finite gain at 1 kHz)\n- Frequency: **1.000 kHz** (Zoolark CH1 input, CH2 output)\n- MEGO Dual: **+12.00 V / −12.00 V**, COM = circuit ground\n\n## Simulation model\nTL072 (TL07xC, TI SLOS080W typical values) as a behavioural op-amp: gain, 3 MHz bandwidth, slew rate, output swing and input range. MEGO Dual is an ideal ±12 V supply; its documentation states no current limit, so none is simulated.",
+    "body": "## Objective\nAmplify and invert a 1 kHz sine with a TL072 on a ±12 V dual supply (EIM MEGO Dual), and watch input and output on Zoolark.\n\n## Principle\nNegative feedback keeps the inverting input at the voltage of the non-inverting input. That input is on COM (0 V), so the inverting input is a virtual ground. The input current $v_{in}/R_{in}$ must flow on through $R_F$:\n\n$$V_{out} = -\\frac{R_F}{R_{in}}\\,V_{in}$$\n\nWith a dual supply the output can swing above and below 0 V, so no bias reference or coupling capacitor is needed (compare the LM358 example on a single 9 V supply).\n\n## Substitution\n$R_F = 47\\ \\mathrm{k\\Omega}$, $R_{in} = 10\\ \\mathrm{k\\Omega}$. Zoolark: 1 kHz sine, 0.5 Vpk (1 Vpp), no offset:\n\n$$A = -\\frac{47\\ \\mathrm{k\\Omega}}{10\\ \\mathrm{k\\Omega}} = -4.7 \\qquad V_{out,pp} = 4.7 \\cdot 1\\ \\mathrm{V} = 4.700\\ \\mathrm{V}$$\n\n$$V_{out} = \\pm 4.7 \\cdot 0.5\\ \\mathrm{V} = \\pm 2.350\\ \\mathrm{V}$$\n\nThe TL072's output swings to about ±10.5 V on ±12 V, so ±2.35 V is far from clipping. Its inputs must stay at least 3 V above V− (−9 V here): they sit at 0 V.\n\n## Theory and simulation\n- $V_{out}$ peak to peak: theory 4.700 V, simulated **4.700 V**\n- $V_{out}$ maximum / minimum: theory ±2.350 V, simulated **2.350 V / −2.350 V**\n- Phase: at the input peak (t = 2.25 ms, $V_{in}$ = **500.0 mV**) the output is at its minimum, **−2.350 V**: inverted (180°)\n- Virtual ground: the inverting input stays within **447.9 µV** of 0 V (the TL072's finite gain at 1 kHz)\n- Frequency: **1.000 kHz** (Zoolark CH1 input, CH2 output)\n- MEGO Dual: **+12.00 V / −12.00 V** (24 V between +VCC and −VCC), COM = circuit ground. At the end of the run the output crosses 0 V, so each output then supplies only the TL072's quiescent current: **1.40 mA** in the schematic (amplifier A only) and **2.80 mA** on the breadboard, where the DIP-8 package also powers the unused amplifier B\n\n## Simulation model\nTL072 (TL07xC, TI SLOS080W typical values) as a behavioural op-amp: gain, 3 MHz bandwidth, slew rate, output swing and input range. MEGO Dual is an ideal ±12 V supply; its documentation states no current limit, so none is simulated.",
     "guide": [
       {
         "text": "Press {run} to simulate. This example is set to **Transient**: the waveforms of the probes open in the waveform viewer.",

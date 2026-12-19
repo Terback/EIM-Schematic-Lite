@@ -215,7 +215,7 @@ The TL072's output swings to about ±10.5 V on ±12 V, so ±2.35 V is far from c
 - Phase: at the input peak (t = 2.25 ms, $V_{in}$ = **500.0 mV**) the output is at its minimum, **−2.350 V**: inverted (180°)
 - Virtual ground: the inverting input stays within **447.9 µV** of 0 V (the TL072's finite gain at 1 kHz)
 - Frequency: **1.000 kHz** (Zoolark CH1 input, CH2 output)
-- MEGO Dual: **+12.00 V / −12.00 V**, COM = circuit ground
+- MEGO Dual: **+12.00 V / −12.00 V** (24 V between +VCC and −VCC), COM = circuit ground. At the end of the run the output crosses 0 V, so each output then supplies only the TL072's quiescent current: **1.40 mA** in the schematic (amplifier A only) and **2.80 mA** on the breadboard, where the DIP-8 package also powers the unused amplifier B
 
 ## Simulation model
 TL072 (TL07xC, TI SLOS080W typical values) as a behavioural op-amp: gain, 3 MHz bandwidth, slew rate, output swing and input range. MEGO Dual is an ideal ±12 V supply; its documentation states no current limit, so none is simulated.`,
@@ -549,7 +549,7 @@ Well inside the TL072's ±10.5 V output swing on ±12 V: no clipping.
 - $V_{out}$ maximum / minimum: theory ±2.850 V, simulated **2.850 V / −2.850 V**
 - Phase: at the input peak (t = 2.25 ms, $V_{in}$ = **500.0 mV**) the output is at its maximum, **2.850 V**: in phase
 - Frequency: **1.000 kHz** (Zoolark CH1 input, CH2 output)
-- MEGO Dual: **+12.00 V / −12.00 V**, COM = circuit ground
+- MEGO Dual: **+12.00 V / −12.00 V** (24 V between +VCC and −VCC), COM = circuit ground; when the output crosses 0 V (end of the run) each supply carries only the quiescent current: 1.40 mA in the schematic (amplifier A) and 2.80 mA on the breadboard (both amplifiers of the DIP-8 are powered)
 
 ## Simulation model
 TL072 (TL07xC, TI SLOS080W typical values) as a behavioural op-amp. MEGO Dual is an ideal ±12 V supply (no documented current limit).`,

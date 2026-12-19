@@ -147,3 +147,26 @@ describe('before / after equivalence and backward compatibility (several GND wir
     }
   });
 });
+
+describe('TL072 examples: one MEGO Dual per view, Zoolark GND on its COM', () => {
+  const files = ['43-tl072-inverting-amplifier', '44-tl072-non-inverting-amplifier'].flatMap((f) => [`${f}-schematic`, `${f}-breadboard`]);
+  it.each(files)('%s', (f) => {
+    const doc = load(`examples/v2/${f}.schematic.json`);
+    const getSym = symsOf(doc);
+    const duals = doc.components.filter((c) => c.symbolId.replace(/--earlier(-\d+)?$/, '') === 'eim-mego-dual');
+    expect(duals.length).toBe(1);
+    expect(doc.components.some((c) => /^vsource_/.test(c.symbolId) || c.symbolId === 'eim-mego')).toBe(false);
+    const nl = extractNetlist(doc, getSym);
+    const netOf = (comp: string, pin: string) => nl.nets.findIndex((n) => n.terminals.some((t) => t.component === comp && t.pin === pin));
+    const z = doc.components.find((c) => isZoolark(c.symbolId))!;
+    const [wired] = groundWires(doc)[0].ends;
+    // COM = GND Left or GND Right (one common COM, tied inside MEGO Dual): the lead lands on one of them.
+    const com = [netOf(duals[0].id, 'gnd-left'), netOf(duals[0].id, 'gnd-right')];
+    expect(com).toContain(netOf(z.id, wired.pin));
+    expect(netOf(z.id, wired.pin)).toBeGreaterThanOrEqual(0);
+    // TL072 supplies: pin 8 on +VCC, pin 4 on −VCC.
+    const u = doc.components.find((c) => c.symbolId === 'tl072_a' || c.symbolId === 'bb-tl072')!;
+    expect(netOf(u.id, '8')).toBe(netOf(duals[0].id, 'vcc-positive'));
+    expect(netOf(u.id, '4')).toBe(netOf(duals[0].id, 'vcc-negative'));
+  });
+});

@@ -85,6 +85,19 @@ describe('MEGO Dual DC: two ideal outputs around one common COM', () => {
     // No current limit is documented: an info note says the outputs are ideal.
     expect(r.diagnostics.some((x) => x.code === 'sim-instrument' && x.severity === 'info' && /no current or power limit/.test(x.message))).toBe(true);
   });
+  it('one MEGO Dual: +12 V and −12 V around COM 0 V, 24 V between +VCC and −VCC', () => {
+    const b = circuit();
+    b.part(MEGO_DUAL.id, 'U1', '', dual(12, -12)).part('resistor_us', 'R1', '2.4k');
+    // A load across the two outputs only (COM to GND): it sees the full 24 V.
+    b.net('VP', 'U1.vcc-positive', 'R1.1').net('VN', 'U1.vcc-negative', 'R1.2').net('GND', 'U1.gnd-left');
+    const r = run(b);
+    expect(codes(r, 'error')).toEqual([]);
+    expect(V(r, b, 'R1.1')).toBeCloseTo(12, 6);
+    expect(V(r, b, 'R1.2')).toBeCloseTo(-12, 6);
+    expect(V(r, b, 'R1.1') - V(r, b, 'R1.2')).toBeCloseTo(24, 6);
+    expect(d(r).pos.i).toBeCloseTo(10e-3, 8); // 24 V / 2.4 kΩ, out of +VCC …
+    expect(d(r).neg.i).toBeCloseTo(-10e-3, 8); // … and back into −VCC
+  });
   it('asymmetric settings (+5 V / −9 V)', () => {
     const b = loads(5, -9);
     const r = run(b);

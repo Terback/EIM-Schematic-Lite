@@ -1694,15 +1694,15 @@ function tlUnit(s: Sheet, x: number, y: number) {
 }
 
 /**
- * The TL072 package on BB1 (pin 1 in E10) and MEGO Dual above the board: +12 V on the top + rail
- * (TN), COM on both − rails (TP, BP: the ground rows of every other example) and −12 V on the
- * bottom + rail (BN). Pin 8 → TN, pin 4 → BN. Leads: red +, black COM, blue −.
+ * The TL072 package on BB1 (pin 1 in E10) and MEGO Dual above the board, wired like its official
+ * rail installation: left header (+VCC, GND) to the top rails, right header (GND, −VCC) to the
+ * bottom rails. +12 V on TN, COM on TP and BP (the ground rows of every other example), −12 V on BN. Pin 8 → TN, pin 4 → BN. Leads: red +, black COM, blue −.
  */
 function tlBoard(s: Sheet) {
   s.place('bb-half-400', 'BB1', '', 600, 260);
   s.place(MEGO_DUAL.id, 'U2', 'MEGO Dual', 660, 20, 0, { config: DUAL_12 });
-  s.jumper('U2.vcc-positive', 'BB1.TN6', RED, 15).jumper('U2.gnd-left', 'BB1.TP8', BLACK, 15).jumper('U2.vcc-negative', 'BB1.BN29', NEG_BLUE, -45);
-  s.jumper('BB1.TP28', 'BB1.BP28', BLACK, -30);
+  s.jumper('U2.vcc-positive', 'BB1.TN6', RED, 15).jumper('U2.gnd-left', 'BB1.TP8', BLACK, 15);
+  s.jumper('U2.gnd-right', 'BB1.BP30', BLACK, 28).jumper('U2.vcc-negative', 'BB1.BN29', NEG_BLUE, 48);
   s.seat('bb-tl072', 'U1', 'TL072', 'BB1.E10');
   return s.jumper('BB1.J10', 'BB1.TN10', RED).jumper('BB1.A13', 'BB1.BN14', NEG_BLUE);
 }
@@ -1722,11 +1722,11 @@ const TL_INV_TRAN: TranCheck[] = [
 function tlInvertingSchem(): Example {
   const s = megoDualSchem(new Sheet(), 250, 120)
     .place('resistor_us', 'RIN', '10k', 480, 290)
-    .place('resistor_us', 'RF', '47k', 600, 220)
+    .place('resistor_us', 'RF', '47k', 600, 190)
     .setup({ ...TRAN, stop: 0.005 });
   tlUnit(s, 600, 300);
   s.wire({ x: 400, y: 290 }, 'RIN.1').label('VIN', 400, 290).wire('RIN.2', 'U1A.2');
-  s.wire({ x: 530, y: 290 }, { x: 530, y: 220 }, 'RF.1').wire('RF.2', { x: 660, y: 220 }, { x: 660, y: 300 });
+  s.wire({ x: 530, y: 290 }, { x: 530, y: 190 }, 'RF.1').wire('RF.2', { x: 660, y: 190 }, { x: 660, y: 300 });
   s.wire('U1A.3', { x: 540, y: 310 }, { x: 540, y: 340 }).gndAt(540, 340);
   s.wire('U1A.1', { x: 720, y: 300 }).label('VOUT', 720, 300);
   zoolarkLabels(s, 200, 480, TL_SINE, 'VIN', 'VOUT');
@@ -1759,11 +1759,11 @@ const TL_NONINV_TRAN: TranCheck[] = [
 function tlNonInvertingSchem(): Example {
   const s = megoDualSchem(new Sheet(), 250, 120)
     .place('resistor_us', 'RG', '10k', 480, 250)
-    .place('resistor_us', 'RF', '47k', 600, 220)
+    .place('resistor_us', 'RF', '47k', 600, 190)
     .setup({ ...TRAN, stop: 0.005 });
   tlUnit(s, 600, 300);
   s.wire('U1A.3', { x: 520, y: 310 }).label('VIN', 520, 310);
-  s.wire('U1A.2', { x: 540, y: 290 }, { x: 540, y: 220 }, 'RF.1').wire('RF.2', { x: 660, y: 220 }, { x: 660, y: 300 });
+  s.wire('U1A.2', { x: 540, y: 290 }, { x: 540, y: 190 }, 'RF.1').wire('RF.2', { x: 660, y: 190 }, { x: 660, y: 300 });
   s.wire('RG.2', { x: 540, y: 250 }).wire('RG.1', { x: 420, y: 250 }, { x: 420, y: 270 }).gndAt(420, 270);
   s.wire('U1A.1', { x: 720, y: 300 }).label('VOUT', 720, 300);
   zoolarkLabels(s, 200, 480, TL_SINE, 'VIN', 'VOUT');

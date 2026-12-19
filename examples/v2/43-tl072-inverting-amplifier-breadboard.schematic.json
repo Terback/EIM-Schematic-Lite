@@ -2,7 +2,7 @@
   "format": "schematic-lite",
   "version": 1,
   "app": "EIM Schematic Lite",
-  "savedAt": "2026-12-19T23:15:35.968Z",
+  "savedAt": "2026-12-19T23:24:53.543Z",
   "settings": {
     "theme": "monochrome",
     "gridSize": 10,
@@ -417,6 +417,38 @@
     {
       "id": "jw-3",
       "a": {
+        "x": 740,
+        "y": 80
+      },
+      "b": {
+        "x": 750,
+        "y": 360
+      },
+      "color": "#111111",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 773,
+          "y": 219
+        }
+      ],
+      "capA": "male",
+      "capB": "male",
+      "attach": {
+        "a": {
+          "component": "c-U2-2",
+          "pin": "gnd-right"
+        },
+        "b": {
+          "component": "c-BB1-1",
+          "pin": "BP30"
+        }
+      }
+    },
+    {
+      "id": "jw-4",
+      "a": {
         "x": 750,
         "y": 80
       },
@@ -429,8 +461,8 @@
       "route": "curve",
       "via": [
         {
-          "x": 700,
-          "y": 213
+          "x": 793,
+          "y": 217
         }
       ],
       "capA": "male",
@@ -443,36 +475,6 @@
         "b": {
           "component": "c-BB1-1",
           "pin": "BN29"
-        }
-      }
-    },
-    {
-      "id": "jw-4",
-      "a": {
-        "x": 730,
-        "y": 180
-      },
-      "b": {
-        "x": 730,
-        "y": 360
-      },
-      "color": "#111111",
-      "style": "jumper",
-      "route": "curve",
-      "via": [
-        {
-          "x": 700,
-          "y": 270
-        }
-      ],
-      "attach": {
-        "a": {
-          "component": "c-BB1-1",
-          "pin": "TP28"
-        },
-        "b": {
-          "component": "c-BB1-1",
-          "pin": "BP28"
         }
       }
     },
