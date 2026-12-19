@@ -31,6 +31,7 @@
 
 import type { ComponentInstance, MeasurementMode, SchematicDoc, SimBinding, SymbolDef } from '../../types';
 import { resolveConfig } from '../../editor/instruments';
+import { physicalModel } from './physical';
 import { instrumentBinding, megoVoltage, vegoJack, VEGO_JACK_NAME, VEGO_TEST_V, zoolarkWave, ZOOLARK_SCOPE_R, ZOOLARK_SUPPLIES } from './instruments';
 import type { GetSym } from '../../editor/tools/docOps';
 import { BUILTIN_BY_ID } from '../../library/builtin/symbols';
@@ -154,9 +155,11 @@ export interface Compiled {
 }
 
 /** The electrical model of a symbol: its own `sim`, else the built-in definition with the same id and pins. */
-export function simBindingOf(sym: SymbolDef): SimBinding | undefined {
+export function simBindingOf(sym: SymbolDef, c?: ComponentInstance): SimBinding | undefined {
   if (sym.sim) return sym.sim;
   if (sym.instrument) return instrumentBinding(sym);
+  const phys = physicalModel(sym, c);
+  if (phys) return phys.binding;
   const b = BUILTIN_BY_ID[sym.id]?.sim;
   if (!b) return undefined;
   const pins = new Set(sym.pins.map((p) => p.id));
@@ -166,7 +169,7 @@ export function simBindingOf(sym: SymbolDef): SimBinding | undefined {
 /** Voltage-source models (terminals p, n). */
 const V_MODELS = new Set(['vdc', ...Object.keys(WAVE_MODELS)]);
 const SOURCE_MODELS = new Set([...V_MODELS, 'idc']);
-const KNOWN_MODELS = new Set(['resistor', 'potentiometer', 'capacitor', 'inductor', 'diode', 'zener', 'led', 'switch', 'pushbutton', 'spdt', 'idc', ...V_MODELS, 'npn', 'pnp', 'nmos', 'pmos', 'opamp', 'timer', 'mego', 'vego', 'zoolark']);
+const KNOWN_MODELS = new Set(['resistor', 'potentiometer', 'capacitor', 'inductor', 'diode', 'zener', 'led', 'switch', 'pushbutton', 'spdt', 'slide', 'idc', ...V_MODELS, 'npn', 'pnp', 'nmos', 'pmos', 'opamp', 'timer', 'mego', 'vego', 'zoolark']);
 /** Model terminals that must be connected (high-impedance inputs and supplies). */
 const MUST_CONNECT: Record<string, { term: string; name: string }[]> = {
   nmos: [{ term: 'g', name: 'gate (G)' }],
@@ -188,6 +191,12 @@ interface Part {
   conn?: Set<string>;
   /** VEGO Ω: a source in its circuit (no test source is applied). */
   powered?: boolean;
+  /** Breadboard parts (M6): pin pairs always connected inside the part. */
+  ties?: [string, string][];
+  /** Breadboard parts without a model for this part number: the reason. */
+  unsupported?: { message: string; hint?: string };
+  /** Breadboard LED: colour of the default artwork when the instance has none. */
+  ledDefault?: string;
 }
 
 const endsOf = (e: Element): number[] =>
@@ -237,6 +246,11 @@ function parsePart(d: Part) {
   }
   else if (m === 'diode' || m === 'zener' || m === 'led') {
     const r = m === 'diode' ? diodeModel(d.c.value) : m === 'zener' ? zenerModel(d.c.value) : ledColour(d.c.value, d.c.color);
+    // A breadboard LED without a colour is drawn red: it is the red LED it shows.
+    if (!r.ok && m === 'led' && d.ledDefault && !d.c.color) {
+      d.value = d.ledDefault;
+      return;
+    }
     if (r.ok) d.value = r.value;
     else d.error = { message: `${d.name}: ${r.error}.`, hint: r.hint };
   }
@@ -250,9 +264,13 @@ export function compileDc(doc: SchematicDoc, getSym: GetSym, nl: Netlist, rt: Si
   const diagnostics: Diagnostic[] = [];
   const byId = new Map(doc.components.map((c) => [c.id, c]));
   const nets = nl.nets;
+  // Breadboard holes are terminals of the board: a pin alone in an otherwise empty strip is as
+  // unconnected as a pin with nothing wired to it (Milestone 6).
+  const boards = new Set(doc.components.filter((c) => isBreadboard(getSym(c.symbolId))).map((c) => c.id));
+  const partTerms = (net: number) => nets[net].terminals.filter((t) => !boards.has(t.component));
   const connected = (net: number, self: string) => {
     const n = nets[net];
-    return n.wires.length > 0 || n.labels.length > 0 || n.junctions.length > 0 || n.terminals.some((t) => t.component !== self);
+    return n.wires.length > 0 || n.labels.length > 0 || n.junctions.length > 0 || partTerms(net).some((t) => t.component !== self);
   };
 
   // 1. Parts that take part in a circuit (power symbols name nets; connectors and loose parts are skipped).
@@ -267,12 +285,13 @@ export function compileDc(doc: SchematicDoc, getSym: GetSym, nl: Netlist, rt: Si
       if (!isGroundSymbol(c, sym)) powerNets.push({ net: ct.pins[0].net, name: powerName(c, sym), c });
       continue;
     }
-    const binding = simBindingOf(sym);
+    const phys = physicalModel(sym, c);
+    const binding = phys ? phys.binding : simBindingOf(sym);
     if (binding?.model === 'connector') continue;
     if (!ct.pins.some((p) => connected(p.net, c.id))) continue; // a loose part (M1 reports it)
     const pinNet: Record<string, number> = {};
     for (const p of ct.pins) pinNet[p.pin] = p.net;
-    parts.push({ c, sym, name: partName(c, sym), binding, cluster: -1, pinNet });
+    parts.push({ c, sym, name: partName(c, sym), binding, cluster: -1, pinNet, ties: phys?.ties, unsupported: phys?.unsupported, ledDefault: phys?.ledDefault });
   }
   parts.sort((a, b) => naturalCompare(a.name, b.name));
   for (const d of parts) {
@@ -332,8 +351,10 @@ export function compileDc(doc: SchematicDoc, getSym: GetSym, nl: Netlist, rt: Si
       diagnostics.push({
         code: 'sim-unsupported',
         severity: hasSource ? 'error' : 'info',
-        message: `${d.name} (${d.sym.name}) has no simulation model${hasSource ? ', so the circuit it is part of is not simulated' : ''}.`,
-        hint: d.sym.id === 'opamp' || d.sym.id === 'comparator'
+        message: d.unsupported
+          ? `${d.name} (${d.sym.name}): ${d.unsupported.message}${hasSource ? ', so the circuit it is part of is not simulated' : ''}.`
+          : `${d.name} (${d.sym.name}) has no simulation model${hasSource ? ', so the circuit it is part of is not simulated' : ''}.`,
+        hint: d.unsupported ? d.unsupported.hint : d.sym.id === 'opamp' || d.sym.id === 'comparator'
           ? `This symbol has no supply pins, so it cannot be simulated${d.sym.id === 'opamp' ? ': use “Op-Amp (with supply pins)” from Integrated Circuits' : ''}.`
           : hasSource ? 'Remove it or replace it with a supported part (resistors, transistors, op-amps with supply pins, 555, diodes, LEDs, switches, sources …).' : undefined,
         at: { components: [d.c.id] },
@@ -382,11 +403,11 @@ export function compileDc(doc: SchematicDoc, getSym: GetSym, nl: Netlist, rt: Si
   }
 
   // 4. Build; a topology error removes its cluster and the build is repeated without it.
-  let built = build(parts.filter((d) => simulated.has(d.cluster)), nets, rt);
+  let built = build(parts.filter((d) => simulated.has(d.cluster)), nets, rt, boards);
   while (built.bad.size) {
     diagnostics.push(...built.topology);
     for (const cl of built.bad) simulated.delete(cl);
-    built = build(parts.filter((d) => simulated.has(d.cluster)), nets, rt);
+    built = build(parts.filter((d) => simulated.has(d.cluster)), nets, rt, boards);
   }
   diagnostics.push(...built.topology, ...built.reference);
 
@@ -445,7 +466,7 @@ interface Built {
 }
 
 /** Elements of the given (valid) parts, reference choice and node numbering. */
-function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime): Built {
+function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime, boards: Set<string>): Built {
   // Elements on "pseudo-nodes": net indices, then inner nodes after them.
   const raw: Element[] = [];
   const rawOwner: Part[] = [];
@@ -514,8 +535,10 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime): Built {
         pm.state = pm.model === 'switch' ? (closed ? 'closed' : 'open') : closed ? 'pressed' : 'released';
         break;
       }
-      case 'spdt': {
-        const t = cfg?.switchThrow === '3' ? 't3' : 't2';
+      case 'spdt':
+      case 'slide': {
+        // Slide switch (breadboard): the common pin connects to the pin on the knob side.
+        const t = (pm.model === 'slide' ? cfg?.switchPosition === 'right' : cfg?.switchThrow === '3') ? 't3' : 't2';
         resistor('c', t, R_ON);
         pm.main = [pin.c, pin[t]];
         pm.state = `common → ${pin[t]}`;
@@ -730,6 +753,12 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime): Built {
         break;
       }
     }
+    // Breadboard parts: legs that are always connected inside the part (tactile button).
+    for (const [x, y] of d.ties ?? []) {
+      const el = add({ kind: 'R', a: d.pinNet[x], b: d.pinNet[y], r: R_ON });
+      into(x, el, 1);
+      into(y, el, -1);
+    }
     models.set(d.c.id, pm);
   }
 
@@ -850,7 +879,7 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime): Built {
         } else {
           // No reference and nothing driving it: genuinely floating (underdetermined).
           for (const k of all) nodeOfPseudo[k] = NET_FLOATING;
-          const visible = all.filter((k) => k < nets.length && nets[k].terminals.length + nets[k].wires.length + nets[k].labels.length >= 2);
+          const visible = all.filter((k) => k < nets.length && nets[k].terminals.filter((t) => !boards.has(t.component)).length + nets[k].wires.length + nets[k].labels.length >= 2);
           if (visible.length) {
             reference.push({
               code: 'sim-floating',

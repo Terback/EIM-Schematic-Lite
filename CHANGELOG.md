@@ -5,6 +5,29 @@ The project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] - V2 development (branch develop/v2, not deployed)
 
+### V2 Milestone 6: breadboard electrical simulation
+- Breadboard circuits simulate with the same engine and models as schematics (design §25).
+  - Each five-hole strip (A–E, F–J) and each power rail is one node: rails run the whole board,
+    as in the Fritzing bus data of the boards our layout follows.
+  - Boards connect to each other only through what is plugged in or wired between them.
+  - Part pins, stretched lead tips, jumper ends and instrument contacts connect wherever they
+    sit in a hole. A pin alone in an empty strip counts as unconnected.
+- Breadboard parts use the schematic models: resistor, capacitors, LED (red by default), diode,
+  tactile button (the legs across the channel are always joined), slide switch (click it while
+  running; undoable) and the new Trimmer Potentiometer (`bb-potentiometer`).
+- TO-92, TO-220 and DIP-8 parts take their pinout from the part number in the value
+  (datasheets): 2N3904, 2N3906, BC547B, BC557B, 2N7000, IRF510, IRF530, IRFZ44N, and the 555
+  timers. Other part numbers, other DIPs, the buzzer and the microphone are reported as
+  unsupported, never guessed.
+- MEGO in its official rail installation, VEGO and Zoolark (with jumper wires) work on the board as
+  in schematics. Tiny solver residue no longer shows as a MEGO current (below 1 nA = 0).
+- Example pairs `examples/v2/29`–`35` (schematic and breadboard versions of the divider, LED +
+  switch, potentiometer + VEGO, RC charging, Zoolark RC low-pass, BJT switch and NE555 astable).
+- The ideal waveform sources no longer carry the keyword "function generator" (they are not instruments):
+  searching it lists Zoolark and the AD9833 module as in V1.
+- Tests: `src/sim/breadboard.test.ts` (numerical equivalence within the documented tolerances,
+  strips and rails, part mapping, editing) and `e2e/breadboard-sim.mjs`.
+
 ### V2 Milestone 5: Virtual Lab on the Go (EIM instruments)
 - MEGO, VEGO and Zoolark are simulated as idealized functional models (design §24). Ranges and
   terminals come from the official documentation only: MEGO [PPS-1024] user documentation,

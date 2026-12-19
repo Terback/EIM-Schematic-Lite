@@ -1,7 +1,7 @@
 // Electrical netlist extraction (V2 Milestone 1): document → nets.
 //
 // ONE connectivity core (a union-find over coincident points) with separate rule modules:
-// `schematicRules` (below) now, physical breadboard rules (strips, rails) in Milestone 5. The
+// `schematicRules` and the physical breadboard rules (strips, rails; Milestone 6). The
 // rules reproduce the editor's complete geometric connection rules, not only where a junction
 // dot is drawn: a wire end meeting another wire end or a pin is connected with or without a dot.
 //
@@ -21,8 +21,8 @@
 //   R9  No Connect markers have no electrical effect (they only change diagnostics).
 //   R10 Shapes, free texts, images, tables, graphics, wire colour / style / layer: never electrical.
 //
-// Breadboard holes are pins of the board component. Without physical rules (M1) a hole joins only
-// what touches it; strips and rails are joined by the Milestone 5 rules.
+// Breadboard holes are pins of the board component. A hole joins what touches it (R2 / R6); the
+// physical rules (Milestone 6, `physicalRules`) join the holes of each strip and rail.
 
 import type { ComponentInstance, Junction, Point, SchematicDoc, SymbolDef, TextItem, Wire } from '../../types';
 import type { GetSym } from '../../editor/tools/docOps';
@@ -132,8 +132,46 @@ export const schematicRules: ConnectivityRules = {
   },
 };
 
+/**
+ * Breadboard strip of a hole id: the five holes A–E of a column, the five holes F–J of a column,
+ * or a whole power rail row (TN / TP / BN / BP). Verified against the internal connections (buses)
+ * of the boards our hole layout follows: Fritzing "Half breadboard" (core/Half_breadboard_v2.fzp:
+ * 60 five-hole strips, 4 rail buses of 25 holes) and "RSR 03MB102" 830 points
+ * (core/breadboard2.fzp: 126 five-hole strips, 4 rail buses of 50 holes), fritzing-parts commit
+ * 27535f2 (data only, nothing copied). Rails run the whole length of both boards (no split).
+ */
+export function breadboardStrip(holeId: string): string | null {
+  const rail = /^(TN|TP|BN|BP)\d+$/.exec(holeId);
+  if (rail) return rail[1];
+  const t = /^([A-J])(\d+)$/.exec(holeId);
+  if (!t) return null;
+  return `${t[1] <= 'E' ? 'AE' : 'FJ'}${t[2]}`;
+}
+
+/**
+ * Physical rules (V2 Milestone 6): the holes of one breadboard that share a metal strip are one
+ * node. What sits in a hole (a part pin, a stretched lead tip, a jumper end, an instrument
+ * contact) already joins that hole by the schematic rules (R2 / R6). Boards never join each other
+ * except through what is plugged in or wired.
+ */
+export const physicalRules: ConnectivityRules = {
+  id: 'physical',
+  apply(ctx) {
+    const first = new Map<string, string>();
+    for (const t of ctx.terms) {
+      if (!t.hole) continue;
+      const strip = breadboardStrip(t.ref.pin);
+      if (!strip) continue;
+      const k = `${t.c.id}\u0001${strip}`;
+      const head = first.get(k);
+      if (head) ctx.uf.union(N.term(head), N.term(t.key));
+      else first.set(k, t.key);
+    }
+  },
+};
+
 export interface ExtractOptions {
-  /** Rule modules in order; default: the schematic rules. Milestone 5 adds the physical rules. */
+  /** Rule modules in order; default: the schematic rules, then the physical breadboard rules. */
   rules?: ConnectivityRules[];
 }
 
@@ -185,7 +223,7 @@ export function extractNetlist(doc: SchematicDoc, getSym: GetSym, opts: ExtractO
     at(j).junctions.push(j);
   }
   const ctx: RuleContext = { doc, getSym, uf, points, wireIndex: new WireIndex(doc.wires.filter((w) => !isZeroLength(w))), terms, at };
-  for (const r of opts.rules ?? [schematicRules]) r.apply(ctx);
+  for (const r of opts.rules ?? [schematicRules, physicalRules]) r.apply(ctx);
 
   // ── Group into nets ──
   interface Group {
@@ -231,7 +269,9 @@ export function extractNetlist(doc: SchematicDoc, getSym: GetSym, opts: ExtractO
     let key: string;
     if (names.length) key = names[0];
     else {
-      const tokens = g.terms.map((t) => terminalToken(t.c, t.sym, t.ref.pin)).sort(naturalCompare);
+      // Named after a part pin rather than a breadboard hole when the net has one.
+      const own = g.terms.filter((t) => !t.hole);
+      const tokens = (own.length ? own : g.terms).map((t) => terminalToken(t.c, t.sym, t.ref.pin)).sort(naturalCompare);
       key = tokens.length ? `N(${tokens[0]})` : `N(wire ${[...g.wires].sort(naturalCompare)[0] ?? g.labels[0]})`;
     }
     return { g, names, key };
@@ -283,7 +323,7 @@ export function extractNetlist(doc: SchematicDoc, getSym: GetSym, opts: ExtractO
   }
 
   // Islands: nets joined through the pins of one component. A breadboard does not join its holes
-  // (its strips are physical rules, Milestone 5).
+  // as a part does (its strips are already nets, by the physical rules).
   const iu = new UnionFind();
   for (const n of nets) iu.add(String(n.index));
   for (const ct of components) {

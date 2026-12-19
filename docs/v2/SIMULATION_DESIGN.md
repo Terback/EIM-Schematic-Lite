@@ -1491,3 +1491,60 @@ Validation:
 - `instrumentsUi.test.ts`: displays, the scope view and exports unchanged.
 - `examples/v2/25`–`28`.
 - `e2e/instruments-sim.mjs` (65 checks, including byte-identical SVG exports while simulating).
+
+## 25. Milestone 6 implementation notes (breadboard simulation)
+
+The breadboard reuses the whole engine: a breadboard circuit is the same document data as any
+other (components, wires), so only connectivity and the part bindings are new.
+
+Connectivity (`src/sim/netlist/extract.ts`):
+- Holes are pins of the board, so a part pin, a stretched lead tip (`instancePins`), a jumper end
+  or an instrument contact in a hole joins that hole by the existing rules (R2 / R6).
+- `physicalRules` (default after `schematicRules`) joins the holes of each strip of one board,
+  by hole id (`breadboardStrip`): A–E of a column, F–J of a column, and each rail row
+  (TN / TP / BN / BP) over the whole board. This deviates from §16.1 (generated `sim.internal`
+  groups): the hole ids already are the single source, so no data is duplicated.
+- Rail continuity, verified for the boards our hole layout follows: Fritzing "Half breadboard"
+  (`core/Half_breadboard_v2.fzp`: 60 five-hole strips, four rail buses of 25 holes) and
+  "RSR 03MB102" 830 points (`core/breadboard2.fzp`: 126 strips, four rail buses of 50 holes),
+  fritzing-parts commit 27535f2. Data only, nothing copied. Both have continuous rails. **To
+  confirm for EIM's own boards** (§17 open facts): if a full-size EIM board splits its rails in
+  the middle, `breadboardStrip` is the one place to change.
+- Boards never join each other except through what is plugged in or wired between them.
+- A pin alone in an otherwise empty strip counts as unconnected (as a pin with nothing wired to
+  it in a schematic): board holes are not counted as partners (`compile.ts`, `connected` and the
+  floating check). Net keys prefer a part pin over a hole (`N(SW1.1)`, not `N(BB1.A5)`).
+
+Parts (`src/sim/models/physical.ts`, `physicalModel`): the same models as the schematic symbols.
+- Resistor, capacitors, LED (default artwork red → `Red` when the instance has no colour), diode,
+  trimmer potentiometer (new part `bb-potentiometer`, pins 1 / wiper 2 / 3, `config.wiper` from
+  pin 1), tactile button (legs 7.62 mm apart always joined: Fritzing
+  `pushbutton_4_horizontal.fzp` buses; pressing joins the sides), slide switch (model `slide`:
+  middle pin to the knob side, `config.switchPosition`).
+- Pinouts that depend on the part number come from the datasheets and are selected by the value:
+  TO-92 2N3904 / 2N3906 E-B-C, BC547B / BC557B C-B-E, 2N7000 S-G-D; TO-220 IRF510 / IRF530 /
+  IRFZ44N G-D-S; DIP-8 NE555 / LM555 / SA555 / NA555 = the standard 555 pinout. Anything else
+  is reported (`sim-unsupported` with a hint), never guessed: e.g. a TO-92 2N2222 (sold with
+  either E-B-C or C-B-E), a DIP-8 LM358, other DIP sizes, buzzer, microphone.
+- Instruments are the same components in both views: MEGO in its official installation (rotation
+  90 on the first rail column: red terminals on TN / BN, black on TP / BP), VEGO and Zoolark
+  connected with jumper wires to their contacts.
+- Design Mode freedom is unchanged: nothing is snapped, refused or added for simulation.
+
+Equivalence (`src/sim/breadboard.test.ts`, examples `examples/v2/29`–`35`, each as
+`…-schematic` and `…-breadboard` with the same refs, values, settings and probe labels):
+divider, LED + switch, loaded potentiometer + VEGO, RC charging, RC low-pass with Zoolark, BJT
+switch, NE555 astable. The breadboard versions differ only by the 1 mΩ contacts they really have
+(MEGO's tied terminal pairs, a slide switch instead of an SPST). Tolerances:
+- DC: each probe within 0.05 % of the schematic value or 100 µV / 100 nA; instrument displays
+  identical.
+- Transient: min / max / mean / peak-to-peak of each probe within 0.5 % of the schematic
+  peak-to-peak (+ 1 mV / 1 µA); frequency within 0.1 %; for the non-oscillating circuits also the
+  value at 200 evenly spaced times within 0.5 % of peak-to-peak.
+- Observed: DC differences ≤ 2 × 10⁻⁴ relative (the BJT collector, 10 µV), transient ≤ 20 µV.
+
+Validation: `breadboard.test.ts` (equivalence, strips / rails on both boards, separate boards,
+stretched lead, part mapping, moving the board / a part, several boards, unsupported parts),
+`examples/v2/29`–`35`, `e2e/breadboard-sim.mjs` (the pairs in the app, MEGO / VEGO / Zoolark on
+the board, slide switch and potentiometer, moving the board and a part with undo / redo,
+save / reopen, exports unchanged while simulating).

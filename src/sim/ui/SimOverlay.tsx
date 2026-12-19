@@ -221,7 +221,7 @@ function hoverText(res: SimRun, hover: NonNullable<ReturnType<typeof useEditor.g
     if (!c) return null;
     const sym = getSym(c.symbolId);
     const name = res.compiled.parts.get(hover.id)?.name ?? c.ref;
-    if (!r) return simBindingOf(sym) ? null : `${name}: no simulation model`;
+    if (!r) return simBindingOf(sym, c) || sym.physical?.kind === 'breadboard' ? null : `${name}: no simulation model`;
     if (r.state === 'floating') return `${name}: floating`;
     if (r.state !== 'ok') return `${name}: ${r.state === 'failed' ? '—' : 'not simulated'}`;
     const parts = [`${name}:`];

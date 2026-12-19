@@ -377,7 +377,7 @@ const AFTER_CONNECTORS: SymbolDef[] = [
       body: vleads(12) + circle(0, 0, 12) + path(glyph) + plus(6, -19, 2.5),
       pins: [{ id: '+', x: 0, y: -30, name: '+' }, { id: '-', x: 0, y: 30, name: '-' }],
       bounds: { x: -12, y: -30, w: 24, h: 60 }, refPos: { x: 18, y: -6 }, valuePos: { x: 18, y: 6 },
-      keywords: ['voltage source', 'waveform', 'function generator', 'source', ...kw],
+      keywords: ['voltage source', 'waveform', 'source', ...kw],
     }),
   ),
   def({

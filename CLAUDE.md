@@ -458,6 +458,17 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
   (`ui/scopeScreen.ts`) is drawn over the official artwork (never edit the SVGs); its viewer rows
   (`scopeProbes`, ids `scope:`) are session only. DC / PWM pins of Zoolark are not simulated
   (warning).
+- Breadboard simulation (Milestone 6, design §25): `physicalRules` (default after `schematicRules`)
+  joins the holes of each strip by hole id (`breadboardStrip`: A–E / F–J of a column, each rail row
+  over the whole board, as the Fritzing bus data of the boards our layout follows; EIM's own rail
+  continuity still to confirm). Pins, lead tips, jumper ends and instrument contacts join a hole by
+  coincidence; board holes never count as partners (a pin alone in a strip is unconnected).
+  Breadboard parts map to the schematic models in `models/physical.ts` (`physicalModel`, used by
+  `simBindingOf(sym, c)`): TO-92 / TO-220 / DIP-8 pinouts only from a datasheet per part number in
+  the value, anything else `sim-unsupported`; never add a pinout without its source. Button legs
+  across the channel are `ties` (R_ON); the slide switch is model `slide` (`config.switchPosition`).
+  Equivalence pairs `examples/v2/29`–`35` (`breadboardPairs` in `examples/build.ts`) are
+  compared by `src/sim/breadboard.test.ts` with the documented tolerances.
 - LTspice reference (`scripts/ltspice-reference.mjs`): runs a locally installed LTspice in batch
   mode on netlists the script writes and stores only numbers in
   `src/sim/fixtures/ltspice-reference.json`. Never copy LTspice models, libraries or other
@@ -465,10 +476,10 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
   changes.
 - Tests: `src/sim/dc.test.ts` (accuracy), `tran.test.ts` (analytical transient solutions),
   `tranUi.test.ts`, `probes.test.ts`, `analog.test.ts` (devices: analytical + LTspice fixture),
-  `instruments.test.ts` / `instrumentsUi.test.ts` (M5),
+  `instruments.test.ts` / `instrumentsUi.test.ts` (M5), `breadboard.test.ts` (M6),
   `examples/examples.test.ts` (every `examples/v2` file;
   regenerate with `UPDATE_V2_EXAMPLES=1 npx vitest run src/sim/examples`).
-  Browser checks: `e2e/sim.mjs`, `e2e/transient.mjs`, `e2e/analog.mjs`, `e2e/instruments-sim.mjs`.
+  Browser checks: `e2e/sim.mjs`, `e2e/transient.mjs`, `e2e/analog.mjs`, `e2e/instruments-sim.mjs`, `e2e/breadboard-sim.mjs`.
 
 ## Interaction rules (do not break)
 

@@ -233,9 +233,9 @@ export const toggleSim = () => (useSim.getState().running ? stopSim() : startSim
 
 // ───────────── Interactive parts ─────────────
 
-const modelOf = (c: ComponentInstance) => simBindingOf(useEditor.getState().getSym(c.symbolId))?.model;
+const modelOf = (c: ComponentInstance) => simBindingOf(useEditor.getState().getSym(c.symbolId), c)?.model;
 
-/** Toggle a switch (SPST open / closed, SPDT throw): an ordinary undoable document edit. */
+/** Toggle a switch (SPST open / closed, SPDT throw, slide switch knob): an ordinary undoable document edit. */
 export function toggleSwitch(id: string): boolean {
   const s = useEditor.getState();
   const c = s.doc.components.find((x) => x.id === id);
@@ -248,6 +248,10 @@ export function toggleSwitch(id: string): boolean {
   } else if (m === 'spdt') {
     const { switchThrow: _t, ...rest } = c.config ?? {};
     config = c.config?.switchThrow === '3' ? rest : { ...rest, switchThrow: '3' };
+  } else if (m === 'slide') {
+    // Breadboard slide switch: the knob position (stored only when right, as Properties stores it).
+    const { switchPosition: _p, ...rest } = c.config ?? {};
+    config = c.config?.switchPosition === 'right' ? rest : { ...rest, switchPosition: 'right' };
   } else return false;
   if (config && !Object.keys(config).length) config = undefined;
   s.commit(updateComponent(s.doc, id, { config }));
@@ -303,7 +307,7 @@ export function simClick(hit: Hit, at?: Point): void {
   const s = useEditor.getState();
   const c = s.doc.components.find((x) => x.id === hit.id);
   const sym = c && s.getSym(c.symbolId);
-  const m = sym && simBindingOf(sym)?.model;
+  const m = sym && simBindingOf(sym, c)?.model;
   if (!c || !sym || !at) return;
   const local = worldToLocal(at, c);
   if (m === 'mego') {
@@ -396,7 +400,7 @@ export function probeClick(raw: Point, hit: Hit | null, pickWorld: number): void
       return;
     }
     const c = s.doc.components.find((x) => x.id === hit.id);
-    const pm = c && simBindingOf(s.getSym(c.symbolId));
+    const pm = c && simBindingOf(s.getSym(c.symbolId), c);
     if (!c || !pm || pm.model === 'connector') {
       s.showToast('This part has no simulation model: click one of its pins to measure a voltage.');
       return;

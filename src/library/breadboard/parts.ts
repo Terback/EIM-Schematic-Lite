@@ -224,6 +224,22 @@ const slideSwitchBody = (() => {
 })();
 const slideKnobX = (SLIDE.slot - SLIDE.knob) / 2;
 
+/**
+ * Trimmer potentiometer seen from above (V2): square body, round adjuster with a slot, three pins
+ * in one row along the lower edge (pin 2, the middle one, is the wiper). Original artwork.
+ */
+const TRIM = { s: mm(9.5), knob: mm(3.4), bottom: 4 };
+const trimpotBody = (() => {
+  const { s, knob, bottom } = TRIM;
+  const cy = bottom - s / 2;
+  return (
+    `<rect x="${n(-s / 2)}" y="${n(bottom - s)}" width="${n(s)}" height="${n(s)}" rx="1.2" fill="#2f6fd0" stroke="#1d4f9e" stroke-width="0.7"/>` +
+    `<circle cx="0" cy="${n(cy)}" r="${n(knob)}" fill="#e8e3d3" stroke="#b9b29c" stroke-width="0.6"/>` +
+    `<path d="M${n(-knob * 0.7)} ${n(cy)}H${n(knob * 0.7)}M0 ${n(cy - knob * 0.7)}V${n(cy + knob * 0.7)}" stroke="#8d866f" stroke-width="1.1" stroke-linecap="round"/>` +
+    [-10, 0, 10].map((x) => `<circle cx="${x}" cy="0" r="1.2" fill="#c7c9cd" stroke="#8e9198" stroke-width="0.4"/>`).join('')
+  );
+})();
+
 /** TO-220 MOSFET, front view standing on its leads (pins at y = 0), metal tab with hole on top. */
 const TO220 = { w: mm(10), body: mm(9), tab: mm(6.3), hole: mm(3.7) / 2, leads: 8 };
 const to220Body = (() => {
@@ -446,6 +462,14 @@ export const BREADBOARD_SYMBOLS: SymbolDef[] = [
     description: 'Miniature 3-pin SPDT slide switch seen from above, pins 2.54 mm apart in one row. The knob position (left / right) is set in Properties; on typical switches the middle pin connects to the pin on the knob side. Illustration only.',
     physical: { slider: { y: 0, w: SLIDE.knob, h: 7, x: { left: -slideKnobX, right: slideKnobX } } },
     hideValue: true,
+  }),
+  part({
+    id: 'bb-potentiometer', name: 'Trimmer Potentiometer (3-pin)', category: 'Switches & Controls', refPrefix: 'RV', defaultValue: '10k',
+    body: trimpotBody,
+    pins: [{ id: '1', x: -10, y: 0, name: 'Pin 1 (end)' }, { id: '2', x: 0, y: 0, name: 'Pin 2 (middle, wiper)' }, { id: '3', x: 10, y: 0, name: 'Pin 3 (end)' }],
+    bounds: { x: -TRIM.s / 2 - 0.5, y: TRIM.bottom - TRIM.s - 0.5, w: TRIM.s + 1, h: TRIM.s + 1 }, refPos: { x: 0, y: TRIM.bottom - TRIM.s - 6 }, valuePos: { x: 0, y: 11 },
+    keywords: ['potentiometer', 'pot', 'trimmer', 'trimpot', 'variable resistor', 'preset', 'physical', 'breadboard'],
+    description: 'Trimmer potentiometer seen from above, three pins 2.54 mm apart in one row; the middle pin (2) is the wiper. The value is the end-to-end resistance (e.g. 10k). While simulating, the wiper is set in the panel.',
   }),
   part({
     id: 'bb-mosfet-to220', name: 'MOSFET (TO-220, 3-pin)', category: 'Semiconductors', refPrefix: 'Q', defaultValue: 'MOSFET',

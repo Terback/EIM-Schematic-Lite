@@ -63,12 +63,12 @@ export function SimPanel() {
         : `${res.stats.nodes} ${res.stats.nodes === 1 ? 'node' : 'nodes'} · ${ms < 1 ? '<1' : Math.round(ms)} ms`;
 
   const controls = doc.components
-    .map((c) => ({ c, model: simBindingOf(getSym(c.symbolId))?.model, name: partName(c, getSym(c.symbolId)) }))
-    .filter((x) => x.model === 'switch' || x.model === 'spdt' || x.model === 'pushbutton' || x.model === 'potentiometer')
+    .map((c) => ({ c, model: simBindingOf(getSym(c.symbolId), c)?.model, name: partName(c, getSym(c.symbolId)) }))
+    .filter((x) => x.model === 'switch' || x.model === 'spdt' || x.model === 'slide' || x.model === 'pushbutton' || x.model === 'potentiometer')
     .sort((a, b) => naturalCompare(a.name, b.name));
   const probes = doc.probes ?? [];
   const instruments = doc.components
-    .map((c) => ({ c, model: simBindingOf(getSym(c.symbolId))?.model, name: partName(c, getSym(c.symbolId)) }))
+    .map((c) => ({ c, model: simBindingOf(getSym(c.symbolId), c)?.model, name: partName(c, getSym(c.symbolId)) }))
     .filter((x) => x.model === 'mego' || x.model === 'vego' || x.model === 'zoolark')
     .sort((a, b) => naturalCompare(a.name, b.name));
 
@@ -179,6 +179,11 @@ export function SimPanel() {
                   {model === 'spdt' && (
                     <button className="rounded bg-slate-200 px-2 py-0.5 text-slate-700" onClick={() => toggleSwitch(c.id)} data-testid="switch-toggle">
                       Common → {c.config?.switchThrow === '3' ? '3' : '2'}
+                    </button>
+                  )}
+                  {model === 'slide' && (
+                    <button className="rounded bg-slate-200 px-2 py-0.5 text-slate-700" onClick={() => toggleSwitch(c.id)} data-testid="switch-toggle">
+                      Knob {c.config?.switchPosition === 'right' ? 'right (2 → 3)' : 'left (2 → 1)'}
                     </button>
                   )}
                   {model === 'pushbutton' && (

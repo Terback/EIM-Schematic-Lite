@@ -13,6 +13,8 @@ import { instancePins } from '../../editor/geometry/leads';
 import { localToWorld } from '../../editor/geometry/orientation';
 import type { SymbolDef } from '../../types';
 import { MEGO, VEGO, ZOOLARK } from '../testSymbols';
+import { settleMounts } from '../../editor/tools/breadboard';
+import { isBreadboard } from '../../library/breadboard';
 
 /** Official EIM instrument definitions (loaded from public/library like the app loads them). */
 const OFFICIAL: Record<string, SymbolDef> = { [MEGO.id]: MEGO, [VEGO.id]: VEGO, [ZOOLARK.id]: ZOOLARK };
@@ -117,6 +119,43 @@ class Sheet {
     return this.probe({ kind: 'current', component: this.parts[ref].id, label, color });
   }
 
+  /**
+   * Breadboard part (Milestone 6): placed so that `pin` sits exactly on `hole` ("BB1.C10"); every
+   * other pin must land on a hole too (an error otherwise), as when seating a part by hand.
+   */
+  seat(symbolId: string, ref: string, value: string, hole: string, rotation: Rotation = 0, patch: Partial<ComponentInstance> = {}, pin = '1') {
+    this.place(symbolId, ref, value, 0, 0, rotation, patch);
+    const at = this.p(`${ref}.${pin}`);
+    const to = this.p(hole);
+    const c = { ...this.parts[ref], x: to.x - at.x, y: to.y - at.y };
+    this.parts[ref] = c;
+    this.doc = { ...this.doc, components: this.doc.components.map((x) => (x.id === c.id ? c : x)) };
+    const holes = new Set<string>();
+    for (const b of this.doc.components) {
+      const bs = symOf(b.symbolId);
+      if (isBreadboard(bs)) for (const h of bs.pins) holes.add(key(this.p(`${b.ref}.${h.id}`)));
+    }
+    for (const q of symOf(symbolId).pins) if (!holes.has(key(this.p(`${ref}.${q.id}`)))) throw new Error(`${ref}.${q.id} is not on a hole`);
+    return this;
+  }
+
+  /** Curved jumper wire between two terminals / holes ("REF.pin"), bowed by `bow` world units. */
+  jumper(from: Point | string, to: Point | string, color: string, bow = 12) {
+    const a = typeof from === 'string' ? this.p(from) : from;
+    const b = typeof to === 'string' ? this.p(to) : to;
+    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const via = { x: Math.round((a.x + b.x) / 2 + ((b.y - a.y) / len) * bow), y: Math.round((a.y + b.y) / 2 - ((b.x - a.x) / len) * bow) };
+    const w = { id: `jw-${this.doc.wires.length + 1}`, a, b, color, style: 'jumper' as const, route: 'curve' as const, via: [via], capA: 'male' as const, capB: 'male' as const };
+    this.doc = { ...this.doc, wires: [...this.doc.wires, w] };
+    return this;
+  }
+
+  /** Mount every seated part on its board (as placing them in the editor does). */
+  mountAll() {
+    this.doc = settleMounts(this.doc, this.doc.components.map((c) => c.id), symOf);
+    return this;
+  }
+
   setup(simSetup: SimSetup) {
     this.doc = { ...this.doc, simSetup };
     return this;
@@ -128,6 +167,8 @@ class Sheet {
     return this;
   }
 }
+
+const key = (p: Point) => `${Math.round(p.x * 1000)},${Math.round(p.y * 1000)}`;
 
 const BLUE = '#2563eb';
 const RED = '#dc2626';
@@ -975,6 +1016,259 @@ function meterMistakes(): Example {
   return { file: '28-meter-mistakes', doc: s.doc, expect: {}, problems: ['sim-instrument', 'sim-rating', 'sim-short-circuit'], inst: { M1: 'OL' } };
 }
 
+// ───────────── Milestone 6: breadboard circuits and their schematic equivalents ─────────────
+//
+// Each circuit exists twice, as a schematic (…-schematic) and built on a half breadboard
+// (…-breadboard), with the same part refs, values, settings and probe labels;
+// src/sim/breadboard.test.ts simulates both and compares them numerically. The breadboard
+// versions power the board from MEGO in its official installation (rotation 90 on the first rail
+// column): its red terminals sit on TN / BN (+), its black ones on TP / BP (−).
+
+const BLACK = '#111111';
+const RC_TRAN: TranCheck[] = [
+  { probe: 'Vc', at: 1, text: '3.161 V' },
+  { probe: 'Vc', at: 5, text: '4.966 V' },
+  { probe: 'I(R1)', at: 1, text: '183.9 µA' },
+];
+const TIMER_TRAN: TranCheck[] = [
+  { probe: 'Vc', measure: 'max', from: 0.3, to: 1, text: '6.000 V' },
+  { probe: 'Vc', measure: 'min', from: 0.3, to: 1, text: '3.000 V' },
+  { probe: 'Vout', measure: 'frequency', from: 0.3, to: 1, text: '6.759 Hz' },
+];
+const YELLOW = '#ca8a04';
+
+/** MEGO U? at (200, 200) with a '+' label wire and its − terminal on GND. */
+function megoSchem(s: Sheet, ref: string, volts: number, net: string) {
+  s.place(MEGO.id, ref, 'MEGO', 200, 200, 0, { config: { outputVoltage: volts } });
+  s.wire(`${ref}.terminal-1`, { x: 290, y: 330 }, { x: 380, y: 330 }).label(net, 380, 330);
+  s.gnd(`${ref}.terminal-2`, 100);
+  return s;
+}
+
+/** A half breadboard BB1 at (600, 260) powered by MEGO `ref` in its official rail installation. */
+function megoBoard(s: Sheet, ref: string, volts: number) {
+  s.place('bb-half-400', 'BB1', '', 600, 260);
+  return s.seat(MEGO.id, ref, 'MEGO', 'BB1.TN2', 90, { config: { outputVoltage: volts } }, 'terminal-1');
+}
+
+const bbNotes = (s: Sheet, title: string, lines: string[]) =>
+  s.notes(100, 560, [title, ...lines, 'The equivalent schematic and breadboard files give the same readings (src/sim/breadboard.test.ts).']);
+
+function dividerSchem(): Example {
+  const s = megoSchem(new Sheet(), 'U1', 9, '+9V').place('resistor_us', 'R1', '1k', 500, 150, V).place('resistor_us', 'R2', '2k', 500, 250, V);
+  s.wire({ x: 500, y: 90 }, 'R1.1').label('+9V', 500, 90).wire('R1.2', 'R2.1').gnd('R2.2');
+  s.probeV('R2.1', 'Vout', BLUE).probeI('R1', 'I(R1)', GREEN);
+  s.notes(100, 470, ['Voltage divider (schematic)', 'MEGO 9 V across R1 1k + R2 2k: Vout = 9 V × 2k / 3k = 6.000 V, I = 3.000 mA.', 'Compare with 29-divider-breadboard: the same circuit on a breadboard.']);
+  return { file: '29-divider-schematic', doc: s.doc, expect: { Vout: '6.000 V', 'I(R1)': '3.000 mA' }, inst: { U1: '9.000 V 3.000 mA' } };
+}
+
+function dividerBoard(): Example {
+  const s = megoBoard(new Sheet(), 'U1', 9).seat('bb-resistor', 'R1', '1k', 'BB1.C10').seat('bb-resistor', 'R2', '2k', 'BB1.D14');
+  s.jumper('BB1.BN9', 'BB1.A10', RED).jumper('BB1.BP17', 'BB1.A18', BLACK).mountAll();
+  s.probeV('R2.1', 'Vout', BLUE).probeI('R1', 'I(R1)', GREEN);
+  bbNotes(s, 'Voltage divider on a breadboard', [
+    'MEGO (9 V) sits on the power rails: red terminals on TN / BN (+), black on TP / BP (−). Each column of five holes',
+    '(A–E, F–J) is one metal strip: R1 (columns 10–14) and R2 (14–18) share column 14, the jumpers bring + and −.',
+    'Press Run DC: Vout = 6.000 V. Drag R2 a few holes to the left: column 14 no longer joins it (open circuit).',
+  ]);
+  return { file: '29-divider-breadboard', doc: s.doc, expect: { Vout: '6.000 V', 'I(R1)': '3.000 mA' }, inst: { U1: '9.000 V 3.000 mA' } };
+}
+
+function ledSwitchSchem(): Example {
+  const s = megoSchem(new Sheet(), 'U1', 5, '+5V')
+    .place('switch_spst', 'SW1', 'SPST', 460, 150, 0, { config: { switchClosed: true } })
+    .place('resistor_us', 'R1', '330', 560, 150)
+    .place('led', 'D1', 'Red', 620, 220, V);
+  s.wire({ x: 400, y: 150 }, 'SW1.1').label('+5V', 400, 150).wire('SW1.2', 'R1.1').wire('R1.2', { x: 620, y: 150 }, 'D1.A').gnd('D1.K');
+  s.probeV('D1.A', 'V(LED)', RED).probeI('D1', 'I(D1)', GREEN);
+  s.notes(100, 470, ['LED and switch (schematic)', 'MEGO 5 V → switch (closed) → 330 Ω → red LED. Click the switch while running to open it.', 'Compare with 30-led-switch-breadboard.']);
+  return { file: '30-led-switch-schematic', doc: s.doc, expect: { 'V(LED)': '1.857 V', 'I(D1)': '9.525 mA' }, inst: { U1: '5.000 V 9.525 mA' } };
+}
+
+function ledSwitchBoard(): Example {
+  const s = megoBoard(new Sheet(), 'U1', 5)
+    .seat('bb-slide-switch', 'SW1', 'Slide switch', 'BB1.C5', 0, { config: { switchPosition: 'right' } })
+    .seat('bb-resistor', 'R1', '330', 'BB1.D7')
+    .seat('bb-led', 'D1', 'Red', 'BB1.C11');
+  s.jumper('BB1.BN5', 'BB1.A6', RED).jumper('BB1.A12', 'BB1.BP12', BLACK).mountAll();
+  s.probeV('D1.1', 'V(LED)', RED).probeI('D1', 'I(D1)', GREEN);
+  bbNotes(s, 'LED and slide switch on a breadboard', [
+    'The slide switch joins its middle pin (column 6, from the + rail) to the right pin (column 7) when the knob is right,',
+    'to the left pin (column 5) when it is left. Click the switch while running: the LED goes out (knob left).',
+    'R1 330 Ω runs from column 7 to 11; the LED anode is in column 11, its cathode in 12, wired to the − rail.',
+  ]);
+  return { file: '30-led-switch-breadboard', doc: s.doc, expect: { 'V(LED)': '1.857 V', 'I(D1)': '9.525 mA' }, inst: { U1: '5.000 V 9.525 mA' } };
+}
+
+function potSchem(): Example {
+  const s = megoSchem(new Sheet(), 'U1', 5, '+5V')
+    .place('potentiometer', 'RV1', '10k', 500, 200, V, { config: { wiper: 30 } })
+    .place('resistor_us', 'R2', '10k', 600, 250, V)
+    .place(VEGO.id, 'M1', 'VEGO', 750, 240, 0, { config: { measurementMode: 'V' } });
+  s.wire({ x: 500, y: 130 }, 'RV1.1').label('+5V', 500, 130).gnd('RV1.2');
+  s.wire('RV1.3', { x: 600, y: 200 }, 'R2.1').gnd('R2.2');
+  s.wire('M1.right-terminal', { x: 780, y: 200 }, { x: 600, y: 200 }).gnd('M1.center-terminal', 80);
+  s.probeV('RV1.3', 'Vw', BLUE).probeI('R2', 'I(R2)', GREEN);
+  s.notes(100, 470, ['Loaded potentiometer (schematic)', '10k potentiometer at 30 % (from pin 1, + side) with a 10k load: Vw = 5 V × (7k ∥ 10k) / (3k + 7k ∥ 10k) ≈ 2.893 V.', 'Compare with 31-potentiometer-breadboard.']);
+  return { file: '31-potentiometer-schematic', doc: s.doc, expect: { Vw: '2.893 V', 'I(R2)': '289.3 µA' }, inst: { M1: '2.893 V', U1: '5.000 V 702.5 µA' } };
+}
+
+function potBoard(): Example {
+  const s = megoBoard(new Sheet(), 'U1', 5)
+    .seat('bb-potentiometer', 'RV1', '10k', 'BB1.C20', 0, { config: { wiper: 30 } })
+    .seat('bb-resistor', 'R2', '10k', 'BB1.D21')
+    .place(VEGO.id, 'M1', 'VEGO', 540, 480, 0, { config: { measurementMode: 'V' } });
+  s.jumper('BB1.BN20', 'BB1.A20', RED).jumper('BB1.A22', 'BB1.BP22', BLACK).jumper('BB1.A25', 'BB1.BP26', BLACK);
+  s.jumper('M1.right-terminal', 'BB1.B21', RED, 20).jumper('M1.center-terminal', 'BB1.BP27', BLACK, -20).mountAll();
+  s.probeV('RV1.2', 'Vw', BLUE).probeI('R2', 'I(R2)', GREEN);
+  bbNotes(s, 'Trimmer potentiometer on a breadboard', [
+    'RV1: pin 1 (column 20) on +, wiper (column 21), pin 3 (column 22) on −. R2 10k loads the wiper (columns 21–25).',
+    'VEGO (V) measures the wiper: red lead (VΩ) in column 21, black (COM) on the − rail. Drag the wiper in the panel.',
+  ]);
+  return { file: '31-potentiometer-breadboard', doc: s.doc, expect: { Vw: '2.893 V', 'I(R2)': '289.3 µA' }, inst: { M1: '2.893 V', U1: '5.000 V 702.5 µA' } };
+}
+
+function rcSchem(): Example {
+  const s = megoSchem(new Sheet(), 'U1', 5, '+5V')
+    .place('resistor_us', 'R1', '10k', 460, 150)
+    .place('capacitor_pol', 'C1', '100u', 520, 220, V)
+    .setup({ ...TRAN, stop: 5, start: 'zero' });
+  s.wire({ x: 400, y: 150 }, 'R1.1').label('+5V', 400, 150).wire('R1.2', { x: 520, y: 150 }, 'C1.1').gnd('C1.2');
+  s.probeV('C1.1', 'Vc', BLUE).probeI('R1', 'I(R1)', GREEN);
+  s.notes(100, 470, ['RC charging (schematic)', 'MEGO 5 V charges C1 100 µF through R1 10k from empty: τ = 1 s, Vc(1 s) = 3.161 V.', 'Compare with 32-rc-charging-breadboard.']);
+  return { file: '32-rc-charging-schematic', doc: s.doc, expect: {}, tran: RC_TRAN };
+}
+
+function rcBoard(): Example {
+  const s = megoBoard(new Sheet(), 'U1', 5)
+    .seat('bb-resistor', 'R1', '10k', 'BB1.C10')
+    .seat('bb-cap-electrolytic', 'C1', '100u', 'BB1.D14')
+    .setup({ ...TRAN, stop: 5, start: 'zero' });
+  s.jumper('BB1.BN9', 'BB1.A10', RED).jumper('BB1.A15', 'BB1.BP15', BLACK).mountAll();
+  s.probeV('C1.1', 'Vc', BLUE).probeI('R1', 'I(R1)', GREEN);
+  bbNotes(s, 'RC charging on a breadboard', [
+    'R1 10k (columns 10–14) charges the electrolytic C1 100 µF (+ in column 14, − in 15) from MEGO 5 V.',
+    'Press Run (Transient, starts discharged): Vc reaches 63 % (3.161 V) after τ = R × C = 1 s.',
+  ]);
+  return { file: '32-rc-charging-breadboard', doc: s.doc, expect: {}, tran: RC_TRAN };
+}
+
+const ZOOLARK_LP = { instrumentMode: 'oscilloscope', waveform: 'sine', amplitude: '2', frequency: '1', frequencyUnit: 'kHz', dcOffset: '0', showValues: true } as const;
+
+function zoolarkSchem(): Example {
+  const ex = zoolarkLowPass();
+  return { ...ex, file: '33-zoolark-low-pass-schematic' };
+}
+
+function zoolarkBoard(): Example {
+  const s = new Sheet()
+    .place('bb-half-400', 'BB1', '', 600, 260)
+    .seat('bb-resistor', 'R1', '1k', 'BB1.C10')
+    .seat('bb-cap-ceramic', 'C1', '159n', 'BB1.D14')
+    .place(ZOOLARK.id, 'Z1', 'Zoolark', 420, 470, 0, { config: ZOOLARK_LP })
+    .setup({ ...TRAN, stop: 0.01 });
+  s.jumper('Z1.wav', 'BB1.A10', YELLOW, 25).jumper('Z1.ch1', 'BB1.B10', '#f2c94c', 25).jumper('Z1.ch2', 'BB1.A14', '#27c7d9', 25);
+  s.jumper('BB1.A16', 'BB1.BP16', BLACK).jumper('Z1.gnd', 'BB1.BP14', BLACK, -15).jumper('Z1.gnd-ch1', 'BB1.BP15', BLACK, -15).jumper('Z1.gnd-ch2', 'BB1.BP17', BLACK, -15).mountAll();
+  s.probeV('R1.1', 'Vin', BLUE).probeV('C1.1', 'Vout', RED);
+  bbNotes(s, 'Zoolark RC low-pass on a breadboard', [
+    'WAV (1 kHz sine, 2 V) feeds R1 1k (columns 10–14); C1 159 nF (columns 14–16) goes to the bottom − rail, which',
+    "the Zoolark grounds use as the common return. CH1 watches the input (column 10), CH2 the output (column 14).",
+  ]);
+  return { file: '33-zoolark-low-pass-breadboard', doc: s.doc, expect: {}, tran: zoolarkLowPass().tran };
+}
+
+function bjtSchem(): Example {
+  const s = megoSchem(new Sheet(), 'U1', 5, '+5V')
+    .place('switch_spst', 'SW1', 'SPST', 400, 250, 0, { config: { switchClosed: true } })
+    .place('resistor_us', 'RB', '10k', 500, 250)
+    .place('npn', 'Q1', '2N3904', 600, 250)
+    .place('led', 'D1', 'Red', 610, 160, V)
+    .place('resistor_us', 'RLED', '330', 610, 70, V);
+  s.wire({ x: 350, y: 250 }, 'SW1.1').label('+5V', 350, 250).wire('SW1.2', 'RB.1').wire('RB.2', 'Q1.B').gnd('Q1.E');
+  s.wire('D1.K', 'Q1.C').wire('RLED.2', 'D1.A').wire('RLED.1', { x: 610, y: 20 }).label('+5V', 610, 20);
+  s.probeV('Q1.C', 'Vce', BLUE).probeV('Q1.B', 'Vbe', ORANGE).probeI('D1', 'I(D1)', GREEN);
+  s.notes(100, 470, ['BJT switch (schematic)', 'The switch drives the 2N3904 base through 10k; the transistor saturates and lights the LED (330 Ω).', 'Compare with 34-bjt-switch-breadboard.']);
+  return { file: '34-bjt-switch-schematic', doc: s.doc, expect: { Vce: '54.04 mV', Vbe: '728.1 mV', 'I(D1)': '9.368 mA' }, inst: { U1: '5.000 V 9.795 mA' } };
+}
+
+function bjtBoard(): Example {
+  const s = megoBoard(new Sheet(), 'U1', 5)
+    .seat('bb-slide-switch', 'SW1', 'Slide switch', 'BB1.C3', 0, { config: { switchPosition: 'right' } })
+    .seat('bb-resistor', 'RB', '10k', 'BB1.D5')
+    .seat('bb-to92', 'Q1', '2N3904', 'BB1.C8')
+    .seat('bb-led', 'D1', 'Red', 'BB1.E11', 180)
+    .seat('bb-resistor', 'RLED', '330', 'BB1.A11');
+  s.jumper('BB1.BN4', 'BB1.A4', RED).jumper('BB1.A8', 'BB1.BP8', BLACK).jumper('BB1.A15', 'BB1.BN15', RED).mountAll();
+  s.probeV('Q1.3', 'Vce', BLUE).probeV('Q1.2', 'Vbe', ORANGE).probeI('D1', 'I(D1)', GREEN);
+  bbNotes(s, 'BJT switch on a breadboard', [
+    '2N3904 (TO-92, flat side facing you: E B C) in columns 8 / 9 / 10. The slide switch feeds RB 10k (columns 5–9)',
+    'into the base; the LED (anode column 11, cathode column 10) and RLED 330 Ω (columns 11–15) hang from the + rail.',
+    'Click the switch while running: knob left opens the base circuit and the LED goes out.',
+  ]);
+  return { file: '34-bjt-switch-breadboard', doc: s.doc, expect: { Vce: '54.05 mV', Vbe: '728.1 mV', 'I(D1)': '9.368 mA' }, inst: { U1: '5.000 V 9.795 mA' } };
+}
+
+function timerSchem(): Example {
+  const s = new Sheet()
+    .place('ne555', 'U1', 'NE555', 400, 250)
+    .place('resistor_us', 'R1', '1k', 560, 150, V)
+    .place('resistor_us', 'R2', '10k', 560, 250, V)
+    .place('capacitor_pol', 'C1', '10u', 560, 350, V)
+    .place('resistor_us', 'RLED', '470', 720, 230, V)
+    .place('led', 'D1', 'Red', 720, 320, V)
+    .place('capacitor', 'C2', '10n', 330, 330, V)
+    .place(MEGO.id, 'U2', 'MEGO', 120, 300, 0, { config: { outputVoltage: 9 } })
+    .setup({ ...TRAN, stop: 1 });
+  s.wire('U2.terminal-1', { x: 210, y: 420 }, { x: 260, y: 420 }).label('+9V', 260, 420).gnd('U2.terminal-2', 60);
+  s.wire({ x: 340, y: 100 }, { x: 560, y: 100 }, 'R1.1').label('+9V', 340, 100);
+  s.wire('U1.8', { x: 390, y: 100 }).wire('U1.4', { x: 410, y: 140 }, { x: 390, y: 140 });
+  s.wire('U1.3', { x: 480, y: 240 }).label('OUT', 480, 240);
+  s.wire({ x: 720, y: 180 }, 'RLED.1').label('OUT', 720, 180).wire('RLED.2', 'D1.A');
+  s.wire('U1.7', { x: 500, y: 260 }, { x: 500, y: 200 }, { x: 560, y: 200 });
+  s.wire('U1.5', { x: 330, y: 270 }, 'C2.1');
+  s.gnd('U1.1').gnd('D1.K').gnd('C2.2');
+  s.wire('R1.2', 'R2.1').wire('R2.2', 'C1.1').gnd('C1.2');
+  s.wire('U1.2', { x: 300, y: 230 }, { x: 300, y: 450 }, { x: 620, y: 450 }, { x: 620, y: 300 }, { x: 560, y: 300 }).wire('U1.6', { x: 300, y: 250 });
+  s.probeV('C1.1', 'Vc', BLUE).probeV('U1.3', 'Vout', RED).probeI('D1', 'I(D1)', GREEN);
+  s.notes(100, 520, ['NE555 astable (schematic)', 'R1 1k, R2 10k, C1 10 µF from MEGO 9 V: f ≈ 1.44 / ((R1 + 2 R2) C1) ≈ 6.9 Hz. C2 10n decouples CV.', 'Compare with 35-555-astable-breadboard.']);
+  return { file: '35-555-astable-schematic', doc: s.doc, expect: {}, tran: TIMER_TRAN };
+}
+
+function timerBoard(): Example {
+  const s = megoBoard(new Sheet(), 'U2', 9)
+    .seat('bb-dip-8', 'U1', 'NE555', 'BB1.E10')
+    .seat('bb-resistor', 'R1', '1k', 'BB1.J11', 90)
+    .seat('bb-resistor', 'R2', '10k', 'BB1.H11')
+    .seat('bb-cap-electrolytic', 'C1', '10u', 'BB1.D11', 180)
+    .seat('bb-resistor', 'RLED', '470', 'BB1.B12')
+    .seat('bb-led', 'D1', 'Red', 'BB1.C16')
+    // C2 stands on CV (J13); its other lead is stretched to the top − rail (TP14).
+    .seat('bb-cap-ceramic', 'C2', '10n', 'BB1.J13', 90, { leads: { '2': { x: 20, y: 10 } } })
+    .setup({ ...TRAN, stop: 1 });
+  s.jumper('BB1.J10', 'BB1.TN10', RED).jumper('BB1.A13', 'BB1.BN12', RED).jumper('BB1.A10', 'BB1.BP10', BLACK);
+  s.jumper('BB1.G15', 'BB1.G12', YELLOW, 10).jumper('BB1.C11', 'BB1.I12', BLUE, 25).jumper('BB1.A17', 'BB1.BP17', BLACK).mountAll();
+  s.probeV('C1.1', 'Vc', BLUE).probeV('U1.3', 'Vout', RED).probeI('D1', 'I(D1)', GREEN);
+  bbNotes(s, 'NE555 astable on a breadboard', [
+    'The NE555 (DIP-8) straddles the centre gap, pin 1 in E10: GND, TRIG, OUT, RESET in row E (columns 10–13), VCC, DIS,',
+    'THR, CV in row F. R1 1k stands from the top + rail to DIS (column 11), R2 10k from DIS to column 15, jumpered to',
+    'THR (column 12); the blue jumper joins TRIG and THR. C1 10 µF (+ column 11, − column 10 = GND). OUT drives the LED; C2 10 nF (stretched lead) decouples CV.',
+  ]);
+  return { file: '35-555-astable-breadboard', doc: s.doc, expect: {}, tran: TIMER_TRAN };
+}
+
+/** The Milestone 6 equivalence pairs: [schematic, breadboard]. */
+export function breadboardPairs(): [Example, Example][] {
+  return [
+    [dividerSchem(), dividerBoard()],
+    [ledSwitchSchem(), ledSwitchBoard()],
+    [potSchem(), potBoard()],
+    [rcSchem(), rcBoard()],
+    [zoolarkSchem(), zoolarkBoard()],
+    [bjtSchem(), bjtBoard()],
+    [timerSchem(), timerBoard()],
+  ];
+}
+
 export function buildExamples(): Example[] {
   return [
     divider(),
@@ -1005,5 +1299,6 @@ export function buildExamples(): Example[] {
     ohmmeter(),
     zoolarkLowPass(),
     meterMistakes(),
+    ...breadboardPairs().flat(),
   ];
 }

@@ -39,7 +39,9 @@ export function instReading(pm: PartModel, nv: NetV, ei: ElI): InstReading | nul
   if (m.kind === 'mego') {
     const on = !!m.on;
     const vo = v('p') - v('n');
-    const i = on ? -el('src') : 0;
+    // Solver residue (≲ pA) is not a load current: show 0.
+    const raw = on ? -el('src') : 0;
+    const i = Math.abs(raw) < 1e-9 ? 0 : raw;
     return { mego: { on, v: vo, i, p: vo * i } };
   }
   if (m.kind === 'vego') {
