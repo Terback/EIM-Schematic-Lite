@@ -394,6 +394,7 @@ function MoreMenu() {
             setConnectionsOpen(!connectionsOpen);
           }, 'more-connections')}
           {item('Compare schematic ↔ breadboard', <Icon.Chip />, () => (useCompare.getState().open ? useCompare.getState().setOpen(false) : openCompare()), 'more-compare')}
+          {item('Examples…', <Icon.Open />, () => setDialog({ type: 'examples' }), 'more-examples')}
           {item('Experiments…', <Icon.Open />, () => setDialog({ type: 'experiments' }), 'more-experiments')}
           {item('Import SVG symbol…', <Icon.Upload />, () => setDialog({ type: 'import-svg' }))}
           <div className="my-1 h-px bg-slate-200" />

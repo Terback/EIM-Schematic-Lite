@@ -1,0 +1,420 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-19T09:03:38.384Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "s:c-BT1-1",
+      "symbolId": "battery",
+      "name": "Battery",
+      "ref": "BT1",
+      "value": "9V",
+      "x": 200,
+      "y": 260,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-R1-2",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R1",
+      "value": "470",
+      "x": 330,
+      "y": 200,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-D1-3",
+      "symbolId": "led",
+      "name": "LED",
+      "ref": "D1",
+      "value": "Red",
+      "x": 460,
+      "y": 260,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-PWR4-4",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR4",
+      "value": "GND",
+      "x": 460,
+      "y": 310,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "s:c-PWR5-5",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR5",
+      "value": "GND",
+      "x": 200,
+      "y": 310,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "bb:c-BB1-1",
+      "symbolId": "bb-half-400",
+      "name": "Half-size Breadboard (400 holes)",
+      "ref": "BB1",
+      "value": "",
+      "x": 1040,
+      "y": 320,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "bb:c-BT1-2",
+      "symbolId": "bb-battery-9v",
+      "name": "Battery Pack 9V Battery (physical)",
+      "ref": "BT1",
+      "value": "9V battery",
+      "x": 920,
+      "y": 230,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "bb:c-BB1-1",
+        "hole": "TP3"
+      }
+    },
+    {
+      "id": "bb:c-R1-3",
+      "symbolId": "bb-resistor",
+      "name": "Axial Resistor (physical)",
+      "ref": "R1",
+      "value": "470",
+      "x": 1010,
+      "y": 290,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "bb:c-BB1-1",
+        "hole": "H10"
+      }
+    },
+    {
+      "id": "bb:c-D1-4",
+      "symbolId": "bb-led",
+      "name": "LED 5 mm (physical)",
+      "ref": "D1",
+      "value": "Red",
+      "x": 1030,
+      "y": 300,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "bb:c-BB1-1",
+        "hole": "G14"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "s:w_mxu6wr58cevg66u",
+      "a": {
+        "x": 200,
+        "y": 230
+      },
+      "b": {
+        "x": 200,
+        "y": 200
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-BT1-1",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu6wr58k29wc6v",
+      "a": {
+        "x": 200,
+        "y": 200
+      },
+      "b": {
+        "x": 300,
+        "y": 200
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-R1-2",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu6wr586c2yz6w",
+      "a": {
+        "x": 360,
+        "y": 200
+      },
+      "b": {
+        "x": 460,
+        "y": 200
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-R1-2",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu6wr586tf976x",
+      "a": {
+        "x": 460,
+        "y": 200
+      },
+      "b": {
+        "x": 460,
+        "y": 230
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-D1-3",
+          "pin": "A"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu6wr5807uph6y",
+      "a": {
+        "x": 460,
+        "y": 290
+      },
+      "b": {
+        "x": 460,
+        "y": 310
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-D1-3",
+          "pin": "K"
+        },
+        "b": {
+          "component": "s:c-PWR4-4",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu6wr58blgdi70",
+      "a": {
+        "x": 200,
+        "y": 290
+      },
+      "b": {
+        "x": 200,
+        "y": 310
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-BT1-1",
+          "pin": "-"
+        },
+        "b": {
+          "component": "s:c-PWR5-5",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "bb:jw-1",
+      "a": {
+        "x": 980,
+        "y": 240
+      },
+      "b": {
+        "x": 990,
+        "y": 270
+      },
+      "color": "#dc2626",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 996,
+          "y": 251
+        }
+      ],
+      "capA": "male",
+      "capB": "male",
+      "attach": {
+        "a": {
+          "component": "bb:c-BB1-1",
+          "pin": "TP9"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "J10"
+        }
+      }
+    },
+    {
+      "id": "bb:jw-2",
+      "a": {
+        "x": 1040,
+        "y": 270
+      },
+      "b": {
+        "x": 1050,
+        "y": 230
+      },
+      "color": "#111111",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 1033,
+          "y": 247
+        }
+      ],
+      "capA": "male",
+      "capB": "male",
+      "attach": {
+        "a": {
+          "component": "bb:c-BB1-1",
+          "pin": "J15"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "TN16"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [],
+  "shapes": [],
+  "probes": [
+    {
+      "id": "s:probe-1",
+      "kind": "voltage",
+      "component": "s:c-D1-3",
+      "pin": "A",
+      "label": "V(LED)",
+      "color": "#dc2626"
+    },
+    {
+      "id": "s:probe-2",
+      "kind": "current",
+      "component": "s:c-D1-3",
+      "label": "I(D1)",
+      "color": "#16a34a"
+    },
+    {
+      "id": "bb:probe-1",
+      "kind": "voltage",
+      "component": "bb:c-D1-4",
+      "pin": "1",
+      "label": "V(LED)",
+      "color": "#dc2626"
+    },
+    {
+      "id": "bb:probe-2",
+      "kind": "current",
+      "component": "bb:c-D1-4",
+      "label": "I(D1)",
+      "color": "#16a34a"
+    }
+  ],
+  "explanation": {
+    "title": "Battery and LED",
+    "body": "## Objective\nLight an LED from a battery and calculate its current.\n\n## Principle\nThe resistor takes the voltage the LED does not use:\n\n$$I = \\frac{V_{BAT} - V_{LED}}{R}$$\n\n## Substitution\n$V_{BAT} = 9\\ \\mathrm{V}$, $R = 470\\ \\Omega$, $V_{LED} = 1.936\\ \\mathrm{V}$ (simulated):\n\n$$I = \\frac{9\\ \\mathrm{V} - 1.936\\ \\mathrm{V}}{470\\ \\Omega} = 15.03\\ \\mathrm{mA}$$\n\n## Theory and simulation\n- $I(D1)$: formula 15.03 mA, simulated **15.03 mA**\n\nThe battery pack is an ideal source: 1.5 V per AA cell or 9 V. For an adjustable voltage use EIM MEGO.",
+    "guide": [
+      {
+        "text": "Press {run} to simulate. The DC operating point is solved and every probe tag shows its reading.",
+        "target": "sim-run",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "The analysis selector next to Run switches between **DC** and **Transient**. {setup} sets the run time.",
+        "target": "sim-analysis",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "While the simulation runs, hover any pin or wire to read its voltage. Press {stop} to return to editing.",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "To measure somewhere else, choose {probe} and click a pin (voltage) or a part (current). Click the probe again to remove it.",
+        "target": "probe-tool",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "On the breadboard, each column of five holes (A–E, F–J) is one metal strip, and each rail row is one strip. Drag a part to another column and run again to see what changes.",
+        "needs": [
+          "breadboard"
+        ]
+      },
+      {
+        "text": "With both drawings open, **More → Compare schematic ↔ breadboard** checks that the build matches the schematic.",
+        "target": "more-menu",
+        "needs": [
+          "schematic",
+          "breadboard"
+        ]
+      },
+      {
+        "text": "{export} saves a PNG or SVG image, optionally with the simulation results.",
+        "target": "export",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "This is your own copy: edit anything. **Reset** at the top of this panel restores the example as it was opened.",
+        "target": "content-reset"
+      }
+    ],
+    "tryIt": [
+      "Double-click the battery pack and choose 2 × AA (3.0 V): the current drops sharply.",
+      "Choose 1 × AA (1.5 V): it is below the LED forward voltage, so only about 0.04 mA flows and the LED stays practically dark.",
+      "Change R1 to 1k: about half the current."
+    ]
+  }
+}

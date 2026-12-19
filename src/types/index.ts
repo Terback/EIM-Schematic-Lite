@@ -622,6 +622,23 @@ export interface Shape {
   mount?: string;
 }
 
+/** One step of an explanation's software guide. */
+export interface GuideStep {
+  text: string;
+  /** data-testid of the application control to highlight (content/explanation.ts GUIDE_TARGETS). */
+  target?: string;
+  /** Shown only when the opened content has these (e.g. a breadboard for MEGO steps). */
+  needs?: ('schematic' | 'breadboard' | 'circuit')[];
+}
+
+/** Explanation of a project (V2): Markdown subset with TeX formulas, guide, suggestions. */
+export interface Explanation {
+  title: string;
+  body: string;
+  guide?: GuideStep[];
+  tryIt?: string[];
+}
+
 export interface SchematicDoc {
   components: ComponentInstance[];
   wires: Wire[];
@@ -637,6 +654,8 @@ export interface SchematicDoc {
   probes?: Probe[];
   /** V2 simulation setup (analysis and transient settings; absent = DC, default transient). */
   simSetup?: SimSetup;
+  /** V2 explanation (theory + software guide) shown in the Explanation panel; text only. */
+  explanation?: Explanation;
   /** Custom symbol definitions used by this document (built-ins are not embedded). */
   symbols: Record<string, SymbolDef>;
 }

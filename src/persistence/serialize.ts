@@ -1,3 +1,4 @@
+import { parseExplanation } from '../content/explanation';
 import type {
   ShapeGraphic,
   ShapeTable,
@@ -141,6 +142,7 @@ export function serializeProject(
     })(),
     ...(doc.probes?.length ? { probes: doc.probes } : {}),
     ...(doc.simSetup && Object.keys(doc.simSetup).length ? { simSetup: doc.simSetup } : {}),
+    ...(doc.explanation ? { explanation: doc.explanation } : {}),
     ...(includeRefImage && refImage ? { referenceImage: refImage } : {}),
   };
   return JSON.stringify(file, null, 2);
@@ -709,12 +711,13 @@ export function parseProject(text: string): ParsedProject {
   // V2 pinned probes: only on components of this file; values are never stored.
   const probes: Probe[] = arr(raw.probes).map((p) => parseProbe(p, compIds)).filter((p): p is Probe => !!p);
   const simSetup = parseSimSetup(raw.simSetup);
+  const explanation = parseExplanation(raw.explanation);
 
   // Image data: only assets an image shape of this file uses.
   const images = pruneImages({ ...emptyDocShape, shapes, images: parseImages(raw.images) }).images;
 
   return {
-    doc: { components, wires, junctions, texts, shapes, ...(noConnects.length ? { noConnects } : {}), ...(images ? { images } : {}), ...(probes.length ? { probes } : {}), ...(simSetup ? { simSetup } : {}), symbols },
+    doc: { components, wires, junctions, texts, shapes, ...(noConnects.length ? { noConnects } : {}), ...(images ? { images } : {}), ...(probes.length ? { probes } : {}), ...(simSetup ? { simSetup } : {}), ...(explanation ? { explanation } : {}), symbols },
     settings: parseSettings(raw.settings),
     refImage: parseRefImage(raw.referenceImage),
   };

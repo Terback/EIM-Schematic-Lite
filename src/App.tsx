@@ -27,6 +27,8 @@ import { ComparePanel } from './sim/ui/ComparePanel';
 import { ExperimentsDialog } from './sim/ui/ExperimentsDialog';
 import { SimPanel } from './sim/ui/SimPanel';
 import { WaveViewer } from './sim/ui/WaveViewer';
+import { ExplanationPanel } from './content/ExplanationPanel';
+import { ExamplesDialog } from './content/ExamplesDialog';
 import { ImageDialog } from './components/dialogs/ImageDialog';
 import { BomDialog } from './components/dialogs/BomDialog';
 import { TableDialog } from './components/dialogs/TableDialog';
@@ -76,6 +78,8 @@ function DialogHost() {
       return <BomRefreshDialog id={d.id} conflicts={d.conflicts} />;
     case 'import-ltspice':
       return <LtspiceImportDialog key={d.fileName} fileName={d.fileName} bytes={d.bytes} error={d.error} />;
+    case 'examples':
+      return <ExamplesDialog />;
     case 'experiments':
       return <ExperimentsDialog />;
     case 'help':
@@ -159,6 +163,7 @@ export default function App() {
           <WaveViewer />
           <SimPanel />
         </main>
+        <ExplanationPanel />
       </div>
       <StatusBar />
       <DialogHost />

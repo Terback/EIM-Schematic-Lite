@@ -105,6 +105,7 @@ export type Dialog =
   | { type: 'import-ltspice'; fileName: string; bytes?: Uint8Array; error?: string }
   /** V2 M7: experiment templates (read-only; starting one opens a copy). */
   | { type: 'experiments' }
+  | { type: 'examples' }
   | { type: 'help' };
 
 /** Right-click menu for annotation shapes (screen coordinates inside the canvas). */

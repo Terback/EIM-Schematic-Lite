@@ -1036,6 +1036,8 @@ const TIMER_TRAN: TranCheck[] = [
   { probe: 'Vout', measure: 'frequency', from: 0.3, to: 1, text: '6.759 Hz' },
 ];
 const YELLOW = '#ca8a04';
+const DIMMER_EXPECT: Record<string, string> = { 'V(LED)': '1.768 V', 'I(LED)': '4.489 mA' };
+const DIMMER_INST: Record<string, string> = { U1: '5.000 V 4.489 mA' };
 
 /** MEGO U? at (200, 200) with a '+' label wire and its − terminal on GND. */
 function megoSchem(s: Sheet, ref: string, volts: number, net: string) {
@@ -1335,6 +1337,34 @@ function batteryLedBoard(): Example {
   return { file: '37-battery-led-breadboard', doc: s.doc, expect: { 'V(LED)': '1.936 V', 'I(D1)': '15.03 mA' } };
 }
 
+// ───────────── Potentiometer LED dimmer (V2 Example Library) ─────────────
+
+function dimmerSchem(): Example {
+  const s = megoSchem(new Sheet(), 'U1', 5, '+5V')
+    .place('resistor_us', 'R1', '220', 580, 100)
+    .place('potentiometer', 'RV1', '1k', 680, 180, V, { config: { wiper: 50 } })
+    .place('led', 'D1', 'Red', 680, 290, V);
+  s.wire({ x: 480, y: 100 }, 'R1.1').label('+5V', 480, 100).wire('R1.2', { x: 680, y: 100 }, 'RV1.1');
+  s.wire('RV1.3', { x: 740, y: 180 }, { x: 740, y: 240 }, { x: 680, y: 240 }).wire('RV1.2', 'D1.A').gnd('D1.K');
+  s.probeV('D1.A', 'V(LED)', RED).probeI('D1', 'I(LED)', GREEN);
+  s.notes(100, 470, ['Potentiometer LED dimmer (schematic)', 'MEGO 5 V → R1 220 Ω → RV1 1k as a variable resistor (wiper tied to one end) → red LED.', 'Compare with 38-led-dimmer-breadboard.']);
+  return { file: '38-led-dimmer-schematic', doc: s.doc, expect: DIMMER_EXPECT, inst: DIMMER_INST };
+}
+
+function dimmerBoard(): Example {
+  const s = megoBoard(new Sheet(), 'U1', 5)
+    .seat('bb-resistor', 'R1', '220', 'BB1.D20')
+    .seat('bb-potentiometer', 'RV1', '1k', 'BB1.C24', 0, { config: { wiper: 50 } })
+    .seat('bb-led', 'D1', 'Red', 'BB1.D26');
+  s.jumper('BB1.BN20', 'BB1.A20', RED).jumper('BB1.A25', 'BB1.A26', YELLOW, 6).jumper('BB1.A27', 'BB1.BP27', BLACK).mountAll();
+  s.probeV('D1.1', 'V(LED)', RED).probeI('D1', 'I(LED)', GREEN);
+  bbNotes(s, 'Potentiometer LED dimmer on a breadboard', [
+    'R1 220 Ω (columns 20–24) feeds the trimmer RV1 (pin 1 column 24, wiper 25, pin 3 26). The short jumper ties the wiper',
+    'to pin 3, so RV1 is a variable resistor. The LED anode is in column 26, its cathode in 27, wired to the − rail.',
+  ]);
+  return { file: '38-led-dimmer-breadboard', doc: s.doc, expect: DIMMER_EXPECT, inst: DIMMER_INST };
+}
+
 // ───────────── Milestone 7: builds to verify (examples/v2/verify) ─────────────
 //
 // Breadboard builds compared against the schematic of their pair (src/sim/verify/compare.test.ts):
@@ -1501,5 +1531,26 @@ export function buildExamples(): Example[] {
     zoolarkLowPass(),
     meterMistakes(),
     ...breadboardPairs().flat(),
+    // Example Library only (not an Experiment): src/sim/examples/library.test.ts checks both views.
+    dimmerSchem(),
+    dimmerBoard(),
   ];
+}
+
+/** Source drawings of the Example Library (src/sim/examples/library.ts), by key. */
+export function libraryParts(): Record<string, { schematic: Example | null; breadboard: Example | null }> {
+  return {
+    divider: { schematic: dividerSchem(), breadboard: dividerBoard() },
+    dimmer: { schematic: dimmerSchem(), breadboard: dimmerBoard() },
+    rcSquare: { schematic: rcSquareSchem(), breadboard: rcSquareBoard() },
+    lowPass: { schematic: zoolarkSchem(), breadboard: zoolarkBoard() },
+    rectifier: { schematic: rectifier(), breadboard: null },
+    bjt: { schematic: bjtSchem(), breadboard: bjtBoard() },
+    inverting: { schematic: invertingAmp(), breadboard: null },
+    timer: { schematic: timerSchem(), breadboard: timerBoard() },
+    battery: { schematic: batteryLedSchem(), breadboard: batteryLedBoard() },
+    ledSwitch: { schematic: ledSwitchSchem(), breadboard: ledSwitchBoard() },
+    rcCharging: { schematic: rcSchem(), breadboard: rcBoard() },
+    pot: { schematic: potSchem(), breadboard: potBoard() },
+  };
 }

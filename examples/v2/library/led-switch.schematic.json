@@ -1,0 +1,589 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-19T09:03:38.385Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {
+    "eim-mego": {
+      "id": "eim-mego",
+      "name": "MEGO",
+      "category": "Instruments",
+      "refPrefix": "U",
+      "defaultValue": "MEGO",
+      "body": "<g fill=\"#000\" stroke=\"none\" stroke-width=\"1\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\"><g transform=\"matrix(0.4 0 0 0.4 -164.8 -162.64)\"><path fill=\"white\" stroke=\"black\" stroke-width=\"5\" d=\"M104 143.3L686 143.8Q729.5 144 729.3 182L726.8 616Q727 656 686 656.2L111 657Q94 657 81 643Q70 630 70.5 610L72.8 178Q72 143 104 143.3Z\"/><path fill=\"#4c4c4c\" stroke=\"black\" stroke-width=\"3\" d=\"M186.5 205.5H386.5V331.5H186.5Z\"/><path d=\"M464 214H544V222H464ZM464 228H488V236H464ZM494 228H514V236H494ZM520 228H544V236H520ZM465 243H479L503 302L527 243H541L509.5 319H496.5Z\"/><g stroke=\"black\" stroke-width=\"2\"><circle cx=\"163\" cy=\"510\" r=\"31\" fill=\"#888\"/><circle cx=\"163\" cy=\"510.5\" r=\"26.8\" fill=\"white\"/><rect x=\"348\" y=\"496\" width=\"321\" height=\"79\" rx=\"10\" fill=\"none\" transform=\"rotate(.3 508 535)\"/></g><g fill=\"#232323\" fill-rule=\"evenodd\"><path id=\"O\" d=\"M106 563.8H119Q122.7 563.8 122.7 567.5V580.3Q122.7 584 119 584H106Q102.5 584 102.5 580.3V567.5Q102.5 563.8 106 563.8ZM106.3 567.6V580.2H118.9V567.6Z\"/><use href=\"#O\" x=\"61\"/><use href=\"#O\" x=\"430.5\" y=\"-22\"/><path d=\"M125.5 584V563.8H129.5L142 578V563.8H145.8V584H142L129.3 569.7V584ZM147.8 584V579.5L161.7 563.8V568.4ZM186.5 584V563.8H205.2V567.6H190.3V572H202.7V575.8H190.3V584ZM206.8 584V563.8H225.5V567.6H210.6V572H223V575.8H210.6V584Z\"/><path d=\"M462.5 562V541.8H466.5L473.8 550.5L481.2 541.8H485V562H481.2V547.8L473.8 556.4L466.3 547.8V562ZM488 562V541.8H506.8V545.6H491.8V550H504.5V553.8H491.8V558.2H506.8V562ZM526.2 548V545.6H513.5V558.2H526.2V554.6H521.8V550.8H530V558.3Q530 562 526.3 562H513.4Q509.7 562 509.7 558.3V545.5Q509.7 541.8 513.4 541.8H526.3Q530 541.8 530 545.5V548Z\"/></g><g stroke=\"#232323\" fill=\"none\" stroke-width=\"2.3\" stroke-linejoin=\"round\"><path id=\"P\" d=\"M367.4 527V512.4H379Q381 512.4 381 514.3V518Q381 520 379 520H367.4\"/><rect id=\"o\" x=\"384.5\" y=\"515.3\" width=\"10.7\" height=\"10.5\" rx=\"1.6\"/><path id=\"r\" d=\"M399.6 527V517Q399.6 515.3 401.4 515.3H408\"/><path d=\"M411 510V524Q411 525.8 413 525.8H417.4M411 515.3H417.4M419.3 515.3H429Q430.8 515.3 430.8 517V525.8H421.8Q420 525.8 420 524V522Q420 520.4 421.8 520.4H431M435.4 510V525.8H444.4Q446.2 525.8 446.2 524V517Q446.2 515.3 444.4 515.3H435.4M450.3 510V524Q450.3 525.8 452 525.8H454\"/><path id=\"e\" d=\"M468 525.8H458.5Q456.7 525.8 456.7 524V517Q456.7 515.3 458.5 515.3H465.4Q467.2 515.3 467.2 517V520.6H456.7\"/><g><use href=\"#P\" x=\"111\"/><use href=\"#o\" x=\"111\"/><use href=\"#e\" x=\"77.5\"/><use href=\"#r\" x=\"150.4\"/></g><path d=\"M510 514.3L515 526L520.3 515L525.5 526L530.5 514.3M580.5 515V514.2Q580.5 512.4 578.6 512.4H569Q567 512.4 567 514.4V517Q567 519 569 519H578.6Q580.5 519 580.5 521V524Q580.5 525.8 578.6 525.8H569Q567 525.8 567 524V523M585 514.2V524Q585 525.8 587 525.8H595.7V514.2M630 510V524Q630 525.8 632 525.8H634M636.2 514.2V524Q636.2 525.8 638 525.8H647M647 514.2V529Q647 530.8 645 530.8H637.3\"/><path id=\"p\" d=\"M600.4 532V515.3H609.2Q611 515.3 611 517V524Q611 525.8 609.2 525.8H600.4\"/><use href=\"#p\" x=\"14.7\"/></g></g></g>",
+      "pins": [
+        {
+          "id": "terminal-1",
+          "x": 90,
+          "y": 100,
+          "name": "Terminal 1 (+, red)"
+        },
+        {
+          "id": "terminal-2",
+          "x": 80,
+          "y": 100,
+          "name": "Terminal 2 (GND, black)"
+        },
+        {
+          "id": "terminal-3",
+          "x": -90,
+          "y": 100,
+          "name": "Terminal 3 (+, red)"
+        },
+        {
+          "id": "terminal-4",
+          "x": -100,
+          "y": 100,
+          "name": "Terminal 4 (GND, black)"
+        }
+      ],
+      "bounds": {
+        "x": -137.8,
+        "y": -106.44,
+        "w": 265.8,
+        "h": 210.74
+      },
+      "refPos": {
+        "x": -4.9,
+        "y": -116.44
+      },
+      "valuePos": {
+        "x": -4.9,
+        "y": 114.3
+      },
+      "texts": [],
+      "keywords": [
+        "MEGO",
+        "EIM",
+        "power supply",
+        "DC power supply",
+        "portable power supply",
+        "voltage source",
+        "instrument"
+      ],
+      "kind": "svg",
+      "hideValue": true,
+      "instrument": {
+        "type": "mego",
+        "display": {
+          "x": -89.6,
+          "y": -79.84,
+          "w": 78.8,
+          "h": 49.2
+        },
+        "terminals": "<circle cx=\"90\" cy=\"100\" r=\"3.5\" fill=\"#dc2626\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"80\" cy=\"100\" r=\"3.5\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-90\" cy=\"100\" r=\"3.5\" fill=\"#dc2626\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-100\" cy=\"100\" r=\"3.5\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/>"
+      },
+      "representation": "illustration",
+      "description": "EIM MEGO portable DC power supply (product illustration) with two red (+) / black (GND) terminal pairs on its bottom edge. Turned 90° counter-clockwise, the terminals read red, black, red, black from top to bottom and the pairs match a breadboard’s two power-rail pairs. The output voltage shown on its display is set per instance and is illustrative only.",
+      "manufacturer": "EIM Technology",
+      "product": "MEGO",
+      "family": "EIM Instruments",
+      "version": "1.0"
+    }
+  },
+  "components": [
+    {
+      "id": "s:c-U1-1",
+      "symbolId": "eim-mego",
+      "name": "MEGO",
+      "ref": "U1",
+      "value": "MEGO",
+      "x": 200,
+      "y": 200,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": false,
+      "config": {
+        "outputVoltage": 5
+      }
+    },
+    {
+      "id": "s:c-PWR2-2",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR2",
+      "value": "GND",
+      "x": 280,
+      "y": 400,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "s:c-SW1-3",
+      "symbolId": "switch_spst",
+      "name": "SPST Switch",
+      "ref": "SW1",
+      "value": "SPST",
+      "x": 460,
+      "y": 150,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true,
+      "config": {
+        "switchClosed": true
+      }
+    },
+    {
+      "id": "s:c-R1-4",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R1",
+      "value": "330",
+      "x": 560,
+      "y": 150,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-D1-5",
+      "symbolId": "led",
+      "name": "LED",
+      "ref": "D1",
+      "value": "Red",
+      "x": 620,
+      "y": 220,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-PWR6-6",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR6",
+      "value": "GND",
+      "x": 620,
+      "y": 270,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "bb:c-BB1-1",
+      "symbolId": "bb-half-400",
+      "name": "Half-size Breadboard (400 holes)",
+      "ref": "BB1",
+      "value": "",
+      "x": 1170,
+      "y": 210,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "bb:c-U1-2",
+      "symbolId": "eim-mego",
+      "name": "MEGO",
+      "ref": "U1",
+      "value": "MEGO",
+      "x": 940,
+      "y": 210,
+      "rotation": 90,
+      "mirror": false,
+      "showRef": true,
+      "showValue": false,
+      "config": {
+        "outputVoltage": 5
+      },
+      "mount": {
+        "board": "bb:c-BB1-1",
+        "hole": "TN2"
+      }
+    },
+    {
+      "id": "bb:c-SW1-3",
+      "symbolId": "bb-slide-switch",
+      "name": "Sliding Switch (3-pin)",
+      "ref": "SW1",
+      "value": "Slide switch",
+      "x": 1080,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "config": {
+        "switchPosition": "right"
+      },
+      "mount": {
+        "board": "bb:c-BB1-1",
+        "hole": "C5"
+      }
+    },
+    {
+      "id": "bb:c-R1-4",
+      "symbolId": "bb-resistor",
+      "name": "Axial Resistor (physical)",
+      "ref": "R1",
+      "value": "330",
+      "x": 1110,
+      "y": 240,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "bb:c-BB1-1",
+        "hole": "D7"
+      }
+    },
+    {
+      "id": "bb:c-D1-5",
+      "symbolId": "bb-led",
+      "name": "LED 5 mm (physical)",
+      "ref": "D1",
+      "value": "Red",
+      "x": 1130,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "bb:c-BB1-1",
+        "hole": "C11"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "s:w_mxu6wr5fuk6xg77",
+      "a": {
+        "x": 290,
+        "y": 300
+      },
+      "b": {
+        "x": 290,
+        "y": 330
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-U1-1",
+          "pin": "terminal-1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu6wr5fju5zg78",
+      "a": {
+        "x": 290,
+        "y": 330
+      },
+      "b": {
+        "x": 380,
+        "y": 330
+      }
+    },
+    {
+      "id": "s:w_mxu6wr5fl0rnm79",
+      "a": {
+        "x": 280,
+        "y": 300
+      },
+      "b": {
+        "x": 280,
+        "y": 400
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-U1-1",
+          "pin": "terminal-2"
+        },
+        "b": {
+          "component": "s:c-PWR2-2",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu6wr5f6e2gc7e",
+      "a": {
+        "x": 400,
+        "y": 150
+      },
+      "b": {
+        "x": 430,
+        "y": 150
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-SW1-3",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu6wr5fua8di7f",
+      "a": {
+        "x": 490,
+        "y": 150
+      },
+      "b": {
+        "x": 530,
+        "y": 150
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-SW1-3",
+          "pin": "2"
+        },
+        "b": {
+          "component": "s:c-R1-4",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu6wr5fm6vsb7g",
+      "a": {
+        "x": 590,
+        "y": 150
+      },
+      "b": {
+        "x": 620,
+        "y": 150
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-R1-4",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu6wr5f5n6d27h",
+      "a": {
+        "x": 620,
+        "y": 150
+      },
+      "b": {
+        "x": 620,
+        "y": 190
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-D1-5",
+          "pin": "A"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu6wr5fh4kv37i",
+      "a": {
+        "x": 620,
+        "y": 250
+      },
+      "b": {
+        "x": 620,
+        "y": 270
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-D1-5",
+          "pin": "K"
+        },
+        "b": {
+          "component": "s:c-PWR6-6",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "bb:jw-1",
+      "a": {
+        "x": 1070,
+        "y": 300
+      },
+      "b": {
+        "x": 1080,
+        "y": 270
+      },
+      "color": "#dc2626",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 1064,
+          "y": 281
+        }
+      ],
+      "capA": "male",
+      "capB": "male",
+      "attach": {
+        "a": {
+          "component": "bb:c-BB1-1",
+          "pin": "BN5"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "A6"
+        }
+      }
+    },
+    {
+      "id": "bb:jw-2",
+      "a": {
+        "x": 1140,
+        "y": 270
+      },
+      "b": {
+        "x": 1140,
+        "y": 310
+      },
+      "color": "#111111",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 1152,
+          "y": 290
+        }
+      ],
+      "capA": "male",
+      "capB": "male",
+      "attach": {
+        "a": {
+          "component": "bb:c-BB1-1",
+          "pin": "A12"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "BP12"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [
+    {
+      "id": "s:t1",
+      "kind": "label",
+      "x": 380,
+      "y": 330,
+      "text": "+5V",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "s:t2",
+      "kind": "label",
+      "x": 400,
+      "y": 150,
+      "text": "+5V",
+      "size": 10,
+      "rotation": 0
+    }
+  ],
+  "shapes": [],
+  "probes": [
+    {
+      "id": "s:probe-1",
+      "kind": "voltage",
+      "component": "s:c-D1-5",
+      "pin": "A",
+      "label": "V(LED)",
+      "color": "#dc2626"
+    },
+    {
+      "id": "s:probe-2",
+      "kind": "current",
+      "component": "s:c-D1-5",
+      "label": "I(D1)",
+      "color": "#16a34a"
+    },
+    {
+      "id": "bb:probe-1",
+      "kind": "voltage",
+      "component": "bb:c-D1-5",
+      "pin": "1",
+      "label": "V(LED)",
+      "color": "#dc2626"
+    },
+    {
+      "id": "bb:probe-2",
+      "kind": "current",
+      "component": "bb:c-D1-5",
+      "label": "I(D1)",
+      "color": "#16a34a"
+    }
+  ],
+  "explanation": {
+    "title": "LED and Switch",
+    "body": "## Objective\nSwitch an LED on and off and calculate its current.\n\n## Principle\n$$I = \\frac{V_S - V_{LED}}{R}$$\n\n## Substitution\n$V_S = 5\\ \\mathrm{V}$, $R = 330\\ \\Omega$, $V_{LED} = 1.857\\ \\mathrm{V}$ (simulated):\n\n$$I = \\frac{5\\ \\mathrm{V} - 1.857\\ \\mathrm{V}}{330\\ \\Omega} = 9.524\\ \\mathrm{mA}$$\n\n## Theory and simulation\n- $I(D1)$: formula 9.524 mA, simulated **9.525 mA** (the formula uses the rounded LED voltage)",
+    "guide": [
+      {
+        "text": "Press {run} to simulate. The DC operating point is solved and every probe tag shows its reading.",
+        "target": "sim-run",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "The analysis selector next to Run switches between **DC** and **Transient**. {setup} sets the run time.",
+        "target": "sim-analysis",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "While the simulation runs, hover any pin or wire to read its voltage. Press {stop} to return to editing.",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "To measure somewhere else, choose {probe} and click a pin (voltage) or a part (current). Click the probe again to remove it.",
+        "target": "probe-tool",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "On the breadboard, each column of five holes (A–E, F–J) is one metal strip, and each rail row is one strip. Drag a part to another column and run again to see what changes.",
+        "needs": [
+          "breadboard"
+        ]
+      },
+      {
+        "text": "With both drawings open, **More → Compare schematic ↔ breadboard** checks that the build matches the schematic.",
+        "target": "more-menu",
+        "needs": [
+          "schematic",
+          "breadboard"
+        ]
+      },
+      {
+        "text": "{export} saves a PNG or SVG image, optionally with the simulation results.",
+        "target": "export",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "This is your own copy: edit anything. **Reset** at the top of this panel restores the example as it was opened.",
+        "target": "content-reset"
+      }
+    ],
+    "tryIt": [
+      "Click the switch while running: the LED goes out and the current falls to 0.",
+      "Change R1 to 150: more current, a brighter LED."
+    ]
+  }
+}
