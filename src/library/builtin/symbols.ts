@@ -2,6 +2,7 @@ import type { PinDef, Point, Rect, SimBinding, SymbolDef, SymbolText } from '../
 import { arrow, arrowHead, circle, line, minus, path, plus, poly, rect } from '../../symbols/draw';
 import { generateIcSymbol } from '../custom/icGenerator';
 import { BREADBOARD_SYMBOLS, DIP_VARIANTS } from '../breadboard/parts';
+import { BATTERY_VARIANTS } from '../breadboard/battery';
 import { HEADER_DEFAULT_ID, HEADER_VARIANTS } from './pinHeader';
 
 /**
@@ -458,5 +459,5 @@ export const BUILTIN_SYMBOLS: SymbolDef[] = [...BEFORE_CONNECTORS, ...AFTER_CONN
 
 /** Built-in lookup: Standard Library built-ins plus the Breadboard Library (listed separately). */
 export const BUILTIN_BY_ID: Record<string, SymbolDef> = Object.fromEntries(
-  [...BUILTIN_SYMBOLS, ...LEGACY_SYMBOLS, ...HEADER_VARIANTS.filter((s) => s.id !== HEADER_DEFAULT_ID), ...BREADBOARD_SYMBOLS, ...DIP_VARIANTS].map((s) => [s.id, s]),
+  [...BUILTIN_SYMBOLS, ...LEGACY_SYMBOLS, ...HEADER_VARIANTS.filter((s) => s.id !== HEADER_DEFAULT_ID), ...BREADBOARD_SYMBOLS, ...DIP_VARIANTS, ...BATTERY_VARIANTS].map((s) => [s.id, s]),
 );

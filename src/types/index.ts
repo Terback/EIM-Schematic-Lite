@@ -291,6 +291,8 @@ export interface LeadDef {
   path: Point[];
   /** Stroke width (default 1.3). */
   width?: number;
+  /** Insulated wire colour (#rrggbb, e.g. a battery's red / black lead); absent = bare metal lead. */
+  color?: string;
 }
 
 export interface ComponentInstance {

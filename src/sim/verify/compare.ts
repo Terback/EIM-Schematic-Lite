@@ -20,6 +20,7 @@
 // switch may stand for an SPST switch (its common and one throw). Nothing is guessed: a part whose
 // terminals cannot be mapped is reported and left out of the connection check.
 
+import { batteryPackOf } from '../../library/breadboard/battery';
 import type { ComponentInstance, SchematicDoc, SymbolDef } from '../../types';
 import type { GetSym } from '../../editor/tools/docOps';
 import type { Netlist, TerminalRef } from '../netlist/types';
@@ -264,11 +265,25 @@ function sameValue(model: string, x: string, y: string): boolean {
   }
   return false;
 }
+/** A DC voltage source's voltage: a battery pack's configuration, else its value text. */
+const sourceVolts = (p: Part): number | null => {
+  const pack = batteryPackOf(p.sym.id);
+  if (pack) return pack.volts;
+  const r = parseValue(p.c.value.trim(), 'V');
+  return r.ok ? r.value : null;
+};
 const valueDiffers = (a: Part, b: Part) => {
+  if (a.model === 'vdc' && b.model === 'vdc' && (batteryPackOf(a.sym.id) || batteryPackOf(b.sym.id))) {
+    const x = sourceVolts(a);
+    const y = sourceVolts(b);
+    return x !== null && y !== null && Math.abs(x - y) > 1e-9;
+  }
   const av = a.c.value.trim();
   const bv = b.c.value.trim();
   return !!av && !!bv && a.model === b.model && !instrumentType(a.sym) && !sameValue(a.model, av, bv);
 };
+/** Value as the comparison message shows it (a battery pack: its configuration). */
+const valueText = (p: Part) => batteryPackOf(p.sym.id)?.label ?? p.c.value.trim();
 
 /** Settings that change an instrument's behaviour (document data), as text. */
 function settingsText(c: ComponentInstance, sym: SymbolDef): string | null {
@@ -596,7 +611,7 @@ export function compareViews(sch: Side, bb: Side, opts: MatchOptions = {}): Comp
     const { a, b } = l;
     const ref = nameOf(a);
     if (valueDiffers(a, b)) {
-      findings.push({ kind: 'value', severity: 'warning', message: `${ref} is ${a.c.value.trim()} in the schematic but ${nameOf(b) !== ref ? `${nameOf(b)} is ` : ''}${b.c.value.trim()} on the breadboard.`, hint: 'Check the colour bands or the printed value.', schematic: [a.c.id], breadboard: [b.c.id] });
+      findings.push({ kind: 'value', severity: 'warning', message: `${ref} is ${valueText(a)} in the schematic but ${nameOf(b) !== ref ? `${nameOf(b)} is ` : ''}${valueText(b)} on the breadboard.`, hint: a.model === 'vdc' ? 'Choose the battery type (or source voltage) that the schematic uses.' : 'Check the colour bands or the printed value.', schematic: [a.c.id], breadboard: [b.c.id] });
     }
     const as = settingsText(a.c, a.sym);
     const bs = settingsText(b.c, b.sym);

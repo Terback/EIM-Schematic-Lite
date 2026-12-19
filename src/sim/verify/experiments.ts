@@ -40,10 +40,11 @@ export const EXPERIMENTS: ExperimentTemplate[] = [
     breadboard: '36-rc-charge-discharge-breadboard',
     builds: [{ file: 'verify/36-rc-no-ground', title: 'Find the mistake: no discharge', correct: false }],
   },
+  { id: '37-battery-led', title: 'Battery and LED', summary: 'A 9 V battery pack, 470 Ω and a red LED: about 15 mA.', official: false, schematic: '37-battery-led-schematic', breadboard: '37-battery-led-breadboard', builds: [] },
 ];
 
 // The files are bundled as separate chunks, fetched only when a template is opened.
-const FILES = import.meta.glob(['../../../examples/v2/{29,30,31,32,33,34,35,36}-*.schematic.json', '../../../examples/v2/verify/*.schematic.json'], { query: '?raw', import: 'default' }) as Record<string, () => Promise<string>>;
+const FILES = import.meta.glob(['../../../examples/v2/{29,30,31,32,33,34,35,36,37}-*.schematic.json', '../../../examples/v2/verify/*.schematic.json'], { query: '?raw', import: 'default' }) as Record<string, () => Promise<string>>;
 
 /** The text of a template file (`29-divider-schematic`, `verify/29-divider-wrong-column` …). */
 export async function templateText(file: string): Promise<string> {

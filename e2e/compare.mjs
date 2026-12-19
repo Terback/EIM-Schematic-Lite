@@ -108,8 +108,8 @@ await more('more-experiments');
     practice: document.querySelectorAll('[data-testid=experiment-practice]').length,
     builds: [...document.querySelectorAll('[data-testid=experiment-build]')].map((b) => b.getAttribute('data-file')),
   }));
-  check('Experiments lists the eight practice templates', d.items.length === 8 && d.items[0] === '29-divider' && d.items[7] === '36-rc-charge-discharge', d.items.join(','));
-  check('templates are labelled as not official EIM experiments', /not official EIM experiments/.test(d.note) && d.practice === 8, d.note);
+  check('Experiments lists the nine practice templates', d.items.length === 9 && d.items[0] === '29-divider' && d.items[7] === '36-rc-charge-discharge' && d.items[8] === '37-battery-led', d.items.join(','));
+  check('templates are labelled as not official EIM experiments', /not official EIM experiments/.test(d.note) && d.practice === 9, d.note);
   check('nine extra builds: other layouts and mistakes to find', d.builds.length === 9 && d.builds.includes('verify/30-led-switch-led-reversed'), d.builds.join(','));
   await page.screenshot({ path: path.join(OUT, '01-experiments.png') });
 }

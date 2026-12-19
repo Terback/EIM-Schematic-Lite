@@ -501,6 +501,14 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
   `brand-html` plugin in `vite.config.ts`). Never rename the file-format id, saved `app` field, export
   comments or storage keys for it. Browser storage keys go only through `storageKey` /
   `STORAGE_NS` (`persistence/storageKeys.ts`, default `schematic-lite`, `VITE_STORAGE_NS`).
+- Battery packs (V2, `library/breadboard/battery.ts`): five fixed physical configurations
+  `bb-battery-1aa` … `-4aa`, `-9v` (only `-2aa` listed; Properties swaps the symbol). Same pins at
+  the same place in every configuration (pin 1 = red + lead tip at (0, 10), pin 2 = black − at the
+  origin, matching the board rail markings). Leads are `physical.leads` with `color` (insulated
+  wire); the B tool moves the tips. Simulation: `vdc` with the voltage from the configuration,
+  never from the value text (`batteryPackOf`). Never add a custom voltage to it; the schematic
+  `battery` symbol is unchanged. Search aliases (`SEARCH_ALIASES` in `library/search.ts`) are
+  search data only, never symbol keywords.
 - Board topology is per board MODEL (`sim/netlist/boardTopology.ts`, `BOARD_TOPOLOGY` keyed by
   base symbol id, `--earlier` copies included): continuous rails are a provisional assumption;
   split rails are `{ segments }`. Unknown models join nothing (`board-topology-unknown`).

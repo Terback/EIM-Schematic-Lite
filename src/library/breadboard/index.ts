@@ -2,12 +2,14 @@ import type { ComponentInstance, Point, SymbolDef } from '../../types';
 import { worldToLocal } from '../../editor/geometry/orientation';
 import { holeAtLocal, type BreadboardKind, type Hole } from './geometry';
 import { BREADBOARD_SYMBOLS, DIP_VARIANTS } from './parts';
+import { BATTERY_VARIANTS } from './battery';
+export { BATTERY_PACKS, batteryPackOf } from './battery';
 
 export { BREADBOARD_CATEGORIES, BREADBOARD_SYMBOLS, DIP_PIN_COUNTS, dipSymbolId } from './parts';
 export { BREADBOARD_PITCH_MM, PITCH, UNITS_PER_MM, breadboardLayout } from './geometry';
 
 /** Every Breadboard Library definition, including the unlisted DIP pin-count variants. */
-export const BREADBOARD_ALL: SymbolDef[] = [...BREADBOARD_SYMBOLS, ...DIP_VARIANTS];
+export const BREADBOARD_ALL: SymbolDef[] = [...BREADBOARD_SYMBOLS, ...DIP_VARIANTS, ...BATTERY_VARIANTS];
 
 export const isBreadboard = (sym: SymbolDef): boolean => sym.physical?.kind === 'breadboard';
 export const isPhysicalPart = (sym: SymbolDef): boolean => sym.physical?.kind === 'part';

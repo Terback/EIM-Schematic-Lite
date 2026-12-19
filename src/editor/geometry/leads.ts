@@ -71,6 +71,19 @@ export function leadsMarkup(c: ComponentInstance, sym: SymbolDef): string {
   for (const l of leads) {
     const pts = leadPath(c, l);
     const tip = pts[pts.length - 1];
+    if (l.color && /^#[0-9a-f]{6}$/i.test(l.color)) {
+      // Insulated flexible wire: a smooth curve through the knee, a dark edge, a tinned metal tip.
+      const w = l.width ?? DEFAULT_WIDTH;
+      const d =
+        pts.length === 3
+          ? `M ${n(pts[0].x)} ${n(pts[0].y)} Q ${n(pts[1].x)} ${n(pts[1].y)} ${n(tip.x)} ${n(tip.y)}`
+          : `M ${pts.map((p) => `${n(p.x)} ${n(p.y)}`).join(' L ')}`;
+      s +=
+        `<path d="${d}" fill="none" stroke="#000000" stroke-opacity="0.35" stroke-width="${n(w + 1)}" stroke-linecap="round" stroke-linejoin="round"/>` +
+        `<path d="${d}" fill="none" stroke="${l.color}" stroke-width="${n(w)}" stroke-linecap="round" stroke-linejoin="round"/>` +
+        `<circle cx="${n(tip.x)}" cy="${n(tip.y)}" r="${n(w * 0.55)}" fill="${LEAD_COLOR}" stroke="${LEAD_TIP}" stroke-width="0.4"/>`;
+      continue;
+    }
     s +=
       `<polyline points="${pts.map((p) => `${n(p.x)},${n(p.y)}`).join(' ')}" fill="none" stroke="${LEAD_COLOR}" ` +
       `stroke-width="${l.width ?? DEFAULT_WIDTH}" stroke-linecap="round" stroke-linejoin="round"/>` +

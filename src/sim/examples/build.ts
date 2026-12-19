@@ -1307,6 +1307,34 @@ function rcSquareBoard(): Example {
   return { file: '36-rc-charge-discharge-breadboard', doc: s.doc, expect: {}, tran: RC_SQ_TRAN };
 }
 
+// ───────────── Battery pack (V2 release candidate) ─────────────
+
+function batteryLedSchem(): Example {
+  const s = new Sheet()
+    .place('battery', 'BT1', '9V', 200, 260, V)
+    .place('resistor_us', 'R1', '470', 330, 200)
+    .place('led', 'D1', 'Red', 460, 260, V);
+  s.wire('BT1.+', { x: 200, y: 200 }, 'R1.1').wire('R1.2', { x: 460, y: 200 }, 'D1.A').gnd('D1.K').gnd('BT1.-');
+  s.probeV('D1.A', 'V(LED)', RED).probeI('D1', 'I(D1)', GREEN);
+  s.notes(100, 420, ['Battery and LED (schematic)', '9 V battery → 470 Ω → red LED. I = (9 V − V_LED) / 470 Ω.', 'Compare with 37-battery-led-breadboard.']);
+  return { file: '37-battery-led-schematic', doc: s.doc, expect: { 'V(LED)': '1.936 V', 'I(D1)': '15.03 mA' } };
+}
+
+function batteryLedBoard(): Example {
+  const s = new Sheet().place('bb-half-400', 'BB1', '', 600, 260);
+  s.seat('bb-battery-9v', 'BT1', '9V battery', 'BB1.TP3')
+    .seat('bb-resistor', 'R1', '470', 'BB1.H10')
+    .seat('bb-led', 'D1', 'Red', 'BB1.G14');
+  s.jumper('BB1.TP9', 'BB1.J10', RED).jumper('BB1.J15', 'BB1.TN16', BLACK).mountAll();
+  s.probeV('D1.1', 'V(LED)', RED).probeI('D1', 'I(D1)', GREEN);
+  bbNotes(s, 'Battery and LED on a breadboard', [
+    'The 9 V battery’s red lead is in the top rail row marked +, its black lead in the row marked −. No GND symbol is needed:',
+    'the battery’s − terminal is the 0 V reference. R1 470 Ω (columns 10–14) feeds the red LED (anode 14, cathode 15).',
+    'Double-click the battery to choose 1–4 × AA or 9 V; press B to move a lead tip to another hole.',
+  ]);
+  return { file: '37-battery-led-breadboard', doc: s.doc, expect: { 'V(LED)': '1.936 V', 'I(D1)': '15.03 mA' } };
+}
+
 // ───────────── Milestone 7: builds to verify (examples/v2/verify) ─────────────
 //
 // Breadboard builds compared against the schematic of their pair (src/sim/verify/compare.test.ts):
@@ -1438,6 +1466,7 @@ export function breadboardPairs(): [Example, Example][] {
     [bjtSchem(), bjtBoard()],
     [timerSchem(), timerBoard()],
     [rcSquareSchem(), rcSquareBoard()],
+    [batteryLedSchem(), batteryLedBoard()],
   ];
 }
 

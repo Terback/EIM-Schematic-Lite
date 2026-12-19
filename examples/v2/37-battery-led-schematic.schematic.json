@@ -1,0 +1,245 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-19T08:51:19.635Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "c-BT1-1",
+      "symbolId": "battery",
+      "name": "Battery",
+      "ref": "BT1",
+      "value": "9V",
+      "x": 200,
+      "y": 260,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-R1-2",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R1",
+      "value": "470",
+      "x": 330,
+      "y": 200,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-D1-3",
+      "symbolId": "led",
+      "name": "LED",
+      "ref": "D1",
+      "value": "Red",
+      "x": 460,
+      "y": 260,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-PWR4-4",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR4",
+      "value": "GND",
+      "x": 460,
+      "y": 310,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR5-5",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR5",
+      "value": "GND",
+      "x": 200,
+      "y": 310,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    }
+  ],
+  "wires": [
+    {
+      "id": "w_mxu6gx4pqvowaru",
+      "a": {
+        "x": 200,
+        "y": 230
+      },
+      "b": {
+        "x": 200,
+        "y": 200
+      },
+      "attach": {
+        "a": {
+          "component": "c-BT1-1",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "w_mxu6gx4p03qcfrv",
+      "a": {
+        "x": 200,
+        "y": 200
+      },
+      "b": {
+        "x": 300,
+        "y": 200
+      },
+      "attach": {
+        "b": {
+          "component": "c-R1-2",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxu6gx4pmidsarw",
+      "a": {
+        "x": 360,
+        "y": 200
+      },
+      "b": {
+        "x": 460,
+        "y": 200
+      },
+      "attach": {
+        "a": {
+          "component": "c-R1-2",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w_mxu6gx4pws38brx",
+      "a": {
+        "x": 460,
+        "y": 200
+      },
+      "b": {
+        "x": 460,
+        "y": 230
+      },
+      "attach": {
+        "b": {
+          "component": "c-D1-3",
+          "pin": "A"
+        }
+      }
+    },
+    {
+      "id": "w_mxu6gx4prewh3ry",
+      "a": {
+        "x": 460,
+        "y": 290
+      },
+      "b": {
+        "x": 460,
+        "y": 310
+      },
+      "attach": {
+        "a": {
+          "component": "c-D1-3",
+          "pin": "K"
+        },
+        "b": {
+          "component": "c-PWR4-4",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxu6gx4ppo9qos0",
+      "a": {
+        "x": 200,
+        "y": 290
+      },
+      "b": {
+        "x": 200,
+        "y": 310
+      },
+      "attach": {
+        "a": {
+          "component": "c-BT1-1",
+          "pin": "-"
+        },
+        "b": {
+          "component": "c-PWR5-5",
+          "pin": "1"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [
+    {
+      "id": "t1",
+      "kind": "text",
+      "x": 100,
+      "y": 420,
+      "text": "Battery and LED (schematic)",
+      "size": 13,
+      "rotation": 0,
+      "bold": true
+    },
+    {
+      "id": "t2",
+      "kind": "text",
+      "x": 100,
+      "y": 435,
+      "text": "9 V battery → 470 Ω → red LED. I = (9 V − V_LED) / 470 Ω.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t3",
+      "kind": "text",
+      "x": 100,
+      "y": 450,
+      "text": "Compare with 37-battery-led-breadboard.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    }
+  ],
+  "shapes": [],
+  "probes": [
+    {
+      "id": "probe-1",
+      "kind": "voltage",
+      "component": "c-D1-3",
+      "pin": "A",
+      "label": "V(LED)",
+      "color": "#dc2626"
+    },
+    {
+      "id": "probe-2",
+      "kind": "current",
+      "component": "c-D1-3",
+      "label": "I(D1)",
+      "color": "#16a34a"
+    }
+  ]
+}

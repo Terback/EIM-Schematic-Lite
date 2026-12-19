@@ -1,0 +1,218 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-19T08:51:19.635Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "c-BB1-1",
+      "symbolId": "bb-half-400",
+      "name": "Half-size Breadboard (400 holes)",
+      "ref": "BB1",
+      "value": "",
+      "x": 600,
+      "y": 260,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-BT1-2",
+      "symbolId": "bb-battery-9v",
+      "name": "Battery Pack 9V Battery (physical)",
+      "ref": "BT1",
+      "value": "9V battery",
+      "x": 480,
+      "y": 170,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "c-BB1-1",
+        "hole": "TP3"
+      }
+    },
+    {
+      "id": "c-R1-3",
+      "symbolId": "bb-resistor",
+      "name": "Axial Resistor (physical)",
+      "ref": "R1",
+      "value": "470",
+      "x": 570,
+      "y": 230,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "c-BB1-1",
+        "hole": "H10"
+      }
+    },
+    {
+      "id": "c-D1-4",
+      "symbolId": "bb-led",
+      "name": "LED 5 mm (physical)",
+      "ref": "D1",
+      "value": "Red",
+      "x": 590,
+      "y": 240,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "c-BB1-1",
+        "hole": "G14"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "jw-1",
+      "a": {
+        "x": 540,
+        "y": 180
+      },
+      "b": {
+        "x": 550,
+        "y": 210
+      },
+      "color": "#dc2626",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 556,
+          "y": 191
+        }
+      ],
+      "capA": "male",
+      "capB": "male",
+      "attach": {
+        "a": {
+          "component": "c-BB1-1",
+          "pin": "TP9"
+        },
+        "b": {
+          "component": "c-BB1-1",
+          "pin": "J10"
+        }
+      }
+    },
+    {
+      "id": "jw-2",
+      "a": {
+        "x": 600,
+        "y": 210
+      },
+      "b": {
+        "x": 610,
+        "y": 170
+      },
+      "color": "#111111",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 593,
+          "y": 187
+        }
+      ],
+      "capA": "male",
+      "capB": "male",
+      "attach": {
+        "a": {
+          "component": "c-BB1-1",
+          "pin": "J15"
+        },
+        "b": {
+          "component": "c-BB1-1",
+          "pin": "TN16"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [
+    {
+      "id": "t1",
+      "kind": "text",
+      "x": 100,
+      "y": 560,
+      "text": "Battery and LED on a breadboard",
+      "size": 13,
+      "rotation": 0,
+      "bold": true
+    },
+    {
+      "id": "t2",
+      "kind": "text",
+      "x": 100,
+      "y": 575,
+      "text": "The 9 V battery’s red lead is in the top rail row marked +, its black lead in the row marked −. No GND symbol is needed:",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t3",
+      "kind": "text",
+      "x": 100,
+      "y": 590,
+      "text": "the battery’s − terminal is the 0 V reference. R1 470 Ω (columns 10–14) feeds the red LED (anode 14, cathode 15).",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t4",
+      "kind": "text",
+      "x": 100,
+      "y": 605,
+      "text": "Double-click the battery to choose 1–4 × AA or 9 V; press B to move a lead tip to another hole.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t5",
+      "kind": "text",
+      "x": 100,
+      "y": 620,
+      "text": "The equivalent schematic and breadboard files give the same readings (src/sim/breadboard.test.ts).",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    }
+  ],
+  "shapes": [],
+  "probes": [
+    {
+      "id": "probe-1",
+      "kind": "voltage",
+      "component": "c-D1-4",
+      "pin": "1",
+      "label": "V(LED)",
+      "color": "#dc2626"
+    },
+    {
+      "id": "probe-2",
+      "kind": "current",
+      "component": "c-D1-4",
+      "label": "I(D1)",
+      "color": "#16a34a"
+    }
+  ]
+}

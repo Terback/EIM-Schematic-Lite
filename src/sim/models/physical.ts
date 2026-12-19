@@ -44,6 +44,12 @@ const STATIC: Record<string, PhysicalModel> = {
   'bb-button': { binding: two('pushbutton', 'p', 'n'), ties: [['1', '3'], ['2', '4']] },
   'bb-slide-switch': { binding: { model: 'slide', pins: { c: '2', t2: '1', t3: '3' } } },
   'bb-potentiometer': { binding: { model: 'potentiometer', pins: { a: '1', b: '3', w: '2' } } },
+  // Battery packs: the ideal DC voltage source; the voltage comes from the configuration (compile.ts).
+  'bb-battery-1aa': { binding: two('vdc', 'p', 'n') },
+  'bb-battery-2aa': { binding: two('vdc', 'p', 'n') },
+  'bb-battery-3aa': { binding: two('vdc', 'p', 'n') },
+  'bb-battery-4aa': { binding: two('vdc', 'p', 'n') },
+  'bb-battery-9v': { binding: two('vdc', 'p', 'n') },
   'bb-buzzer': { unsupported: { message: 'a passive buzzer has no electrical model yet', hint: 'Simulate the circuit without it (or with a resistor of the coil’s resistance).' } },
   'bb-microphone': { unsupported: { message: 'an electret microphone has no electrical model yet' } },
 };

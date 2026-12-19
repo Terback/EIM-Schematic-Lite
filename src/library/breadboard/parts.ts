@@ -22,10 +22,11 @@
 // nearly circular top face, a small visible sidewall, and both leads showing below the can down
 // to their tips at the pins. Bodies are never stretched to fit.
 
+import { BATTERY_LISTED } from './battery';
 import type { LeadDef, PinDef, PhysicalDef, Point, Rect, SymbolDef } from '../../types';
 import { breadboardArtwork, breadboardLayout, breadboardPins, UNITS_PER_MM, type BreadboardKind } from './geometry';
 
-export const BREADBOARD_CATEGORIES = ['Breadboards', 'Passive Components', 'Semiconductors', 'Integrated Circuits', 'Switches & Controls', 'Audio'];
+export const BREADBOARD_CATEGORIES = ['Breadboards', 'Power', 'Passive Components', 'Semiconductors', 'Integrated Circuits', 'Switches & Controls', 'Audio'];
 
 const n = (v: number) => String(Math.round(v * 100) / 100);
 const mm = (v: number) => v * UNITS_PER_MM;
@@ -504,6 +505,8 @@ export const BREADBOARD_SYMBOLS: SymbolDef[] = [
     description: '9.7 mm electret microphone capsule seen from slightly above, pins 2.54 mm apart. On real capsules the pin joined to the case is GND; check the part. Illustration only.',
     hideValue: true,
   }),
+  // V2: the battery pack (2 × AA listed; the other configurations through Properties).
+  BATTERY_LISTED,
 ];
 
 /** Every Generic DIP variant (only DIP-8 is listed in the library; the others are picked in Properties). */

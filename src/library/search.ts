@@ -13,7 +13,10 @@ export const SEARCH_ALIASES: Record<string, string[]> = {
   'eim-vego': ['multimeter', 'DMM', 'voltmeter', 'ammeter', 'ohmmeter', 'voltage meter', 'current meter', 'resistance meter', 'physical'],
   'bb-battery-pack': ['battery', 'battery holder', 'battery pack', 'AA battery', '9V battery', 'physical'],
 };
-const aliasesOf = (s: SymbolDef) => SEARCH_ALIASES[s.id.replace(/--earlier(-\d+)?$/, '')] ?? [];
+const aliasesOf = (s: SymbolDef) => {
+  const base = s.id.replace(/--earlier(-\d+)?$/, '');
+  return SEARCH_ALIASES[/^bb-battery-/.test(base) ? 'bb-battery-pack' : base] ?? [];
+};
 
 /** Lower-cased searchable text of a symbol: names, category, metadata and keywords. */
 export function searchText(s: SymbolDef): string {

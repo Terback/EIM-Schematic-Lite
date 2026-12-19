@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useEditor } from '../../store/editorStore';
 import { MAX_SCALE, MIN_SCALE, normScale, scaleComponents, swapSymbol, updateComponent } from '../../editor/tools/docOps';
-import { DIP_PIN_COUNTS, dipSymbolId, isAttachable, isBreadboard, mountPinIndices } from '../../library/breadboard';
+import { BATTERY_PACKS, batteryPackOf, DIP_PIN_COUNTS, dipSymbolId, isAttachable, isBreadboard, mountPinIndices } from '../../library/breadboard';
 import { resistorBands } from '../../library/breadboard/resistorCode';
 import { isIcSymbol } from '../../library/custom/icGenerator';
 import { Modal } from './Modal';
@@ -10,7 +10,7 @@ import { InstrumentFields } from './InstrumentFields';
 import { MEGO_RANGE_ERROR, MEGO_MAX_V, configErrors, hasPhysicalConfig, physicalConfig, resolveConfig, storedConfig, type ResolvedConfig } from '../../editor/instruments';
 import type { InstrumentConfig } from '../../types';
 import { hasCustomLeads, hasLeads } from '../../editor/geometry/leads';
-import { resetLeadsOf, toggleLeadEdit } from '../../editor/actions';
+import { resetLeadsOf, startPlace, toggleLeadEdit } from '../../editor/actions';
 import { HeaderFields, type HeaderDraft } from './HeaderFields';
 import { headerShape, headerSymbolId, headerValue, parsePinNames, removedHeaderPins } from '../../library/builtin/pinHeader';
 import { pinWorldPositions } from '../../editor/geometry/bounds';
@@ -43,6 +43,8 @@ export function PropertiesDialog({ id }: { id: string }) {
   const [voltageReveal, setVoltageReveal] = useState(false);
   const [dipPins, setDipPinsState] = useState<number | undefined>(() => (c ? getSym(c.symbolId).physical?.dipPins : undefined));
   const [attachTo, setAttachTo] = useState('');
+  /** Battery pack: the configuration (= symbol id) chosen in the dialog. */
+  const [battery, setBatteryState] = useState<string | undefined>(() => (c ? batteryPackOf(c.symbolId)?.id : undefined));
   // v0.9.9 Pin Header / Connector settings (also offered on the old Connector / Pin Header 1x4).
   const [hdr, setHdrState] = useState<HeaderDraft | null>(() => {
     const hs = c ? getSym(c.symbolId) : undefined;
@@ -109,9 +111,11 @@ export function PropertiesDialog({ id }: { id: string }) {
     return Object.keys(out).length ? out : undefined;
   };
   /** Base document with the dialog's size applied (wires follow the moved pins). */
-  const sized = (pct: number, pins = dipPins, h = hdr) => {
+  const sized = (pct: number, pins = dipPins, h = hdr, bat = battery) => {
     // Generic DIP: another pin count is another variant of the same package (pins keep their ids).
     let d = pins && pins !== sym.physical?.dipPins ? swapSymbol(doc, [id], getSym(dipSymbolId(pins)), getSym) : doc;
+    // Battery pack: every configuration has the same two lead pins, so wires and lead tips stay.
+    if (bat && bat !== batteryPackOf(sym.id)?.id) d = swapSymbol(d, [id], getSym(bat), getSym);
     // Pin Header / Connector: pin ids are the pin numbers, so retained pins keep their wires.
     const hid = h && headerTarget(h);
     if (hid) d = swapSymbol(d, [id], getSym(hid), getSym);
@@ -122,6 +126,13 @@ export function PropertiesDialog({ id }: { id: string }) {
     let next = sized(Number.isFinite(sizePct) && sizePct > 0 ? sizePct : Math.round((c.scale ?? 1) * 100), pins);
     if (sym.colorBody && color !== c.color) next = updateComponent(next, id, { color });
     setDocTransient(next);
+  };
+  const setBattery = (bat: string) => {
+    const pack = batteryPackOf(bat);
+    if (!pack) return;
+    setBatteryState(bat);
+    setValue(pack.value);
+    setDocTransient(updateComponent(sized(Number.isFinite(sizePct) && sizePct > 0 ? sizePct : Math.round((c.scale ?? 1) * 100), dipPins, hdr, bat), id, { value: pack.value }));
   };
   const setHdr = (h: HeaderDraft) => {
     if (hdr && value === headerValue(hdr.rows, hdr.perRow)) setValue(headerValue(h.rows, h.perRow));
@@ -269,17 +280,32 @@ export function PropertiesDialog({ id }: { id: string }) {
         <label className="flex items-center gap-1.5 pb-2 text-[12px] text-slate-600">
           <input type="checkbox" checked={showRef} onChange={(e) => setShowRef(e.target.checked)} /> Show
         </label>
-        <div>
-          <label className="label">{sym.physical?.dipPins || sym.physical?.pinLabels ? 'Top label' : 'Value'}</label>
-          <input
-            className="input"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            autoFocus
-            onFocus={(e) => e.target.select()}
-            data-testid="props-value"
-          />
-        </div>
+        {battery ? (
+          <div>
+            <label className="label" htmlFor="props-battery">
+              Battery type
+            </label>
+            <select id="props-battery" className="input" value={battery} onChange={(e) => setBattery(e.target.value)} autoFocus data-testid="props-battery">
+              {BATTERY_PACKS.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : (
+          <div>
+            <label className="label">{sym.physical?.dipPins || sym.physical?.pinLabels ? 'Top label' : 'Value'}</label>
+            <input
+              className="input"
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              autoFocus
+              onFocus={(e) => e.target.select()}
+              data-testid="props-value"
+            />
+          </div>
+        )}
         <label className="flex items-center gap-1.5 pb-2 text-[12px] text-slate-600">
           <input type="checkbox" checked={showValue} onChange={(e) => setShowValue(e.target.checked)} /> Show
         </label>
@@ -291,6 +317,28 @@ export function PropertiesDialog({ id }: { id: string }) {
           <p className="col-span-2 -mt-1 text-[11.5px] text-slate-500" data-testid="props-no-bands">
             No colour bands: four bands cannot show this value exactly.
           </p>
+        )}
+        {battery && (
+          <div className="col-span-2 -mt-1 space-y-1.5 text-[12px] text-slate-600">
+            <div>
+              Voltage: <span className="font-semibold text-slate-800" data-testid="props-battery-voltage">{batteryPackOf(battery)!.volts.toFixed(1)} V</span>{' '}
+              <span className="text-slate-400">(fixed by the battery type; red lead +, black lead −)</span>
+            </div>
+            <div className="flex items-center justify-between gap-2 rounded border border-sky-100 bg-sky-50 px-2 py-1.5 text-[11.5px] text-sky-800" data-testid="props-battery-mego">
+              <span>Need an adjustable voltage? Use EIM MEGO Portable Power Supply.</span>
+              <button
+                type="button"
+                className="shrink-0 rounded border border-sky-300 bg-white px-1.5 py-0.5 text-[11px] font-medium hover:bg-sky-100"
+                onClick={() => {
+                  apply();
+                  startPlace('eim-mego');
+                }}
+                data-testid="props-add-mego"
+              >
+                Add MEGO
+              </button>
+            </div>
+          </div>
         )}
         {sym.physical?.dipPins && (
           <div className="col-span-2 flex items-center gap-2">

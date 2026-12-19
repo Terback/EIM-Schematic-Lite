@@ -29,6 +29,7 @@
 //   opamp          behavioural op-amp with explicit supply pins (gain, GBW, slew, swing, current limits)
 //   timer          555: CV divider 3 × 5 kΩ, comparators, latch (logic state), output stage, discharge
 
+import { batteryPackOf } from '../../library/breadboard/battery';
 import type { ComponentInstance, MeasurementMode, SchematicDoc, SimBinding, SymbolDef } from '../../types';
 import { resolveConfig } from '../../editor/instruments';
 import { physicalModel } from './physical';
@@ -229,7 +230,12 @@ function parsePart(d: Part) {
   if (m === 'resistor' || m === 'potentiometer') need('Ω', true);
   else if (m === 'capacitor') need('F', true);
   else if (m === 'inductor') need('H', true);
-  else if (m === 'vdc') need('V', false);
+  else if (m === 'vdc') {
+    // A battery pack's voltage is its configuration (1–4 × 1.5 V AA, 9 V), never the value text.
+    const pack = batteryPackOf(d.sym.id);
+    if (pack) d.value = pack.volts;
+    else need('V', false);
+  }
   else if (m === 'idc') need('A', false);
   else if (WAVE_MODELS[m]) {
     const r = resolveWave(WAVE_MODELS[m], d.c.config?.wave);
@@ -503,8 +509,9 @@ interface Built {
 const PHYSICAL_SUPPLIES = new Set(['mego', 'zoolark', 'battery-pack']);
 const SUPPLY_LABEL: Record<string, string> = { mego: 'MEGO', zoolark: 'Zoolark', 'battery-pack': 'battery', vego: 'VEGO' };
 /** "MEGO U1", "battery BT1", "V1". */
+const supplyModel = (p: Part) => (batteryPackOf(p.sym.id) ? 'battery-pack' : p.binding?.model);
 const referenceLabel = (p: Part) => {
-  const label = SUPPLY_LABEL[p.binding?.model ?? ''];
+  const label = SUPPLY_LABEL[supplyModel(p) ?? ''];
   return label ? `${label} ${p.name}` : p.name;
 };
 
@@ -892,7 +899,7 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime, boards: Set<
       if (v && v.e.kind === 'V') {
         ref = v.e.n;
         const src = rawOwner[v.k];
-        const model = src.binding?.model;
+        const model = supplyModel(src);
         // Joined to a grounded part of the drawing only through a current source: probably meant to be
         // one circuit, so say so (its voltages are still defined, relative to this source).
         const viaCurrent = groundUsed && raw.some((e) => e.kind === 'I' && (cs.find(e.from) === root) !== (cs.find(e.to) === root));
