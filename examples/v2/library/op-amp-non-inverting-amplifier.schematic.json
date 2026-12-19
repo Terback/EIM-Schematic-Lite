@@ -2,7 +2,7 @@
   "format": "schematic-lite",
   "version": 1,
   "app": "EIM Schematic Lite",
-  "savedAt": "2026-12-19T23:24:53.721Z",
+  "savedAt": "2026-12-19T23:30:03.700Z",
   "settings": {
     "theme": "monochrome",
     "gridSize": 10,
@@ -369,7 +369,7 @@
       "ref": "BB1",
       "value": "",
       "x": 1190,
-      "y": 360,
+      "y": 130,
       "rotation": 0,
       "mirror": false,
       "showRef": false,
@@ -381,15 +381,19 @@
       "name": "MEGO Dual",
       "ref": "U2",
       "value": "MEGO Dual",
-      "x": 1250,
-      "y": 120,
-      "rotation": 0,
+      "x": 1400,
+      "y": 140,
+      "rotation": 270,
       "mirror": false,
       "showRef": true,
       "showValue": false,
       "config": {
         "positiveVoltage": 12,
         "negativeVoltage": -12
+      },
+      "mount": {
+        "board": "bb:c-BB1-1",
+        "hole": "TN30"
       }
     },
     {
@@ -399,7 +403,7 @@
       "ref": "U1",
       "value": "TL072",
       "x": 1140,
-      "y": 380,
+      "y": 150,
       "rotation": 0,
       "mirror": false,
       "showRef": false,
@@ -416,7 +420,7 @@
       "ref": "RF",
       "value": "47k",
       "x": 1170,
-      "y": 390,
+      "y": 160,
       "rotation": 0,
       "mirror": false,
       "showRef": false,
@@ -433,7 +437,7 @@
       "ref": "RG",
       "value": "10k",
       "x": 1130,
-      "y": 410,
+      "y": 180,
       "rotation": 180,
       "mirror": false,
       "showRef": false,
@@ -450,7 +454,7 @@
       "ref": "Z1",
       "value": "Zoolark",
       "x": 1010,
-      "y": 570,
+      "y": 340,
       "rotation": 0,
       "mirror": false,
       "showRef": true,
@@ -468,7 +472,7 @@
   ],
   "wires": [
     {
-      "id": "s:w_mxv1oc2qk8cayd4",
+      "id": "s:w_mxv1uz9b226s5d4",
       "a": {
         "x": 150,
         "y": 180
@@ -485,7 +489,7 @@
       }
     },
     {
-      "id": "s:w_mxv1oc2qpdzaed5",
+      "id": "s:w_mxv1uz9b8ps7yd5",
       "a": {
         "x": 150,
         "y": 210
@@ -496,7 +500,7 @@
       }
     },
     {
-      "id": "s:w_mxv1oc2q4myxnd6",
+      "id": "s:w_mxv1uz9bxt1vcd6",
       "a": {
         "x": 340,
         "y": 180
@@ -513,7 +517,7 @@
       }
     },
     {
-      "id": "s:w_mxv1oc2qo4ar5d7",
+      "id": "s:w_mxv1uz9bpom2xd7",
       "a": {
         "x": 340,
         "y": 210
@@ -524,7 +528,7 @@
       }
     },
     {
-      "id": "s:w_mxv1oc2q8zrk5d8",
+      "id": "s:w_mxv1uz9b2pgfdd8",
       "a": {
         "x": 160,
         "y": 180
@@ -545,7 +549,7 @@
       }
     },
     {
-      "id": "s:w_mxv1oc2qnxgbwdd",
+      "id": "s:w_mxv1uz9bn7gyudd",
       "a": {
         "x": 600,
         "y": 270
@@ -562,7 +566,7 @@
       }
     },
     {
-      "id": "s:w_mxv1oc2qce1oode",
+      "id": "s:w_mxv1uz9b4j04mde",
       "a": {
         "x": 600,
         "y": 330
@@ -579,7 +583,7 @@
       }
     },
     {
-      "id": "s:w_mxv1oc2qeiehcdf",
+      "id": "s:w_mxv1uz9bps4n4df",
       "a": {
         "x": 560,
         "y": 310
@@ -596,7 +600,7 @@
       }
     },
     {
-      "id": "s:w_mxv1oc2qs5ahvdg",
+      "id": "s:w_mxv1uz9bs6e9edg",
       "a": {
         "x": 560,
         "y": 290
@@ -613,7 +617,7 @@
       }
     },
     {
-      "id": "s:w_mxv1oc2qs9smgdh",
+      "id": "s:w_mxv1uz9b1ot6wdh",
       "a": {
         "x": 540,
         "y": 290
@@ -624,7 +628,7 @@
       }
     },
     {
-      "id": "s:w_mxv1oc2qk0hgddm",
+      "id": "s:w_mxv1uz9bo1o7ldm",
       "a": {
         "x": 540,
         "y": 250
@@ -635,7 +639,7 @@
       }
     },
     {
-      "id": "s:w_mxv1oc2q96x6kdi",
+      "id": "s:w_mxv1uz9bv9n39di",
       "a": {
         "x": 540,
         "y": 190
@@ -652,7 +656,7 @@
       }
     },
     {
-      "id": "s:w_mxv1oc2q65lzsdj",
+      "id": "s:w_mxv1uz9b3uyyadj",
       "a": {
         "x": 630,
         "y": 190
@@ -669,7 +673,7 @@
       }
     },
     {
-      "id": "s:w_mxv1oc2q14b2ndk",
+      "id": "s:w_mxv1uz9bqbi13dk",
       "a": {
         "x": 660,
         "y": 190
@@ -680,7 +684,7 @@
       }
     },
     {
-      "id": "s:w_mxv1oc2qlmxundl",
+      "id": "s:w_mxv1uz9b97d9qdl",
       "a": {
         "x": 510,
         "y": 250
@@ -697,7 +701,7 @@
       }
     },
     {
-      "id": "s:w_mxv1oc2qlplemdn",
+      "id": "s:w_mxv1uz9b0tq44dn",
       "a": {
         "x": 450,
         "y": 250
@@ -714,7 +718,7 @@
       }
     },
     {
-      "id": "s:w_mxv1oc2q3r2dvdo",
+      "id": "s:w_mxv1uz9b16zlpdo",
       "a": {
         "x": 420,
         "y": 250
@@ -731,7 +735,7 @@
       }
     },
     {
-      "id": "s:w_mxv1oc2qloqrcdq",
+      "id": "s:w_mxv1uz9b0qna3dq",
       "a": {
         "x": 640,
         "y": 300
@@ -748,7 +752,7 @@
       }
     },
     {
-      "id": "s:w_mxv1oc2q3brlsdr",
+      "id": "s:w_mxv1uz9bd4klfdr",
       "a": {
         "x": 660,
         "y": 300
@@ -759,7 +763,7 @@
       }
     },
     {
-      "id": "s:w_mxv1oc2q2tb2edt",
+      "id": "s:w_mxv1uz9b4juo6dt",
       "a": {
         "x": 270,
         "y": 480
@@ -776,7 +780,7 @@
       }
     },
     {
-      "id": "s:w_mxv1oc2qbxrcrdu",
+      "id": "s:w_mxv1uz9bfeo0vdu",
       "a": {
         "x": 260,
         "y": 480
@@ -787,7 +791,7 @@
       }
     },
     {
-      "id": "s:w_mxv1oc2qjui8pdv",
+      "id": "s:w_mxv1uz9bwbpg8dv",
       "a": {
         "x": 260,
         "y": 630
@@ -798,7 +802,7 @@
       }
     },
     {
-      "id": "s:w_mxv1oc2qii39bdw",
+      "id": "s:w_mxv1uz9bha6k2dw",
       "a": {
         "x": 270,
         "y": 500
@@ -815,7 +819,7 @@
       }
     },
     {
-      "id": "s:w_mxv1oc2qthivodx",
+      "id": "s:w_mxv1uz9bhizgcdx",
       "a": {
         "x": 250,
         "y": 500
@@ -826,7 +830,7 @@
       }
     },
     {
-      "id": "s:w_mxv1oc2qk2ihrdy",
+      "id": "s:w_mxv1uz9b5ib1ndy",
       "a": {
         "x": 250,
         "y": 610
@@ -837,7 +841,7 @@
       }
     },
     {
-      "id": "s:w_mxv1oc2qxtorxdz",
+      "id": "s:w_mxv1uz9bntgsldz",
       "a": {
         "x": 270,
         "y": 510
@@ -854,7 +858,7 @@
       }
     },
     {
-      "id": "s:w_mxv1oc2qkzpf9e0",
+      "id": "s:w_mxv1uz9bj7lfje0",
       "a": {
         "x": 240,
         "y": 510
@@ -865,7 +869,7 @@
       }
     },
     {
-      "id": "s:w_mxv1oc2qgkcare1",
+      "id": "s:w_mxv1uz9bhfb3fe1",
       "a": {
         "x": 240,
         "y": 590
@@ -876,7 +880,7 @@
       }
     },
     {
-      "id": "s:w_mxv1oc2qccn7ce2",
+      "id": "s:w_mxv1uz9b5gwfke2",
       "a": {
         "x": 280,
         "y": 480
@@ -893,7 +897,7 @@
       }
     },
     {
-      "id": "s:w_mxv1oc2qpuob5e3",
+      "id": "s:w_mxv1uz9bsrb6ie3",
       "a": {
         "x": 320,
         "y": 480
@@ -912,140 +916,12 @@
     {
       "id": "bb:jw-1",
       "a": {
-        "x": 1150,
-        "y": 180
-      },
-      "b": {
-        "x": 1100,
-        "y": 270
-      },
-      "color": "#dc2626",
-      "style": "jumper",
-      "route": "curve",
-      "via": [
-        {
-          "x": 1138,
-          "y": 232
-        }
-      ],
-      "capA": "male",
-      "capB": "male",
-      "attach": {
-        "a": {
-          "component": "bb:c-U2-2",
-          "pin": "vcc-positive"
-        },
-        "b": {
-          "component": "bb:c-BB1-1",
-          "pin": "TN6"
-        }
-      }
-    },
-    {
-      "id": "bb:jw-2",
-      "a": {
-        "x": 1160,
-        "y": 180
-      },
-      "b": {
-        "x": 1120,
-        "y": 280
-      },
-      "color": "#111111",
-      "style": "jumper",
-      "route": "curve",
-      "via": [
-        {
-          "x": 1154,
-          "y": 236
-        }
-      ],
-      "capA": "male",
-      "capB": "male",
-      "attach": {
-        "a": {
-          "component": "bb:c-U2-2",
-          "pin": "gnd-left"
-        },
-        "b": {
-          "component": "bb:c-BB1-1",
-          "pin": "TP8"
-        }
-      }
-    },
-    {
-      "id": "bb:jw-3",
-      "a": {
-        "x": 1330,
-        "y": 180
-      },
-      "b": {
-        "x": 1340,
-        "y": 460
-      },
-      "color": "#111111",
-      "style": "jumper",
-      "route": "curve",
-      "via": [
-        {
-          "x": 1363,
-          "y": 319
-        }
-      ],
-      "capA": "male",
-      "capB": "male",
-      "attach": {
-        "a": {
-          "component": "bb:c-U2-2",
-          "pin": "gnd-right"
-        },
-        "b": {
-          "component": "bb:c-BB1-1",
-          "pin": "BP30"
-        }
-      }
-    },
-    {
-      "id": "bb:jw-4",
-      "a": {
-        "x": 1340,
-        "y": 180
-      },
-      "b": {
-        "x": 1330,
-        "y": 450
-      },
-      "color": "#2563eb",
-      "style": "jumper",
-      "route": "curve",
-      "via": [
-        {
-          "x": 1383,
-          "y": 317
-        }
-      ],
-      "capA": "male",
-      "capB": "male",
-      "attach": {
-        "a": {
-          "component": "bb:c-U2-2",
-          "pin": "vcc-negative"
-        },
-        "b": {
-          "component": "bb:c-BB1-1",
-          "pin": "BN29"
-        }
-      }
-    },
-    {
-      "id": "bb:jw-5",
-      "a": {
         "x": 1140,
-        "y": 310
+        "y": 80
       },
       "b": {
         "x": 1140,
-        "y": 270
+        "y": 40
       },
       "color": "#dc2626",
       "style": "jumper",
@@ -1053,7 +929,7 @@
       "via": [
         {
           "x": 1128,
-          "y": 290
+          "y": 60
         }
       ],
       "attach": {
@@ -1068,22 +944,22 @@
       }
     },
     {
-      "id": "bb:jw-6",
+      "id": "bb:jw-2",
       "a": {
         "x": 1170,
-        "y": 420
+        "y": 190
       },
       "b": {
         "x": 1180,
-        "y": 450
+        "y": 230
       },
       "color": "#2563eb",
       "style": "jumper",
       "route": "curve",
       "via": [
         {
-          "x": 1186,
-          "y": 431
+          "x": 1187,
+          "y": 207
         }
       ],
       "attach": {
@@ -1093,19 +969,19 @@
         },
         "b": {
           "component": "bb:c-BB1-1",
-          "pin": "BN14"
+          "pin": "BP14"
         }
       }
     },
     {
-      "id": "bb:jw-7",
+      "id": "bb:jw-3",
       "a": {
         "x": 1190,
-        "y": 400
+        "y": 170
       },
       "b": {
         "x": 1140,
-        "y": 400
+        "y": 170
       },
       "color": "#2563eb",
       "style": "jumper",
@@ -1113,7 +989,7 @@
       "via": [
         {
           "x": 1165,
-          "y": 408
+          "y": 178
         }
       ],
       "attach": {
@@ -1128,22 +1004,22 @@
       }
     },
     {
-      "id": "bb:jw-8",
+      "id": "bb:jw-4",
       "a": {
         "x": 1110,
-        "y": 420
+        "y": 190
       },
       "b": {
         "x": 1120,
-        "y": 460
+        "y": 220
       },
       "color": "#111111",
       "style": "jumper",
       "route": "curve",
       "via": [
         {
-          "x": 1127,
-          "y": 437
+          "x": 1126,
+          "y": 201
         }
       ],
       "attach": {
@@ -1153,19 +1029,19 @@
         },
         "b": {
           "component": "bb:c-BB1-1",
-          "pin": "BP8"
+          "pin": "BN8"
         }
       }
     },
     {
-      "id": "bb:jw-9",
+      "id": "bb:jw-5",
       "a": {
         "x": 1080,
-        "y": 570
+        "y": 340
       },
       "b": {
         "x": 1160,
-        "y": 420
+        "y": 190
       },
       "color": "#ca8a04",
       "style": "jumper",
@@ -1173,7 +1049,7 @@
       "via": [
         {
           "x": 1098,
-          "y": 483
+          "y": 253
         }
       ],
       "capA": "female",
@@ -1190,14 +1066,14 @@
       }
     },
     {
-      "id": "bb:jw-10",
+      "id": "bb:jw-6",
       "a": {
         "x": 1080,
-        "y": 590
+        "y": 360
       },
       "b": {
         "x": 1160,
-        "y": 410
+        "y": 180
       },
       "color": "#f2c94c",
       "style": "jumper",
@@ -1205,7 +1081,7 @@
       "via": [
         {
           "x": 1097,
-          "y": 490
+          "y": 260
         }
       ],
       "capA": "female",
@@ -1222,14 +1098,14 @@
       }
     },
     {
-      "id": "bb:jw-11",
+      "id": "bb:jw-7",
       "a": {
         "x": 1080,
-        "y": 600
+        "y": 370
       },
       "b": {
         "x": 1140,
-        "y": 420
+        "y": 190
       },
       "color": "#27c7d9",
       "style": "jumper",
@@ -1237,7 +1113,7 @@
       "via": [
         {
           "x": 1086,
-          "y": 502
+          "y": 272
         }
       ],
       "capA": "female",
@@ -1254,14 +1130,14 @@
       }
     },
     {
-      "id": "bb:jw-12",
+      "id": "bb:jw-8",
       "a": {
         "x": 1090,
-        "y": 570
+        "y": 340
       },
       "b": {
         "x": 1070,
-        "y": 460
+        "y": 220
       },
       "color": "#111111",
       "style": "jumper",
@@ -1269,7 +1145,7 @@
       "via": [
         {
           "x": 1095,
-          "y": 512
+          "y": 278
         }
       ],
       "capA": "female",
@@ -1281,7 +1157,7 @@
         },
         "b": {
           "component": "bb:c-BB1-1",
-          "pin": "BP3"
+          "pin": "BN3"
         }
       }
     }
@@ -1469,7 +1345,7 @@
         ]
       },
       {
-        "text": "On the breadboard: the TL072 (pin 1 in E10), +12 V from the top rail to pin 8, −12 V from the bottom rail (BN) to pin 4. The input goes to pin 3 (column 12); RF from pin 2 to column 15, jumpered to the output (pin 1); RG from pin 2 to column 7 and COM.",
+        "text": "On the breadboard MEGO Dual plugs straight into the power rails at the right end (no power wires): TN = +12 V, TP and BN = COM, BP = −12 V. The TL072 (pin 1 in E10) takes +12 V from TN on pin 8 and −12 V from BP on pin 4. The input goes to pin 3 (column 12); RF from pin 2 to column 15, jumpered to the output (pin 1); RG from pin 2 to column 7 and COM.",
         "needs": [
           "breadboard"
         ]

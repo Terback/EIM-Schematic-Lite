@@ -1781,6 +1781,14 @@ Not simulation features, but they carry simulation content:
 
 ## 33. MEGO Dual, physical inductors, Zoolark common ground (2026-12-19)
 
+- Direct mounting (owner's correction): MEGO and MEGO Dual are direct-mount breadboard power
+  supplies. MEGO Dual's terminals are 10 / 170 / 10 units apart, the TN / TP … BN / BP rail spacing,
+  so it seats on a half board's rails through the ordinary mount mechanism (`isMountable`,
+  `settleMounts`) and its contacts join the rail holes by coincidence (`physicalRules`). Generated
+  layouts seat it (TL072 builds: right end, rotation 270: +12 V on TN, COM on TP and BN, −12 V on
+  BP); the builder refuses external power jumpers unless a sheet opts in (`externalSupply()`).
+  External wiring stays a valid user setup and gives identical results (`megoDualMount.test.ts`).
+
 - MEGO Dual (`eim-mego-dual`, official artwork unchanged): idealized dual supply from EIM's MEGO
   Dual documentation (support.eimtechnology.com/documentation/mego-dual-module): positive rail up
   to +12 V, negative rail down to −12 V, one decimal on each half of the display, an ON/OFF per

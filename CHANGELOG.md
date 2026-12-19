@@ -6,6 +6,10 @@ The project follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased] - V2 development (branch develop/v2, not deployed)
 
 ### V2: MEGO Dual, physical inductors, Zoolark common ground (local, not deployed)
+- **MEGO Dual mounts directly on the breadboard power rails,** like MEGO (seating, snapping and
+  rail connections automatic). The TL072 breadboard examples now seat it at the right end of the
+  board (+12 V on TN, COM on TP / BN, −12 V on BP) instead of four external power wires; readings
+  unchanged. External wiring remains fully supported with identical results.
 - **MEGO Dual simulation:** +VCC 0 … +12 V and −VCC −12 … 0 V (EIM documentation) around one
   common COM (both GND terminals), each output with its own On / Off; voltages set in the
   simulation panel (undoable), readings per output, DC and transient, playback, compare, results

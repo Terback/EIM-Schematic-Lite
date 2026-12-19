@@ -525,9 +525,17 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
   (`ZOOLARK_GROUND_PINS`); `src/sim/examples/zoolarkGround.test.ts` checks every bundled file,
   any single GND pin as the reference, and identical results with the old redundant wires (user
   projects with several GND wires keep working; a disconnected Zoolark is never grounded
-  automatically). **MEGO Dual** (generated layouts): male–male jumpers like MEGO; +VCC red
-  (#dc2626), COM black (#111111), −VCC blue (#2563eb); on a half board +12 V on TN, COM on TP / BP
-  (the ground rows of every other example), −12 V on BN.
+  automatically). **Direct mounting:** Both MEGO and MEGO Dual are direct-mount breadboard power supplies. Generated breadboard circuits should seat these instruments directly onto compatible breadboard power rails rather than using unnecessary external power wires.
+  `Sheet.jumper` throws on a jumper from a MEGO / MEGO Dual terminal to a breadboard hole unless the
+  sheet calls `externalSupply()` (a layout that deliberately shows external wiring). External wiring
+  stays a valid, fully supported user setup with identical results (`src/sim/megoDualMount.test.ts`).
+  MEGO Dual's terminals (10 / 170 / 10 apart) match the rail spacing like MEGO's; it is mountable and
+  attachable, seating uses the ordinary `settleMounts` and its contacts join the rail holes by
+  coincidence. **MEGO Dual** (generated layouts): seated at the right end of a half board, rotation
+  270, terminals in column 30: +VCC → TN (+12 V), GND Left → TP and GND Right → BN (COM), −VCC → BP
+  (−12 V). (Rotation 90 at the left end, as MEGO, gives the reverse: polarity follows the terminals,
+  never the rail names.) Any other generated jumper to it: +VCC red (#dc2626), COM black (#111111),
+  −VCC blue (#2563eb), male–male.
 - Example Library (`src/content/`, More → Examples…; Experiments stay separate and unchanged):
   ONE generated document per example (`examples/v2/library/<id>.schematic.json`, built by
   `src/sim/examples/library.ts` from build.ts drawings with `combineViews`): schematic left,
@@ -616,7 +624,7 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
   model `inductor` via `physicalModel` (the schematic inductor's model, never a second one), value
   in µH / mH / H, stretchable leads. RL / RLC checks in `src/sim/inductors.test.ts`.
 - TL072 examples (op-amp-inverting / non-inverting, files 43 / 44): MEGO Dual ±12 V (pin 8 +12 V,
-  pin 4 −12 V), `bb-tl072`, Zoolark WAV in / CH1 input / CH2 output, one GND lead; both views.
+  pin 4 −12 V; seated on the rails in the build, no power wires), `bb-tl072`, Zoolark WAV in / CH1 input / CH2 output, one GND lead; both views.
 - Results export (`src/sim/export/results.ts`, Export dialog section, viewer Export menu):
   `buildResultsSvg` with every option off returns `buildExportSvg` unchanged (V1 bytes; Clean is
   the default each time the dialog opens, options are never saved). With options it renders the
@@ -634,7 +642,7 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
   Browser checks: `e2e/sim.mjs`, `e2e/transient.mjs`, `e2e/analog.mjs`, `e2e/instruments-sim.mjs`, `e2e/breadboard-sim.mjs`,
   `e2e/ne555-sim.mjs`, `e2e/lm358.mjs`, `e2e/results-export.mjs`, `e2e/decisions.mjs`, `e2e/compare.mjs`,
   `e2e/ic-library.mjs`, `e2e/playback.mjs`, `e2e/mego-dual.mjs`. Unit: `ics.test.ts`, `playback/playback.test.ts`,
-  `megoDual.test.ts`, `inductors.test.ts`, `examples/zoolarkGround.test.ts`.
+  `megoDual.test.ts`, `megoDualMount.test.ts`, `inductors.test.ts`, `examples/zoolarkGround.test.ts`.
 
 ## Interaction rules (do not break)
 

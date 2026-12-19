@@ -224,7 +224,7 @@ TL072 (TL07xC, TI SLOS080W typical values) as a behavioural op-amp: gain, 3 MHz 
       { text: 'MEGO Dual supplies +12 V (red) and −12 V (blue) around one common COM (black). Each output has its own On / Off in the simulation panel.', needs: ['circuit'] },
       { text: 'Zoolark generates the sine on WAV; its screen shows CH1 (input) and CH2 (output). One black GND lead is enough: Zoolark\'s GND pins are common inside.', needs: ['circuit'] },
       { text: 'In the waveform viewer, place cursor A on a peak of Vin and read Vout there: it is at its minimum (inverted).', target: 'wave-viewer', needs: ['circuit'] },
-      { text: 'On the breadboard: the TL072 (pin 1 in E10). Top rail + row (TN) = +12 V to pin 8, the bottom − row (BN) = −12 V to pin 4, the other two rows are COM. RIN feeds pin 2 from column 7; RF returns pin 1 (column 10) to pin 2 through the blue jumper; pin 3 goes to COM.', needs: ['breadboard'] },
+      { text: 'On the breadboard MEGO Dual plugs straight into the power rails at the right end (no power wires): TN = +12 V, TP and BN = COM, BP = −12 V. The TL072 (pin 1 in E10) takes +12 V from TN on pin 8 and −12 V from BP on pin 4. RIN feeds pin 2 from column 7; RF returns pin 1 (column 10) to pin 2 through the blue jumper; pin 3 goes to COM.', needs: ['breadboard'] },
     ],
   },
 
@@ -557,7 +557,7 @@ TL072 (TL07xC, TI SLOS080W typical values) as a behavioural op-amp. MEGO Dual is
     extra: [
       { text: 'MEGO Dual supplies +12 V (red) and −12 V (blue) around one common COM (black).', needs: ['circuit'] },
       { text: 'Zoolark generates the sine on WAV; CH1 shows the input, CH2 the output. One black GND lead connects Zoolark to COM.', needs: ['circuit'] },
-      { text: 'On the breadboard: the TL072 (pin 1 in E10), +12 V from the top rail to pin 8, −12 V from the bottom rail (BN) to pin 4. The input goes to pin 3 (column 12); RF from pin 2 to column 15, jumpered to the output (pin 1); RG from pin 2 to column 7 and COM.', needs: ['breadboard'] },
+      { text: 'On the breadboard MEGO Dual plugs straight into the power rails at the right end (no power wires): TN = +12 V, TP and BN = COM, BP = −12 V. The TL072 (pin 1 in E10) takes +12 V from TN on pin 8 and −12 V from BP on pin 4. The input goes to pin 3 (column 12); RF from pin 2 to column 15, jumpered to the output (pin 1); RG from pin 2 to column 7 and COM.', needs: ['breadboard'] },
     ],
   },
 

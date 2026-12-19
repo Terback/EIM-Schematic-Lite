@@ -56,6 +56,34 @@ export class Sheet {
    * Zoolark has a shared internal ground: a generated circuit uses ONE external GND wire per
    * Zoolark. A second wire from any of its GND terminals is a builder error (never silently kept).
    */
+  /** Set by externalSupply(): this layout deliberately wires MEGO / MEGO Dual to the board. */
+  private externalOk = false;
+
+  /**
+   * Allow external jumpers between MEGO / MEGO Dual and a breadboard in this sheet. Both are
+   * direct-mount breadboard power supplies, so generated layouts seat them (seat) on the power
+   * rails; use this only for a layout that is meant to show external wiring (a valid setup too).
+   */
+  externalSupply() {
+    this.externalOk = true;
+    return this;
+  }
+
+  /** The direct-mount rule: a jumper from a MEGO / MEGO Dual terminal to a breadboard hole throws. */
+  private supplyToBoard(a: Point | string, b: Point | string) {
+    if (this.externalOk) return;
+    const supply = (t: Point | string) => {
+      if (typeof t !== 'string') return false;
+      const part = this.parts[t.slice(0, t.lastIndexOf('.'))];
+      const base = part?.symbolId.replace(/--earlier(-\d+)?$/, '');
+      return base === MEGO.id || base === MEGO_DUAL.id;
+    };
+    const [sup, other] = supply(a) ? [a, b] : supply(b) ? [b, a] : [null, null];
+    if (sup && this.leadEnd(other!) === 'board') {
+      throw new Error(`${sup} → ${other}: MEGO and MEGO Dual are direct-mount breadboard power supplies. Seat the instrument on the power rails (seat) instead of external power wires, or call externalSupply() for a layout that deliberately shows external wiring.`);
+    }
+  }
+
   private zoolarkGround(term: Point | string) {
     if (typeof term !== 'string') return;
     const i = term.lastIndexOf('.');
@@ -185,6 +213,7 @@ export class Sheet {
   jumper(from: Point | string, to: Point | string, color: string, bow = 12) {
     this.zoolarkGround(from);
     this.zoolarkGround(to);
+    this.supplyToBoard(from, to);
     const a = typeof from === 'string' ? this.p(from) : from;
     const b = typeof to === 'string' ? this.p(to) : to;
     const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
@@ -1471,10 +1500,10 @@ function vegoBoard(s: Sheet, hole: string, com: string) {
 }
 
 /** Zoolark Z1 left of the board: WAV / CH1 / CH2 to the holes given, one black GND lead to the bottom − rail. */
-function zoolarkBoardLeads(s: Sheet, cfg: object, wav: string, ch1: string, ch2: string) {
+function zoolarkBoardLeads(s: Sheet, cfg: object, wav: string, ch1: string, ch2: string, gnd = 'BB1.BP3') {
   s.place(ZOOLARK.id, 'Z1', 'Zoolark', 420, 470, 0, { config: cfg });
   s.jumper('Z1.wav', wav, YELLOW, 25).jumper('Z1.ch1', ch1, '#f2c94c', 25).jumper('Z1.ch2', ch2, '#27c7d9', 25);
-  return s.jumper('Z1.gnd', 'BB1.BP3', BLACK, -15);
+  return s.jumper('Z1.gnd', gnd, BLACK, -15);
 }
 
 const LM_FOLLOW_EXPECT: Record<string, string> = { 'Vin A': '4.500 V', 'Vout A': '4.500 V', 'Vin B': '3.600 V', 'Vout B': '3.600 V', 'I(RL1)': '4.500 mA', 'I(RL2)': '3.600 mA' };
@@ -1694,17 +1723,16 @@ function tlUnit(s: Sheet, x: number, y: number) {
 }
 
 /**
- * The TL072 package on BB1 (pin 1 in E10) and MEGO Dual above the board, wired like its official
- * rail installation: left header (+VCC, GND) to the top rails, right header (GND, −VCC) to the
- * bottom rails. +12 V on TN, COM on TP and BP (the ground rows of every other example), −12 V on BN. Pin 8 → TN, pin 4 → BN. Leads: red +, black COM, blue −.
+ * The TL072 package on BB1 (pin 1 in E10) with MEGO Dual SEATED on the power rails at the right end
+ * of the board (rotation 270, its four terminals in column 30), like MEGO: no external power wires.
+ * Top to bottom: +VCC → TN (+12 V), GND Left → TP (COM), GND Right → BN (COM), −VCC → BP (−12 V).
+ * Pin 8 takes +12 V from TN, pin 4 −12 V from BP; the grounded parts and Zoolark's one GND lead use BN.
  */
 function tlBoard(s: Sheet) {
   s.place('bb-half-400', 'BB1', '', 600, 260);
-  s.place(MEGO_DUAL.id, 'U2', 'MEGO Dual', 660, 20, 0, { config: DUAL_12 });
-  s.jumper('U2.vcc-positive', 'BB1.TN6', RED, 15).jumper('U2.gnd-left', 'BB1.TP8', BLACK, 15);
-  s.jumper('U2.gnd-right', 'BB1.BP30', BLACK, 28).jumper('U2.vcc-negative', 'BB1.BN29', NEG_BLUE, 48);
+  s.seat(MEGO_DUAL.id, 'U2', 'MEGO Dual', 'BB1.TN30', 270, { config: DUAL_12 }, 'vcc-positive');
   s.seat('bb-tl072', 'U1', 'TL072', 'BB1.E10');
-  return s.jumper('BB1.J10', 'BB1.TN10', RED).jumper('BB1.A13', 'BB1.BN14', NEG_BLUE);
+  return s.jumper('BB1.J10', 'BB1.TN10', RED).jumper('BB1.A13', 'BB1.BP14', NEG_BLUE);
 }
 
 const TL_INV_TRAN: TranCheck[] = [
@@ -1737,10 +1765,10 @@ function tlInvertingSchem(): Example {
 function tlInvertingBoard(): Example {
   const s = tlBoard(new Sheet()).setup({ ...TRAN, stop: 0.005 });
   // RIN 10k: input (column 7) → 1IN− (column 11); RF 47k: 1OUT (column 10) → column 14, jumpered back
-  // to 1IN−; 1IN+ (column 12) to COM on the bottom − rail.
+  // to 1IN−; 1IN+ (column 12) to COM on BN.
   s.seat('bb-resistor', 'RIN', '10k', 'BB1.D11', 180).seat('bb-resistor', 'RF', '47k', 'BB1.C10');
-  s.jumper('BB1.B14', 'BB1.B11', BLUE, 8).jumper('BB1.A12', 'BB1.BP12', BLACK);
-  zoolarkBoardLeads(s, TL_SINE, 'BB1.A7', 'BB1.B7', 'BB1.A10').mountAll();
+  s.jumper('BB1.B14', 'BB1.B11', BLUE, 8).jumper('BB1.A12', 'BB1.BN12', BLACK);
+  zoolarkBoardLeads(s, TL_SINE, 'BB1.A7', 'BB1.B7', 'BB1.A10', 'BB1.BN3').mountAll();
   s.probeV('RIN.2', 'Vin', BLUE).probeV('U1.2', 'V−', ORANGE).probeV('U1.1', 'Vout', RED);
   return { file: '43-tl072-inverting-amplifier-breadboard', doc: s.doc, expect: {}, tran: TL_INV_TRAN, inst: { U2: '12.00 V / -12.00 V' } };
 }
@@ -1775,8 +1803,8 @@ function tlNonInvertingBoard(): Example {
   const s = tlBoard(new Sheet()).setup({ ...TRAN, stop: 0.005 });
   // RF 47k: 1IN− (column 11) → column 15, jumpered to 1OUT (column 10); RG 10k: column 11 → 7 → COM.
   s.seat('bb-resistor', 'RF', '47k', 'BB1.D11').seat('bb-resistor', 'RG', '10k', 'BB1.B11', 180);
-  s.jumper('BB1.C15', 'BB1.C10', BLUE, 8).jumper('BB1.A7', 'BB1.BP8', BLACK);
-  zoolarkBoardLeads(s, TL_SINE, 'BB1.A12', 'BB1.B12', 'BB1.A10').mountAll();
+  s.jumper('BB1.C15', 'BB1.C10', BLUE, 8).jumper('BB1.A7', 'BB1.BN8', BLACK);
+  zoolarkBoardLeads(s, TL_SINE, 'BB1.A12', 'BB1.B12', 'BB1.A10', 'BB1.BN3').mountAll();
   s.probeV('U1.3', 'Vin', BLUE).probeV('U1.2', 'V−', ORANGE).probeV('U1.1', 'Vout', RED);
   return { file: '44-tl072-non-inverting-amplifier-breadboard', doc: s.doc, expect: {}, tran: TL_NONINV_TRAN, inst: { U2: '12.00 V / -12.00 V' } };
 }

@@ -20,6 +20,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = process.argv[2] ?? 'http://localhost:4173/EIM-Schematic-Lite/';
 const OUT = path.resolve(process.argv[3] ?? 'output/mego-dual');
 const BEFORE = process.argv[4] ? path.resolve(process.argv[4]) : null;
+// Optional: the TL072 breadboard files from before MEGO Dual was seated (before / after screenshots).
+const BEFORE_MOUNT = process.argv[5] ? path.resolve(process.argv[5]) : null;
 fs.mkdirSync(OUT, { recursive: true });
 
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
@@ -106,7 +108,7 @@ await page.evaluate(() => {
     w('w6', { x: 300, y: 400 }, { x: 300, y: 420 }),
     w('w7', { x: 210, y: 260 }, { x: 210, y: 290 }), w('w8', { x: 210, y: 290 }, { x: 300, y: 290 }), w('w9', { x: 300, y: 290 }, { x: 300, y: 400 }),
   ];
-  s.commit({ ...s.doc, components: comps, wires, probes: [{ id: 'p1', kind: 'voltage', component: 'R1', pin: '2', label: 'V+' }, { id: 'p2', kind: 'voltage', component: 'R2', pin: '2', label: 'V−' }] });
+  s.commit({ ...window.__schematic.getState().doc, components: comps, wires, probes: [{ id: 'p1', kind: 'voltage', component: 'R1', pin: '2', label: 'V+' }, { id: 'p2', kind: 'voltage', component: 'R2', pin: '2', label: 'V−' }] });
 });
 await fit();
 await runSim(false);
@@ -218,7 +220,7 @@ await page.evaluate(() => {
     c('L3', 'bb-inductor-axial', '10mH', 580, 230, 90),
     c('L4', 'bb-inductor-radial', '470µH', 700, 230, 90),
   ];
-  s.commit({ ...s.doc, components: comps });
+  s.commit({ ...window.__schematic.getState().doc, components: comps });
 });
 await fit();
 await page.screenshot({ path: path.join(OUT, '07-inductors-breadboard.png') });
@@ -271,6 +273,87 @@ for (const f of ['33-zoolark-low-pass-breadboard', '40-lm358-inverting-amplifier
     await fit();
     await page.screenshot({ path: path.join(OUT, `09-zoolark-ground-before-${f}.png`) });
   }
+}
+
+// ── 7. MEGO Dual seated directly on the breadboard power rails ──
+const openFile = async (file) => {
+  await page.evaluate(() => window.__schematic.getState().markSaved());
+  const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.keyboard.press('Control+o')]);
+  await fc.setFiles(file);
+  await page.waitForTimeout(900);
+  await fit();
+};
+const scr = async (x, y) => {
+  const box = await page.locator('[data-testid=canvas]').boundingBox();
+  const v = await page.evaluate(() => window.__schematic.getState().view);
+  return { x: box.x + x * v.zoom + v.offsetX, y: box.y + y * v.zoom + v.offsetY };
+};
+const u2 = () => page.evaluate(() => window.__schematic.getState().doc.components.find((c) => c.ref === 'U2'));
+const drag = async (from, to) => {
+  const a = await scr(from.x, from.y);
+  const b = await scr(to.x, to.y);
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move(b.x, b.y, { steps: 14 });
+  await page.mouse.up();
+  await page.waitForTimeout(400);
+};
+for (const [f, tag] of [['43-tl072-inverting-amplifier-breadboard', 'inverting'], ['44-tl072-non-inverting-amplifier-breadboard', 'non-inverting']]) {
+  if (BEFORE_MOUNT && fs.existsSync(path.join(BEFORE_MOUNT, `${f}.schematic.json`))) {
+    await openFile(path.join(BEFORE_MOUNT, `${f}.schematic.json`));
+    await page.screenshot({ path: path.join(OUT, `10-mount-before-${tag}.png`) });
+  }
+  await openFile(path.join(ROOT, 'examples', 'v2', `${f}.schematic.json`));
+  await page.screenshot({ path: path.join(OUT, `10-mount-after-${tag}.png`) });
+  const home = await u2();
+  const wiresOn = await page.evaluate(() => {
+    const s = window.__schematic.getState();
+    return s.doc.wires.filter((w) => s.doc.components.some((c) => c.ref === 'U2') && JSON.stringify(w).includes('U2')).length;
+  });
+  check(`${tag}: MEGO Dual is seated on the rails (TN30), no power wires`, home.mount?.hole === 'TN30' && home.rotation === 270 && wiresOn === 0, JSON.stringify(home.mount));
+  await runSim(true);
+  const errs = await diags('error');
+  const row = await page.evaluate(() => [...document.querySelectorAll('[data-testid=inst-control][data-model="mego-dual"]')].map((r) => r.textContent).join(' / '));
+  check(`${tag}: seated MEGO Dual powers the TL072 (+12 V / −12 V, no errors)`, errs.length === 0 && /12\.0 V/.test(row) && /-12\.0 V/.test(row) && !/NO DATA/.test(await page.evaluate(() => document.querySelector('[data-testid=canvas]')?.innerHTML ?? '')), `${row} ${errs.join(' | ')}`);
+  await stopSim();
+  if (tag !== 'inverting') continue;
+  // Drag it off the board: it unmounts and its terminals leave the rails.
+  await page.evaluate(() => window.__schematic.getState().setSelection([]));
+  await drag({ x: home.x + 30, y: home.y }, { x: home.x + 30, y: home.y - 250 });
+  const off = await u2();
+  check('dragged off the board: MEGO Dual is no longer mounted', !off.mount && off.y === home.y - 250, JSON.stringify({ y: off.y, mount: off.mount }));
+  await page.click('[data-testid=sim-run]');
+  await page.waitForFunction(() => { const st = document.querySelector('[data-testid=wave-status]')?.getAttribute('data-state'); return (st && st !== 'running') || document.querySelectorAll('[data-testid=sim-diagnostic]').length > 0; }, null, { timeout: 90000 });
+  await page.waitForTimeout(800);
+  const offState = await page.evaluate(() => document.querySelector('[data-testid=wave-status]')?.getAttribute('data-state'));
+  const offDiag = `[${offState}] ` + (await diags()).join(' | ');
+  const offRow = await page.evaluate(() => document.querySelector('[data-testid=inst-control][data-model="mego-dual"]')?.textContent ?? '');
+  // The TL072's supply pins float without MEGO Dual: the run stops (no operating point) and MEGO Dual delivers nothing.
+  check('… and the TL072 is no longer powered by it (run stops, no MEGO Dual current)', offState === 'failed' && /sim-tran-failed/.test(offDiag) && !/mA/.test(offRow), `${offRow} ${offDiag.slice(0, 200)}`);
+  await page.screenshot({ path: path.join(OUT, '11-mount-dragged-off.png') });
+  await stopSim();
+  // Drag it back: it snaps onto the same holes and reseats.
+  await fit();
+  await page.evaluate(() => window.__schematic.getState().setSelection([]));
+  await drag({ x: off.x + 30, y: off.y }, { x: home.x + 33, y: home.y + 3 });
+  const back = await u2();
+  check('dragged back: it snaps onto the rails and reseats (TN30)', back.x === home.x && back.y === home.y && back.mount?.hole === 'TN30', JSON.stringify({ x: back.x, y: back.y, mount: back.mount }));
+  await runSim(true);
+  const backRow = await page.evaluate(() => document.querySelector('[data-testid=inst-control][data-model="mego-dual"]')?.textContent ?? '');
+  check('… readings back: +12 V / −12 V with supply current', /12\.0 V/.test(backRow) && /-12\.0 V/.test(backRow) && /mA/.test(backRow), backRow);
+  await stopSim();
+  // Rotate in place: the terminals leave the rail column, so it unmounts; undo reseats.
+  await page.evaluate(() => window.__schematic.getState().setSelection(window.__schematic.getState().doc.components.filter((c) => c.ref === 'U2').map((c) => c.id)));
+  await page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
+  await page.keyboard.press('r');
+  await page.waitForTimeout(400);
+  const rot = await u2();
+  check('rotated (R): no longer on the rails, unmounted', rot.rotation !== 270 && !rot.mount, JSON.stringify({ r: rot.rotation, mount: rot.mount }));
+  await page.keyboard.press('Control+z');
+  await page.waitForTimeout(400);
+  const undone = await u2();
+  check('undo: back on the rails, mounted', undone.rotation === 270 && undone.mount?.hole === 'TN30');
+  await page.keyboard.press('Escape');
 }
 
 check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));

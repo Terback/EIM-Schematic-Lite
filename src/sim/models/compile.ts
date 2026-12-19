@@ -617,6 +617,7 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime, boards: Set<
   const innerKeys: string[] = [];
   const inner = (key: string) => nets.length + innerKeys.push(key) - 1;
   const reference: Diagnostic[] = [];
+  let dualNote: { ids: string[]; names: string[]; diag: Diagnostic } | undefined;
   for (const d of list) {
     const pin = d.binding!.pins;
     const net = (t: string) => d.pinNet[pin[t]];
@@ -888,11 +889,21 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime, boards: Set<
         pm.state = onPos && onNeg ? 'both channels on' : onPos ? 'negative channel off' : onNeg ? 'positive channel off' : 'off';
         pm.inst = { kind: 'mego-dual', el, pins: pin, dual: { pos: { on: onPos, v: set.pos }, neg: { on: onNeg, v: set.neg } } };
         pm.used = [pin.g, pin.g2, ...(onPos || d.conn!.has(pin.p) ? [pin.p] : []), ...(onNeg || d.conn!.has(pin.n) ? [pin.n] : [])];
-        reference.push({
-          code: 'sim-instrument', severity: 'info', at: { components: [d.c.id] },
-          message: `${d.name}: MEGO Dual's outputs are ideal; its documentation states no current or power limit, so none is simulated.`,
-          hint: 'Keep loads modest (a few tens of mA per rail for op-amp circuits); a real module may limit or switch off under overload.',
-        });
+        // One note for every MEGO Dual (the same in each view), naming each instrument once.
+        if (!dualNote) {
+          dualNote = {
+            ids: [], names: [],
+            diag: {
+              code: 'sim-instrument', severity: 'info', at: { components: [] }, message: '',
+              hint: 'Keep loads modest (a few tens of mA per rail for op-amp circuits); a real module may limit or switch off under overload.',
+            },
+          };
+          reference.push(dualNote.diag);
+        }
+        dualNote.ids.push(d.c.id);
+        if (!dualNote.names.includes(d.name)) dualNote.names.push(d.name);
+        dualNote.diag.at = { components: [...dualNote.ids] };
+        dualNote.diag.message = `${dualNote.names.join(', ')}: MEGO Dual's outputs are ideal; its documentation states no current or power limit, so none is simulated.`;
         break;
       }
       case 'vego': {

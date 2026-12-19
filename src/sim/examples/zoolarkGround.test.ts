@@ -170,3 +170,16 @@ describe('TL072 examples: one MEGO Dual per view, Zoolark GND on its COM', () =>
     expect(netOf(u.id, '4')).toBe(netOf(duals[0].id, 'vcc-negative'));
   });
 });
+
+describe('MEGO Dual note: one per run, not one per view', () => {
+  it('the combined TL072 example (U2 in each view) lists the ideal-output note once', () => {
+    const doc = load('examples/v2/library/op-amp-inverting-amplifier.schematic.json');
+    const duals = doc.components.filter((c) => c.symbolId.replace(/--earlier(-\d+)?$/, '') === 'eim-mego-dual');
+    expect(duals.length).toBe(2);
+    const r = snapshotAt(simulateTran(doc, symsOf(doc), { analysis: 'tran' }), 0.001);
+    const notes = r.diagnostics.filter((d) => /MEGO Dual's outputs are ideal/.test(d.message));
+    expect(notes.length).toBe(1);
+    expect(notes[0].message.startsWith('U2: ')).toBe(true);
+    expect([...(notes[0].at?.components ?? [])].sort()).toEqual(duals.map((c) => c.id).sort());
+  });
+});
