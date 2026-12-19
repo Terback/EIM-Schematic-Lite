@@ -1605,44 +1605,72 @@ breadboard; presets, PNG 3×, SVG, region, cursors, CSV, document and view uncha
 
 ### 28.1 Comparison (`src/sim/verify/compare.ts`, pure)
 - **Views.** One document may hold the schematic and the build (`netlist/views.ts`): a component
-  is in the breadboard view when any of its pins is on a net containing a board hole, computed
-  from geometric connectivity only (`extractNetlist(…, { names: false })`). With names, a GND
-  symbol in each view would merge them. Or the reference is another file
-  (`compareWithReference`): its schematic against the current build, or against the current
-  schematic when nothing is built yet (`current: 'schematic'`, worded as such).
+  is in the breadboard view when any of its pins is on a net containing a board hole, or when it
+  is a physical breadboard part (`physical.kind 'part'`, even off the board), computed from
+  geometric connectivity only (`extractNetlist(…, { names: false })`). With names, a GND symbol
+  in each view would merge them. Or the reference is another file (`compareWithReference`): its
+  schematic against the current build, or against the current schematic when nothing is built yet.
+  **Regions** (`Regions { reference?, target? }`: component id sets from the selection) override
+  the automatic split; they are session state and never change the document.
 - **Terminals.** A pin becomes its part's model terminal (`simBindingOf`), after internal ties
-  (MEGO p2 = p, n2 = n; Zoolark grounds; the button's leg pairs). Parts are matched by
-  reference; unnamed (`?`) and duplicate references are reported and left out.
-- **Orientation.** Per part, candidate maps: identity; swapped ends for resistor, non-polar
-  capacitor, inductor, switches (silently) and potentiometer (note: turns the other way);
-  swapped anode / cathode or polar capacitor (error: wrong way round); SPST ↔ slide switch
-  (common + either throw, the other throw unused). Chosen greedily to minimise
-  Σ(groups split) + Σ(groups merged); a few passes suffice for classroom circuits.
+  (MEGO p2 = p, n2 = n; Zoolark grounds; the button's leg pairs).
+- **Matching.** (1) user pairs (`MatchOptions.pairs`); (2) the same unique valid reference with a
+  compatible kind (a different kind is a 'type' finding); (3) the rest by compatibility clusters
+  (same model or SPST / slide). A cluster's assignments (≤ 720) are scored
+  value difference × 1000 + partition mismatch under the best orientation; the lowest wins.
+  Ties between different assignments: 'ambiguous' with per-part `choices` — info when the score is
+  0 (electrically equivalent), warning otherwise. Larger clusters are paired greedily. Pairs made
+  without the reference get a 'matched-by-type' info note.
+- **Orientation.** Candidate maps per part: identity; swapped ends for resistor, non-polar
+  capacitor, inductor, switches (silent) and potentiometer (note); swapped anode / cathode, polar
+  capacitor, BJT c ↔ e, MOSFET d ↔ s (one 'reversed' error with a hint); SPST ↔ slide (common +
+  either throw). Chosen to minimise the partition mismatch.
 - **Findings.** missing-connection (a schematic group split on the board, each piece with its
-  strips), extra-connection (a board group joining schematic groups: "On the breadboard,
-  column 10, rows A–E joins …, but in the schematic … is not connected to …"), missing / extra
-  part, value (`parseValue` by unit, same model only), setting (MEGO voltage, VEGO mode, Zoolark
-  settings), type, reversed. `ok` = no error or warning. Switch positions are not compared
-  (a closed SPST and a slide switch knob are runtime-like settings with different meanings).
+  strips); unconnected-pin (a piece that is a single terminal alone in its strips, reported when
+  other pieces are attached or it touches no hole at all); extra-connection (a board group joining
+  schematic groups, worded as a short when both terminals of one part are in it); missing / extra
+  part; value (`parseValue`, same model only); setting (MEGO voltage, VEGO mode, Zoolark); type;
+  reversed. `ok` = no error or warning. Part status (ok / problem / missing / extra) feeds the
+  overlay. Switch positions are not compared.
+- **Nodes and branches** for the simulation comparison: one node per schematic group (ground =
+  the GND net or the source's negative terminal), one branch per paired two-terminal part, flipped
+  when the map swaps its terminals.
 
-### 28.2 UI
-- **Compare panel** (More → Compare schematic ↔ breadboard; `sim/ui/ComparePanel.tsx`,
-  `compareUi.ts`): source line, Compare with a file…, Use this drawing only, summary, findings.
-  Clicking a finding selects the parts of the current document, highlights the first strip
-  (`netHighlight` on a hole) and frames them. Session state only; it never edits the document.
-- **Experiments** (More → Experiments…): read-only templates; Build it / Finished build open an
-  untitled copy (`<id>-my-build.schematic.json`, unsaved) and set the bundled original as the
-  reference. Loading another document drops the reference.
+### 28.2 Simulation comparison (`src/sim/verify/simCompare.ts`)
+- `simulateAndCompare(cmp, a, b, analysis)` runs each side once (`simulateDc` / `simulateTran`,
+  analysis from the reference's `simSetup` unless chosen) and compares the paired nodes (voltage
+  to that side's ground node) and branches.
+- Tolerances: DC 1 mV / 1 µA + 0.5 % of the larger value. Transient: min / max / average over the
+  run, same tolerance relative to the signal span; frequency (1 %) over the second half of the
+  run, only when a signal repeats and its late peak-to-peak exceeds the tolerance on both sides.
+- Status: match / mismatch / unsupported (a part has no model: "says nothing about your wiring")
+  / failed (no convergence, shorted sources, timer without a DC point, …) / nothing. A mismatch
+  with wiring findings says the readings are expected to differ until the wiring is fixed.
+- UI (`runSimCompare`): DC synchronous, transient in the worker (`tranAsync`, cancellable); a
+  result for an older document is marked out of date.
 
-### 28.3 Official experiments: blocked on EIM material
+### 28.3 UI
+- **Compare panel** (`sim/ui/ComparePanel.tsx`, `compareUi.ts`): source line, Compare with a
+  file…, Use this drawing only, region rows (Use selection / Automatic), summary, legend,
+  findings (with pairing choices and Forget my pairings), Simulation section.
+- **Overlay** (`sim/ui/CompareOverlay.tsx`, after `NetOverlay`): status outlines per part; for the
+  focused finding, pin rings, hole dots and wire highlights. Clicking a finding selects its parts,
+  frames them and highlights the first strip. Editor only: never in `renderScene` or exports.
+- **Experiments**: read-only templates; Build it / Finished build / each extra build open an
+  untitled copy (`<id>-my-build.schematic.json` …, unsaved) and set the bundled original schematic
+  as the reference. Loading another document drops reference, regions, pairs and results.
+
+### 28.4 Official experiments: blocked on EIM material
 No official EIM experiment content (circuits, values, instructions) is in the repository, and it
-is not reconstructed. The seven templates are the V2 practice pairs, `official: false`, with a
-visible note. Adding an official experiment = a schematic / build pair from EIM plus an entry
-with `official: true`.
+is not reconstructed. The eight templates are the V2 practice pairs (29–36), `official: false`,
+with a visible note. Adding an official experiment = a schematic / build pair from EIM plus an
+entry with `official: true`.
 
-### 28.4 Verification
-`src/sim/verify/compare.test.ts` (29 tests): every pair 29–35 matches as two files and as one
-document; geometric views with GND symbols in both; duplicate refs; moved resistor (strips
-named), short, reversed LED / electrolytic, reversed resistor (fine), reversed potentiometer
-(note), missing / extra part, values (2k / 2000 / 2 kΩ), MEGO setting, kind, SPST ↔ slide both
-throws, unnamed parts; templates load byte-identical to the files. `e2e/compare.mjs` (25 checks).
+### 28.5 Examples and verification
+- Pair 36 (RC charge / discharge: Zoolark 100 Hz square 0 ↔ 2 V, 1 kΩ, 1 µF) joins
+  `breadboardPairs`. `verifyBuilds()` (`examples/build.ts`) writes `examples/v2/verify/`: two
+  equivalent layouts (29, 30) and seven mistakes, each with its expected findings.
+- `src/sim/verify/compare.test.ts` (66 tests): pairs as two files and one document, geometric
+  views, matching without references (renamed, R?, interchangeable parts, ambiguity, equivalence,
+  user pairs, regions), every finding kind, every verify build, simulation comparison (match,
+  mismatch, values, unsupported, failed, transient frequency). `e2e/compare.mjs` (45 checks).

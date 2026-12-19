@@ -1,13 +1,19 @@
-// Schematic ↔ breadboard comparison (V2 Milestone 7, design §15.3 "Verification"). Pure.
+// Schematic ↔ breadboard comparison (V2 Milestone 7, design §28). Pure.
 //
-// Parts are matched by reference designator. Each pin is reduced to the part's MODEL terminal
-// (resistor p / n, LED a / k, BJT c / b / e, 555 vcc … dis, instrument terminals), so a schematic
-// symbol and its breadboard part compare although their pin ids differ. Terminals that are joined
-// inside the part count as one (MEGO's two + and two − terminals, Zoolark's common grounds, the
-// tactile button's leg pairs). The connections of the two views are then compared as partitions
-// of those terminals:
-//  - terminals together in the schematic but apart on the breadboard: a missing connection;
-//  - terminals together on the breadboard but apart in the schematic: an extra connection (short);
+// Each pin is reduced to the part's MODEL terminal (resistor p / n, LED a / k, BJT c / b / e, 555
+// vcc … dis, instrument terminals), so a schematic symbol and its breadboard part compare although
+// their pin ids differ. Terminals joined inside a part count as one (MEGO's two + and two −
+// terminals, Zoolark's common grounds, the tactile button's leg pairs).
+//
+// Parts are paired in three steps: pairs the user confirmed; the same reference designator (when
+// the kinds are compatible); then by kind, model and value, trying every assignment of
+// interchangeable parts and keeping the one whose connections agree best. When several
+// assignments are equally good the pairing is reported as ambiguous so the user can choose.
+//
+// The connections of the two views are then compared as partitions of the paired terminals:
+//  - terminals together in the schematic but apart on the breadboard: a missing connection (or a
+//    pin connected to nothing at all);
+//  - terminals together on the breadboard but apart in the schematic: a wrong connection / short;
 //  - a part only in one view, a different value or setting, a different kind of part.
 // Two-terminal parts without polarity may sit either way round; a polarised part (LED, diode,
 // electrolytic capacitor) that matches only when turned round is reported as reversed. A slide
@@ -35,8 +41,14 @@ export interface Side {
   ids: Set<string>;
 }
 
+export interface MatchOptions {
+  /** Pairs the user confirmed: [schematic component id, breadboard component id]. */
+  pairs?: [string, string][];
+}
+
 export type FindingKind =
   | 'missing-connection'
+  | 'unconnected-pin'
   | 'extra-connection'
   | 'missing-part'
   | 'extra-part'
@@ -44,9 +56,16 @@ export type FindingKind =
   | 'setting'
   | 'type'
   | 'reversed'
-  | 'duplicate-ref'
-  | 'unnamed'
-  | 'not-compared';
+  | 'matched-by-type'
+  | 'ambiguous';
+
+/** A pairing the user may change: breadboard part `b` could be any of `options`. */
+export interface Choice {
+  b: string;
+  bLabel: string;
+  options: { a: string; label: string }[];
+  chosen: string;
+}
 
 export interface Finding {
   kind: FindingKind;
@@ -56,18 +75,59 @@ export interface Finding {
   /** Components to show in each view. */
   schematic: string[];
   breadboard: string[];
+  /** Pins involved (both views). */
+  pins?: TerminalRef[];
   /** Board holes involved (board component id + hole id), to highlight on the breadboard. */
   holes?: TerminalRef[];
+  /** Ambiguous pairings the user can confirm. */
+  choices?: Choice[];
 }
+
+export interface Pair {
+  /** Component ids: schematic (a) and breadboard (b). */
+  a: string;
+  b: string;
+  aRef: string;
+  bRef: string;
+  how: 'user' | 'ref' | 'type';
+  /** Breadboard terminal class → schematic terminal class, where they differ (orientation). */
+  map: Record<string, string>;
+  note?: 'reversed-polar' | 'reversed-pot';
+}
+
+/** A schematic node and the corresponding breadboard node (for comparing simulations). */
+export interface NodePair {
+  label: string;
+  a: TerminalRef;
+  b: TerminalRef;
+  /** The reference node voltages are measured from. */
+  ground: boolean;
+}
+
+/** A two-terminal part in both views (for comparing branch currents). */
+export interface BranchPair {
+  label: string;
+  a: string;
+  b: string;
+  /** The breadboard part sits the other way round: its current has the opposite sign. */
+  flip: boolean;
+}
+
+export type PartStatus = 'ok' | 'problem' | 'missing' | 'extra';
 
 export interface Comparison {
   /** No error or warning: the breadboard is wired as the schematic. */
   ok: boolean;
-  /** References compared (present in both views). */
+  pairs: Pair[];
+  /** Schematic references of the paired parts. */
   matched: string[];
-  /** Connections (nets of two or more compared terminals) in the schematic. */
+  /** Connections (groups of two or more paired terminals) in the schematic. */
   connections: number;
   findings: Finding[];
+  nodes: NodePair[];
+  branches: BranchPair[];
+  /** Per component id (both views): matched without problems, involved in a problem, or unpaired. */
+  status: Record<string, PartStatus>;
 }
 
 // ───────────── Terminal classes ─────────────
@@ -89,6 +149,10 @@ const SYMMETRIC: Record<string, [string, string]> = {
 };
 /** Polarised two-terminal models (turning them round is a mistake). */
 const POLAR: Record<string, [string, string]> = { led: ['a', 'k'], diode: ['a', 'k'], zener: ['a', 'k'], capacitor: ['p', 'n'] };
+/** Transistors turned round: the two outer legs swapped (a mistake, reported as such). */
+const TURNED: Record<string, [string, string]> = { npn: ['c', 'e'], pnp: ['c', 'e'], nmos: ['d', 's'], pmos: ['d', 's'] };
+/** Two-terminal models whose current is compared. */
+const BRANCH: Record<string, [string, string]> = { ...SYMMETRIC, ...POLAR };
 /** Capacitor symbols / parts with a polarity. */
 const polarCap = (sym: SymbolDef) => /pol|electrolytic/i.test(sym.id);
 
@@ -110,12 +174,16 @@ const TERM_NAMES: Record<string, Record<string, string>> = {
 interface Part {
   c: ComponentInstance;
   sym: SymbolDef;
+  /** Reference as typed (may be empty or contain '?'). */
   ref: string;
   /** Model id, or `sym:<id>` for a part without a model (compared by pin id when both views use it). */
   model: string;
   /** Pin id → class (model terminal after internal ties). */
   cls: Record<string, string>;
 }
+
+const validRef = (r: string) => !!r && !r.includes('?');
+const nameOf = (p: Part) => (validRef(p.ref) ? p.ref : p.sym.name);
 
 function partOf(c: ComponentInstance, sym: SymbolDef): Part {
   const binding = simBindingOf(sym, c);
@@ -133,19 +201,22 @@ function partOf(c: ComponentInstance, sym: SymbolDef): Part {
   return { c, sym, ref: c.ref.trim(), model: binding?.model ?? `sym:${sym.id.replace(/--earlier(-\d+)?$/, '')}`, cls };
 }
 
-/** Class maps the breadboard part may use (canonical class per its own class), best first. */
+/** Class maps the breadboard part may use, best first. */
 interface Candidate {
   map: Record<string, string>;
-  note?: 'reversed-polar' | 'reversed-pot';
+  note?: Pair['note'];
 }
+
+const SWITCHES = ['spdt', 'slide'];
 
 function candidates(a: Part, b: Part): Candidate[] | null {
   const id: Candidate = { map: {} };
   const swap = ([x, y]: [string, string], note?: Candidate['note']): Candidate => ({ map: { [x]: y, [y]: x }, note });
-  if (a.model === b.model || (['spdt', 'slide'].includes(a.model) && ['spdt', 'slide'].includes(b.model))) {
+  if (a.model === b.model || (SWITCHES.includes(a.model) && SWITCHES.includes(b.model))) {
+    if (a.model.startsWith('sym:')) return [id];
     const sym = SYMMETRIC[a.model];
     if (sym && !(a.model === 'capacitor' && (polarCap(a.sym) || polarCap(b.sym)))) return [id, swap(sym, a.model === 'potentiometer' ? 'reversed-pot' : undefined)];
-    const pol = POLAR[a.model];
+    const pol = POLAR[a.model] ?? TURNED[a.model];
     if (pol) return [id, swap(pol, 'reversed-polar')];
     return [id];
   }
@@ -158,7 +229,7 @@ function candidates(a: Part, b: Part): Candidate[] | null {
   return null;
 }
 
-// ───────────── Comparison ─────────────
+// ───────────── Values ─────────────
 
 const unitOf: Record<string, Unit> = { resistor: 'Ω', potentiometer: 'Ω', capacitor: 'F', inductor: 'H' };
 
@@ -174,6 +245,11 @@ function sameValue(model: string, x: string, y: string): boolean {
   }
   return false;
 }
+const valueDiffers = (a: Part, b: Part) => {
+  const av = a.c.value.trim();
+  const bv = b.c.value.trim();
+  return !!av && !!bv && a.model === b.model && !instrumentType(a.sym) && !sameValue(a.model, av, bv);
+};
 
 /** Settings that change an instrument's behaviour (document data), as text. */
 function settingsText(c: ComponentInstance, sym: SymbolDef): string | null {
@@ -186,214 +262,380 @@ function settingsText(c: ComponentInstance, sym: SymbolDef): string | null {
   return null;
 }
 
-function partsOf(side: Side, findings: Finding[], view: 'schematic' | 'breadboard'): Map<string, Part> {
-  const byRef = new Map<string, Part[]>();
-  const unnamed: string[] = [];
+function partsOf(side: Side): Part[] {
+  const out: Part[] = [];
   for (const c of side.doc.components) {
     if (!side.ids.has(c.id)) continue;
     const sym = side.getSym(c.symbolId);
     if (sym.isPower || !sym.pins.length || sym.physical?.kind === 'breadboard') continue;
-    const p = partOf(c, sym);
-    if (!p.ref || p.ref.includes('?')) {
-      unnamed.push(c.id);
-      continue;
-    }
-    byRef.set(p.ref, [...(byRef.get(p.ref) ?? []), p]);
+    out.push(partOf(c, sym));
   }
-  const out = new Map<string, Part>();
-  for (const [ref, list] of byRef) {
-    if (list.length > 1) {
-      findings.push({
-        kind: 'duplicate-ref',
-        severity: 'warning',
-        message: `${list.length} parts are called ${ref} in the ${view}: they cannot be compared.`,
-        hint: 'Give each part its own reference (E to edit).',
-        schematic: view === 'schematic' ? list.map((p) => p.c.id) : [],
-        breadboard: view === 'breadboard' ? list.map((p) => p.c.id) : [],
-      });
-    } else out.set(ref, list[0]);
-  }
-  if (unnamed.length) {
-    findings.push({
-      kind: 'unnamed',
-      severity: 'warning',
-      message: `${unnamed.length} part${unnamed.length > 1 ? 's' : ''} in the ${view} ${unnamed.length > 1 ? 'have' : 'has'} no reference (like R1), so ${unnamed.length > 1 ? 'they are' : 'it is'} not compared.`,
-      hint: 'Annotate the parts (give each a reference) so both views can be matched.',
-      schematic: view === 'schematic' ? unnamed : [],
-      breadboard: view === 'breadboard' ? unnamed : [],
-    });
-  }
-  return out;
+  return out.sort((x, y) => naturalCompare(x.ref, y.ref) || naturalCompare(x.c.id, y.c.id));
 }
 
+// ───────────── Partitions ─────────────
+
+interface Groups {
+  /** key → group root. */
+  group: Map<string, string>;
+  /** key → nets of its pins. */
+  nets: Map<string, Set<number>>;
+}
+
+const keyOf = (i: number, cls: string) => `${i}\u0002${cls}`;
+const splitKey = (k: string) => {
+  const at = k.indexOf('\u0002');
+  return { i: Number(k.slice(0, at)), cls: k.slice(at + 1) };
+};
+
+interface Live {
+  a: Part;
+  b: Part;
+  cand: Candidate[];
+  pick: number;
+}
+
+const bClass = (l: Live, cls: string) => {
+  const m = l.cand[l.pick].map[cls];
+  return m === '~unused' ? `~${cls}` : (m ?? cls);
+};
+
+function groupsOf(side: Side, pairs: Live[], which: 'a' | 'b'): Groups {
+  const uf = new UnionFind();
+  const byNet = new Map<number, string>();
+  const nets = new Map<string, Set<number>>();
+  const keys = new Set<string>();
+  pairs.forEach((l, i) => {
+    const p = l[which];
+    for (const pin of p.sym.pins) {
+      const k = keyOf(i, which === 'a' ? p.cls[pin.id] : bClass(l, p.cls[pin.id]));
+      uf.add(k);
+      keys.add(k);
+      const net = side.nl.netOfTerminal.get(terminalKey({ component: p.c.id, pin: pin.id }));
+      if (net === undefined) continue;
+      if (!nets.has(k)) nets.set(k, new Set());
+      nets.get(k)!.add(net);
+      const first = byNet.get(net);
+      if (first) uf.union(first, k);
+      else byNet.set(net, k);
+    }
+  });
+  const group = new Map<string, string>();
+  for (const k of keys) group.set(k, uf.find(k));
+  return { group, nets };
+}
+
+/** How differently the two views group the paired terminals (0 = same connections). */
+function mismatch(sch: Side, bb: Side, pairs: Live[]): number {
+  const ga = groupsOf(sch, pairs, 'a');
+  const gb = groupsOf(bb, pairs, 'b');
+  const seen = new Set<string>();
+  const aCount = new Map<string, number>();
+  const bCount = new Map<string, number>();
+  for (const [k, g] of ga.group) {
+    const h = gb.group.get(k);
+    if (h === undefined) continue;
+    const pk = `${g}\u0001${h}`;
+    if (seen.has(pk)) continue;
+    seen.add(pk);
+    aCount.set(g, (aCount.get(g) ?? 0) + 1);
+    bCount.set(h, (bCount.get(h) ?? 0) + 1);
+  }
+  let n = 0;
+  for (const v of aCount.values()) n += v - 1;
+  for (const v of bCount.values()) n += v - 1;
+  return n;
+}
+
+/** Choose each part's orientation (greedy passes; parts are few). */
+function orient(sch: Side, bb: Side, pairs: Live[], only?: Set<Live>): number {
+  let best = mismatch(sch, bb, pairs);
+  for (let pass = 0; pass < 4 && best > 0; pass++) {
+    let improved = false;
+    for (const l of pairs) {
+      if ((only && !only.has(l)) || l.cand.length < 2) continue;
+      const keep = l.pick;
+      for (let j = 0; j < l.cand.length; j++) {
+        if (j === keep) continue;
+        l.pick = j;
+        const m = mismatch(sch, bb, pairs);
+        if (m < best) {
+          best = m;
+          improved = true;
+          break;
+        }
+        l.pick = keep;
+      }
+    }
+    if (!improved) break;
+  }
+  return best;
+}
+
+/** Most assignments tried for one group of interchangeable parts. */
+const MAX_ASSIGNMENTS = 720;
+
+// ───────────── Comparison ─────────────
+
 /** Compare a schematic view with a breadboard view (of one document, or of two). */
-export function compareViews(sch: Side, bb: Side): Comparison {
+export function compareViews(sch: Side, bb: Side, opts: MatchOptions = {}): Comparison {
   const findings: Finding[] = [];
-  const A = partsOf(sch, findings, 'schematic');
-  const B = partsOf(bb, findings, 'breadboard');
+  const A = partsOf(sch);
+  const B = partsOf(bb);
+  const pairs: Live[] = [];
+  const how = new Map<Live, Pair['how']>();
+  const usedA = new Set<Part>();
+  const usedB = new Set<Part>();
+  const add = (a: Part, b: Part, cand: Candidate[], h: Pair['how']) => {
+    const l: Live = { a, b, cand, pick: 0 };
+    pairs.push(l);
+    how.set(l, h);
+    usedA.add(a);
+    usedB.add(b);
+    return l;
+  };
 
-  // Parts in one view only.
-  for (const [ref, a] of A) {
-    if (!B.has(ref)) findings.push({ kind: 'missing-part', severity: 'error', message: `${ref} (${a.sym.name}) is in the schematic but not on the breadboard.`, hint: `Place ${ref} on the breadboard and give it the reference ${ref}.`, schematic: [a.c.id], breadboard: [] });
-  }
-  for (const [ref, b] of B) {
-    if (!A.has(ref)) findings.push({ kind: 'extra-part', severity: 'warning', message: `${ref} (${b.sym.name}) is on the breadboard but not in the schematic.`, hint: 'Check its reference, or add it to the schematic.', schematic: [], breadboard: [b.c.id] });
+  // 1. Pairs the user confirmed.
+  for (const [aId, bId] of opts.pairs ?? []) {
+    const a = A.find((p) => p.c.id === aId);
+    const b = B.find((p) => p.c.id === bId);
+    const cand = a && b && candidates(a, b);
+    if (a && b && cand && !usedA.has(a) && !usedB.has(b)) add(a, b, cand, 'user');
   }
 
-  // Matched parts: kind, value, settings, possible terminal maps.
-  const matched: string[] = [];
-  const cands = new Map<string, Candidate[]>();
-  for (const [ref, a] of [...A].sort((x, y) => naturalCompare(x[0], y[0]))) {
-    const b = B.get(ref);
-    if (!b) continue;
-    const list = candidates(a, b) ?? (a.model.startsWith('sym:') && a.model === b.model ? [{ map: {} }] : null);
-    if (!list) {
-      findings.push({
-        kind: 'type',
-        severity: 'error',
-        message: `${ref} is a ${a.sym.name} in the schematic but a ${b.sym.name} on the breadboard.`,
-        hint: 'Use the same kind of part in both views. Its connections are not compared.',
-        schematic: [a.c.id],
-        breadboard: [b.c.id],
-      });
+  // 2. The same reference designator (unique in each view, compatible kinds).
+  const unique = (list: Part[]) => {
+    const m = new Map<string, Part[]>();
+    for (const p of list) if (validRef(p.ref)) m.set(p.ref, [...(m.get(p.ref) ?? []), p]);
+    return new Map([...m].filter(([, v]) => v.length === 1).map(([k, v]) => [k, v[0]]));
+  };
+  const uB = unique(B);
+  const sameRefOtherKind: [Part, Part][] = [];
+  for (const [ref, a] of unique(A)) {
+    const b = uB.get(ref);
+    if (!b || usedA.has(a) || usedB.has(b)) continue;
+    const cand = candidates(a, b);
+    if (cand) add(a, b, cand, 'ref');
+    else sameRefOtherKind.push([a, b]);
+  }
+  orient(sch, bb, pairs);
+
+  // 3. The rest by kind, model and value; ties broken by connections.
+  const restA = A.filter((p) => !usedA.has(p));
+  const restB = B.filter((p) => !usedB.has(p));
+  const cluster = new UnionFind();
+  const compat = new Map<Part, Part[]>();
+  for (const a of restA) {
+    cluster.add(`a${a.c.id}`);
+    for (const b of restB) {
+      if (!candidates(a, b)) continue;
+      compat.set(a, [...(compat.get(a) ?? []), b]);
+      cluster.union(`a${a.c.id}`, `b${b.c.id}`);
+    }
+  }
+  const clusters = new Map<string, Part[]>();
+  for (const a of restA) if (compat.get(a)?.length) clusters.set(cluster.find(`a${a.c.id}`), [...(clusters.get(cluster.find(`a${a.c.id}`)) ?? []), a]);
+  const ambiguous: { as: Part[]; options: Map<Part, Set<Part>>; chosen: Map<Part, Part>; equivalent: boolean }[] = [];
+  for (const as of clusters.values()) {
+    // Every assignment with as many pairs as possible (small groups), else in order.
+    const assignments: Map<Part, Part>[] = [];
+    let tooMany = false;
+    const walk = (i: number, cur: Map<Part, Part>, used: Set<Part>) => {
+      if (tooMany) return;
+      if (i === as.length) {
+        if (assignments.length >= MAX_ASSIGNMENTS) tooMany = true;
+        else assignments.push(new Map(cur));
+        return;
+      }
+      const a = as[i];
+      let any = false;
+      for (const b of compat.get(a)!) {
+        if (used.has(b)) continue;
+        any = true;
+        cur.set(a, b);
+        used.add(b);
+        walk(i + 1, cur, used);
+        cur.delete(a);
+        used.delete(b);
+      }
+      if (!any) walk(i + 1, cur, used);
+    };
+    walk(0, new Map(), new Set());
+    const most = Math.max(0, ...assignments.map((m) => m.size));
+    const full = tooMany ? [] : assignments.filter((m) => m.size === most);
+    if (!full.length) {
+      // Too many interchangeable parts to try every assignment: pair them in reference order.
+      const used = new Set<Part>();
+      const chosen = new Map<Part, Part>();
+      for (const a of as) {
+        const b = compat.get(a)!.filter((x) => !used.has(x)).sort((x, y) => Number(valueDiffers(a, x)) - Number(valueDiffers(a, y)))[0];
+        if (!b) continue;
+        used.add(b);
+        chosen.set(a, b);
+        add(a, b, candidates(a, b)!, 'type');
+      }
+      ambiguous.push({ as, options: new Map(as.map((a) => [a, new Set(compat.get(a))])), chosen, equivalent: false });
       continue;
     }
-    matched.push(ref);
-    cands.set(ref, list);
-    const av = a.c.value.trim();
-    const bv = b.c.value.trim();
-    if (av && bv && a.model === b.model && !instrumentType(a.sym) && !sameValue(a.model, av, bv)) {
-      findings.push({ kind: 'value', severity: 'warning', message: `${ref} is ${av} in the schematic but ${bv} on the breadboard.`, schematic: [a.c.id], breadboard: [b.c.id] });
+    let best = Infinity;
+    let ties: Map<Part, Part>[] = [];
+    for (const m of full) {
+      const trial = [...m].map(([a, b]) => ({ a, b, cand: candidates(a, b)!, pick: 0 }) as Live);
+      const all = [...pairs, ...trial];
+      const values = [...m].filter(([a, b]) => valueDiffers(a, b)).length;
+      const score = values * 1000 + orient(sch, bb, all, new Set(trial));
+      if (score < best) {
+        best = score;
+        ties = [m];
+      } else if (score === best) ties.push(m);
+    }
+    const chosen = ties[0];
+    for (const [a, b] of chosen) add(a, b, candidates(a, b)!, 'type');
+    orient(sch, bb, pairs);
+    const differs = ties.some((t) => [...t].some(([a, b]) => chosen.get(a) !== b));
+    if (differs) {
+      const options = new Map<Part, Set<Part>>();
+      for (const t of ties) for (const [a, b] of t) options.set(a, new Set([...(options.get(a) ?? []), b]));
+      ambiguous.push({ as: [...chosen.keys()], options, chosen, equivalent: best === 0 });
+    }
+  }
+  orient(sch, bb, pairs);
+
+  // ── Findings about parts ──
+  const pairedA = new Set(pairs.map((l) => l.a));
+  const pairedB = new Set(pairs.map((l) => l.b));
+  const kindReported = new Set<Part>();
+  for (const [a, b] of sameRefOtherKind) {
+    if (pairedA.has(a) || pairedB.has(b)) continue;
+    kindReported.add(a).add(b);
+    findings.push({
+      kind: 'type',
+      severity: 'error',
+      message: `${a.ref} is a ${a.sym.name} in the schematic but a ${b.sym.name} on the breadboard.`,
+      hint: 'Use the same kind of part in both views.',
+      schematic: [a.c.id],
+      breadboard: [b.c.id],
+    });
+  }
+  for (const a of A) {
+    if (pairedA.has(a) || kindReported.has(a)) continue;
+    findings.push({
+      kind: 'missing-part',
+      severity: 'error',
+      message: `${nameOf(a)} (${a.sym.name}${a.c.value ? `, ${a.c.value}` : ''}) is in the schematic but not on the breadboard.`,
+      hint: `Add ${a.sym.name.toLowerCase().startsWith('a ') ? '' : 'a '}${a.sym.name}${a.c.value ? ` (${a.c.value})` : ''} to the breadboard.`,
+      schematic: [a.c.id],
+      breadboard: [],
+    });
+  }
+  for (const b of B) {
+    if (pairedB.has(b) || kindReported.has(b)) continue;
+    findings.push({
+      kind: 'extra-part',
+      severity: 'warning',
+      message: `${nameOf(b)} (${b.sym.name}${b.c.value ? `, ${b.c.value}` : ''}) is on the breadboard but has no matching part in the schematic.`,
+      hint: 'Remove it, or check its kind and value against the schematic.',
+      schematic: [],
+      breadboard: [b.c.id],
+    });
+  }
+  const byType = pairs.filter((l) => how.get(l) !== 'ref' && l.a.ref !== l.b.ref);
+  if (byType.length) {
+    findings.push({
+      kind: 'matched-by-type',
+      severity: 'info',
+      message: `Matched by kind and value: ${byType.map((l) => `${nameOf(l.b)} on the breadboard = ${nameOf(l.a)} in the schematic`).join('; ')}.`,
+      hint: 'The references differ; that is fine. Giving parts the same references makes the two views easier to read.',
+      schematic: byType.map((l) => l.a.c.id),
+      breadboard: byType.map((l) => l.b.c.id),
+    });
+  }
+  for (const amb of ambiguous) {
+    const choices: Choice[] = [];
+    for (const a of amb.as) {
+      const b = amb.chosen.get(a);
+      if (!b) continue;
+      const opts = [...amb.options.entries()].filter(([, bs]) => bs.has(b)).map(([x]) => x);
+      if (opts.length < 2) continue;
+      choices.push({ b: b.c.id, bLabel: `${nameOf(b)} (${b.c.value || b.sym.name})`, options: opts.map((x) => ({ a: x.c.id, label: nameOf(x) })), chosen: a.c.id });
+    }
+    if (!choices.length) continue;
+    findings.push({
+      kind: 'ambiguous',
+      severity: amb.equivalent ? 'info' : 'warning',
+      message: amb.equivalent
+        ? `${list(choices.map((c) => c.bLabel))} could each stand for more than one schematic part; every choice is wired the same way.`
+        : `Not sure which schematic part ${list(choices.map((c) => c.bLabel))} ${choices.length > 1 ? 'are' : 'is'}: several choices fit equally well.`,
+      hint: 'Choose the matching schematic part below, or give the parts the same references.',
+      schematic: [...new Set(choices.flatMap((c) => c.options.map((o) => o.a)))],
+      breadboard: choices.map((c) => c.b),
+      choices,
+    });
+  }
+  pairs.sort((x, y) => naturalCompare(x.a.ref, y.a.ref) || naturalCompare(x.a.c.id, y.a.c.id));
+  for (const l of pairs) {
+    const { a, b } = l;
+    const ref = nameOf(a);
+    if (valueDiffers(a, b)) {
+      findings.push({ kind: 'value', severity: 'warning', message: `${ref} is ${a.c.value.trim()} in the schematic but ${nameOf(b) !== ref ? `${nameOf(b)} is ` : ''}${b.c.value.trim()} on the breadboard.`, hint: 'Check the colour bands or the printed value.', schematic: [a.c.id], breadboard: [b.c.id] });
     }
     const as = settingsText(a.c, a.sym);
     const bs = settingsText(b.c, b.sym);
     if (as !== null && bs !== null && as !== bs) {
       findings.push({ kind: 'setting', severity: 'warning', message: `${ref} is set to ${as} in the schematic but ${bs} on the breadboard.`, schematic: [a.c.id], breadboard: [b.c.id] });
     }
-  }
-
-  // Partitions of the compared terminals.
-  const keyOf = (ref: string, cls: string) => `${ref}.${cls}`;
-  const groupsOf = (side: Side, parts: Map<string, Part>, map: (ref: string, cls: string) => string | null) => {
-    const uf = new UnionFind();
-    const all = new Set<string>();
-    const byNet = new Map<number, string>();
-    const nets = new Map<string, Set<number>>();
-    for (const ref of matched) {
-      const p = parts.get(ref)!;
-      for (const pin of p.sym.pins) {
-        const cls = map(ref, p.cls[pin.id]);
-        if (!cls) continue;
-        const k = keyOf(ref, cls);
-        uf.add(k);
-        all.add(k);
-        const net = side.nl.netOfTerminal.get(terminalKey({ component: p.c.id, pin: pin.id }));
-        if (net === undefined) continue;
-        if (!nets.has(k)) nets.set(k, new Set());
-        nets.get(k)!.add(net);
-        const first = byNet.get(net);
-        if (first) uf.union(first, k);
-        else byNet.set(net, k);
-      }
-    }
-    const group = new Map<string, string>();
-    for (const k of nets.keys()) group.set(k, uf.find(k));
-    for (const k of all) if (!group.has(k)) group.set(k, uf.find(k));
-    return { group, nets };
-  };
-  const choice = new Map<string, Candidate>();
-  for (const ref of matched) choice.set(ref, cands.get(ref)![0]);
-  const bMap = (ref: string, cls: string) => {
-    const m = choice.get(ref)?.map[cls];
-    return m === '~unused' ? `~${cls}` : (m ?? cls);
-  };
-  const ga = groupsOf(sch, A, (_r, cls) => cls);
-  const mismatch = () => {
-    const gb = groupsOf(bb, B, bMap);
-    let n = 0;
-    const pairs = new Set<string>();
-    for (const [k, g] of ga.group) {
-      const h = gb.group.get(k);
-      if (h !== undefined) pairs.add(`${g}\u0001${h}`);
-    }
-    const aCount = new Map<string, number>();
-    const bCount = new Map<string, number>();
-    for (const p of pairs) {
-      const [g, h] = p.split('\u0001');
-      aCount.set(g, (aCount.get(g) ?? 0) + 1);
-      bCount.set(h, (bCount.get(h) ?? 0) + 1);
-    }
-    for (const v of aCount.values()) n += v - 1;
-    for (const v of bCount.values()) n += v - 1;
-    return n;
-  };
-  // Choose each part's orientation / mapping (greedy, a few passes; parts are few).
-  let best = mismatch();
-  for (let pass = 0; pass < 4 && best > 0; pass++) {
-    let improved = false;
-    for (const ref of matched) {
-      const list = cands.get(ref)!;
-      if (list.length < 2) continue;
-      const keep = choice.get(ref)!;
-      for (const c of list) {
-        if (c === keep) continue;
-        choice.set(ref, c);
-        const m = mismatch();
-        if (m < best) {
-          best = m;
-          improved = true;
-          break;
-        }
-        choice.set(ref, keep);
-      }
-    }
-    if (!improved) break;
-  }
-  for (const ref of matched) {
-    const c = choice.get(ref)!;
-    const a = A.get(ref)!;
-    const b = B.get(ref)!;
-    if (c.note === 'reversed-polar') {
-      const [x, y] = POLAR[a.model];
+    const note = l.cand[l.pick].note;
+    if (note === 'reversed-polar') {
+      const [x, y] = POLAR[a.model] ?? TURNED[a.model];
       const names = TERM_NAMES[a.model] ?? {};
+      const pinsOf = (p: Part, cls: string[]) => p.sym.pins.filter((q) => cls.includes(p.cls[q.id])).map((q) => ({ component: p.c.id, pin: q.id }));
       findings.push({
         kind: 'reversed',
         severity: 'error',
-        message: `${ref} is the wrong way round on the breadboard: its ${names[x] ?? x} and ${names[y] ?? y} are swapped.`,
-        hint: a.model === 'capacitor' ? 'Turn the capacitor round: + to the higher voltage.' : 'Turn it round (the cathode is the side with the bar / the shorter leg).',
+        message: `${nameOf(b)} is the wrong way round on the breadboard: its ${names[x] ?? '+'} and ${names[y] ?? '−'} are swapped.`,
+        hint:
+          a.model === 'capacitor'
+            ? 'Turn the capacitor round: its + leg (the longer one) goes to the higher voltage.'
+            : TURNED[a.model]
+              ? 'Turn it round so each leg goes where the schematic connects it: check the pin order in the datasheet of the part.'
+              : 'Turn it round: the cathode is the side with the bar (on an LED, the shorter leg and the flat edge).',
         schematic: [a.c.id],
         breadboard: [b.c.id],
+        pins: [...pinsOf(a, [x, y]), ...pinsOf(b, [x, y])],
       });
-    } else if (c.note === 'reversed-pot') {
-      findings.push({ kind: 'reversed', severity: 'info', message: `${ref}'s two ends are swapped on the breadboard: it works, but the knob turns the other way than in the schematic.`, schematic: [a.c.id], breadboard: [b.c.id] });
+    } else if (note === 'reversed-pot') {
+      findings.push({ kind: 'reversed', severity: 'info', message: `${nameOf(b)}'s two ends are swapped on the breadboard: it works, but turning the knob changes the voltage the other way than in the schematic.`, schematic: [a.c.id], breadboard: [b.c.id] });
     }
   }
 
-  // Report the differences.
-  const gb = groupsOf(bb, B, bMap);
-  const label = (parts: Map<string, Part>, k: string, viaMap: boolean) => {
-    const dot = k.indexOf('.');
-    const ref = k.slice(0, dot);
-    const cls = k.slice(dot + 1);
-    const p = parts.get(ref);
-    if (!p) return k;
-    // The pin of this class in this view (on the breadboard through the chosen mapping).
-    const pin = p.sym.pins.find((x) => (viaMap ? bMap(ref, p.cls[x.id]) : p.cls[x.id]) === cls);
+  // ── Connections ──
+  const ga = groupsOf(sch, pairs, 'a');
+  const gb = groupsOf(bb, pairs, 'b');
+  /** The pin of a key in one view. */
+  const pinOf = (k: string, which: 'a' | 'b'): TerminalRef | null => {
+    const { i, cls } = splitKey(k);
+    const l = pairs[i];
+    const p = l[which];
+    const pin = p.sym.pins.find((x) => (which === 'a' ? p.cls[x.id] : bClass(l, p.cls[x.id])) === cls);
+    return pin ? { component: p.c.id, pin: pin.id } : null;
+  };
+  const label = (k: string, which: 'a' | 'b') => {
+    const { i, cls } = splitKey(k);
+    const p = pairs[i][which];
+    const t = pinOf(k, which);
+    if (!t) return `${nameOf(p)} ${cls}`;
+    const base = terminalLabel(p.c, p.sym, t.pin);
     const term = TERM_NAMES[p.model]?.[cls.replace(/^~/, '')];
-    if (!pin) return `${ref} ${cls}`;
-    const base = terminalLabel(p.c, p.sym, pin.id);
     return term && !base.includes('(') ? `${base} (${term})` : base;
   };
-  const list = (xs: string[]) => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
-  const compsOf = (parts: Map<string, Part>, keys: string[]) => [...new Set(keys.map((k) => parts.get(k.slice(0, k.indexOf('.')))?.c.id).filter((x): x is string => !!x))];
-  const netName = (side: Side, nets: Set<number> | undefined) => {
-    const named = [...(nets ?? [])].map((n) => side.nl.nets[n]).find((n) => n.names.length);
+  const pinsOf = (keys: string[], which: 'a' | 'b') => keys.map((k) => pinOf(k, which)).filter((t): t is TerminalRef => !!t);
+  const compsOf = (keys: string[], which: 'a' | 'b') => [...new Set(keys.map((k) => pairs[splitKey(k).i][which].c.id))];
+  const netName = (nets: Iterable<number>) => {
+    const named = [...nets].map((n) => sch.nl.nets[n]).find((n) => n.names.length);
     return named ? ` (net ${named.names[0]})` : '';
   };
-  const boardsIn = (side: Side) => new Map(side.doc.components.filter((c) => side.getSym(c.symbolId).physical?.kind === 'breadboard').map((c) => [c.id, side.getSym(c.symbolId)]));
-  const bbBoards = boardsIn(bb);
-
-  /** Where a breadboard group sits: its strips (rails / columns), else "wired directly". */
+  const bbBoards = new Map(bb.doc.components.filter((c) => bb.getSym(c.symbolId).physical?.kind === 'breadboard').map((c) => [c.id, bb.getSym(c.symbolId)]));
+  /** Where breadboard terminals sit: their strips (rails / columns), else "wired directly". */
   const where = (keys: string[]) => {
     const strips: string[] = [];
     const holes: TerminalRef[] = [];
@@ -412,6 +654,11 @@ export function compareViews(sch: Side, bb: Side): Comparison {
     }
     return { text: strips.length ? strips.slice(0, 3).join(' + ') + (strips.length > 3 ? ' …' : '') : 'wired directly, not on the board', holes };
   };
+  /** A breadboard terminal whose nets hold nothing but board holes and its own part. */
+  const alone = (k: string) => {
+    const own = pairs[splitKey(k).i].b.c.id;
+    return [...(gb.nets.get(k) ?? [])].every((n) => bb.nl.nets[n].terminals.every((t) => t.component === own || bbBoards.has(t.component)));
+  };
   const invert = (m: Map<string, string>) => {
     const out = new Map<string, string[]>();
     for (const [k, g] of m) out.set(g, [...(out.get(g) ?? []), k]);
@@ -421,23 +668,48 @@ export function compareViews(sch: Side, bb: Side): Comparison {
   const bGroups = invert(gb.group);
   let connections = 0;
   for (const keys of aGroups.values()) {
-    const inBoth = keys.filter((k) => gb.group.has(k));
-    if (keys.length >= 2) connections++;
-    const parts = new Map<string, string[]>();
-    for (const k of inBoth) {
-      const h = gb.group.get(k)!;
-      parts.set(h, [...(parts.get(h) ?? []), k]);
+    if (keys.length < 2) continue;
+    connections++;
+    const pieces = new Map<string, string[]>();
+    for (const k of keys) {
+      const h = gb.group.get(k);
+      if (h !== undefined) pieces.set(h, [...(pieces.get(h) ?? []), k]);
     }
-    if (parts.size < 2) continue;
-    const pieces = [...parts.values()].map((ks) => `${list(ks.map((k) => label(B, k, true)))} (${where(ks).text})`);
+    if (pieces.size < 2) continue;
+    const aNets = keys.flatMap((k) => [...(ga.nets.get(k) ?? [])]);
+    const rest: string[][] = [];
+    // A pin is "connected to nothing" when it is in no hole at all, or alone in its strip while the
+    // rest of the connection reaches other parts; otherwise the pieces are simply not joined.
+    const lone = (piece: string[]) => piece.length === 1 && alone(piece[0]);
+    const anyAttached = [...pieces.values()].some((p) => !lone(p));
+    for (const piece of pieces.values()) {
+      if (lone(piece) && (anyAttached || !where(piece).holes.length)) {
+        const k = piece[0];
+        const others = keys.filter((x) => x !== k);
+        const w = where([k]);
+        findings.push({
+          kind: 'unconnected-pin',
+          severity: 'error',
+          message: `On the breadboard, ${label(k, 'b')} ${w.holes.length ? `is not connected to any other part (only ${w.text})` : 'is not connected to anything'}. In the schematic it connects to ${list(others.map((x) => label(x, 'a')))}${netName(aNets)}.`,
+          hint: w.holes.length ? 'Move the leg into a strip that holds the other connection, or add a jumper wire.' : 'Push the leg into the breadboard, or connect a wire to it.',
+          schematic: compsOf(keys, 'a'),
+          breadboard: compsOf([k], 'b'),
+          pins: [...pinsOf(keys, 'a'), ...pinsOf([k], 'b')],
+          holes: w.holes,
+        });
+      } else rest.push(piece);
+    }
+    if (rest.length < 2) continue;
+    const inBoth = rest.flat();
     findings.push({
       kind: 'missing-connection',
       severity: 'error',
-      message: `In the schematic, ${list(inBoth.map((k) => label(A, k, false)))} are connected${netName(sch, new Set(inBoth.flatMap((k) => [...(ga.nets.get(k) ?? [])])))}. On the breadboard they are not: ${pieces.join('; ')}.`,
+      message: `In the schematic, ${list(inBoth.map((k) => label(k, 'a')))} are connected${netName(aNets)}. On the breadboard they are not: ${rest.map((ks) => `${list(ks.map((k) => label(k, 'b')))} (${where(ks).text})`).join('; ')}.`,
       hint: 'Put them in the same strip (five holes A–E or F–J of one column, or one rail), or join the strips with a jumper wire.',
-      schematic: compsOf(A, inBoth),
-      breadboard: compsOf(B, inBoth),
-      holes: [...parts.values()].flatMap((ks) => where(ks).holes),
+      schematic: compsOf(inBoth, 'a'),
+      breadboard: compsOf(inBoth, 'b'),
+      pins: [...pinsOf(inBoth, 'a'), ...pinsOf(inBoth, 'b')],
+      holes: rest.flatMap((ks) => where(ks).holes),
     });
   }
   for (const keys of bGroups.values()) {
@@ -446,7 +718,7 @@ export function compareViews(sch: Side, bb: Side): Comparison {
     for (const k of keys) {
       const g = ga.group.get(k);
       if (g === undefined) {
-        if (k.includes('.~')) extra.push(k);
+        if (k.includes('\u0002~')) extra.push(k);
         continue;
       }
       aOf.set(g, [...(aOf.get(g) ?? []), k]);
@@ -454,59 +726,153 @@ export function compareViews(sch: Side, bb: Side): Comparison {
     const w = where(keys);
     if (aOf.size >= 2) {
       const sets = [...aOf.values()];
+      // A part whose own terminals are joined: shorted out.
+      const shorted = [...new Set(sets.flat().map((k) => splitKey(k).i))].filter((i) => sets.filter((s) => s.some((k) => splitKey(k).i === i)).length >= 2);
       findings.push({
         kind: 'extra-connection',
         severity: 'error',
-        message: `On the breadboard, ${w.text} joins ${list(sets.flat().map((k) => label(B, k, true)))}, but in the schematic ${sets.length === 2 ? `${list(sets[1].map((k) => label(A, k, false)))} ${sets[1].length > 1 ? 'are' : 'is'} not connected to ${list(sets[0].map((k) => label(A, k, false)))}` : `they are on ${sets.length} different nets`}.`,
-        hint: 'Move the leg / wire to its own strip: the five holes of a column half (and each rail) are connected inside the breadboard.',
-        schematic: compsOf(A, sets.flat()),
-        breadboard: compsOf(B, keys),
+        message:
+          `On the breadboard, ${w.text} joins ${list(sets.flat().map((k) => label(k, 'b')))}, but in the schematic ${
+            sets.length === 2 ? `${list(sets[1].map((k) => label(k, 'a')))} ${sets[1].length > 1 ? 'are' : 'is'} not connected to ${list(sets[0].map((k) => label(k, 'a')))}` : `they are on ${sets.length} different nets`
+          }.` + (shorted.length ? ` That shorts out ${list(shorted.map((i) => nameOf(pairs[i].b)))}: current goes round it.` : ''),
+        hint: shorted.length
+          ? 'The two legs of a part must sit in different strips, or the strip connects them together.'
+          : 'Move the leg / wire to its own strip: the five holes of a column half (and each rail) are connected inside the breadboard.',
+        schematic: compsOf(sets.flat(), 'a'),
+        breadboard: compsOf(keys, 'b'),
+        pins: [...pinsOf(sets.flat(), 'a'), ...pinsOf(keys, 'b')],
         holes: w.holes,
       });
     } else if (extra.length && aOf.size >= 1) {
       findings.push({
         kind: 'extra-connection',
         severity: 'warning',
-        message: `On the breadboard, ${list(extra.map((k) => label(B, k, true)))} is connected (${w.text}), but the schematic's ${extra.map((k) => k.slice(0, k.indexOf('.'))).join(', ')} has no such terminal.`,
+        message: `On the breadboard, ${list(extra.map((k) => label(k, 'b')))} is connected (${w.text}), but the schematic's ${list(extra.map((k) => nameOf(pairs[splitKey(k).i].a)))} has no such terminal.`,
         hint: 'Leave the unused throw of the slide switch unconnected.',
         schematic: [],
-        breadboard: compsOf(B, keys),
+        breadboard: compsOf(keys, 'b'),
+        pins: pinsOf(extra, 'b'),
         holes: w.holes,
       });
     }
   }
 
+  // ── Nodes and branches (simulation comparison) ──
+  const nodes: NodePair[] = [];
+  const groundNets = new Set(sch.nl.nets.filter((n) => n.isGround).map((n) => n.index));
+  for (const keys of aGroups.values()) {
+    const k = keys.find((x) => gb.group.has(x) && pinOf(x, 'a') && pinOf(x, 'b'));
+    if (!k) continue;
+    const nets = keys.flatMap((x) => [...(ga.nets.get(x) ?? [])]);
+    nodes.push({ label: list(keys.slice(0, 3).map((x) => label(x, 'a'))) + (keys.length > 3 ? ' …' : '') + netName(nets), a: pinOf(k, 'a')!, b: pinOf(k, 'b')!, ground: nets.some((n) => groundNets.has(n)) });
+  }
+  if (!nodes.some((n) => n.ground)) {
+    // No GND symbol: the negative terminal of the first supply is the reference.
+    const sup = nodes.find((n) => {
+      const l = pairs.find((p) => p.a.c.id === n.a.component);
+      return l && ['mego', 'vdc', 'zoolark'].includes(l.a.model) && ['n', 'gnd'].includes(l.a.cls[n.a.pin]);
+    });
+    if (sup) sup.ground = true;
+  }
+  nodes.sort((x, y) => Number(y.ground) - Number(x.ground) || naturalCompare(x.label, y.label));
+  const branches: BranchPair[] = pairs
+    .filter((l) => l.a.model === l.b.model && BRANCH[l.a.model])
+    .map((l) => ({ label: nameOf(l.a) === nameOf(l.b) ? nameOf(l.a) : `${nameOf(l.a)} / ${nameOf(l.b)}`, a: l.a.c.id, b: l.b.c.id, flip: !!l.cand[l.pick].map[BRANCH[l.a.model][0]] }));
+
+  // ── Status ──
   const order: Record<Finding['severity'], number> = { error: 0, warning: 1, info: 2 };
   findings.sort((x, y) => order[x.severity] - order[y.severity]);
-  return { ok: !findings.some((f) => f.severity !== 'info'), matched, connections, findings };
+  const status: Record<string, PartStatus> = {};
+  for (const l of pairs) status[l.a.c.id] = status[l.b.c.id] = 'ok';
+  for (const f of findings) {
+    if (f.severity === 'info') continue;
+    const s: PartStatus = f.kind === 'missing-part' ? 'missing' : f.kind === 'extra-part' ? 'extra' : 'problem';
+    for (const id of [...f.schematic, ...f.breadboard]) status[id] = s === 'problem' || !status[id] ? s : status[id];
+  }
+  return {
+    ok: !findings.some((f) => f.severity !== 'info'),
+    pairs: pairs.map((l) => ({ a: l.a.c.id, b: l.b.c.id, aRef: nameOf(l.a), bRef: nameOf(l.b), how: how.get(l)!, map: l.cand[l.pick].map, note: l.cand[l.pick].note })),
+    matched: pairs.map((l) => nameOf(l.a)),
+    connections,
+    findings,
+    nodes,
+    branches,
+    status,
+  };
 }
 
-/** Both views of one document: its schematic part against its breadboard build. */
+function list(xs: string[]): string {
+  return xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
+}
+
+// ───────────── Views ─────────────
+
 /** Views of a document from its geometric connectivity (names never merge the two views). */
 export const viewsOf = (doc: SchematicDoc, getSym: GetSym): Views => splitViews(doc, getSym, extractNetlist(doc, getSym, { names: false }));
 
-export function compareDocument(doc: SchematicDoc, getSym: GetSym, nl: Netlist): Comparison & { views: Views } {
+/** Components a region may hold (parts with pins; never boards or power symbols). */
+const comparable = (doc: SchematicDoc, getSym: GetSym, ids: Iterable<string>) => {
+  const want = new Set(ids);
+  return new Set(
+    doc.components
+      .filter((c) => {
+        const s = getSym(c.symbolId);
+        return want.has(c.id) && !s.isPower && s.pins.length > 0;
+      })
+      .map((c) => c.id),
+  );
+};
+
+export interface Regions {
+  /** Component ids of the reference (schematic) region; absent = automatic. */
+  reference?: string[];
+  /** Component ids of the target (build) region; absent = automatic. */
+  target?: string[];
+}
+
+/**
+ * Both views of one document. Automatic: its schematic part against its breadboard build. With a
+ * region, that region against the given other region, or against every other part when only one
+ * is chosen (so two schematics, or two builds, can be compared too).
+ */
+export function compareDocument(doc: SchematicDoc, getSym: GetSym, nl: Netlist, opts: MatchOptions & Regions = {}): Comparison & { views: Views; schematicIds: Set<string>; targetIds: Set<string> } {
   const views = viewsOf(doc, getSym);
-  return { ...compareViews({ doc, getSym, nl, ids: views.schematic }, { doc, getSym, nl, ids: views.breadboard }), views };
+  let a = views.schematic;
+  let b = new Set([...views.breadboard].filter((id) => !views.boards.has(id)));
+  if (opts.reference || opts.target) {
+    const all = comparable(doc, getSym, doc.components.map((c) => c.id));
+    a = opts.reference ? comparable(doc, getSym, opts.reference) : new Set([...all].filter((id) => !opts.target!.includes(id)));
+    b = opts.target ? comparable(doc, getSym, opts.target) : new Set([...all].filter((id) => !opts.reference!.includes(id)));
+    // A part can only be in one of them.
+    for (const id of a) b.delete(id);
+  }
+  return { ...compareViews({ doc, getSym, nl, ids: a }, { doc, getSym, nl, ids: b }, opts), views, schematicIds: a, targetIds: b };
 }
 
 /**
  * A reference file against the current document: the reference's schematic view (its whole
- * circuit when it has no breadboard) against the current document's breadboard build.
+ * circuit when it has no breadboard) against the current document's breadboard build (or a chosen
+ * target region).
  */
 export function compareWithReference(
   ref: { doc: SchematicDoc; getSym: GetSym; nl: Netlist },
   cur: { doc: SchematicDoc; getSym: GetSym; nl: Netlist },
-): Comparison & { current: 'schematic' | 'breadboard' } {
+  opts: MatchOptions & { target?: string[] } = {},
+): Comparison & { current: 'schematic' | 'breadboard'; targetIds: Set<string>; referenceIds: Set<string>; referenceSide: 'a' | 'b' } {
   const rv = viewsOf(ref.doc, ref.getSym);
-  const cv = viewsOf(cur.doc, cur.getSym);
-  // The current document's breadboard; if it has none, the reference is the breadboard.
-  if (cv.boards.size || !rv.boards.size) {
-    const built = cv.breadboard.size > cv.boards.size;
-    const r = compareViews({ ...ref, ids: rv.schematic.size ? rv.schematic : rv.breadboard }, { ...cur, ids: built ? cv.breadboard : cv.schematic });
-    // Nothing built yet: the current drawing's schematic is what was compared.
-    return { ...r, current: built ? 'breadboard' : 'schematic' };
+  const refIds = rv.schematic.size ? rv.schematic : new Set([...rv.breadboard].filter((id) => !rv.boards.has(id)));
+  if (opts.target) {
+    const ids = comparable(cur.doc, cur.getSym, opts.target);
+    return { ...compareViews({ ...ref, ids: refIds }, { ...cur, ids }, opts), current: 'breadboard', targetIds: ids, referenceIds: refIds, referenceSide: 'a' };
   }
-  return { ...compareViews({ ...cur, ids: cv.schematic }, { ...ref, ids: rv.breadboard }), current: 'schematic' };
+  const cv = viewsOf(cur.doc, cur.getSym);
+  const built = new Set([...cv.breadboard].filter((id) => !cv.boards.has(id)));
+  if (cv.boards.size || !rv.boards.size) {
+    // Nothing built yet: the current drawing's schematic is what is compared.
+    const ids = built.size ? built : cv.schematic;
+    return { ...compareViews({ ...ref, ids: refIds }, { ...cur, ids }, opts), current: built.size ? 'breadboard' : 'schematic', targetIds: ids, referenceIds: refIds, referenceSide: 'a' };
+  }
+  // The reference is the build and the current drawing the schematic (current = schematic side, a).
+  const ids = new Set([...rv.breadboard].filter((id) => !rv.boards.has(id)));
+  return { ...compareViews({ ...cur, ids: cv.schematic }, { ...ref, ids }, opts), current: 'schematic', targetIds: cv.schematic, referenceIds: ids, referenceSide: 'b' };
 }
-

@@ -28,6 +28,7 @@ import { pngObjectUrl, releaseImageUrls } from '../images/imageUrls';
 import { holeUnder, mountPinPositions, seatedOn } from '../tools/breadboard';
 import { isMountable } from '../../library/breadboard';
 import { NetOverlay } from '../../sim/ui/NetOverlay';
+import { CompareOverlay } from '../../sim/ui/CompareOverlay';
 import { SimOverlay } from '../../sim/ui/SimOverlay';
 import { useSim } from '../../sim/ui/simStore';
 import { simBody, simLive } from '../../sim/ui/simArtwork';
@@ -760,6 +761,7 @@ export function SchematicCanvas() {
         <PlacementGhost />
         <Overlay box={ix.box} />
         <NetOverlay />
+        <CompareOverlay />
         <SimOverlay />
       </g>
     </svg>

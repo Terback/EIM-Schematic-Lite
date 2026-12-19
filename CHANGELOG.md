@@ -7,24 +7,45 @@ The project follows [Semantic Versioning](https://semver.org/).
 
 ### V2 Milestone 7: educational verification
 - **Compare schematic ↔ breadboard** (More menu): checks that a breadboard build is wired as its
-  schematic. Parts are matched by reference (R1, D1 …) and compared through their simulation
-  terminals, so a schematic symbol and its breadboard part compare although their pins differ.
-  It reports missing connections and unintended ones (shorts) with the breadboard strips named
-  ("column 14, rows A–E", "rail TN (top)"), parts in only one view, different values (2k = 2000 =
-  2 kΩ), different instrument settings, a different kind of part, and LEDs, diodes and
-  electrolytic capacitors inserted the wrong way round. Resistors and other non-polar parts may
-  sit either way; a reversed potentiometer is a note only; a slide switch may stand for an SPST.
-  Clicking a difference selects the parts in both views, highlights the strip and frames them.
-- Both views can be in one drawing (told apart by geometry: parts connected to a breadboard hole
-  are the build), or the drawing can be compared with a file (**Compare with a file…**). A part
-  that appears once in each view is no longer a duplicate-reference warning.
-- **Experiments…** (More menu): read-only templates. **Build it** opens an untitled copy of the
-  schematic and checks the build against the unchanged template; **Finished build** opens a copy
-  of the solution. The seven templates are the V2 practice pairs (examples/v2/29–35), labelled as
-  not official EIM experiments: official experiments need EIM's own material.
-- The comparison, its reference and the templates are session only: never in the document,
-  history, autosave or exports. Opening another drawing drops the reference.
-- Tests: `src/sim/verify/compare.test.ts`, `e2e/compare.mjs`.
+  schematic. It compares how parts are connected (net topology through each part's simulation
+  terminals), never positions or routing, so any electrically equivalent layout passes.
+- **Matching parts** does not rely on equal references: your own pairings first, then the same
+  reference with a compatible kind, then kind and value; parts that are still interchangeable are
+  told apart by how they are connected. When that cannot decide, the panel asks (a choice per
+  part, **Forget my pairings** to undo); equivalent choices (two equal resistors in parallel) are
+  only a note. Pairings are session data and never change the drawing.
+- **Findings**, in plain words with the breadboard strips named ("column 14, rows A–E",
+  "rail TN (top)") and a hint: missing connections, unconnected pins ("not connected to any other
+  part"), unintended connections and shorted parts ("That shorts out C1"), parts in only one view,
+  different values (2k = 2000 = 2 kΩ), instrument settings and kinds, and polarity: LEDs, diodes,
+  electrolytic capacitors and transistors turned round are one "wrong way round" error. Resistors
+  and other non-polar parts may sit either way; a reversed potentiometer is a note; a slide switch
+  may stand for an SPST.
+- **On the canvas** (overlay only): every compared part is outlined as matching (green), wrong
+  (red) or only in one view (amber); clicking a finding selects its parts, frames them, rings the
+  pins and holes involved, highlights the wires and the strip.
+- **Compare simulations**: runs both circuits (DC or transient as the reference is set up, or
+  chosen) and compares node voltages, branch currents and waveforms (min / max / average,
+  frequency when periodic) within stated tolerances (1 mV / 1 µA + 0.5 %, frequency 1 %).
+  Results are labelled same / different / not compared (a part has no model) / simulation failed,
+  so an unsupported model or a failed run is never reported as a wiring mistake. Transient runs in
+  a worker and can be cancelled; editing marks the result as out of date.
+- **Regions**: the reference and the build can each be chosen from the selection ("Use
+  selection") inside one drawing, without changing it; Automatic tells the views apart by
+  geometry (parts on a breadboard, and breadboard parts, are the build).
+- Both views can be in one drawing, or the drawing can be compared with a file (**Compare with a
+  file…**). A part that appears once in each view is no longer a duplicate-reference warning.
+- **Experiments…** (More menu): read-only practice templates for the voltage divider, LED with
+  switch, potentiometer, RC charging, RC low-pass, BJT LED switch, NE555 astable and the new RC
+  charge / discharge pair (examples/v2/36, Zoolark square wave on 1 kΩ / 1 µF). **Build it** opens
+  an untitled copy of the schematic, **Finished build** a copy of the solution, and nine further
+  builds (`examples/v2/verify/`) are equivalent layouts or deliberate mistakes to find (wrong
+  column, reversed LED / capacitor / transistor, shorted capacitor, missing jumper, missing
+  ground). All are labelled as not official EIM experiments: official experiments need EIM's own
+  material.
+- The comparison, its reference, regions, pairings and simulation results are session only:
+  never in the document, history, autosave or exports. Opening another drawing drops them.
+- Tests: `src/sim/verify/compare.test.ts` (66), `e2e/compare.mjs` (45 checks).
 
 ### V2: owner decisions after M6
 - Library search: exact component names and model / product names outrank descriptive keyword

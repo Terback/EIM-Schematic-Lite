@@ -3,7 +3,8 @@
 // A document may hold the same circuit twice: drawn as a schematic and built on a breadboard
 // (design §4: two independent islands). A component belongs to the BREADBOARD view when it is a
 // board, or when any of its pins is electrically connected to a board hole (seated parts, lead
-// tips, instruments on jumper wires); every other component with pins belongs to the SCHEMATIC
+// tips, instruments on jumper wires), or when it is a physical breadboard part (even lying off the
+// board); every other component with pins belongs to the SCHEMATIC
 // view. Power symbols only name nets: they are never parts of either view.
 //
 // `nl` must be the GEOMETRIC netlist (`extractNetlist(doc, getSym, { names: false })`): a net
@@ -40,7 +41,8 @@ export function splitViews(doc: SchematicDoc, getSym: GetSym, nl: Netlist): View
       const net = nl.netOfTerminal.get(terminalKey({ component: c.id, pin: p.id }));
       return net !== undefined && holeNets.has(net);
     });
-    (onBoard ? breadboard : schematic).add(c.id);
+    // A physical breadboard part belongs to the build even where it is not plugged in.
+    (onBoard || sym.physical?.kind === 'part' ? breadboard : schematic).add(c.id);
   }
   return { breadboard, schematic, boards };
 }

@@ -474,19 +474,28 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
   `src/sim/fixtures/ltspice-reference.json`. Never copy LTspice models, libraries or other
   proprietary files into the repository; regenerate the fixture only when a reference circuit
   changes.
-- Verification (Milestone 7, `src/sim/verify/`): `compareViews` matches parts by reference and
-  compares PARTITIONS of model terminals (`simBindingOf`; MEGO / Zoolark internal ties, button
-  `ties`), never pin ids or positions. Candidate maps per part: identity, swap for non-polar
+- Verification (Milestone 7, `src/sim/verify/`): `compareViews` compares PARTITIONS of model
+  terminals (`simBindingOf`; MEGO / Zoolark internal ties, button `ties`), never pin ids,
+  positions or routing. Matching order: user `pairs` → same unique ref with a compatible kind →
+  compatibility clusters scored value diff × 1000 + partition mismatch (ties = 'ambiguous' with
+  `choices`; info when equivalent). Candidate maps per part: identity, swap for non-polar
   two-terminal parts (and the potentiometer ends, an info note), swap of LED / diode / zener /
-  polar capacitor = "reversed" error, SPST ↔ slide (common + one throw); chosen to minimise the
-  partition mismatch. Views of one document come from GEOMETRIC connectivity
-  (`extractNetlist(doc, getSym, { names: false })`, `splitViews` / `viewsOf`): labels and power
-  symbols must never merge the views. Diagnostics get the views lazily (`DiagnosticInput.views`);
-  one part per view is not a duplicate ref. Templates (`verify/experiments.ts`) are the
-  examples/v2/29–35 pairs loaded lazily (`import.meta.glob`), `official: false`, labelled as
-  practice; never mark one official without EIM material. Starting one opens an untitled copy;
-  the reference stays the bundled original. `useCompare` (`sim/ui/compareUi.ts`) is session
-  state only; loading another document drops the reference.
+  polar capacitor / BJT c↔e / MOSFET d↔s = one "reversed" error, SPST ↔ slide (common + one
+  throw). Views of one document come from GEOMETRIC connectivity
+  (`extractNetlist(doc, getSym, { names: false })`, `splitViews` / `viewsOf`; physical
+  breadboard parts are always the build): labels and power symbols must never merge the views.
+  `Regions` (selection ids) override the split, session only. Diagnostics get the views lazily
+  (`DiagnosticInput.views`); one part per view is not a duplicate ref. `simCompare.ts`
+  (`simulateAndCompare`): nodes / branches from the comparison, tolerances 1 mV / 1 µA + 0.5 %
+  (transient relative to span; frequency 1 %, second half, only when periodic), status match /
+  mismatch / unsupported / failed / nothing: never report an unsupported model or a failed run as
+  a wiring mistake. Overlay `sim/ui/CompareOverlay.tsx` (editor only). Templates
+  (`verify/experiments.ts`) are the examples/v2/29–36 pairs plus `examples/v2/verify/` builds
+  (`verifyBuilds()` in `examples/build.ts`, written by `UPDATE_V2_EXAMPLES`), loaded lazily
+  (`import.meta.glob`), `official: false`, labelled as practice; never mark one official without
+  EIM material. Starting one opens an untitled copy; the reference stays the bundled original.
+  `useCompare` (`sim/ui/compareUi.ts`: reference, regions, pairs, sim result) is session state
+  only; loading another document drops it.
 - Board topology is per board MODEL (`sim/netlist/boardTopology.ts`, `BOARD_TOPOLOGY` keyed by
   base symbol id, `--earlier` copies included): continuous rails are a provisional assumption;
   split rails are `{ segments }`. Unknown models join nothing (`board-topology-unknown`).

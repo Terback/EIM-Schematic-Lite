@@ -1256,6 +1256,177 @@ function timerBoard(): Example {
   return { file: '35-555-astable-breadboard', doc: s.doc, expect: {}, tran: TIMER_TRAN };
 }
 
+// ───────────── Milestone 7: RC charge and discharge ─────────────
+
+const ZOOLARK_SQ = { instrumentMode: 'oscilloscope', waveform: 'square', amplitude: '1', frequency: '100', frequencyUnit: 'Hz', dcOffset: '1', showValues: true } as const;
+const RC_SQ_TRAN: TranCheck[] = [
+  { probe: 'Vin', measure: 'max', text: '2.000 V' },
+  { probe: 'Vout', measure: 'max', from: 0.01, to: 0.03, text: '1.985 V' },
+  { probe: 'Vout', measure: 'min', from: 0.01, to: 0.03, text: '13.30 mV' },
+  { probe: 'Vout', measure: 'frequency', from: 0.01, to: 0.03, text: '100.0 Hz' },
+];
+
+function rcSquareSchem(): Example {
+  const s = new Sheet()
+    .place(ZOOLARK.id, 'Z1', 'Zoolark', 400, 200, 0, { config: ZOOLARK_SQ })
+    .place('resistor_us', 'R1', '1k', 530, 380)
+    .place('capacitor', 'C1', '1u', 640, 430, V)
+    .setup({ ...TRAN, stop: 0.03 });
+  s.wire('Z1.wav', { x: 460, y: 200 }, { x: 460, y: 380 }, 'R1.1');
+  s.wire('Z1.ch1', { x: 450, y: 220 }, { x: 450, y: 380 }, { x: 460, y: 380 });
+  s.wire('Z1.ch2', { x: 440, y: 230 }, { x: 440, y: 320 }, { x: 640, y: 320 }, { x: 640, y: 380 });
+  s.wire('R1.2', { x: 640, y: 380 }, 'C1.1');
+  s.wire('Z1.gnd', { x: 520, y: 200 }, { x: 520, y: 290 });
+  s.wire('Z1.gnd-ch1', { x: 520, y: 220 });
+  s.wire('Z1.gnd-ch2', { x: 520, y: 230 });
+  s.gndAt(520, 290).gnd('C1.2');
+  s.probeV('R1.1', 'Vin', BLUE).probeV('C1.1', 'Vout', RED);
+  s.notes(100, 520, [
+    'RC charging and discharging (schematic)',
+    'Zoolark WAV: 100 Hz square, amplitude 1 Vpk, offset 1 V (0 V ↔ 2 V). R1 1k, C1 1 µF: τ = 1 ms.',
+    'Each 5 ms half-period is 5 τ: C1 charges towards 2 V, then discharges towards 0 V. CH1 shows the input, CH2 the capacitor.',
+    'Compare with 36-rc-charge-discharge-breadboard.',
+  ]);
+  return { file: '36-rc-charge-discharge-schematic', doc: s.doc, expect: {}, tran: RC_SQ_TRAN };
+}
+
+function rcSquareBoard(): Example {
+  const s = new Sheet()
+    .place('bb-half-400', 'BB1', '', 600, 260)
+    .seat('bb-resistor', 'R1', '1k', 'BB1.C10')
+    .seat('bb-cap-ceramic', 'C1', '1u', 'BB1.D14')
+    .place(ZOOLARK.id, 'Z1', 'Zoolark', 420, 470, 0, { config: ZOOLARK_SQ })
+    .setup({ ...TRAN, stop: 0.03 });
+  s.jumper('Z1.wav', 'BB1.A10', YELLOW, 25).jumper('Z1.ch1', 'BB1.B10', '#f2c94c', 25).jumper('Z1.ch2', 'BB1.A14', '#27c7d9', 25);
+  s.jumper('BB1.A16', 'BB1.BP16', BLACK).jumper('Z1.gnd', 'BB1.BP14', BLACK, -15).jumper('Z1.gnd-ch1', 'BB1.BP15', BLACK, -15).jumper('Z1.gnd-ch2', 'BB1.BP17', BLACK, -15).mountAll();
+  s.probeV('R1.1', 'Vin', BLUE).probeV('C1.1', 'Vout', RED);
+  bbNotes(s, 'RC charging and discharging on a breadboard', [
+    'WAV (100 Hz square, 0 V ↔ 2 V) feeds R1 1k (columns 10–14); C1 1 µF (columns 14–16) returns to the bottom − rail,',
+    'the common ground of the Zoolark leads. CH1 watches the input (column 10), CH2 the capacitor (column 14).',
+  ]);
+  return { file: '36-rc-charge-discharge-breadboard', doc: s.doc, expect: {}, tran: RC_SQ_TRAN };
+}
+
+// ───────────── Milestone 7: builds to verify (examples/v2/verify) ─────────────
+//
+// Breadboard builds compared against the schematic of their pair (src/sim/verify/compare.test.ts):
+// electrically equivalent layouts that must pass, and builds with one typical mistake each.
+
+export interface VerifyBuild {
+  file: string;
+  /** Experiment template (pair) id, and the schematic it is checked against. */
+  template: string;
+  schematic: string;
+  title: string;
+  /** Expected: no difference, or these finding kinds (errors / warnings, in order). */
+  expect: { ok: true } | { ok: false; kinds: string[] };
+  doc: SchematicDoc;
+}
+
+const verifyNotes = (s: Sheet, title: string, lines: string[]) => s.notes(100, 560, [title, ...lines, 'Open it from More → Experiments, or compare it with the schematic (More → Compare schematic ↔ breadboard).']);
+
+export function verifyBuilds(): VerifyBuild[] {
+  const out: VerifyBuild[] = [];
+  const add = (b: Omit<VerifyBuild, 'doc'>, s: Sheet) => out.push({ ...b, doc: s.doc });
+
+  // Divider on the other half of the board, R1 turned round: the same circuit.
+  {
+    const s = megoBoard(new Sheet(), 'U1', 9).seat('bb-resistor', 'R1', '1k', 'BB1.H24', 180).seat('bb-resistor', 'R2', '2k', 'BB1.G24');
+    s.jumper('BB1.TN20', 'BB1.J20', RED).jumper('BB1.TP29', 'BB1.J28', BLACK).mountAll();
+    verifyNotes(s, 'Voltage divider: another layout (correct)', ['Rows F–J instead of A–E, other columns, R1 turned round: electrically the same circuit.']);
+    add({ file: '29-divider-equivalent', template: '29-divider', schematic: '29-divider-schematic', title: 'Voltage divider: another layout (correct)', expect: { ok: true } }, s);
+  }
+  // R2 one column too far right: two missing connections.
+  {
+    const s = megoBoard(new Sheet(), 'U1', 9).seat('bb-resistor', 'R1', '1k', 'BB1.C10').seat('bb-resistor', 'R2', '2k', 'BB1.D15');
+    s.jumper('BB1.BN9', 'BB1.A10', RED).jumper('BB1.BP17', 'BB1.A18', BLACK).mountAll();
+    verifyNotes(s, 'Voltage divider: find the mistake', ['One resistor is in the wrong column.']);
+    add({ file: '29-divider-wrong-column', template: '29-divider', schematic: '29-divider-schematic', title: 'Voltage divider: wrong column', expect: { ok: false, kinds: ['missing-connection', 'missing-connection'] } }, s);
+  }
+  // Slide switch using its other throw (knob left), parts moved: the same circuit.
+  {
+    const s = megoBoard(new Sheet(), 'U1', 5)
+      .seat('bb-slide-switch', 'SW1', 'Slide switch', 'BB1.C20', 0, { config: { switchPosition: 'left' } })
+      .seat('bb-resistor', 'R1', '330', 'BB1.D20', 180, {}, '2')
+      .seat('bb-led', 'D1', 'Red', 'BB1.C24');
+    s.jumper('BB1.BN21', 'BB1.A21', RED).jumper('BB1.A25', 'BB1.BP26', BLACK).mountAll();
+    verifyNotes(s, 'LED and switch: another layout (correct)', ['The switch uses its left throw (knob left), R1 is turned round and everything sits further right: electrically the same circuit.']);
+    add({ file: '30-led-switch-equivalent', template: '30-led-switch', schematic: '30-led-switch-schematic', title: 'LED and switch: another layout (correct)', expect: { ok: true } }, s);
+  }
+  // LED the wrong way round.
+  {
+    const s = megoBoard(new Sheet(), 'U1', 5)
+      .seat('bb-slide-switch', 'SW1', 'Slide switch', 'BB1.C5', 0, { config: { switchPosition: 'right' } })
+      .seat('bb-resistor', 'R1', '330', 'BB1.D7')
+      .seat('bb-led', 'D1', 'Red', 'BB1.C12', 180);
+    s.jumper('BB1.BN5', 'BB1.A6', RED).jumper('BB1.A12', 'BB1.BP12', BLACK).mountAll();
+    verifyNotes(s, 'LED and switch: find the mistake', ['The LED does not light.']);
+    add({ file: '30-led-switch-led-reversed', template: '30-led-switch', schematic: '30-led-switch-schematic', title: 'LED and switch: LED reversed', expect: { ok: false, kinds: ['reversed'] } }, s);
+  }
+  // Electrolytic capacitor the wrong way round.
+  {
+    const s = megoBoard(new Sheet(), 'U1', 5).seat('bb-resistor', 'R1', '10k', 'BB1.C10').seat('bb-cap-electrolytic', 'C1', '100u', 'BB1.D15', 180).setup({ ...TRAN, stop: 5, start: 'zero' });
+    s.jumper('BB1.BN9', 'BB1.A10', RED).jumper('BB1.A15', 'BB1.BP15', BLACK).mountAll();
+    verifyNotes(s, 'RC charging: find the mistake', ['An electrolytic capacitor has a + and a − leg.']);
+    add({ file: '32-rc-charging-cap-reversed', template: '32-rc-charging', schematic: '32-rc-charging-schematic', title: 'RC charging: capacitor reversed', expect: { ok: false, kinds: ['reversed'] } }, s);
+  }
+  // Low-pass: C1 standing in one column, both legs in the same strip (shorted out).
+  {
+    const s = new Sheet()
+      .place('bb-half-400', 'BB1', '', 600, 260)
+      .seat('bb-resistor', 'R1', '1k', 'BB1.C10')
+      .seat('bb-cap-ceramic', 'C1', '159n', 'BB1.D14', 270)
+      .place(ZOOLARK.id, 'Z1', 'Zoolark', 420, 470, 0, { config: ZOOLARK_LP })
+      .setup({ ...TRAN, stop: 0.01 });
+    s.jumper('Z1.wav', 'BB1.A10', YELLOW, 25).jumper('Z1.ch1', 'BB1.B10', '#f2c94c', 25).jumper('Z1.ch2', 'BB1.A14', '#27c7d9', 25);
+    s.jumper('BB1.A16', 'BB1.BP16', BLACK).jumper('Z1.gnd', 'BB1.BP14', BLACK, -15).jumper('Z1.gnd-ch1', 'BB1.BP15', BLACK, -15).jumper('Z1.gnd-ch2', 'BB1.BP17', BLACK, -15).mountAll();
+    verifyNotes(s, 'RC low-pass: find the mistake', ['CH2 shows the same signal as… nothing at all?']);
+    add({ file: '33-low-pass-cap-shorted', template: '33-zoolark-low-pass', schematic: '33-zoolark-low-pass-schematic', title: 'RC low-pass: capacitor in one strip', expect: { ok: false, kinds: ['unconnected-pin', 'extra-connection'] } }, s);
+  }
+  // Transistor turned round: collector and emitter swapped.
+  {
+    const s = megoBoard(new Sheet(), 'U1', 5)
+      .seat('bb-slide-switch', 'SW1', 'Slide switch', 'BB1.C3', 0, { config: { switchPosition: 'right' } })
+      .seat('bb-resistor', 'RB', '10k', 'BB1.D5')
+      .seat('bb-to92', 'Q1', '2N3904', 'BB1.C10', 180)
+      .seat('bb-led', 'D1', 'Red', 'BB1.E11', 180)
+      .seat('bb-resistor', 'RLED', '330', 'BB1.A11');
+    s.jumper('BB1.BN4', 'BB1.A4', RED).jumper('BB1.A8', 'BB1.BP8', BLACK).jumper('BB1.A15', 'BB1.BN15', RED).mountAll();
+    verifyNotes(s, 'Transistor switch: find the mistake', ['Check the flat side of the transistor: E B C.']);
+    add({ file: '34-bjt-transistor-reversed', template: '34-bjt-switch', schematic: '34-bjt-switch-schematic', title: 'Transistor switch: transistor turned round', expect: { ok: false, kinds: ['reversed'] } }, s);
+  }
+  // 555: the jumper joining TRIG and THR is missing.
+  {
+    const s = megoBoard(new Sheet(), 'U2', 9)
+      .seat('bb-dip-8', 'U1', 'NE555', 'BB1.E10')
+      .seat('bb-resistor', 'R1', '1k', 'BB1.J11', 90)
+      .seat('bb-resistor', 'R2', '10k', 'BB1.H11')
+      .seat('bb-cap-electrolytic', 'C1', '10u', 'BB1.D11', 180)
+      .seat('bb-resistor', 'RLED', '470', 'BB1.B12')
+      .seat('bb-led', 'D1', 'Red', 'BB1.C16')
+      .seat('bb-cap-ceramic', 'C2', '10n', 'BB1.J13', 90, { leads: { '2': { x: 20, y: 10 } } })
+      .setup({ ...TRAN, stop: 1 });
+    s.jumper('BB1.J10', 'BB1.TN10', RED).jumper('BB1.A13', 'BB1.BN12', RED).jumper('BB1.A10', 'BB1.BP10', BLACK);
+    s.jumper('BB1.G15', 'BB1.G12', YELLOW, 10).jumper('BB1.A17', 'BB1.BP17', BLACK).mountAll();
+    verifyNotes(s, '555 astable: find the mistake', ['The LED stays on and nothing blinks.']);
+    add({ file: '35-555-missing-jumper', template: '35-555-astable', schematic: '35-555-astable-schematic', title: '555 astable: a jumper is missing', expect: { ok: false, kinds: ['missing-connection'] } }, s);
+  }
+  // RC square wave: the capacitor's ground jumper is missing.
+  {
+    const s = new Sheet()
+      .place('bb-half-400', 'BB1', '', 600, 260)
+      .seat('bb-resistor', 'R1', '1k', 'BB1.C10')
+      .seat('bb-cap-ceramic', 'C1', '1u', 'BB1.D14')
+      .place(ZOOLARK.id, 'Z1', 'Zoolark', 420, 470, 0, { config: ZOOLARK_SQ })
+      .setup({ ...TRAN, stop: 0.03 });
+    s.jumper('Z1.wav', 'BB1.A10', YELLOW, 25).jumper('Z1.ch1', 'BB1.B10', '#f2c94c', 25).jumper('Z1.ch2', 'BB1.A14', '#27c7d9', 25);
+    s.jumper('Z1.gnd', 'BB1.BP14', BLACK, -15).jumper('Z1.gnd-ch1', 'BB1.BP15', BLACK, -15).jumper('Z1.gnd-ch2', 'BB1.BP17', BLACK, -15).mountAll();
+    verifyNotes(s, 'RC charging and discharging: find the mistake', ['CH2 just follows CH1.']);
+    add({ file: '36-rc-no-ground', template: '36-rc-charge-discharge', schematic: '36-rc-charge-discharge-schematic', title: 'RC charge / discharge: capacitor not grounded', expect: { ok: false, kinds: ['missing-connection'] } }, s);
+  }
+  return out;
+}
+
 /** The Milestone 6 equivalence pairs: [schematic, breadboard]. */
 export function breadboardPairs(): [Example, Example][] {
   return [
@@ -1266,6 +1437,7 @@ export function breadboardPairs(): [Example, Example][] {
     [zoolarkSchem(), zoolarkBoard()],
     [bjtSchem(), bjtBoard()],
     [timerSchem(), timerBoard()],
+    [rcSquareSchem(), rcSquareBoard()],
   ];
 }
 

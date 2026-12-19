@@ -10,7 +10,7 @@ import { probeReading } from '../probes';
 import { measure, probeTrace, simulateTran } from '../transient';
 import { formatSi } from '../models/values';
 import { valueAt } from '../ui/plot';
-import { buildExamples } from './build';
+import { buildExamples, verifyBuilds } from './build';
 import { instText } from '../instrumentReadings';
 import type { SymbolDef } from '../../types';
 
@@ -30,6 +30,9 @@ const examples = buildExamples();
 if (env.UPDATE_V2_EXAMPLES) {
   fs.mkdirSync(DIR, { recursive: true });
   for (const ex of examples) fs.writeFileSync(`${DIR}/${ex.file}.schematic.json`, serializeProject(ex.doc, DEFAULT_SETTINGS, null) + '\n');
+  // M7: breadboard builds to verify (equivalent layouts and typical mistakes), src/sim/verify/compare.test.ts.
+  fs.mkdirSync(`${DIR}/verify`, { recursive: true });
+  for (const v of verifyBuilds()) fs.writeFileSync(`${DIR}/verify/${v.file}.schematic.json`, serializeProject(v.doc, DEFAULT_SETTINGS, null) + '\n');
 }
 
 describe('V2 example projects (examples/v2)', () => {
