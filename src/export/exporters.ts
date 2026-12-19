@@ -124,6 +124,11 @@ function buildRegionSvg(doc: SchematicDoc, o: ExportOptions, region: Rect): Expo
 export async function exportPng(doc: SchematicDoc, o: ExportOptions, scale: number): Promise<Blob | null> {
   const res = buildExportSvg(doc, o);
   if (!res) return null;
+  return rasterizeSvg(res, o.background, scale);
+}
+
+/** Rasterise an export SVG at `scale`× to a PNG blob (white or transparent background). */
+export async function rasterizeSvg(res: ExportResult, background: ExportOptions['background'], scale: number): Promise<Blob | null> {
   const w = Math.round(res.width * scale);
   const h = Math.round(res.height * scale);
   const url = URL.createObjectURL(new Blob([res.svg], { type: 'image/svg+xml;charset=utf-8' }));
@@ -139,7 +144,7 @@ export async function exportPng(doc: SchematicDoc, o: ExportOptions, scale: numb
     canvas.width = w;
     canvas.height = h;
     const ctx = canvas.getContext('2d')!;
-    if (o.background === 'white') {
+    if (background === 'white') {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, w, h);
     }

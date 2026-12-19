@@ -13,7 +13,8 @@
 
 import { create } from 'zustand';
 import { useEditor } from '../../store/editorStore';
-import type { ComponentInstance } from '../../types';
+import type { ComponentInstance, SchematicDoc } from '../../types';
+import type { PlotView } from './waveData';
 import { updateComponent } from '../../editor/tools/docOps';
 import { finishDc, warmStart, type SimResult } from '../analyze';
 import { finishTran, MAX_POINTS, pointAt, snapshotAt, tranSettings, type TranRun } from '../transient';
@@ -52,9 +53,17 @@ interface SimState {
   off: ReadonlySet<string>;
   /** Waveform viewer maximized (also opened from Zoolark's panel). */
   viewerMax: boolean;
+  /** The viewer's time window and scales (published by the viewer, for exports); null when closed. */
+  plotView: PlotView | null;
+  /**
+   * The document the current results were computed for (or, for a transient run, a document with
+   * the identical circuit and settings). Differs from the editor's document while a newer
+   * solve is pending: the results are then outdated.
+   */
+  docOf: SchematicDoc | null;
 }
 
-export const useSim = create<SimState>(() => ({ running: false, result: null, pressed: new Set(), ms: 0, analysis: 'dc', tran: null, progress: null, cursorA: null, cursorB: null, off: new Set(), viewerMax: false }));
+export const useSim = create<SimState>(() => ({ running: false, result: null, pressed: new Set(), ms: 0, analysis: 'dc', tran: null, progress: null, cursorA: null, cursorB: null, off: new Set(), viewerMax: false, plotView: null, docOf: null }));
 
 /** Delay before a transient run starts after a change (ms): drags and typing start one run. */
 export const TRAN_DELAY = 150;
@@ -63,6 +72,8 @@ let tranTimer: ReturnType<typeof setTimeout> | null = null;
 let tranKey = '';
 /** Netlist and compiled circuit of the newest document with the current key (identities for the run). */
 let latest: { nl: Netlist; compiled: Compiled } | null = null;
+/** Newest document with the current transient key (the run in progress belongs to it). */
+let pendingDoc: SchematicDoc | null = null;
 
 function cancelTran() {
   job?.cancel();
@@ -108,6 +119,8 @@ function recomputeTran(nl: Netlist, compiled: Compiled) {
   if (key === tranKey && (job || tranTimer || prev.tran)) {
     // Same circuit and settings: keep the waveforms (or the run in progress), refresh identities.
     latest = { nl, compiled };
+    pendingDoc = doc;
+    if (!job && !tranTimer) useSim.setState({ docOf: doc });
     if (!job && !tranTimer && prev.tran) {
       const run = finishTran(nl, compiled, settings, prev.tran.tran);
       useSim.setState({ tran: run, result: tranSnapshot(run) });
@@ -117,9 +130,10 @@ function recomputeTran(nl: Netlist, compiled: Compiled) {
   cancelTran();
   tranKey = key;
   latest = { nl, compiled };
+  pendingDoc = doc;
   if (!compiled.active) {
     const run = finishTran(nl, compiled, settings, null);
-    useSim.setState({ analysis: 'tran', tran: run, progress: null, result: tranSnapshot(run), ms: 0 });
+    useSim.setState({ analysis: 'tran', tran: run, progress: null, result: tranSnapshot(run), ms: 0, docOf: doc });
     return;
   }
   useSim.setState({ analysis: 'tran', progress: 0 });
@@ -142,6 +156,7 @@ function recomputeTran(nl: Netlist, compiled: Compiled) {
         tran: run,
         progress: null,
         ms: performance.now() - t0,
+        docOf: pendingDoc,
         cursorA: cursorA !== null && cursorA <= end ? cursorA : null,
         cursorB: cursorB !== null && cursorB <= end ? cursorB : null,
       });
@@ -178,7 +193,7 @@ function recompute() {
   const done = (res: SimResult) => {
     if (!useSim.getState().running || useEditor.getState().doc.simSetup?.analysis === 'tran') return;
     warm = res.warm.size ? res.warm : warm;
-    useSim.setState({ result: { ...res, nl, compiled }, ms: performance.now() - t0 });
+    useSim.setState({ result: { ...res, nl, compiled }, ms: performance.now() - t0, docOf: doc });
   };
   if (!compiled.active) {
     done(finishDc(nl, compiled, null));
@@ -208,7 +223,7 @@ export function scheduleSim() {
 
 export function startSim() {
   if (useSim.getState().running) return;
-  useSim.setState({ running: true, result: null, pressed: new Set(), off: new Set(), analysis: 'dc', tran: null, progress: null, cursorA: null, cursorB: null });
+  useSim.setState({ running: true, result: null, pressed: new Set(), off: new Set(), analysis: 'dc', tran: null, progress: null, cursorA: null, cursorB: null, docOf: null });
   tranKey = '';
   warm = undefined;
   unsubscribe = useEditor.subscribe((s, prev) => {
@@ -224,7 +239,7 @@ export function stopSim() {
   warm = undefined;
   cancelTran();
   tranKey = '';
-  useSim.setState({ running: false, result: null, pressed: new Set(), off: new Set(), analysis: 'dc', tran: null, progress: null, cursorA: null, cursorB: null, viewerMax: false });
+  useSim.setState({ running: false, result: null, pressed: new Set(), off: new Set(), analysis: 'dc', tran: null, progress: null, cursorA: null, cursorB: null, viewerMax: false, docOf: null });
   const s = useEditor.getState();
   if (s.tool.kind === 'probe') s.setTool({ kind: 'select' });
 }

@@ -18,15 +18,7 @@ import { formatSi } from '../models/values';
 import { useSim, type SimRun } from './simStore';
 import { simBindingOf } from '../models/compile';
 
-const LED_GLOW: Record<string, string> = {
-  Red: '#ff2a2a',
-  Orange: '#ff8a00',
-  Yellow: '#ffe14d',
-  Green: '#2bff6a',
-  Blue: '#3d7bff',
-  White: '#ffffff',
-  Purple: '#b04dff',
-};
+import { LED_GLOW } from '../export/results';
 
 function pinPoint(c: ComponentInstance, sym: SymbolDef, pin: string): Point | null {
   const p = instancePins(c, sym).find((x) => x.id === pin);

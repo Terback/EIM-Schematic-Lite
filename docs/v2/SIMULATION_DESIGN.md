@@ -1548,3 +1548,36 @@ stretched lead, part mapping, moving the board / a part, several boards, unsuppo
 `examples/v2/29`–`35`, `e2e/breadboard-sim.mjs` (the pairs in the app, MEGO / VEGO / Zoolark on
 the board, slide switch and potentiometer, moving the board and a part with undo / redo,
 save / reopen, exports unchanged while simulating).
+
+## 26. Simulation Results Export (before M7)
+
+The existing Export dialog is extended; there is no second export system.
+
+- Options (independent): probe readings, instrument readings, component states, waveforms,
+  measurement table, simulation summary. Presets: Clean Diagram (none), Annotated Circuit (probe,
+  instrument, states), Waveform Analysis (waveforms, table), Full Lab Report (all). Panels go below
+  or beside the circuit (a browser preference); the options themselves start off every time.
+- Clean Diagram = `buildExportSvg` unchanged, so the V1 clean export (and `v1Golden.test.ts`)
+  is untouched. Full canvas and Selected region keep their framing; the region stays one exact
+  clip path. PNG is the same SVG rasterised at 1–4×.
+- Circuit annotations reuse the editor's own data paths: `simBody` (switch states), `simLive`
+  (instrument displays), and LED glow / state badges / probe tags with the overlay's geometry at
+  100 % (`tagOffset` respected). Instruments not included are drawn without values (VEGO idle,
+  Zoolark NO DATA) so that no illustrative reading appears next to simulated results.
+- Waveforms come from the finished run with the viewer's window, scales, hidden traces and
+  cursors (`useSim.plotView`, `waveData.ts` shared with the viewer): 10 × 8 grid, time axis,
+  V axis left and A axis right with units, probe colours, legend, cursors A (solid) / B (dashed).
+  The table repeats the viewer's readouts (DC: probe values) plus instrument readings; the
+  summary lists analysis settings, point count, part / net counts and diagnostics.
+- Status (`resultsStatus`): none (options disabled), running (INCOMPLETE), outdated (the document
+  differs from `useSim.docOf`, the document the results were computed for), failed (did not
+  converge, or the transient stopped early: shown up to the stop), ok. Every non-ok state is
+  printed on the export.
+- Standalone: the viewer's Export menu writes PNG / SVG of the plot and CSV (time in s, one column
+  per visible trace with its unit, exact values, one row per simulated point).
+- Exporting reads state only: no document edit, no history step, no view change.
+
+Validation: `src/sim/exportResults.test.ts` (default = V1 bytes, values = simulator values,
+region, layout, status labels, CSV), `e2e/results-export.mjs` (DC schematic / breadboard,
+MEGO + VEGO, RC transient schematic / breadboard, NE555 schematic / breadboard, Zoolark on a
+breadboard; presets, PNG 3×, SVG, region, cursors, CSV, document and view unchanged).

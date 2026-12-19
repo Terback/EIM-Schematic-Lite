@@ -142,6 +142,15 @@ export function instText(r: InstReading | undefined): string {
 }
 
 /**
+ * What the simulation panel shows for an instrument (and the results export repeats): MEGO
+ * "9.00 V · 3.00 mA · 27.0 mW" (Off when switched off), VEGO's display, Zoolark's CH1 / CH2.
+ */
+export function instPanelText(r: InstReading | undefined, off = false): string {
+  if (r?.mego) return off || !r.mego.on ? 'Off' : `${formatSi(r.mego.v, 'V', 3)} · ${formatSi(r.mego.i, 'A', 3)} · ${formatSi(r.mego.p, 'W', 3)}`;
+  return instText(r);
+}
+
+/**
  * Plain decimal text of a reading for VEGO's display (no exponent), in the mode's display unit,
  * with four significant digits like the meter's LCD ("9" → "9.000", "0.0025" → "0.002500"). The LCD
  * fits it to its four cells (`vegoReading`): Ω drops trailing zeros and picks k / M.

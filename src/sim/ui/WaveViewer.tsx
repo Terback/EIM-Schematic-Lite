@@ -10,14 +10,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useEditor } from '../../store/editorStore';
 import { analysisOf, withSimSetup } from '../setup';
-import { measure, probeTrace, type Measure, type Trace } from '../transient';
-import { probeLabel, PROBE_COLORS, updateProbe } from '../probes';
+import { measure, type Measure } from '../transient';
+import { updateProbe } from '../probes';
+import { shownRows, waveRows, yScaleFor, type WaveRow } from './waveData';
 import { formatSi } from '../models/values';
 import { formatQuantity, parseQuantity } from '../models/waves';
-import { autoY, DIV_X, DIV_Y, fmtT, STEPS_125, tracePath, valueAt, type YScale } from './plot';
+import { DIV_X, DIV_Y, fmtT, STEPS_125, tracePath, valueAt, type YScale } from './plot';
 import { setCursor, setViewerMax, useSim } from './simStore';
 import { SCOPE_PREFIX, scopeProbes } from './scopeProbes';
 import type { Probe } from '../../types';
+import { rasterizeSvg } from '../../export/exporters';
+import { downloadBlob } from '../../persistence/projectFiles';
+import { buildWaveformSvg, resultsStatus, type ResultsInput } from '../export/results';
+import { waveformCsv } from './waveData';
 
 const PANEL_RIGHT = 344; // the results panel (320 px) and margins
 const MIN_H = 200;
@@ -31,12 +36,7 @@ export function WaveViewer() {
   return <Viewer />;
 }
 
-interface Row {
-  p: Probe;
-  name: string;
-  color: string;
-  trace: Trace | null;
-}
+type Row = WaveRow;
 
 function Viewer() {
   const run = useSim((s) => s.tran);
@@ -65,15 +65,7 @@ function Viewer() {
   const scopes = useMemo(() => scopeProbes(doc, getSym, simResult), [doc.components, getSym, simResult]);
   const scopeKey = scopes.map((s) => s.p.id).join('|');
   const rows: Row[] = useMemo(
-    () => [
-      ...(probes ?? []).map((p) => ({
-        p,
-        name: probeLabel(p, doc, getSym),
-        color: p.color ?? PROBE_COLORS[0],
-        trace: run ? probeTrace(run, p) : null,
-      })),
-      ...scopes.map((s) => ({ ...s, p: scopeHidden.has(s.p.id) ? { ...s.p, hidden: true } : s.p, trace: run ? probeTrace(run, s.p) : null })),
-    ],
+    () => waveRows(doc, getSym, run, simResult, scopeHidden),
     // Labels depend on the document only through the probes and part names; recomputing on every
     // document change is cheap compared with the traces, which depend on the run.
     [run, probes, doc.components, scopeKey, scopeHidden],
@@ -89,24 +81,14 @@ function Viewer() {
     setView(null);
   }, [stop]);
 
-  const shown = rows.filter((r) => r.trace && !r.p.hidden);
-  const scaleFor = (unit: 'V' | 'A', fixed: number | null): YScale | null => {
-    const list = shown.filter((r) => r.trace!.unit === unit);
-    if (!list.length) return null;
-    let mn = Infinity;
-    let mx = -Infinity;
-    for (const r of list) {
-      const y = r.trace!.y;
-      for (let k = 0; k < y.length; k++) {
-        const v = y[k];
-        if (v < mn) mn = v;
-        if (v > mx) mx = v;
-      }
-    }
-    return autoY(mn, mx, fixed ?? undefined);
-  };
-  const yV = useMemo(() => scaleFor('V', vdiv), [shown.length, rows, vdiv]);
-  const yA = useMemo(() => scaleFor('A', adiv), [shown.length, rows, adiv]);
+  const shown = shownRows(rows);
+  const yV = useMemo(() => yScaleFor(shown, 'V', vdiv), [shown.length, rows, vdiv]);
+  const yA = useMemo(() => yScaleFor(shown, 'A', adiv), [shown.length, rows, adiv]);
+  // Publish the window and scales (session state) so exports draw exactly this view.
+  useEffect(() => {
+    useSim.setState({ plotView: { t0, t1, vdiv, adiv, scopeHidden: [...scopeHidden] } });
+  }, [t0, t1, vdiv, adiv, scopeHidden]);
+  useEffect(() => () => useSim.setState({ plotView: null }), []);
 
   // Measurement window: between the cursors when both are set, else the visible time range.
   const win: [number, number] = cursorA !== null && cursorB !== null ? [Math.min(cursorA, cursorB), Math.max(cursorA, cursorB)] : [t0, t1];
@@ -149,6 +131,7 @@ function Viewer() {
         )}
         <SetupFields />
         <span className="ml-auto flex items-center gap-1">
+          <WaveExport rows={rows} />
           <button className="rounded px-1.5 py-0.5 text-slate-600 hover:bg-slate-100" onClick={() => setView(null)} title="Show the whole run (double-click the plot)" data-testid="wave-fit">
             Fit
           </button>
@@ -646,5 +629,77 @@ function Readouts(props: {
         </tbody>
       </table>
     </div>
+  );
+}
+
+/** Export menu of the viewer: the plot as PNG / SVG (as shown), or the visible traces as CSV. */
+function WaveExport({ rows }: { rows: Row[] }) {
+  const [open, setOpen] = useState(false);
+  const tran = useSim((s) => s.tran);
+  const ready = !!tran?.tran?.points;
+  const run = async (kind: 'png' | 'svg' | 'csv') => {
+    setOpen(false);
+    const ed = useEditor.getState();
+    const sim = useSim.getState();
+    const tr = sim.tran?.tran;
+    if (!tr || !tr.points) return;
+    const base = (ed.fileName ?? 'schematic').replace(/\.schematic\.json$|\.json$/i, '') + '-waveforms';
+    try {
+      if (kind === 'csv') {
+        const cols = rows.filter((r) => r.trace && !r.p.hidden);
+        if (!cols.length) throw new Error('no visible traces');
+        downloadBlob(new Blob([waveformCsv(tr.t, cols)], { type: 'text/csv;charset=utf-8' }), `${base}.csv`);
+      } else {
+        const ri: ResultsInput = {
+          status: resultsStatus(sim, ed.doc),
+          analysis: sim.analysis,
+          result: sim.result,
+          tran: sim.tran,
+          pressed: sim.pressed,
+          off: sim.off,
+          cursorA: sim.cursorA,
+          cursorB: sim.cursorB,
+          view: sim.plotView,
+          progress: sim.progress,
+        };
+        const svg = buildWaveformSvg(ed.doc, ed.getSym, ri);
+        if (!svg) throw new Error('no waveforms');
+        if (kind === 'svg') downloadBlob(new Blob([svg.svg], { type: 'image/svg+xml' }), `${base}.svg`);
+        else {
+          const blob = await rasterizeSvg(svg, 'white', 2);
+          if (!blob) throw new Error('could not draw the image');
+          downloadBlob(blob, `${base}@2x.png`);
+        }
+      }
+      ed.showToast('Waveforms exported');
+    } catch (e) {
+      ed.showToast(`Export failed: ${(e as Error).message}`);
+    }
+  };
+  return (
+    <span className="relative">
+      <button
+        className="rounded px-1.5 py-0.5 text-slate-600 hover:bg-slate-100 disabled:text-slate-300"
+        disabled={!ready}
+        onClick={() => setOpen((o) => !o)}
+        title="Export the waveforms: image (PNG / SVG, as shown) or data (CSV of the visible traces)"
+        data-testid="wave-export"
+      >
+        Export ▾
+      </button>
+      {open && (
+        <span className="absolute right-0 top-full z-30 mt-1 flex w-56 flex-col rounded-md border border-slate-200 bg-white py-1 shadow-lg" data-testid="wave-export-menu">
+          <button className="px-3 py-1 text-left hover:bg-slate-100" onClick={() => void run('png')} data-testid="wave-export-png">
+            PNG image (as shown)
+          </button>
+          <button className="px-3 py-1 text-left hover:bg-slate-100" onClick={() => void run('svg')} data-testid="wave-export-svg">
+            SVG image (as shown)
+          </button>
+          <button className="px-3 py-1 text-left hover:bg-slate-100" onClick={() => void run('csv')} data-testid="wave-export-csv">
+            CSV data (time + visible traces)
+          </button>
+        </span>
+      )}
+    </span>
   );
 }

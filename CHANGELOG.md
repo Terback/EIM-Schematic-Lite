@@ -5,6 +5,36 @@ The project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] - V2 development (branch develop/v2, not deployed)
 
+### V2: Simulation Results Export (before M7)
+- The Export dialog has a **Simulation results** section with six independent options: probe
+  readings, instrument readings, component states, waveforms, measurement table and simulation
+  summary; presets Clean Diagram, Annotated Circuit, Waveform Analysis and Full Lab Report; result
+  panels below or beside the circuit.
+- Clean Diagram is the default every time the dialog opens and gives exactly the V1 export
+  (same bytes). Entire drawing and Selected region work as before (the region is still clipped
+  exactly); PNG keeps 1–4× resolution, SVG stays vector; the preview is the exported file.
+- Only actual results are used: probe tags show the values on the canvas, instruments show their
+  simulated displays, the waveform panel is drawn from the run with the viewer's time window,
+  scales, colours, legend and cursors, and the table repeats the viewer's measurements. Failed,
+  incomplete (still running) or outdated results are labelled on the export; without a
+  simulation the options are disabled. Nothing in the document, history or view changes.
+- When instrument readings are not included, Zoolark's screen says "NO DATA" and VEGO shows dashes:
+  an export with simulation results never shows illustrative instrument values.
+- The waveform viewer has an **Export** menu: PNG or SVG of the plot as shown, and CSV with time
+  and every visible voltage / current trace (exact simulated values, one row per time point).
+- Tests: `src/sim/exportResults.test.ts` and `e2e/results-export.mjs` (DC, RC transient, NE555,
+  MEGO + VEGO and breadboard / Zoolark experiments).
+
+### V2: fixes from M5 / M6 testing
+- NE555 "has no simulation model": the Standard Library NE555 always had its model. Properties →
+  **Edit pins…** → Apply replaced it with an identical custom IC that has no model. Apply without a
+  change now does nothing, and a really edited IC (a drawing only) gets a clear message pointing to
+  the NE555 Timer (or a Generic DIP-8 with the value NE555).
+- LED colour: when the drawn colour and a colour word in the value disagree, the drawn colour is
+  simulated and a warning (`sim-led-colour`) names the difference.
+- Zoolark never shows its illustrative waveform while simulating: without a valid result its
+  oscilloscope screen says NO DATA and why.
+
 ### V2 Milestone 6: breadboard electrical simulation
 - Breadboard circuits simulate with the same engine and models as schematics (design §25).
   - Each five-hole strip (A–E, F–J) and each power rail is one node: rails run the whole board,

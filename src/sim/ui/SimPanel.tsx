@@ -15,8 +15,7 @@ import { SEVERITY_COLOR } from './NetOverlay';
 import { press, release, setInstrument, setViewerMax, setWiper, stepMego, stopSim, toggleSwitch, togglePower, useSim } from './simStore';
 import { FREQUENCY_UNITS, MEASUREMENT_MODES, ZOOLARK_WAVES, resolveConfig, type ResolvedConfig } from '../../editor/instruments';
 import type { FrequencyUnit, MeasurementMode, ZoolarkWave } from '../../types';
-import { formatSi } from '../models/values';
-import { vegoText } from '../instrumentReadings';
+import { instPanelText, vegoText } from '../instrumentReadings';
 import { analysisOf, withSimSetup } from '../setup';
 import { fmtT } from './plot';
 
@@ -236,7 +235,6 @@ export function SimPanel() {
   );
 }
 
-const fmtV = (v: number) => formatSi(v, 'V', 3);
 
 /** Live controls of one EIM instrument (Milestone 5). Settings are undoable document edits; power is runtime only. */
 function InstrumentControl({ id, model, name }: { id: string; model: string; name: string }) {
@@ -258,7 +256,7 @@ function InstrumentControl({ id, model, name }: { id: string; model: string; nam
   let value = '';
   if (model === 'mego') {
     const m = reading?.mego;
-    value = off ? 'Off' : m ? `${fmtV(m.v)} · ${formatSi(m.i, 'A', 3)} · ${formatSi(m.p, 'W', 3)}` : '';
+    value = off ? 'Off' : m ? instPanelText(reading, off) : '';
     body = (
       <>
         <button className={`rounded px-2 py-0.5 ${off ? 'bg-slate-200 text-slate-700' : 'bg-emerald-600 text-white'}`} onClick={() => togglePower(id)} data-testid="mego-power" title="MEGO's ON/OFF button (also on the instrument)">
