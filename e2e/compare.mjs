@@ -333,6 +333,29 @@ await page.waitForTimeout(600);
   check('back to automatic', /Automatic/.test((await page.textContent('[data-testid=compare-region-reference-text]')) ?? ''));
 }
 
+// ── 6e. A switch set differently: a non-blocking notice ──
+{
+  await more('more-experiments');
+  await page.click('[data-testid=experiment][data-id="30-led-switch"] [data-testid=experiment-solution]');
+  await page.waitForTimeout(700);
+  check('LED-with-switch build matches its schematic', (await panel())?.ok === 'true', (await panel())?.summary);
+  await page.evaluate(() => {
+    const s = window.__schematic.getState();
+    s.commit({ ...s.doc, components: s.doc.components.map((c) => (c.symbolId === 'bb-slide-switch' ? { ...c, config: { ...c.config, switchPosition: 'left' } } : c)) });
+  });
+  await page.waitForTimeout(400);
+  const p = await panel();
+  const notice = p.findings.find((f) => f.kind === 'switch-position');
+  check('a different switch position is reported as a notice', notice?.severity === 'info' && /SW1 is closed in the schematic but open \(knob left\) on the breadboard/.test(notice.text), notice?.text);
+  check('… which does not make the build wrong', p.ok === 'true', p.summary);
+  check('… and leaves the switch marked as matching', await page.evaluate(() => [...document.querySelectorAll('[data-testid=compare-status]')].every((e) => e.getAttribute('data-status') === 'ok')));
+  await page.click('[data-testid=compare-sim-run]');
+  await page.waitForFunction(() => { const r = document.querySelector('[data-testid=compare-sim-result]'); return r && r.getAttribute('data-outdated') === 'false'; }, null, { timeout: 30000 });
+  const sum = await page.textContent('[data-testid=compare-sim-summary]');
+  check('the simulation difference is explained by the switch', /A switch is set differently/.test(sum ?? ''), sum);
+  await page.screenshot({ path: path.join(OUT, '08-switch-notice.png') });
+}
+
 // ── 7. Comparison state is session only ──
 {
   const keys = await page.evaluate(() => Object.keys(localStorage).filter((k) => /compare|experiment/i.test(k)));

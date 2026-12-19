@@ -45,6 +45,7 @@ import { cleanGraphic } from '../editor/geometry/shapes';
 import { DEFAULT_EQUATION_COLOR, MAX_EQUATION_SVG, MAX_LATEX } from '../editor/math/equation';
 import { MAX_BEND_POINTS, normAngle } from '../editor/geometry/jumperPath';
 import { MAX_SVG_CHARS, assetProblems, isBase64, pngSize, pruneImages } from '../editor/images/images';
+import { PRODUCT_NAME } from '../brand';
 
 /** Base for pruneImages on a partly parsed file. */
 const emptyDocShape: SchematicDoc = { components: [], wires: [], junctions: [], texts: [], shapes: [], symbols: {} };
@@ -617,10 +618,10 @@ export function parseProject(text: string): ParsedProject {
   } catch {
     throw new Error('The file is not valid JSON.');
   }
-  if (!isObj(raw) || raw.format !== FORMAT) throw new Error('This is not an EIM Schematic Lite project file.');
+  if (!isObj(raw) || raw.format !== FORMAT) throw new Error(`This is not an ${PRODUCT_NAME} project file.`);
   const version = num(raw.version, 0);
   if (version > SCHEMA_VERSION) {
-    throw new Error(`This project was saved by a newer version (schema ${version}). Please update EIM Schematic Lite.`);
+    throw new Error(`This project was saved by a newer version (schema ${version}). Please update ${PRODUCT_NAME}.`);
   }
   // Future migrations: if (version < 2) raw = migrateV1toV2(raw);
 

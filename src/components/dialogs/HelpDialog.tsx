@@ -1,5 +1,9 @@
 import { useEditor } from '../../store/editorStore';
 import { Modal } from './Modal';
+import { PRODUCT_NAME, PRODUCT_STAGE, TAGLINE } from '../../brand';
+
+/** Build id set by the Beta deployment (commit), shown so testers can say which build they used. */
+const BUILD: unknown = import.meta.env.VITE_BUILD;
 
 const ROWS: [string, string][] = [
   ['A', 'Add component (search)'],
@@ -62,6 +66,10 @@ export function HelpDialog() {
           ))}
         </tbody>
       </table>
+      <p className="mt-4 border-t border-slate-100 pt-2 text-[11px] text-slate-400" data-testid="help-about">
+        {PRODUCT_NAME} {PRODUCT_STAGE} · {TAGLINE}
+        {typeof BUILD === 'string' && /^[0-9a-f]{7,40}$/.test(BUILD) ? ` · build ${BUILD.slice(0, 7)}` : ''}
+      </p>
     </Modal>
   );
 }

@@ -21,7 +21,7 @@ export interface ExperimentTemplate {
 }
 
 export const TEMPLATE_NOTE =
-  'Practice examples of EIM Schematic Lite, not official EIM experiments. Official experiments will be added when EIM provides them.';
+  'Practice examples of EIM Circuit Studio, not official EIM experiments. Official experiments will be added when EIM provides them.';
 
 export const EXPERIMENTS: ExperimentTemplate[] = [
   { id: '29-divider', title: 'Voltage divider', summary: 'MEGO 9 V, 1 kΩ and 2 kΩ: Vout = 6 V.', official: false, schematic: '29-divider-schematic', breadboard: '29-divider-breadboard', builds: [{ file: 'verify/29-divider-equivalent', title: 'Another layout', correct: true }, { file: 'verify/29-divider-wrong-column', title: 'Find the mistake: wrong column', correct: false }] },

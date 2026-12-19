@@ -13,6 +13,7 @@ import { InsertTable } from './InsertTable';
 import { openBom } from '../../editor/bom/bomActions';
 import { SimToolbar } from '../../sim/ui/SimToolbar';
 import { openCompare, useCompare } from '../../sim/ui/compareUi';
+import { PRODUCT_NAME, PRODUCT_STAGE, TAGLINE } from '../../brand';
 
 /** v0.9.6: a small list / table glyph for Component List (BOM). */
 /** v0.9.6: a 3 × 3 grid glyph for Insert Table. */
@@ -420,10 +421,20 @@ export function Toolbar() {
 
   return (
     <header className="flex h-11 shrink-0 items-center border-b border-slate-200 bg-white px-2 min-[1000px]:h-[52px]">
-      <div className="mr-2 flex shrink-0 items-center gap-2 pl-1 min-[1000px]:mr-3">
+      <div className="mr-2 flex shrink-0 items-center gap-2 pl-1 min-[1000px]:mr-3" title={`${PRODUCT_NAME}${PRODUCT_STAGE ? ` ${PRODUCT_STAGE}` : ''}: ${TAGLINE}`} data-testid="brand">
         <img src={`${import.meta.env.BASE_URL}logoOnly.svg`} alt="EIM" className="h-6 w-6 object-contain min-[1000px]:h-7 min-[1000px]:w-7" />
         {/* The product name gives way first on narrow screens, so the tools never clip. */}
-        <span className="hidden whitespace-nowrap text-[15px] font-semibold tracking-tight text-slate-800 min-[1180px]:inline">EIM Schematic Lite</span>
+        <span className="hidden whitespace-nowrap text-[15px] font-semibold tracking-tight text-slate-800 min-[1180px]:inline">{PRODUCT_NAME}</span>
+        {PRODUCT_STAGE && (
+          <button
+            className="rounded border border-amber-300 bg-amber-50 px-1 py-px text-[10px] font-semibold uppercase leading-none tracking-wide text-amber-700 hover:bg-amber-100"
+            data-testid="beta-badge"
+            title={`About this ${PRODUCT_STAGE.toLowerCase()} version`}
+            onClick={() => setDialog({ type: 'help' })}
+          >
+            {PRODUCT_STAGE}
+          </button>
+        )}
       </div>
       <ToolButton title="New project" shortcut="Ctrl+N" onClick={newProject}>
         <Icon.New />

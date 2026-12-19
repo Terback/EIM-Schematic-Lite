@@ -5,6 +5,23 @@ The project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] - V2 development (branch develop/v2, not deployed)
 
+### V2 release candidate
+- **Name:** the interface is **EIM Circuit Studio** with a small **Beta** badge (opens Help, which
+  shows the name, stage, tagline "Design. Simulate. Verify. Learn." and the build). Name and stage
+  are build settings (`VITE_PRODUCT_NAME`, `VITE_PRODUCT_STAGE`; `src/brand.ts`, index.html through
+  `vite.config.ts`). Saved files, the file-format id, export comments and storage keys keep the
+  "Schematic Lite" names, so V1 projects and V1 exports are unchanged.
+- **Browser storage namespace** (`src/persistence/storageKeys.ts`): every key goes through
+  `storageKey`; the default stays `schematic-lite`, so V2 at V1's address finds the existing
+  autosave, preferences and My Library. `VITE_STORAGE_NS` gives a build its own namespace.
+- **Compare:** a switch set differently in the two views (SPST closed / open, SPDT throw, slide
+  knob) is a non-blocking notice; the simulation comparison then says the readings differ because
+  of the switch.
+- **Fixes:** starting an experiment drops the previous file handle (Save could overwrite the
+  project opened before) and fits the view (the circuit could open off screen); the Compare panel
+  stays above the simulation panel while a simulation runs.
+- Tests: `e2e/rc.mjs` (release-candidate checks for any base path / namespace).
+
 ### V2 Milestone 7: educational verification
 - **Compare schematic ↔ breadboard** (More menu): checks that a breadboard build is wired as its
   schematic. It compares how parts are connected (net topology through each part's simulation

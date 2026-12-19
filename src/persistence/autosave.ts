@@ -2,9 +2,10 @@ import { useEditor } from '../store/editorStore';
 import { isEmptyDoc } from '../editor/tools/docOps';
 import { parseProject, parseSettings, serializeProject } from './serialize';
 import type { Settings } from '../types';
+import { storageKey } from './storageKeys';
 
-const AUTOSAVE_KEY = 'schematic-lite:autosave';
-const PREFS_KEY = 'schematic-lite:prefs';
+const AUTOSAVE_KEY = storageKey('autosave');
+const PREFS_KEY = storageKey('prefs');
 
 interface Prefs {
   sidebarOpen: boolean;

@@ -93,7 +93,13 @@ function verdict(cmp: Comparison, analysis: 'dc' | 'tran', rows: SimRow[], probl
     analysis,
     rows,
     problems,
-    summary: `${bad} of ${rows.length} values differ.` + (cmp.ok ? '' : ' The wiring differs (see above), so different readings are expected until it is fixed.'),
+    summary:
+      `${bad} of ${rows.length} values differ.` +
+      (!cmp.ok
+        ? ' The wiring differs (see above), so different readings are expected until it is fixed.'
+        : cmp.findings.some((f) => f.kind === 'switch-position')
+          ? ' A switch is set differently (see above), so different readings are expected.'
+          : ''),
   };
 }
 

@@ -224,7 +224,37 @@ describe('mistakes on the breadboard are found', () => {
   it('the slide switch stands for the SPST switch; using its other throw also matches', () => {
     const bb = load('30-led-switch-breadboard');
     expect(text(compare(load('30-led-switch-schematic'), bb))).toBe('');
-    expect(text(compare(load('30-led-switch-schematic'), reverse(bb, 'SW1')))).toBe('');
+    // Turned round, the wiring still matches; the knob (still "right") now leaves the circuit open.
+    const turned = compare(load('30-led-switch-schematic'), reverse(bb, 'SW1'));
+    expect(turned.ok).toBe(true);
+    expect(kinds(turned)).toEqual(['switch-position']);
+  });
+
+  it('a switch set differently is a non-blocking notice, not a wiring mistake', () => {
+    const sch = load('30-led-switch-schematic');
+    const bb = load('30-led-switch-breadboard');
+    const knob = (pos: 'left' | 'right') => edit(bb, 'SW1', (c) => ({ config: { ...c.config, switchPosition: pos } }));
+    const r = compare(sch, knob('left'));
+    expect(r.ok).toBe(true);
+    expect(r.findings.map((f) => [f.kind, f.severity])).toEqual([['switch-position', 'info']]);
+    expect(text(r)).toBe('SW1 is closed in the schematic but open (knob left) on the breadboard. This is not a wiring mistake, but the two circuits behave differently until the switches match.');
+    expect(Object.values(r.status).every((s) => s === 'ok')).toBe(true);
+    // Open SPST against the open knob: the same.
+    const open = edit(sch, 'SW1', (c) => ({ config: { ...c.config, switchClosed: false } }));
+    expect(text(compare(open, knob('left')))).toBe('');
+    expect(kinds(compare(open, knob('right')))).toEqual(['switch-position']);
+    // Two schematic switches (one document compared with itself through a copy): SPST open vs closed.
+    expect(text(compare(sch, open))).toMatch(/^SW1 is closed in the schematic but open on the breadboard\./);
+  });
+
+  it('a different switch position explains a simulation mismatch', () => {
+    const sch = load('30-led-switch-schematic');
+    const bb = edit(load('30-led-switch-breadboard'), 'SW1', (c) => ({ config: { ...c.config, switchPosition: 'left' } }));
+    const [x, y] = [side(sch), side(bb)];
+    const cmp = compareWithReference(x, y);
+    const r = simulateAndCompare(cmp, { ...x, ids: cmp.referenceIds }, { ...y, ids: cmp.targetIds }, 'dc');
+    expect(r.status).toBe('mismatch');
+    expect(r.summary).toMatch(/A switch is set differently \(see above\), so different readings are expected\./);
   });
 
   it('a capacitor with both legs in one strip is shorted out', () => {

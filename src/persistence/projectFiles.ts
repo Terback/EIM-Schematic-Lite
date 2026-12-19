@@ -4,6 +4,7 @@ import type { SchematicDoc } from '../types';
 import { FILE_EXTENSION, parseProject, serializeProject } from './serialize';
 import { fitAll } from '../editor/actions';
 import { mergeIntoLibrary } from '../library/custom/storage';
+import { PRODUCT_NAME } from '../brand';
 
 // Minimal typings for the File System Access API (Chromium only; we fall back elsewhere).
 interface FsWritable {
@@ -23,7 +24,7 @@ declare global {
   }
 }
 
-const PICKER_TYPES = [{ description: 'EIM Schematic Lite project', accept: { 'application/json': ['.json'] } }];
+const PICKER_TYPES = [{ description: `${PRODUCT_NAME} project`, accept: { 'application/json': ['.json'] } }];
 
 let fileHandle: FsFileHandle | null = null;
 
@@ -40,6 +41,19 @@ export function newProject() {
   s.loadDocument(emptyDoc(), { fileName: null });
   s.setRefImage(null);
   s.markSaved(null);
+  fitAll();
+}
+
+/**
+ * Replace the drawing with an untitled, unsaved copy (e.g. an experiment template). Like an
+ * import: the previous file handle is dropped, so Save never overwrites the project that was open
+ * before, and the view is fitted to the new drawing.
+ */
+export function loadUntitledCopy(doc: SchematicDoc, fileName: string) {
+  const s = useEditor.getState();
+  fileHandle = null;
+  s.loadDocument(doc, { fileName, dirty: true });
+  s.setRefImage(null);
   fitAll();
 }
 

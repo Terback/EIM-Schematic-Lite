@@ -496,6 +496,11 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
   EIM material. Starting one opens an untitled copy; the reference stays the bundled original.
   `useCompare` (`sim/ui/compareUi.ts`: reference, regions, pairs, sim result) is session state
   only; loading another document drops it.
+- Branding (V2): the interface name comes from `src/brand.ts` (`PRODUCT_NAME`, `PRODUCT_STAGE`,
+  `TAGLINE`; build settings `VITE_PRODUCT_NAME` / `VITE_PRODUCT_STAGE`, index.html via the
+  `brand-html` plugin in `vite.config.ts`). Never rename the file-format id, saved `app` field, export
+  comments or storage keys for it. Browser storage keys go only through `storageKey` /
+  `STORAGE_NS` (`persistence/storageKeys.ts`, default `schematic-lite`, `VITE_STORAGE_NS`).
 - Board topology is per board MODEL (`sim/netlist/boardTopology.ts`, `BOARD_TOPOLOGY` keyed by
   base symbol id, `--earlier` copies included): continuous rails are a provisional assumption;
   split rails are `{ segments }`. Unknown models join nothing (`board-topology-unknown`).

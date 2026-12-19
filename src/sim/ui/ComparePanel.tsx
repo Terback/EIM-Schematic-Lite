@@ -3,6 +3,7 @@
 // changes the document.
 
 import { useEditor } from '../../store/editorStore';
+import { useSim } from './simStore';
 import { SEVERITY_COLOR } from './NetOverlay';
 import {
   cancelSimCompare,
@@ -177,6 +178,8 @@ export function ComparePanel() {
   const focused = useCompare((s) => s.focused);
   const regions = useCompare((s) => s.regions);
   const pairs = useCompare((s) => s.pairs);
+  // The simulation panel (bottom right) is open while running: stay above it.
+  const simOpen = useSim((s) => s.running);
   const r = useComparison();
   if (!open || !r) return null;
   const close = () => {
@@ -194,7 +197,7 @@ export function ComparePanel() {
 
   return (
     <div
-      className="absolute right-3 top-3 z-20 flex max-h-[calc(100%-24px)] w-[380px] flex-col rounded-lg border border-slate-200 bg-white text-[12.5px] text-slate-700 shadow-lg"
+      className={`absolute right-3 top-3 z-20 flex ${simOpen ? 'max-h-[calc(45%-36px)]' : 'max-h-[calc(100%-24px)]'} w-[380px] flex-col rounded-lg border border-slate-200 bg-white text-[12.5px] text-slate-700 shadow-lg`}
       data-testid="compare-panel"
     >
       <div className="flex items-center gap-2 border-b border-slate-200 px-3 py-2">

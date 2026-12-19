@@ -12,7 +12,7 @@ import { componentBodyRect, inflate, unionRect } from '../../editor/geometry/bou
 import { fitRect } from '../../editor/geometry/view';
 import { resolveSymbol } from '../../library/registry';
 import { parseProject } from '../../persistence/serialize';
-import { pickFile } from '../../persistence/projectFiles';
+import { loadUntitledCopy, pickFile } from '../../persistence/projectFiles';
 import { extractNetlist, type Netlist, type TerminalRef } from '../netlist';
 import { compileDc } from '../models/compile';
 import { warmStart } from '../analyze';
@@ -209,8 +209,7 @@ export async function startExperiment(t: ExperimentTemplate, file: string, confi
   try {
     const [own, ref] = await Promise.all([templateText(file), templateText(t.schematic)]);
     const doc = parseProject(own).doc;
-    s.loadDocument(doc, { fileName: `${t.id}-${name}.schematic.json`, dirty: true });
-    s.setRefImage(null);
+    loadUntitledCopy(doc, `${t.id}-${name}.schematic.json`);
     useCompare.getState().setReference({ title: t.title, doc: parseProject(ref).doc, template: t.id });
     openCompare();
     s.showToast(`Opened a copy of “${t.title}”. The template itself stays unchanged.`);

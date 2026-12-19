@@ -7,10 +7,11 @@ import { THEMES } from '../../editor/renderer/themes';
 import { downloadBlob } from '../../persistence/projectFiles';
 import { startRegionSelect } from '../../editor/actions';
 import { Modal } from './Modal';
+import { storageKey } from '../../persistence/storageKeys';
 
 type Format = 'png' | 'svg';
 
-const PREFS_KEY = 'schematic-lite:export';
+const PREFS_KEY = storageKey('export');
 interface ExportPrefs {
   format: Format;
   scale: number;

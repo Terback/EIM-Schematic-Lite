@@ -57,7 +57,8 @@ export type FindingKind =
   | 'type'
   | 'reversed'
   | 'matched-by-type'
-  | 'ambiguous';
+  | 'ambiguous'
+  | 'switch-position';
 
 /** A pairing the user may change: breadboard part `b` could be any of `options`. */
 export interface Choice {
@@ -227,6 +228,24 @@ function candidates(a: Part, b: Part): Candidate[] | null {
     return out;
   }
   return null;
+}
+
+// ───────────── Switch positions ─────────────
+
+/** Terminal pairs a switch joins in its saved position (push buttons: runtime only, none). */
+function switchJoins(p: Part): [string, string][] | null {
+  const k = p.c.config ?? {};
+  if (p.model === 'switch') return k.switchClosed === true ? [['p', 'n']] : [];
+  if (p.model === 'spdt') return [['c', k.switchThrow === '3' ? 't3' : 't2']];
+  if (p.model === 'slide') return [['c', k.switchPosition === 'right' ? 't3' : 't2']];
+  return null;
+}
+
+function switchWords(p: Part): string {
+  const k = p.c.config ?? {};
+  if (p.model === 'switch') return k.switchClosed === true ? 'closed' : 'open';
+  if (p.model === 'spdt') return `set to throw ${k.switchThrow === '3' ? 3 : 2}`;
+  return `knob ${k.switchPosition === 'right' ? 'right' : 'left'}`;
 }
 
 // ───────────── Values ─────────────
@@ -583,6 +602,27 @@ export function compareViews(sch: Side, bb: Side, opts: MatchOptions = {}): Comp
     const bs = settingsText(b.c, b.sym);
     if (as !== null && bs !== null && as !== bs) {
       findings.push({ kind: 'setting', severity: 'warning', message: `${ref} is set to ${as} in the schematic but ${bs} on the breadboard.`, schematic: [a.c.id], breadboard: [b.c.id] });
+    }
+    // Switch positions are settings, not wiring: a non-blocking notice (the circuits behave differently).
+    const ja = switchJoins(a);
+    const jb = switchJoins(b);
+    if (ja && jb) {
+      const norm = (x: string, y: string) => [x, y].sort().join('|');
+      // bClass: a breadboard terminal → the schematic terminal it stands for.
+      const want = new Set(ja.map(([x, y]) => norm(x, y)));
+      const have = new Set(jb.map(([x, y]) => norm(bClass(l, x), bClass(l, y))).filter((t) => !t.includes('~')));
+      if (want.size !== have.size || [...want].some((t) => !have.has(t))) {
+        const closedB = a.model === 'switch' ? (have.size ? 'closed' : 'open') : null;
+        const bWords = closedB && b.model !== 'switch' ? `${closedB} (${switchWords(b)})` : switchWords(b);
+        findings.push({
+          kind: 'switch-position',
+          severity: 'info',
+          message: `${ref} is ${switchWords(a)} in the schematic but ${bWords} on the breadboard. This is not a wiring mistake, but the two circuits behave differently until the switches match.`,
+          hint: 'Set both switches the same way before comparing simulations (click the switch while the simulation runs, or use Properties).',
+          schematic: [a.c.id],
+          breadboard: [b.c.id],
+        });
+      }
     }
     const note = l.cand[l.pick].note;
     if (note === 'reversed-polar') {
