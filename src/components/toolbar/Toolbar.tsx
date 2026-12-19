@@ -12,6 +12,7 @@ import { GraphicsGallery } from './GraphicsGallery';
 import { InsertTable } from './InsertTable';
 import { openBom } from '../../editor/bom/bomActions';
 import { SimToolbar } from '../../sim/ui/SimToolbar';
+import { openCompare, useCompare } from '../../sim/ui/compareUi';
 
 /** v0.9.6: a small list / table glyph for Component List (BOM). */
 /** v0.9.6: a 3 × 3 grid glyph for Insert Table. */
@@ -387,7 +388,12 @@ function MoreMenu() {
           {item('Reference image…', <Icon.Image />, () => setDialog({ type: 'refimage' }))}
           {item('IC / module generator…', <Icon.Chip />, () => setDialog({ type: 'ic' }))}
           {item('Component List (BOM)…', <BomIcon />, () => openBom(), 'more-bom')}
-          {item('Check connections', <Icon.Chip />, () => setConnectionsOpen(!connectionsOpen), 'more-connections')}
+          {item('Check connections', <Icon.Chip />, () => {
+            useCompare.getState().setOpen(false);
+            setConnectionsOpen(!connectionsOpen);
+          }, 'more-connections')}
+          {item('Compare schematic ↔ breadboard', <Icon.Chip />, () => (useCompare.getState().open ? useCompare.getState().setOpen(false) : openCompare()), 'more-compare')}
+          {item('Experiments…', <Icon.Open />, () => setDialog({ type: 'experiments' }), 'more-experiments')}
           {item('Import SVG symbol…', <Icon.Upload />, () => setDialog({ type: 'import-svg' }))}
           <div className="my-1 h-px bg-slate-200" />
           {item('Save as…', <Icon.Save />, () => void saveProject(true))}

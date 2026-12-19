@@ -1600,3 +1600,49 @@ breadboard; presets, PNG 3×, SVG, region, cursors, CSV, document and view uncha
    body and bounds (`builtinTwin`) is an unchanged "Edit pins…" copy: the diagnostic offers
    "Restore …" (`Diagnostic.fix`), applied only on click as one undoable `swapSymbol` (identical
    pins, so wires never move). Genuinely customised ICs are never given a model.
+
+## 28. Milestone 7 implementation notes (educational verification)
+
+### 28.1 Comparison (`src/sim/verify/compare.ts`, pure)
+- **Views.** One document may hold the schematic and the build (`netlist/views.ts`): a component
+  is in the breadboard view when any of its pins is on a net containing a board hole, computed
+  from geometric connectivity only (`extractNetlist(…, { names: false })`). With names, a GND
+  symbol in each view would merge them. Or the reference is another file
+  (`compareWithReference`): its schematic against the current build, or against the current
+  schematic when nothing is built yet (`current: 'schematic'`, worded as such).
+- **Terminals.** A pin becomes its part's model terminal (`simBindingOf`), after internal ties
+  (MEGO p2 = p, n2 = n; Zoolark grounds; the button's leg pairs). Parts are matched by
+  reference; unnamed (`?`) and duplicate references are reported and left out.
+- **Orientation.** Per part, candidate maps: identity; swapped ends for resistor, non-polar
+  capacitor, inductor, switches (silently) and potentiometer (note: turns the other way);
+  swapped anode / cathode or polar capacitor (error: wrong way round); SPST ↔ slide switch
+  (common + either throw, the other throw unused). Chosen greedily to minimise
+  Σ(groups split) + Σ(groups merged); a few passes suffice for classroom circuits.
+- **Findings.** missing-connection (a schematic group split on the board, each piece with its
+  strips), extra-connection (a board group joining schematic groups: "On the breadboard,
+  column 10, rows A–E joins …, but in the schematic … is not connected to …"), missing / extra
+  part, value (`parseValue` by unit, same model only), setting (MEGO voltage, VEGO mode, Zoolark
+  settings), type, reversed. `ok` = no error or warning. Switch positions are not compared
+  (a closed SPST and a slide switch knob are runtime-like settings with different meanings).
+
+### 28.2 UI
+- **Compare panel** (More → Compare schematic ↔ breadboard; `sim/ui/ComparePanel.tsx`,
+  `compareUi.ts`): source line, Compare with a file…, Use this drawing only, summary, findings.
+  Clicking a finding selects the parts of the current document, highlights the first strip
+  (`netHighlight` on a hole) and frames them. Session state only; it never edits the document.
+- **Experiments** (More → Experiments…): read-only templates; Build it / Finished build open an
+  untitled copy (`<id>-my-build.schematic.json`, unsaved) and set the bundled original as the
+  reference. Loading another document drops the reference.
+
+### 28.3 Official experiments: blocked on EIM material
+No official EIM experiment content (circuits, values, instructions) is in the repository, and it
+is not reconstructed. The seven templates are the V2 practice pairs, `official: false`, with a
+visible note. Adding an official experiment = a schematic / build pair from EIM plus an entry
+with `official: true`.
+
+### 28.4 Verification
+`src/sim/verify/compare.test.ts` (29 tests): every pair 29–35 matches as two files and as one
+document; geometric views with GND symbols in both; duplicate refs; moved resistor (strips
+named), short, reversed LED / electrolytic, reversed resistor (fine), reversed potentiometer
+(note), missing / extra part, values (2k / 2000 / 2 kΩ), MEGO setting, kind, SPST ↔ slide both
+throws, unnamed parts; templates load byte-identical to the files. `e2e/compare.mjs` (25 checks).

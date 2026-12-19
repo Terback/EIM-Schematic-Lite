@@ -35,6 +35,7 @@ import { naturalCompare, terminalKey, terminalToken } from './identity';
 import type { ComponentTerminals, Net, Netlist, TerminalRef } from './types';
 import { collectDiagnostics, openWireEnds } from './diagnostics';
 import { boardTopology, stripOfHole, type BoardTopology } from './boardTopology';
+import { splitViews } from './views';
 
 /** A pin of a component placed in the world. */
 export interface TermInfo {
@@ -67,6 +68,8 @@ export interface RuleContext {
   terms: TermInfo[];
   /** Point entry for p, created on demand. */
   at(p: Point): PointEntry;
+  /** Join labels and power symbols by name (default). False = geometry only (views, M7). */
+  names: boolean;
 }
 
 export interface ConnectivityRules {
@@ -128,6 +131,7 @@ export const schematicRules: ConnectivityRules = {
       // R5: a lone pin inside a wire stays unconnected (reported by the diagnostics).
     }
     // R7 / R8: same name, same net.
+    if (!ctx.names) return;
     for (const t of ctx.doc.texts) if (t.kind === 'label' && t.text.trim()) uf.union(N.label(t.id), N.name(t.text.trim()));
     for (const t of ctx.terms) if (t.sym.isPower && !t.hole) uf.union(N.term(t.key), N.name(powerName(t.c, t.sym)));
   },
@@ -176,6 +180,11 @@ export const physicalRules: ConnectivityRules = {
 export interface ExtractOptions {
   /** Rule modules in order; default: the schematic rules, then the physical breadboard rules. */
   rules?: ConnectivityRules[];
+  /**
+   * Join net labels and power symbols by name (default true). False gives the purely geometric
+   * connectivity, used to tell the schematic view from the breadboard view of one document.
+   */
+  names?: boolean;
 }
 
 /** Placed pins of every resolved component (unresolved symbols have no pins). */
@@ -225,7 +234,7 @@ export function extractNetlist(doc: SchematicDoc, getSym: GetSym, opts: ExtractO
     uf.add(N.junction(j.id));
     at(j).junctions.push(j);
   }
-  const ctx: RuleContext = { doc, getSym, uf, points, wireIndex: new WireIndex(doc.wires.filter((w) => !isZeroLength(w))), terms, at };
+  const ctx: RuleContext = { doc, getSym, uf, points, wireIndex: new WireIndex(doc.wires.filter((w) => !isZeroLength(w))), terms, at, names: opts.names !== false };
   for (const r of opts.rules ?? [schematicRules, physicalRules]) r.apply(ctx);
 
   // ── Group into nets ──
@@ -352,7 +361,15 @@ export function extractNetlist(doc: SchematicDoc, getSym: GetSym, opts: ExtractO
     openEnds: openWireEnds({ points, wireIndex: ctx.wireIndex }),
     diagnostics: [],
   };
-  netlist.diagnostics = collectDiagnostics({ doc, getSym, netlist, points, terms, wireIndex: ctx.wireIndex });
+  netlist.diagnostics = collectDiagnostics({
+    doc,
+    getSym,
+    netlist,
+    points,
+    terms,
+    wireIndex: ctx.wireIndex,
+    views: opts.names === false ? undefined : () => splitViews(doc, getSym, extractNetlist(doc, getSym, { ...opts, names: false })),
+  });
   // A breadboard model without a defined topology: its strips are not joined (never guessed).
   if ((opts.rules ?? [schematicRules, physicalRules]).includes(physicalRules)) {
     for (const c of doc.components) {

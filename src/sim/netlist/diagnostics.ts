@@ -12,6 +12,7 @@ import { noConnectsOf } from '../../editor/tools/noConnect';
 import type { PointEntry, TermInfo } from './extract';
 import { naturalCompare, partName, terminalKey, terminalLabel } from './identity';
 import type { Diagnostic, Netlist, Severity } from './types';
+import type { Views } from './views';
 
 /** A wire end or pin closer than this (world units) to another contact, without touching it. */
 export const NEAR_MISS = 3;
@@ -26,6 +27,8 @@ export interface DiagnosticInput {
   points: Map<string, PointEntry>;
   terms: TermInfo[];
   wireIndex: WireIndex;
+  /** Schematic / breadboard views of the document (geometric connectivity), computed on demand. */
+  views?: () => Views;
 }
 
 const ORDER: Record<Severity, number> = { error: 0, warning: 1, info: 2 };
@@ -83,8 +86,12 @@ export function collectDiagnostics(input: DiagnosticInput): Diagnostic[] {
     if (!ref || ref.includes('?') || sym.isPower) continue;
     byRef.set(ref, [...(byRef.get(ref) ?? []), c.id]);
   }
+  // M7: the same part may appear once in the schematic and once on the breadboard (two views of
+  // one circuit, compared by reference): that is not a duplicate.
+  const views = [...byRef.values()].some((ids) => ids.length === 2) ? (input.views?.() ?? null) : null;
+  const oneEach = (ids: string[]) => ids.length === 2 && !!views && views.schematic.has(ids[0]) !== views.schematic.has(ids[1]) && ids.every((id) => views.schematic.has(id) || views.breadboard.has(id));
   for (const [ref, ids] of [...byRef].sort((a, b) => naturalCompare(a[0], b[0]))) {
-    if (ids.length > 1) {
+    if (ids.length > 1 && !oneEach(ids)) {
       out.push({
         code: 'duplicate-ref',
         severity: 'warning',

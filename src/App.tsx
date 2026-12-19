@@ -23,6 +23,8 @@ import { ShapeContextMenu } from './components/ShapeContextMenu';
 import { RegionBar } from './components/RegionBar';
 import { CropBar } from './components/CropBar';
 import { ConnectionsPanel } from './sim/ui/ConnectionsPanel';
+import { ComparePanel } from './sim/ui/ComparePanel';
+import { ExperimentsDialog } from './sim/ui/ExperimentsDialog';
 import { SimPanel } from './sim/ui/SimPanel';
 import { WaveViewer } from './sim/ui/WaveViewer';
 import { ImageDialog } from './components/dialogs/ImageDialog';
@@ -74,6 +76,8 @@ function DialogHost() {
       return <BomRefreshDialog id={d.id} conflicts={d.conflicts} />;
     case 'import-ltspice':
       return <LtspiceImportDialog key={d.fileName} fileName={d.fileName} bytes={d.bytes} error={d.error} />;
+    case 'experiments':
+      return <ExperimentsDialog />;
     case 'help':
       return <HelpDialog />;
   }
@@ -151,6 +155,7 @@ export default function App() {
           <RegionBar />
           <CropBar />
           <ConnectionsPanel />
+          <ComparePanel />
           <WaveViewer />
           <SimPanel />
         </main>

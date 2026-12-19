@@ -474,6 +474,19 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
   `src/sim/fixtures/ltspice-reference.json`. Never copy LTspice models, libraries or other
   proprietary files into the repository; regenerate the fixture only when a reference circuit
   changes.
+- Verification (Milestone 7, `src/sim/verify/`): `compareViews` matches parts by reference and
+  compares PARTITIONS of model terminals (`simBindingOf`; MEGO / Zoolark internal ties, button
+  `ties`), never pin ids or positions. Candidate maps per part: identity, swap for non-polar
+  two-terminal parts (and the potentiometer ends, an info note), swap of LED / diode / zener /
+  polar capacitor = "reversed" error, SPST ↔ slide (common + one throw); chosen to minimise the
+  partition mismatch. Views of one document come from GEOMETRIC connectivity
+  (`extractNetlist(doc, getSym, { names: false })`, `splitViews` / `viewsOf`): labels and power
+  symbols must never merge the views. Diagnostics get the views lazily (`DiagnosticInput.views`);
+  one part per view is not a duplicate ref. Templates (`verify/experiments.ts`) are the
+  examples/v2/29–35 pairs loaded lazily (`import.meta.glob`), `official: false`, labelled as
+  practice; never mark one official without EIM material. Starting one opens an untitled copy;
+  the reference stays the bundled original. `useCompare` (`sim/ui/compareUi.ts`) is session
+  state only; loading another document drops the reference.
 - Board topology is per board MODEL (`sim/netlist/boardTopology.ts`, `BOARD_TOPOLOGY` keyed by
   base symbol id, `--earlier` copies included): continuous rails are a provisional assumption;
   split rails are `{ segments }`. Unknown models join nothing (`board-topology-unknown`).
@@ -492,11 +505,11 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
 - Tests: `src/sim/dc.test.ts` (accuracy), `tran.test.ts` (analytical transient solutions),
   `tranUi.test.ts`, `probes.test.ts`, `analog.test.ts` (devices: analytical + LTspice fixture),
   `instruments.test.ts` / `instrumentsUi.test.ts` (M5), `breadboard.test.ts` (M6),
-  `exportResults.test.ts`, `ne555.test.ts`, `ledColour.test.ts`, `decisions.test.ts`,
+  `exportResults.test.ts`, `ne555.test.ts`, `ledColour.test.ts`, `decisions.test.ts`, `verify/compare.test.ts`,
   `examples/examples.test.ts` (every `examples/v2` file;
   regenerate with `UPDATE_V2_EXAMPLES=1 npx vitest run src/sim/examples`).
   Browser checks: `e2e/sim.mjs`, `e2e/transient.mjs`, `e2e/analog.mjs`, `e2e/instruments-sim.mjs`, `e2e/breadboard-sim.mjs`,
-  `e2e/ne555-sim.mjs`, `e2e/results-export.mjs`, `e2e/decisions.mjs`.
+  `e2e/ne555-sim.mjs`, `e2e/results-export.mjs`, `e2e/decisions.mjs`, `e2e/compare.mjs`.
 
 ## Interaction rules (do not break)
 

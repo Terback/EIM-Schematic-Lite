@@ -103,6 +103,8 @@ export type Dialog =
   | { type: 'bom-refresh'; id: string; conflicts: number }
   /** LTspice import summary: the chosen file's bytes, or why it could not be read. */
   | { type: 'import-ltspice'; fileName: string; bytes?: Uint8Array; error?: string }
+  /** V2 M7: experiment templates (read-only; starting one opens a copy). */
+  | { type: 'experiments' }
   | { type: 'help' };
 
 /** Right-click menu for annotation shapes (screen coordinates inside the canvas). */

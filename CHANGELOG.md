@@ -5,6 +5,27 @@ The project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] - V2 development (branch develop/v2, not deployed)
 
+### V2 Milestone 7: educational verification
+- **Compare schematic ↔ breadboard** (More menu): checks that a breadboard build is wired as its
+  schematic. Parts are matched by reference (R1, D1 …) and compared through their simulation
+  terminals, so a schematic symbol and its breadboard part compare although their pins differ.
+  It reports missing connections and unintended ones (shorts) with the breadboard strips named
+  ("column 14, rows A–E", "rail TN (top)"), parts in only one view, different values (2k = 2000 =
+  2 kΩ), different instrument settings, a different kind of part, and LEDs, diodes and
+  electrolytic capacitors inserted the wrong way round. Resistors and other non-polar parts may
+  sit either way; a reversed potentiometer is a note only; a slide switch may stand for an SPST.
+  Clicking a difference selects the parts in both views, highlights the strip and frames them.
+- Both views can be in one drawing (told apart by geometry: parts connected to a breadboard hole
+  are the build), or the drawing can be compared with a file (**Compare with a file…**). A part
+  that appears once in each view is no longer a duplicate-reference warning.
+- **Experiments…** (More menu): read-only templates. **Build it** opens an untitled copy of the
+  schematic and checks the build against the unchanged template; **Finished build** opens a copy
+  of the solution. The seven templates are the V2 practice pairs (examples/v2/29–35), labelled as
+  not official EIM experiments: official experiments need EIM's own material.
+- The comparison, its reference and the templates are session only: never in the document,
+  history, autosave or exports. Opening another drawing drops the reference.
+- Tests: `src/sim/verify/compare.test.ts`, `e2e/compare.mjs`.
+
 ### V2: owner decisions after M6
 - Library search: exact component names and model / product names outrank descriptive keyword
   matches; a description that states the whole phrase breaks keyword ties. "Zoolark" and
