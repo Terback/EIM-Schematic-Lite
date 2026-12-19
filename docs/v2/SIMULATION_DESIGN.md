@@ -1451,9 +1451,12 @@ Sources:
   - Scope: 1 MΩ input, DC coupling, 30 Vpk-pk maximum, 50 mV–10 V/div, 5 µs–50 s/div; only
     CH1 has a trigger.
   - Supplies: +5 V (USB-limited), −5 V 50 mA, +3.3 V 200 mA. The header grounds are common.
-  - **Interpretation to confirm:** the Function Generator screen labels the amplitude in V and
-    the range is signed, so it is modelled as the signed peak (offset ± amplitude). A negative
-    amplitude inverts the waveform.
+  - **Interpretation (provisional, owner decision 2026-12-19):** the Function Generator screen
+    labels the amplitude in V and the range is signed, so it is modelled as the signed peak
+    (offset ± amplitude). The UI labels it **Vpk** (Properties "Amplitude (peak) … Vpk", the
+    panel's "Amp … Vpk", error messages), distinct from Vpp = 2 × Vpk shown by measurements. A
+    negative amplitude inverts the waveform. No claim of hardware equivalence until verified
+    against a physical Zoolark.
   - The DC (±4 V) and PWM outputs are not simulated yet: connecting them gives a warning
     (never a guess).
 
@@ -1581,3 +1584,19 @@ Validation: `src/sim/exportResults.test.ts` (default = V1 bytes, values = simula
 region, layout, status labels, CSV), `e2e/results-export.mjs` (DC schematic / breadboard,
 MEGO + VEGO, RC transient schematic / breadboard, NE555 schematic / breadboard, Zoolark on a
 breadboard; presets, PNG 3×, SVG, region, cursors, CSV, document and view unchanged).
+
+## 27. Owner decisions after M6 (2026-12-19)
+
+1. **Zoolark amplitude:** keep the peak convention, labelled **Vpk** everywhere it is entered or
+   reported (Vpp = 2 × Vpk is what measurements show as peak-peak). No claim of hardware
+   equivalence until verified against a physical Zoolark.
+2. **Breadboard rails:** continuous rails stay the provisional assumption for the EIM breadboard.
+   Topology is data per board model (`BOARD_TOPOLOGY`, `boardTopology.ts`), so split-rail boards
+   need only `rails: { segments }`. Unknown models: no strips joined, warning
+   `board-topology-unknown` (never guessed).
+3. **Library search:** exact names, then exact model / product names, outrank descriptive
+   keywords; the description stating the phrase breaks keyword ties.
+4. **NE555 recovery:** a custom IC equal to a modelled built-in IC in name, reference prefix, pins,
+   body and bounds (`builtinTwin`) is an unchanged "Edit pins…" copy: the diagnostic offers
+   "Restore …" (`Diagnostic.fix`), applied only on click as one undoable `swapSymbol` (identical
+   pins, so wires never move). Genuinely customised ICs are never given a model.

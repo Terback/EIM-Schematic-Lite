@@ -5,6 +5,23 @@ The project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] - V2 development (branch develop/v2, not deployed)
 
+### V2: owner decisions after M6
+- Library search: exact component names and model / product names outrank descriptive keyword
+  matches; a description that states the whole phrase breaks keyword ties. "Zoolark" and
+  "function generator" list Zoolark before the AD9833 module (sidebar and the A dialog).
+- Zoolark amplitude is labelled **Vpk** (peak; Vpp = 2 × Vpk) in Properties, the simulation panel
+  and error messages. It is a simulation convention, not verified against a physical Zoolark.
+- Breadboard internal connections are defined per board model (`sim/netlist/boardTopology.ts`):
+  both boards keep continuous rails (provisional assumption for the EIM breadboard); split rails
+  can be added as data. A board model without a definition joins nothing and is reported
+  (`board-topology-unknown`).
+- NE555 projects affected by the old "Edit pins…" Apply can be recovered: a custom IC that is
+  still exactly the built-in NE555 (name, pins, positions, drawing) is reported with a
+  **Restore NE555 Timer** button (one undoable step, wires unchanged). Nothing is restored
+  automatically, and a genuinely edited IC never gets a model.
+- Tests: `src/sim/decisions.test.ts`, `src/sim/ne555.test.ts`, `src/library/library.test.ts`,
+  `e2e/decisions.mjs` (fixture `e2e/v2-fixtures/ne555-old-edit-pins.schematic.json`).
+
 ### V2: Simulation Results Export (before M7)
 - The Export dialog has a **Simulation results** section with six independent options: probe
   readings, instrument readings, component states, waveforms, measurement table and simulation

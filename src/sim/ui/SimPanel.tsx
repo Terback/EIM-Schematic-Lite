@@ -12,8 +12,8 @@ import { partName } from '../netlist/identity';
 import { naturalCompare } from '../netlist/identity';
 import { showDiagnostic } from './netUi';
 import { SEVERITY_COLOR } from './NetOverlay';
-import { press, release, setInstrument, setViewerMax, setWiper, stepMego, stopSim, toggleSwitch, togglePower, useSim } from './simStore';
-import { FREQUENCY_UNITS, MEASUREMENT_MODES, ZOOLARK_WAVES, resolveConfig, type ResolvedConfig } from '../../editor/instruments';
+import { applyFix, press, release, setInstrument, setViewerMax, setWiper, stepMego, stopSim, toggleSwitch, togglePower, useSim } from './simStore';
+import { FREQUENCY_UNITS, MEASUREMENT_MODES, ZOOLARK_AMPLITUDE_NOTE, ZOOLARK_WAVES, resolveConfig, type ResolvedConfig } from '../../editor/instruments';
 import type { FrequencyUnit, MeasurementMode, ZoolarkWave } from '../../types';
 import { instPanelText, vegoText } from '../instrumentReadings';
 import { analysisOf, withSimSetup } from '../setup';
@@ -92,8 +92,8 @@ export function SimPanel() {
       {!collapsed && (
         <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
           {diags.map((d, i) => (
+            <div key={`${d.code}-${i}`}>
             <button
-              key={`${d.code}-${i}`}
               className="flex w-full gap-2 rounded px-2 py-1.5 text-left hover:bg-slate-50"
               onClick={() => res && showDiagnostic(d, res.nl)}
               data-testid="sim-diagnostic"
@@ -106,6 +106,12 @@ export function SimPanel() {
                 {d.hint && <span className="block text-[11.5px] text-slate-500">{d.hint}</span>}
               </span>
             </button>
+            {d.fix && (
+              <button className="mb-1 ml-6 rounded bg-blue-600 px-2 py-0.5 text-[12px] font-medium text-white hover:bg-blue-700" onClick={() => applyFix(d.fix!)} data-testid="sim-diagnostic-fix">
+                {d.fix.label}
+              </button>
+            )}
+            </div>
           ))}
 
           <Section title="Probes">
@@ -323,8 +329,8 @@ function InstrumentControl({ id, model, name }: { id: string; model: string; nam
           </select>
         </div>
         <div className="flex items-center gap-1 text-slate-500">
-          Amp
-          <CommitField value={cfg.amplitude} unit="V" label={`${name} amplitude`} testid="zoolark-amplitude" onCommit={(t) => apply({ amplitude: t })} />
+          <span title={ZOOLARK_AMPLITUDE_NOTE}>Amp</span>
+          <CommitField value={cfg.amplitude} unit="Vpk" label={`${name} amplitude (peak, Vpk)`} testid="zoolark-amplitude" onCommit={(t) => apply({ amplitude: t })} />
           Offset
           <CommitField value={cfg.dcOffset} unit="V" label={`${name} DC offset`} testid="zoolark-offset" onCommit={(t) => apply({ dcOffset: t })} />
         </div>

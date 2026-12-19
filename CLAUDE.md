@@ -474,6 +474,13 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
   `src/sim/fixtures/ltspice-reference.json`. Never copy LTspice models, libraries or other
   proprietary files into the repository; regenerate the fixture only when a reference circuit
   changes.
+- Board topology is per board MODEL (`sim/netlist/boardTopology.ts`, `BOARD_TOPOLOGY` keyed by
+  base symbol id, `--earlier` copies included): continuous rails are a provisional assumption;
+  split rails are `{ segments }`. Unknown models join nothing (`board-topology-unknown`).
+- Unchanged "Edit pins…" copies of a modelled built-in IC (`builtinTwin`, `sim/models/recover.ts`:
+  name, ref prefix, pins, body, bounds identical) get a diagnostic `fix` (Restore, `applyFix`);
+  never restore or bind a model automatically; any real edit = a drawing only.
+- Zoolark amplitude = peak, labelled Vpk (`ZOOLARK_AMPLITUDE_NOTE`); never claim hardware equivalence.
 - Results export (`src/sim/export/results.ts`, Export dialog section, viewer Export menu):
   `buildResultsSvg` with every option off returns `buildExportSvg` unchanged (V1 bytes; Clean is
   the default each time the dialog opens, options are never saved). With options it renders the
@@ -485,11 +492,11 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
 - Tests: `src/sim/dc.test.ts` (accuracy), `tran.test.ts` (analytical transient solutions),
   `tranUi.test.ts`, `probes.test.ts`, `analog.test.ts` (devices: analytical + LTspice fixture),
   `instruments.test.ts` / `instrumentsUi.test.ts` (M5), `breadboard.test.ts` (M6),
-  `exportResults.test.ts`, `ne555.test.ts`, `ledColour.test.ts`,
+  `exportResults.test.ts`, `ne555.test.ts`, `ledColour.test.ts`, `decisions.test.ts`,
   `examples/examples.test.ts` (every `examples/v2` file;
   regenerate with `UPDATE_V2_EXAMPLES=1 npx vitest run src/sim/examples`).
   Browser checks: `e2e/sim.mjs`, `e2e/transient.mjs`, `e2e/analog.mjs`, `e2e/instruments-sim.mjs`, `e2e/breadboard-sim.mjs`,
-  `e2e/ne555-sim.mjs`, `e2e/results-export.mjs`.
+  `e2e/ne555-sim.mjs`, `e2e/results-export.mjs`, `e2e/decisions.mjs`.
 
 ## Interaction rules (do not break)
 

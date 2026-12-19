@@ -61,6 +61,7 @@ export type DiagnosticCode =
   | 'duplicate-ref'
   | 'duplicate-pin-id'
   | 'unresolved-symbol'
+  | 'board-topology-unknown'
   // V2 Milestone 2: DC simulation (src/sim/models/compile.ts, src/sim/analyze.ts).
   | 'sim-unsupported'
   | 'sim-value'
@@ -101,6 +102,11 @@ export interface Diagnostic {
   hint?: string;
   /** What to highlight / select / zoom to. */
   at: DiagnosticTarget;
+  /**
+   * An offered repair the user can apply (never applied automatically): restore the built-in
+   * symbol `symbol` for these components (an unchanged copy that lost its model).
+   */
+  fix?: { kind: 'restore-builtin'; symbol: string; components: string[]; label: string };
 }
 
 export interface Netlist {

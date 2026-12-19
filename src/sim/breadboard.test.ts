@@ -117,7 +117,7 @@ describe('schematic and breadboard versions give the same results', () => {
 
 describe('breadboard strips and rails (physical rules)', () => {
   it('names the strip of every hole', () => {
-    expect(['A1', 'E1', 'C63', 'F1', 'J7', 'TN3', 'TP61', 'BN9', 'BP2', 'X1', 'pin-1'].map(breadboardStrip)).toEqual(['AE1', 'AE1', 'AE63', 'FJ1', 'FJ7', 'TN', 'TP', 'BN', 'BP', null, null]);
+    expect(['A1', 'E1', 'C63', 'F1', 'J7', 'TN3', 'TP61', 'BN9', 'BP2', 'X1', 'pin-1'].map((h) => breadboardStrip(h))).toEqual(['AE1', 'AE1', 'AE63', 'FJ1', 'FJ7', 'TN', 'TP', 'BN', 'BP', null, null]);
   });
 
   const holeNet = (doc: SchematicDoc, board: string, hole: string) => extractNetlist(doc, getSym).netOfTerminal.get(terminalKey({ component: id(board), pin: hole }));

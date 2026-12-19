@@ -976,7 +976,7 @@ function zoolarkLowPass(): Example {
   s.probeV('R1.1', 'Vin', BLUE).probeV('C1.1', 'Vout', RED);
   s.notes(100, 520, [
     'Zoolark: function generator + oscilloscope on an RC low-pass',
-    'Press Run (Transient). WAV generates a 1 kHz sine of amplitude 2 V; CH1 watches the input, CH2 the output.',
+    'Press Run (Transient). WAV generates a 1 kHz sine of amplitude 2 Vpk (4 Vpp); CH1 watches the input, CH2 the output.',
     "The generator keeps running in Oscilloscope mode: Zoolark's screen shows both channels, with V/div, time/div,",
     'Max / Min / Freq. fc = 1 / (2π · 1k · 159 nF) ≈ 1 kHz, so CH2 ≈ CH1 / √2 (−3 dB). "Expand" in the panel shows',
     'CH1 / CH2 in the waveform viewer. Click the Zoolark screen to switch to the Function Generator page.',

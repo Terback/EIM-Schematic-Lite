@@ -20,6 +20,7 @@ import { parseProject, serializeProject } from '../persistence/serialize';
 import { DEFAULT_SETTINGS } from '../store/editorStore';
 import { addComponent, createComponent, emptyDoc } from '../editor/tools/docOps';
 import { renderScene } from '../editor/renderer/scene';
+const fs: { readFileSync(p: string, enc: 'utf8'): string } = await import('node:' + 'fs');
 import { THEMES } from '../editor/renderer/themes';
 
 // Repository library files as text, keyed by path relative to public/ (e.g. "library/manifest.json").
@@ -268,6 +269,30 @@ describe('search', () => {
       expect(searchSymbols(q, list)[0]?.id, q).toBe('x');
     }
     expect(searchSymbols('resistor', list)[0].name).toMatch(/Resistor/);
+  });
+
+  it('name and model matches outrank descriptive keywords (Zoolark before the AD9833 module)', () => {
+    const read = (p: string) => {
+      const j = JSON.parse(fs.readFileSync(p, 'utf8'));
+      return (j.symbol ?? j) as SymbolDef;
+    };
+    // AD9833 first in the list: list order must not decide.
+    const list = [
+      read('public/library/symbols/sensors-modules/ad9833-module-block.symbol.json'),
+      read('public/library/symbols/sensors-modules/ad9833-module-board.symbol.json'),
+      read('public/library/eim/instruments/zoolark.symbol.json'),
+      ...BUILTIN_SYMBOLS,
+    ];
+    const top = (q: string) => searchSymbols(q, list)[0]?.id;
+    expect(top('Zoolark')).toBe('eim-zoolark');
+    expect(top('zoolark')).toBe('eim-zoolark');
+    expect(top('function generator')).toBe('eim-zoolark');
+    expect(top('oscilloscope')).toBe('eim-zoolark');
+    expect(top('AD9833')).toMatch(/^ad9833-module-/);
+    expect(top('NE555')).toBe('ne555');
+    // An exact name beats a name prefix.
+    const exact = { ...illustration('exact'), name: 'Fixture' };
+    expect(searchSymbols('fixture', [illustration('x'), exact])[0].id).toBe('exact');
   });
 });
 

@@ -34,6 +34,7 @@ import { UnionFind } from './unionFind';
 import { naturalCompare, terminalKey, terminalToken } from './identity';
 import type { ComponentTerminals, Net, Netlist, TerminalRef } from './types';
 import { collectDiagnostics, openWireEnds } from './diagnostics';
+import { boardTopology, stripOfHole, type BoardTopology } from './boardTopology';
 
 /** A pin of a component placed in the world. */
 export interface TermInfo {
@@ -139,13 +140,10 @@ export const schematicRules: ConnectivityRules = {
  * 60 five-hole strips, 4 rail buses of 25 holes) and "RSR 03MB102" 830 points
  * (core/breadboard2.fzp: 126 five-hole strips, 4 rail buses of 50 holes), fritzing-parts commit
  * 27535f2 (data only, nothing copied). Rails run the whole length of both boards (no split).
+ * The topology is per board model (`boardTopology.ts`); without one, the Half breadboard's.
  */
-export function breadboardStrip(holeId: string): string | null {
-  const rail = /^(TN|TP|BN|BP)\d+$/.exec(holeId);
-  if (rail) return rail[1];
-  const t = /^([A-J])(\d+)$/.exec(holeId);
-  if (!t) return null;
-  return `${t[1] <= 'E' ? 'AE' : 'FJ'}${t[2]}`;
+export function breadboardStrip(holeId: string, topo?: BoardTopology): string | null {
+  return stripOfHole(holeId, topo);
 }
 
 /**
@@ -158,9 +156,14 @@ export const physicalRules: ConnectivityRules = {
   id: 'physical',
   apply(ctx) {
     const first = new Map<string, string>();
+    const topos = new Map<string, BoardTopology | null>();
     for (const t of ctx.terms) {
       if (!t.hole) continue;
-      const strip = breadboardStrip(t.ref.pin);
+      // Topology is per board MODEL (`BOARD_TOPOLOGY`): an unknown model joins nothing (reported).
+      let topo = topos.get(t.c.id);
+      if (topo === undefined) topos.set(t.c.id, (topo = boardTopology(t.sym)));
+      if (!topo) continue;
+      const strip = breadboardStrip(t.ref.pin, topo);
       if (!strip) continue;
       const k = `${t.c.id}\u0001${strip}`;
       const head = first.get(k);
@@ -350,5 +353,19 @@ export function extractNetlist(doc: SchematicDoc, getSym: GetSym, opts: ExtractO
     diagnostics: [],
   };
   netlist.diagnostics = collectDiagnostics({ doc, getSym, netlist, points, terms, wireIndex: ctx.wireIndex });
+  // A breadboard model without a defined topology: its strips are not joined (never guessed).
+  if ((opts.rules ?? [schematicRules, physicalRules]).includes(physicalRules)) {
+    for (const c of doc.components) {
+      const sym = getSym(c.symbolId);
+      if (!isBreadboard(sym) || boardTopology(sym)) continue;
+      netlist.diagnostics.push({
+        code: 'board-topology-unknown',
+        severity: 'warning',
+        message: `${sym.name}: the internal connections of this breadboard model are not defined, so its strips and rails are not connected in the simulation.`,
+        hint: 'Use the Half or Full breadboard from the Breadboard Library.',
+        at: { components: [c.id] },
+      });
+    }
+  }
   return netlist;
 }

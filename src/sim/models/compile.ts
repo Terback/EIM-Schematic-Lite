@@ -41,6 +41,7 @@ import type { Diagnostic, Netlist } from '../netlist/types';
 import { naturalCompare, partName } from '../netlist/identity';
 import { isGroundSymbol, powerName } from '../netlist/extract';
 import { parseValue, type Unit } from './values';
+import { builtinTwin } from './recover';
 import {
   bjtModel, diodeModel, ledColour, ledHexColour, ledParams, LED_VF, mosModel, opampModel, OPAMP_CCOMP, OPAMP_ROUT, timerModel, TIMER_DIVIDER, zenerModel,
   type BjtModel, type DiodeParams, type MosModel, type OpAmpModel, type TimerModel,
@@ -156,6 +157,8 @@ export interface Compiled {
 
 /** An IC drawn with the IC Builder (or a Standard Library IC whose pins were edited): no model. */
 const customIc = (sym: SymbolDef) => !!sym.ic && !BUILTIN_BY_ID[sym.id] && !sym.official;
+/** The built-in IC a custom IC is an unchanged copy of (offered for restoring, never automatic). */
+const twinOf = (sym: SymbolDef) => (customIc(sym) ? builtinTwin(sym) : null);
 
 /** The electrical model of a symbol: its own `sim`, else the built-in definition with the same id and pins. */
 export function simBindingOf(sym: SymbolDef, c?: ComponentInstance): SimBinding | undefined {
@@ -247,7 +250,7 @@ function parsePart(d: Part) {
   else if (m === 'zoolark') {
     const r = zoolarkWave(d.c);
     if (r.ok) d.value = r.wave;
-    else d.error = { message: `${d.name}: the function generator ${r.errors.join('; ')}.`, hint: 'Double-click Zoolark to change its settings (official ranges: 0.1 Hz–1 MHz, amplitude and DC offset −4 V to 4 V).' };
+    else d.error = { message: `${d.name}: the function generator ${r.errors.join('; ')}.`, hint: 'Double-click Zoolark to change its settings (official ranges: 0.1 Hz–1 MHz, amplitude −4 to 4 Vpk (peak, i.e. up to 8 Vpp), DC offset −4 V to 4 V).' };
   }
   else if (m === 'led') {
     // The colour the LED is drawn in: its colour setting, else the default artwork's (a breadboard
@@ -374,8 +377,15 @@ export function compileDc(doc: SchematicDoc, getSym: GetSym, nl: Netlist, rt: Si
         severity: hasSource ? 'error' : 'info',
         message: d.unsupported
           ? `${d.name} (${d.sym.name}): ${d.unsupported.message}${hasSource ? ', so the circuit it is part of is not simulated' : ''}.`
+          : twinOf(d.sym)
+          ? `${d.name} (${d.sym.name}) is an unchanged copy of the built-in ${twinOf(d.sym)!.name} made by “Edit pins…”, so it has no simulation model.`
           : `${d.name} (${d.sym.name}${customIc(d.sym) ? ', custom IC' : ''}) has no simulation model${hasSource ? ', so the circuit it is part of is not simulated' : ''}.`,
-        hint: d.unsupported ? d.unsupported.hint : customIc(d.sym)
+        ...(twinOf(d.sym) && !d.unsupported
+          ? { fix: { kind: 'restore-builtin' as const, symbol: twinOf(d.sym)!.id, components: [d.c.id], label: `Restore ${twinOf(d.sym)!.name}` } }
+          : {}),
+        hint: d.unsupported ? d.unsupported.hint : twinOf(d.sym)
+          ? `Its pins, names and drawing are still exactly the built-in ${twinOf(d.sym)!.name}'s: restore it to simulate it (wires stay as they are; one undoable step).`
+          : customIc(d.sym)
           ? 'ICs made or edited in the IC Builder (“Edit pins…”) are drawings only. To simulate a 555 use “NE555 Timer” from Integrated Circuits (or a Generic DIP-8 with the value NE555); for an op-amp, “Op-Amp (with supply pins)”.'
           : d.sym.id === 'opamp' || d.sym.id === 'comparator'
           ? `This symbol has no supply pins, so it cannot be simulated${d.sym.id === 'opamp' ? ': use “Op-Amp (with supply pins)” from Integrated Circuits' : ''}.`

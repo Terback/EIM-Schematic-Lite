@@ -7,6 +7,9 @@ import { portableSymbol } from '../persistence/serialize';
 import { BUILTIN_BY_ID } from '../library/builtin/symbols';
 import { resolveSymbol } from '../library/registry';
 import { simBindingOf } from './models/compile';
+import { builtinTwin } from './models/recover';
+import { generateIcSymbol, icSpecFromSymbol } from '../library/custom/icGenerator';
+import { swapSymbol } from '../editor/tools/docOps';
 import { simulateDc } from './analyze';
 import { circuit } from './testkit';
 
@@ -45,13 +48,55 @@ describe('NE555 model recognition', () => {
     expect(modelled({ ...doc, symbols: { ...doc.symbols, ne555: copy } })).toBe(true);
   });
 
-  it('a custom IC made from it is reported as a custom IC with the NE555 hint', () => {
-    const doc = astable();
-    const custom: SymbolDef = { ...portableSymbol(ne555), id: 'ic_custom', kind: 'ic', category: 'Custom' };
-    const d2: SchematicDoc = { ...doc, symbols: { ...doc.symbols, ic_custom: custom }, components: doc.components.map((c) => (c.ref === 'U1' ? { ...c, symbolId: 'ic_custom' } : c)) };
-    const un = run(d2).diagnostics.find((d) => d.code === 'sim-unsupported')!;
-    expect(un.message).toMatch(/U1 \(NE555 Timer, custom IC\) has no simulation model/);
-    expect(un.hint).toMatch(/NE555 Timer/);
+  /** What "Edit pins…" → Apply produced before the fix: the dialog's spec (no default value), new id. */
+  const oldApply = (id: string, edit: (s: ReturnType<typeof icSpecFromSymbol>) => ReturnType<typeof icSpecFromSymbol> = (s) => s): SymbolDef => {
+    const sp = edit(icSpecFromSymbol(ne555));
+    return generateIcSymbol({ id, name: sp.name, refPrefix: sp.refPrefix, pins: sp.pins, category: 'Custom' });
+  };
+  const useSymbol = (doc: SchematicDoc, sym: SymbolDef): SchematicDoc => ({
+    ...doc,
+    symbols: { ...doc.symbols, [sym.id]: sym },
+    components: doc.components.map((c) => (c.ref === 'U1' ? { ...c, symbolId: sym.id } : c)),
+  });
+
+  it('an unchanged copy from the old "Edit pins…" Apply is recognised and can be restored (never automatically)', () => {
+    for (const copy of [oldApply('ic-abc123'), { ...portableSymbol(ne555), id: 'ic_custom', kind: 'ic' as const, category: 'Custom' }]) {
+      expect(builtinTwin(copy)?.id).toBe('ne555');
+      const doc = useSymbol(astable(), copy);
+      // Not simulated as it is: no model is assigned on its own.
+      expect(modelled(doc)).toBe(false);
+      const un = run(doc).diagnostics.find((d) => d.code === 'sim-unsupported')!;
+      expect(un.message).toMatch(/U1 \(NE555 Timer\) is an unchanged copy of the built-in NE555 Timer/);
+      const u1 = doc.components.find((c) => c.ref === 'U1')!;
+      expect(un.fix).toEqual({ kind: 'restore-builtin', symbol: 'ne555', components: [u1.id], label: 'Restore NE555 Timer' });
+      // Restoring (what the button does): same wires, the copy is pruned, the 555 simulates again.
+      const fixed = swapSymbol(doc, un.fix!.components, ne555, (sid) => doc.symbols[sid] ?? resolveSymbol(sid));
+      expect(fixed.wires).toEqual(doc.wires);
+      expect(fixed.components.find((c) => c.ref === 'U1')).toEqual({ ...u1, symbolId: 'ne555' });
+      expect(fixed.symbols[copy.id]).toBeUndefined();
+      expect(modelled(fixed)).toBe(true);
+    }
+  });
+
+  it('a genuinely customised IC stays a drawing: no model, no restore offered', () => {
+    const variants: SymbolDef[] = [
+      oldApply('ic-renamed', (s) => ({ ...s, pins: s.pins.map((p) => (p.name === 'CV' ? { ...p, name: 'CTRL' } : p)) })),
+      oldApply('ic-moved', (s) => ({ ...s, pins: s.pins.map((p) => (p.name === 'CV' ? { ...p, side: 'right' as const } : p)) })),
+      oldApply('ic-extra', (s) => ({ ...s, pins: [...s.pins, { ...s.pins[0], id: '9', number: '9', name: 'NC' }] })),
+      oldApply('ic-name', (s) => ({ ...s, name: 'My 555' })),
+      { ...oldApply('ic-body'), body: oldApply('ic-body').body + '<circle cx="0" cy="0" r="2"/>' },
+    ];
+    for (const v of variants) {
+      expect(builtinTwin(v), v.id).toBeNull();
+      const doc = useSymbol(astable(), v);
+      expect(modelled(doc)).toBe(false);
+      const un = run(doc).diagnostics.find((d) => d.code === 'sim-unsupported')!;
+      expect(un.message, v.id).toMatch(/custom IC\) has no simulation model/);
+      expect(un.hint).toMatch(/NE555 Timer/);
+      expect(un.fix).toBeUndefined();
+    }
+    // The built-in itself and official symbols are never "twins".
+    expect(builtinTwin(ne555)).toBeNull();
   });
 
   it('the Generic DIP-8 needs a 555 part number, and says so', () => {

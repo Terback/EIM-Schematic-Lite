@@ -35,7 +35,8 @@
     "instruments-sim": "node instruments-sim.mjs http://localhost:4317/ output/instruments-sim",
     "breadboard-sim": "node breadboard-sim.mjs http://localhost:4317/ output/breadboard-sim",
     "ne555-sim": "node ne555-sim.mjs http://localhost:4317/ output/ne555-sim",
-    "results-export": "node results-export.mjs http://localhost:4317/ output/results-export"
+    "results-export": "node results-export.mjs http://localhost:4317/ output/results-export",
+    "decisions": "node decisions.mjs http://localhost:4317/ output/decisions"
   },
   "devDependencies": {
     "playwright-core": "^1.66.0"

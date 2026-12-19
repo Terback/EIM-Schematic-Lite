@@ -2,7 +2,7 @@
   "format": "schematic-lite",
   "version": 1,
   "app": "EIM Schematic Lite",
-  "savedAt": "2026-12-19T00:25:12.125Z",
+  "savedAt": "2026-12-19T04:26:14.480Z",
   "settings": {
     "theme": "monochrome",
     "gridSize": 10,
@@ -244,7 +244,7 @@
   ],
   "wires": [
     {
-      "id": "w_mxtoe1f5adrtsk2",
+      "id": "w_mxtx00mbybim6k2",
       "a": {
         "x": 470,
         "y": 200
@@ -261,7 +261,7 @@
       }
     },
     {
-      "id": "w_mxtoe1f5ymvh4k3",
+      "id": "w_mxtx00mb7qwzwk3",
       "a": {
         "x": 460,
         "y": 200
@@ -272,7 +272,7 @@
       }
     },
     {
-      "id": "w_mxtoe1f5hnf8uk4",
+      "id": "w_mxtx00mbyh359k4",
       "a": {
         "x": 460,
         "y": 380
@@ -289,7 +289,7 @@
       }
     },
     {
-      "id": "w_mxtoe1f5e98a8k5",
+      "id": "w_mxtx00mbtiepik5",
       "a": {
         "x": 470,
         "y": 220
@@ -306,7 +306,7 @@
       }
     },
     {
-      "id": "w_mxtoe1f52k9evk6",
+      "id": "w_mxtx00mba4m6vk6",
       "a": {
         "x": 450,
         "y": 220
@@ -317,7 +317,7 @@
       }
     },
     {
-      "id": "w_mxtoe1f5cpngmk7",
+      "id": "w_mxtx00mbs1dowk7",
       "a": {
         "x": 450,
         "y": 380
@@ -328,7 +328,7 @@
       }
     },
     {
-      "id": "w_mxtoe1f5ctcvek8",
+      "id": "w_mxtx00mbxw1ewk8",
       "a": {
         "x": 470,
         "y": 230
@@ -345,7 +345,7 @@
       }
     },
     {
-      "id": "w_mxtoe1f5u5yj5k9",
+      "id": "w_mxtx00mbtn9h2k9",
       "a": {
         "x": 440,
         "y": 230
@@ -356,7 +356,7 @@
       }
     },
     {
-      "id": "w_mxtoe1f5h35oeka",
+      "id": "w_mxtx00mbnesbzka",
       "a": {
         "x": 440,
         "y": 320
@@ -367,7 +367,7 @@
       }
     },
     {
-      "id": "w_mxtoe1f54ok1okb",
+      "id": "w_mxtx00mbak1rfkb",
       "a": {
         "x": 640,
         "y": 320
@@ -378,7 +378,7 @@
       }
     },
     {
-      "id": "w_mxtoe1f5kxs58kc",
+      "id": "w_mxtx00mbwoo2mkc",
       "a": {
         "x": 560,
         "y": 380
@@ -395,7 +395,7 @@
       }
     },
     {
-      "id": "w_mxtoe1f5na0hskd",
+      "id": "w_mxtx00mb2ec7okd",
       "a": {
         "x": 640,
         "y": 380
@@ -412,7 +412,7 @@
       }
     },
     {
-      "id": "w_mxtoe1f5av3vfke",
+      "id": "w_mxtx00mbhm34bke",
       "a": {
         "x": 480,
         "y": 200
@@ -429,7 +429,7 @@
       }
     },
     {
-      "id": "w_mxtoe1f5r14rmkf",
+      "id": "w_mxtx00mblj1c8kf",
       "a": {
         "x": 520,
         "y": 200
@@ -440,7 +440,7 @@
       }
     },
     {
-      "id": "w_mxtoe1f5v191rkh",
+      "id": "w_mxtx00mb9sho8kh",
       "a": {
         "x": 520,
         "y": 220
@@ -451,7 +451,7 @@
       }
     },
     {
-      "id": "w_mxtoe1f5d9bf7kj",
+      "id": "w_mxtx00mboppomkj",
       "a": {
         "x": 520,
         "y": 230
@@ -468,7 +468,7 @@
       }
     },
     {
-      "id": "w_mxtoe1f5dpd83kg",
+      "id": "w_mxtx00mbvaqifkg",
       "a": {
         "x": 480,
         "y": 220
@@ -485,7 +485,7 @@
       }
     },
     {
-      "id": "w_mxtoe1f5qfmfvki",
+      "id": "w_mxtx00mbb68taki",
       "a": {
         "x": 480,
         "y": 230
@@ -502,7 +502,7 @@
       }
     },
     {
-      "id": "w_mxtoe1f5qbk88kl",
+      "id": "w_mxtx00mbr3zlrkl",
       "a": {
         "x": 640,
         "y": 460
@@ -540,7 +540,7 @@
       "kind": "text",
       "x": 100,
       "y": 535,
-      "text": "Press Run (Transient). WAV generates a 1 kHz sine of amplitude 2 V; CH1 watches the input, CH2 the output.",
+      "text": "Press Run (Transient). WAV generates a 1 kHz sine of amplitude 2 Vpk (4 Vpp); CH1 watches the input, CH2 the output.",
       "size": 10,
       "rotation": 0,
       "color": "#334155"

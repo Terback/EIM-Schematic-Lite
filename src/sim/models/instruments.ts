@@ -14,7 +14,8 @@
 //    0.1 Hz–1 MHz, amplitude [−4.0 V, 4.0 V], DC bias [−4.0 V, 4.0 V] on WAV; oscilloscope CH1 /
 //    CH2 1 MΩ input impedance, DC coupling, max input 30 V pk-pk ("higher … will be clipped");
 //    fixed DC outputs +5 V, −5 V (50 mA), +3.3 V (200 mA); the header's ground pins are common.
-//    The screen labels the amplitude "Amplitude … V": it is the (signed) peak value.
+//    The screen labels the amplitude "Amplitude … V": modelled as the (signed) PEAK value, Vpk
+//    (offset ± amplitude, Vpp = 2 × Vpk). Convention only: not verified on a physical Zoolark.
 
 import type { ComponentInstance, MeasurementMode, SimBinding, SymbolDef, ZoolarkWave } from '../../types';
 import { megoVoltageInRange, MEGO_MAX_V, MEGO_MIN_V, resolveConfig } from '../../editor/instruments';
@@ -89,7 +90,7 @@ export function zoolarkWave(c: ComponentInstance): { ok: true; wave: Wave } | { 
   const amp = num(cfg.amplitude);
   const f = num(cfg.frequency) * (UNIT_SCALE[cfg.frequencyUnit] ?? NaN);
   const off = num(cfg.dcOffset);
-  if (!Number.isFinite(amp) || Math.abs(amp) > ZOOLARK_MAX_AMPLITUDE) errors.push(`amplitude must be from −${ZOOLARK_MAX_AMPLITUDE} V to ${ZOOLARK_MAX_AMPLITUDE} V (set: ${cfg.amplitude} V)`);
+  if (!Number.isFinite(amp) || Math.abs(amp) > ZOOLARK_MAX_AMPLITUDE) errors.push(`amplitude must be from −${ZOOLARK_MAX_AMPLITUDE} to ${ZOOLARK_MAX_AMPLITUDE} Vpk (set: ${cfg.amplitude} Vpk)`);
   if (!Number.isFinite(f) || f < ZOOLARK_MIN_F || f > ZOOLARK_MAX_F) errors.push(`frequency must be from 0.1 Hz to 1 MHz (set: ${cfg.frequency} ${cfg.frequencyUnit})`);
   if (!Number.isFinite(off) || Math.abs(off) > ZOOLARK_MAX_OFFSET) errors.push(`DC offset must be from −${ZOOLARK_MAX_OFFSET} V to ${ZOOLARK_MAX_OFFSET} V (set: ${cfg.dcOffset} V)`);
   if (errors.length) return { ok: false, errors };

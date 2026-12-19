@@ -15,12 +15,13 @@ import { create } from 'zustand';
 import { useEditor } from '../../store/editorStore';
 import type { ComponentInstance, SchematicDoc } from '../../types';
 import type { PlotView } from './waveData';
-import { updateComponent } from '../../editor/tools/docOps';
+import { swapSymbol, updateComponent } from '../../editor/tools/docOps';
+import { BUILTIN_BY_ID } from '../../library/builtin/symbols';
 import { finishDc, warmStart, type SimResult } from '../analyze';
 import { finishTran, MAX_POINTS, pointAt, snapshotAt, tranSettings, type TranRun } from '../transient';
 import { tranAsync, type TranJob } from '../worker/client';
 import { compileDc, simBindingOf, type Compiled } from '../models/compile';
-import type { Netlist } from '../netlist/types';
+import type { Diagnostic, Netlist } from '../netlist/types';
 import { solveAsync } from '../worker/client';
 import { netlistOf } from './netUi';
 import { toggleProbe } from '../probes';
@@ -434,4 +435,20 @@ export function probeClick(raw: Point, hit: Hit | null, pickWorld: number): void
     return;
   }
   s.commit(toggleProbe(s.doc, { kind: 'voltage', component: t.component, pin: t.pin }));
+}
+
+// ───────────── Offered repairs ─────────────
+
+/**
+ * Apply a repair a diagnostic offers (only on the user's click): restore the built-in symbol for
+ * unchanged copies that lost their model. One undoable step; pins are identical, so no wire moves.
+ */
+export function applyFix(fix: NonNullable<Diagnostic['fix']>): void {
+  const s = useEditor.getState();
+  const sym = BUILTIN_BY_ID[fix.symbol];
+  if (fix.kind !== 'restore-builtin' || !sym) return;
+  const ids = fix.components.filter((id) => s.doc.components.some((c) => c.id === id));
+  if (!ids.length) return;
+  s.commit(swapSymbol(s.doc, ids, sym, s.getSym));
+  s.showToast(`Restored ${sym.name}`);
 }

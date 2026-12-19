@@ -40,6 +40,12 @@ export const megoVoltageInRange = (v: unknown): v is number =>
   typeof v === 'number' && Number.isFinite(v) && v >= MEGO_MIN_V && v <= MEGO_MAX_V;
 
 /** Settings with every default filled in. */
+/**
+ * Zoolark's amplitude is a PEAK value (Vpk): the waveform swings offset ± amplitude, so
+ * Vpp = 2 × Vpk. This is the simulation's convention, read from the TG491 documentation (a signed
+ * range labelled in V); it has not been verified against a physical Zoolark yet.
+ */
+export const ZOOLARK_AMPLITUDE_NOTE = 'Peak amplitude in Vpk (not peak-to-peak): the output swings offset ± amplitude, so Vpp = 2 × Vpk. Simulation convention, not yet verified against a physical Zoolark.';
 export interface ResolvedConfig {
   outputVoltage: number;
   instrumentMode: ZoolarkMode;

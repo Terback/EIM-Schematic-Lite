@@ -6,6 +6,7 @@ import {
   VOLTAGE_PRESETS,
   ZOOLARK_MODES,
   ZOOLARK_WAVES,
+  ZOOLARK_AMPLITUDE_NOTE,
   MEGO_MAX_V,
   MEGO_MIN_V,
   dualDisplayText,
@@ -106,9 +107,9 @@ export function InstrumentFields({
                 </button>
               ))}
             </div>
-            <span>Amplitude</span>
-            <input className="input" value={cfg.amplitude} onChange={(e) => onChange({ amplitude: e.target.value })} data-testid="inst-amplitude" />
-            <span>V</span>
+            <span title={ZOOLARK_AMPLITUDE_NOTE}>Amplitude (peak)</span>
+            <input className="input" value={cfg.amplitude} onChange={(e) => onChange({ amplitude: e.target.value })} title={ZOOLARK_AMPLITUDE_NOTE} data-testid="inst-amplitude" />
+            <span title={ZOOLARK_AMPLITUDE_NOTE} data-testid="inst-amplitude-unit">Vpk</span>
             <span>Frequency</span>
             <input className="input" value={cfg.frequency} onChange={(e) => onChange({ frequency: e.target.value })} data-testid="inst-frequency" />
             <select
