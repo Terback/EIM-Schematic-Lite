@@ -18,7 +18,9 @@ import type { PlotView } from './waveData';
 import { swapSymbol, updateComponent } from '../../editor/tools/docOps';
 import { BUILTIN_BY_ID } from '../../library/builtin/symbols';
 import { finishDc, warmStart, type SimResult } from '../analyze';
-import { finishTran, MAX_POINTS, pointAt, snapshotAt, tranSettings, type TranRun } from '../transient';
+import { finishTran, MAX_POINTS, playbackSnapshot, pointAt, snapshotAt, tranSettings, type TranRun } from '../transient';
+import { playbackLocked, usePlayback } from '../playback/lock';
+import { ledWindow } from '../playback/timing';
 import { tranAsync, type TranJob } from '../worker/client';
 import { compileDc, simBindingOf, type Compiled } from '../models/compile';
 import type { Diagnostic, Netlist } from '../netlist/types';
@@ -32,7 +34,8 @@ import { worldToLocal } from '../../editor/geometry/orientation';
 import { zoolarkWave } from '../models/instruments';
 import { MEASUREMENT_MODES, MEGO_MAX_V, MEGO_MIN_V, configErrors, instrumentType, resolveConfig, storedConfig, type ResolvedConfig } from '../../editor/instruments';
 
-export type SimRun = SimResult & { nl: Netlist; compiled: Compiled };
+/** `playT`: the playback time these values belong to (Simulation Playback only). */
+export type SimRun = SimResult & { nl: Netlist; compiled: Compiled; playT?: number };
 
 interface SimState {
   running: boolean;
@@ -83,10 +86,18 @@ function cancelTran() {
   tranTimer = null;
 }
 
-/** Schematic values shown for a transient run: at cursor A, else at the end. */
+/**
+ * Schematic values shown for a transient run: at the playback time while Simulation Playback is
+ * active (LEDs averaged over the visual window), else at cursor A, else at the end.
+ */
 function tranSnapshot(run: TranRun): SimRun {
   const { cursorA } = useSim.getState();
   const tr = run.tran;
+  const pb = usePlayback.getState();
+  if (pb.mode !== 'idle' && tr && tr.points > 1) {
+    const dur = tr.t[tr.points - 1] - tr.t[0];
+    return { ...playbackSnapshot(run, pb.t, ledWindow(dur, pb.speed)), nl: run.nl, compiled: run.compiled, playT: pb.t };
+  }
   const k = !tr ? 0 : cursorA === null ? tr.points - 1 : pointAt(tr, cursorA);
   return { ...snapshotAt(run, k), nl: run.nl, compiled: run.compiled };
 }
@@ -105,6 +116,12 @@ export function setCursor(which: 'a' | 'b', t: number | null) {
   useSim.setState(which === 'a' ? { cursorA: t } : { cursorB: t });
   const run = useSim.getState().tran;
   if (which === 'a' && run && useSim.getState().analysis === 'tran') useSim.setState({ result: tranSnapshot(run) });
+}
+
+/** Show the values of the current transient run again (playback time, cursor A or the end). */
+export function showRunValues() {
+  const s = useSim.getState();
+  if (s.running && s.analysis === 'tran' && s.tran) useSim.setState({ result: tranSnapshot(s.tran) });
 }
 
 function recomputeTran(nl: Netlist, compiled: Compiled) {
@@ -253,6 +270,7 @@ const modelOf = (c: ComponentInstance) => simBindingOf(useEditor.getState().getS
 
 /** Toggle a switch (SPST open / closed, SPDT throw, slide switch knob): an ordinary undoable document edit. */
 export function toggleSwitch(id: string): boolean {
+  if (playbackLocked()) return false;
   const s = useEditor.getState();
   const c = s.doc.components.find((x) => x.id === id);
   if (!c) return false;
@@ -276,6 +294,7 @@ export function toggleSwitch(id: string): boolean {
 
 /** Set a potentiometer's wiper (0–100 %); `base` = document before a slider drag (one history step). */
 export function setWiper(id: string, pct: number, transient = false) {
+  if (playbackLocked()) return;
   const s = useEditor.getState();
   const c = s.doc.components.find((x) => x.id === id);
   if (!c) return;
@@ -288,6 +307,7 @@ export function setWiper(id: string, pct: number, transient = false) {
 }
 
 export function press(id: string) {
+  if (playbackLocked()) return;
   const p = new Set(useSim.getState().pressed);
   if (p.has(id)) return;
   p.add(id);
@@ -352,6 +372,7 @@ export const VEGO_DIAL = { x: -0.7, y: 4, r: 37 };
 
 /** Switch an instrument's power (runtime only, like pressing MEGO's button). */
 export function togglePower(id: string) {
+  if (playbackLocked()) return;
   const off = new Set(useSim.getState().off);
   if (off.has(id)) off.delete(id);
   else off.add(id);
@@ -370,6 +391,7 @@ export function setInstrument(id: string, patch: Partial<ResolvedConfig>, transi
   const sym = c && s.getSym(c.symbolId);
   const type = instrumentType(sym);
   if (!c || !sym || !type) return 'Not an instrument.';
+  if (playbackLocked()) return 'Stop the playback to change settings.';
   const prev = resolveConfig(c.config, sym);
   const next = { ...prev, ...patch };
   const errors = configErrors(type, next, prev);

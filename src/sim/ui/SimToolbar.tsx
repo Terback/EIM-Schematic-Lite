@@ -5,6 +5,7 @@ import { useEditor } from '../../store/editorStore';
 import { analysisOf, withSimSetup } from '../setup';
 import { toggleSim, useSim } from './simStore';
 import { SetupFields } from './WaveViewer';
+import { usePlayback } from '../playback/lock';
 
 const btn = (active: boolean, tone: 'run' | 'stop' | 'tool') =>
   `flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-[12.5px] font-medium transition-colors min-[1000px]:h-[38px] ${
@@ -23,6 +24,7 @@ export function SimToolbar() {
   const setTool = useEditor((s) => s.setTool);
   const analysis = useEditor((s) => analysisOf(s.doc));
   const label = analysis === 'tran' ? 'Transient' : 'DC';
+  const replaying = usePlayback((s) => s.mode !== 'idle');
   return (
     <div className="flex items-center gap-0.5" data-testid="sim-toolbar">
       <button
@@ -52,6 +54,7 @@ export function SimToolbar() {
       <select
         className="h-7 shrink-0 rounded-md border border-slate-200 bg-white px-1 text-[12px] text-slate-700 hover:border-slate-300 focus:border-blue-400 focus:outline-none"
         value={analysis}
+        disabled={replaying}
         onChange={(e) => {
           const s = useEditor.getState();
           s.commit(withSimSetup(s.doc, { analysis: e.target.value === 'tran' ? 'tran' : undefined }));

@@ -23,6 +23,9 @@ import { rasterizeSvg } from '../../export/exporters';
 import { downloadBlob } from '../../persistence/projectFiles';
 import { buildWaveformSvg, resultsStatus, type ResultsInput } from '../export/results';
 import { waveformCsv } from './waveData';
+import { PlaybackBar, Playhead } from '../playback/PlaybackBar';
+import { usePlayback } from '../playback/lock';
+import { shows } from '../../share/embed';
 
 const PANEL_RIGHT = 344; // the results panel (320 px) and margins
 const MIN_H = 200;
@@ -152,6 +155,8 @@ function Viewer() {
           </button>
         </span>
       </div>
+      {/* Embeds show playback only when the link asks for it (show=playback); it never autoplays. */}
+      {!collapsed && tr && shows('playback') && <PlaybackBar />}
       {!collapsed && (
         <>
           {rows.length === 0 ? (
@@ -233,7 +238,10 @@ export function SetupFields({ prefix = 'wave', stacked = false }: { prefix?: str
   };
   const autoStop = run?.settings.autoStop ? run.settings.stop : undefined;
   const autoStep = run?.settings.autoStep ? run.settings.maxStep : undefined;
+  // Locked while a run is replayed: a new setting would start a new run (Simulation Playback).
+  const locked = usePlayback((s) => s.mode !== 'idle');
   return (
+    <fieldset disabled={locked} className="contents" data-testid={`${prefix}-setup-fields`}>
     <span className={stacked ? 'grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-2' : 'flex items-center gap-2'}>
       <TimeField label="Duration" value={setup?.stop} auto={autoStop} onSet={(v) => set({ stop: v })} testid={`${prefix}-duration`} stacked={stacked} />
       <TimeField label="Max step" value={setup?.maxStep} auto={autoStep} onSet={(v) => set({ maxStep: v })} testid={`${prefix}-maxstep`} stacked={stacked} />
@@ -253,6 +261,7 @@ export function SetupFields({ prefix = 'wave', stacked = false }: { prefix?: str
         </select>
       </label>
     </span>
+    </fieldset>
   );
 }
 
@@ -527,6 +536,7 @@ function Plot(props: {
         </g>
         {cursorLine(cursorA, 'A')}
         {cursorLine(cursorB, 'B')}
+        <Playhead x={xOf} top={M.t} height={ph} t0={t0} t1={t1} />
       </svg>
     </div>
   );

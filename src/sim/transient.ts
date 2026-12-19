@@ -9,7 +9,7 @@ import type { GetSym } from '../editor/tools/docOps';
 import type { DcSolution } from './engine/dc';
 import { fmtTime, solveTran, type TranResult } from './engine/tran';
 import { compileDc, type Compiled, type PartModel, type SimRuntime } from './models/compile';
-import { LED_MAX, LED_MAX_REVERSE } from './models/catalog';
+import { LED_IF, LED_MAX, LED_MAX_REVERSE } from './models/catalog';
 import { formatSi } from './models/values';
 import { extractNetlist } from './netlist/extract';
 import { terminalKey } from './netlist/identity';
@@ -253,6 +253,39 @@ export function snapshotAt(run: TranRun, k: number): SimResult {
   const res = finishDc(run.nl, run.compiled, sol);
   // Rating diagnostics of one instant are replaced by those of the whole run.
   return { ...res, diagnostics: run.diagnostics };
+}
+
+/**
+ * Simulation Playback (V2): the state at time t of a finished run, with every LED's brightness
+ * averaged over the simulated window [t − window, t] (time-weighted, trapezoidal over the computed
+ * points), so a fast on / off pattern shows its visible average instead of an aliased flicker.
+ * All other values are the computed values at the last point with time ≤ t (never interpolated).
+ */
+export function playbackSnapshot(run: TranRun, t: number, window: number): SimResult {
+  const tr = run.tran;
+  if (!tr || tr.points === 0) return snapshotAt(run, 0);
+  const k = pointAt(tr, t);
+  const res = snapshotAt(run, k);
+  const j0 = window > 0 ? pointAt(tr, t - window) : k;
+  if (k - j0 < 1) return res;
+  const ec = tr.elementCount;
+  for (const pm of run.compiled.parts.values()) {
+    if (!pm.led || !pm.main) continue;
+    const r = res.parts.get(pm.component);
+    if (!r || r.state !== 'ok' || r.brightness === undefined) continue;
+    const terms = pm.pinCurrent[pm.main[0]] ?? [];
+    const cur = (j: number) => terms.reduce((s, x) => s + x.sign * tr.i[j * ec + x.el], 0);
+    let area = 0;
+    let prev = cur(j0);
+    for (let j = j0 + 1; j <= k; j++) {
+      const c = cur(j);
+      area += 0.5 * (prev + c) * (tr.t[j] - tr.t[j - 1]);
+      prev = c;
+    }
+    const span = tr.t[k] - tr.t[j0];
+    if (span > 0) r.brightness = Math.max(0, Math.min(1, area / span / LED_IF));
+  }
+  return res;
 }
 
 // ───────────── Traces ─────────────

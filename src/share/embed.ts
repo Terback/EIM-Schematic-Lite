@@ -14,11 +14,12 @@
 import { create } from 'zustand';
 import type { SchematicDoc } from '../types';
 import { appUrl } from './shareLink';
+import { playbackLocked } from '../sim/playback/lock';
 
 export type EmbedMode = 'viewer' | 'interactive' | 'editor';
 export const EMBED_MODES: EmbedMode[] = ['viewer', 'interactive', 'editor'];
 
-export const EMBED_SHOW = ['schematic', 'breadboard', 'explanation', 'sim', 'instruments', 'waves', 'results', 'open'] as const;
+export const EMBED_SHOW = ['schematic', 'breadboard', 'explanation', 'sim', 'instruments', 'waves', 'playback', 'results', 'open'] as const;
 export type EmbedShow = (typeof EMBED_SHOW)[number];
 export const SHOW_LABELS: Record<EmbedShow, string> = {
   schematic: 'Schematic',
@@ -27,6 +28,7 @@ export const SHOW_LABELS: Record<EmbedShow, string> = {
   sim: 'Simulation controls',
   instruments: 'Instrument controls',
   waves: 'Waveforms',
+  playback: 'Simulation playback',
   results: 'Measurement results',
   open: 'Open in Circuit Studio',
 };
@@ -79,15 +81,15 @@ interface EmbedState {
 export const useEmbed = create<EmbedState>(() => ({ cfg: null, title: '', payload: null, snapshot: null, error: null }));
 
 export const embedConfig = () => useEmbed.getState().cfg;
-/** The drawing cannot be edited (embed viewer / interactive). */
+/** The drawing cannot be edited (embed viewer / interactive, or Simulation Playback active). */
 export const readOnly = () => {
   const c = embedConfig();
-  return !!c && c.mode !== 'editor';
+  return (!!c && c.mode !== 'editor') || playbackLocked();
 };
-/** Circuit controls (switches, buttons, instruments) can be operated. */
+/** Circuit controls (switches, buttons, instruments) can be operated (never during playback). */
 export const controlsEnabled = () => {
   const c = embedConfig();
-  return !c || c.mode !== 'viewer';
+  return (!c || c.mode !== 'viewer') && !playbackLocked();
 };
 export const shows = (s: EmbedShow) => {
   const c = embedConfig();

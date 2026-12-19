@@ -6,6 +6,8 @@ import { POWER_CATEGORY } from '../../library/builtin/symbols';
 import { newProject, openProject, saveProject } from '../../persistence/projectFiles';
 import { readOnly } from '../../share/embed';
 import { toggleNetHighlight } from '../../sim/ui/netUi';
+import { playbackLocked } from '../../sim/playback/lock';
+import { stop as stopPlayback, togglePlay } from '../../sim/playback/playback';
 
 function isTyping(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
@@ -28,6 +30,13 @@ export function useShortcuts() {
       // V2 read-only embed: only view keys (fit, zoom); nothing edits the drawing.
       if (readOnly()) {
         if (ctrl || e.altKey) return;
+        // Simulation Playback: Space plays / pauses, Esc stops (and restores editing).
+        if (playbackLocked() && (key === ' ' || key === 'escape')) {
+          e.preventDefault();
+          if (key === ' ') togglePlay();
+          else stopPlayback();
+          return;
+        }
         if (key === 'home') {
           e.preventDefault();
           A.fitAll();

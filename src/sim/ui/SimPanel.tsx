@@ -19,6 +19,7 @@ import { instPanelText, vegoText } from '../instrumentReadings';
 import { analysisOf, withSimSetup } from '../setup';
 import { controlsEnabled, embedConfig, shows } from '../../share/embed';
 import { fmtT } from './plot';
+import { usePlayback } from '../playback/lock';
 
 const SEVERITY_LABEL: Record<Severity, string> = { error: 'Error', warning: 'Warning', info: 'Note' };
 
@@ -28,6 +29,9 @@ export function SimPanel() {
   const ms = useSim((s) => s.ms);
   const pressed = useSim((s) => s.pressed);
   const analysis = useSim((s) => s.analysis);
+  // Playback locks the controls (controlsEnabled) and changes which instant is shown.
+  const playMode = usePlayback((s) => s.mode);
+  const playT = useSim((s) => s.result?.playT);
   const tranRun = useSim((s) => s.tran);
   const progress = useSim((s) => s.progress);
   const cursorA = useSim((s) => s.cursorA);
@@ -51,7 +55,9 @@ export function SimPanel() {
         ? 'Starting…'
         : !res.stats.elements
           ? 'Nothing to simulate'
-          : cursorA !== null
+          : playMode !== 'idle' && playT !== undefined
+            ? `playback at t = ${fmtT(playT, 3)}`
+            : cursorA !== null
             ? `values at A = ${fmtT(cursorA)}`
             : `values at t = ${fmtT(tranEnd)}`
     : !res
@@ -240,7 +246,11 @@ export function SimPanel() {
           )}
           </fieldset>
           <p className="px-2 pb-1 pt-2 text-[11px] text-slate-400">
-            {analysis === 'tran' ? 'Ideal models · transient · values at cursor A, else the end of the run · not saved' : 'Ideal models · DC operating point · values are not saved'}
+            {analysis === 'tran'
+              ? playMode !== 'idle' && playT !== undefined
+                ? `Ideal models · playback at ${fmtT(playT, 3)} (instantaneous; LEDs averaged) · controls locked until Stop`
+                : 'Ideal models · transient · values at cursor A, else the end of the run · not saved'
+              : 'Ideal models · DC operating point · values are not saved'}
           </p>
         </div>
       )}

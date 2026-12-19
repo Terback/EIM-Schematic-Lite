@@ -60,7 +60,7 @@ const probe = (id: string, pin: string, ref: string) => ({ id: `scope-${pin}`, k
  * What Zoolark `id` shows: from the transient run, or flat lines at the DC operating point.
  * `period` = the generator's period when known (sets the time base to about three periods).
  */
-export function scopeView(id: string, res: SimResult | null, run: TranRun | null, period?: number): ScopeView | null {
+export function scopeView(id: string, res: SimResult | null, run: TranRun | null, period?: number, until?: number): ScopeView | null {
   const z = res?.parts.get(id)?.inst?.zoolark;
   if (!z) return null;
   const tr = run?.tran;
@@ -73,10 +73,14 @@ export function scopeView(id: string, res: SimResult | null, run: TranRun | null
   const y1 = z.ch1 !== undefined ? probeTrace(run, probe(id, 'ch1', 'gnd-ch1'))?.y : undefined;
   const y2 = z.ch2 !== undefined ? probeTrace(run, probe(id, 'ch2', 'gnd-ch2'))?.y : undefined;
   const t = tr.t.subarray(0, tr.points);
-  const end = t[t.length - 1];
+  const runEnd = t[t.length - 1];
+  // Playback (`until`): the screen shows the run up to the playback time only. The time base is
+  // chosen from the whole run, so a slow signal rolls across the screen as it is replayed and a
+  // repetitive one stays triggered; nothing after `until` is drawn.
+  const end = until === undefined ? runEnd : Math.min(runEnd, Math.max(t[1], until));
   let T = period && Number.isFinite(period) && period > 0 ? period : NaN;
-  if (!Number.isFinite(T) && y1) T = 1 / measure(t, y1, end / 2).frequency;
-  const span = Number.isFinite(T) && T > 0 ? Math.min(3 * T, end) : end;
+  if (!Number.isFinite(T) && y1) T = 1 / measure(t, y1, runEnd / 2).frequency;
+  const span = Number.isFinite(T) && T > 0 ? Math.min(3 * T, runEnd) : runEnd;
   const tdiv = Math.min(SCOPE_TDIV_MAX, Math.max(SCOPE_TDIV_MIN, niceUp(span / SCOPE_HDIV)));
   const width = tdiv * SCOPE_HDIV;
   let t0 = Math.max(0, end - width);
@@ -94,7 +98,7 @@ export function scopeView(id: string, res: SimResult | null, run: TranRun | null
   }
   const t1 = Math.min(end, t0 + width);
   const k0 = pointAt(tr, t0);
-  const k1 = Math.min(t.length - 1, pointAt(tr, t1) + 1);
+  const k1 = until === undefined ? Math.min(t.length - 1, pointAt(tr, t1) + 1) : Math.max(k0 + 1, pointAt(tr, t1));
   const ts = t.subarray(k0, k1 + 1);
   const chan = (y: Float64Array | undefined): ScopeChannel | undefined => {
     if (!y) return undefined;

@@ -261,3 +261,22 @@ describe('standalone waveform export', () => {
     expect(csv).toBe('time (s),"V(a, ""b"") (V)"\r\n0,1\r\n0.001,\r\n');
   });
 });
+
+describe('Simulation Playback snapshot export (static, no animation)', () => {
+  it('labels the playback instant as instantaneous and rating warnings as whole-run, marks the plot', async () => {
+    const { playbackSnapshot } = await import('./transient');
+    const doc = load('23-555-astable');
+    const ri = tranInput(doc);
+    const t = 1.2;
+    const result = { ...playbackSnapshot(ri.tran, t, 0.01), nl: ri.tran.nl, compiled: ri.tran.compiled, playT: t };
+    const svg = buildResultsSvg(doc, opts(), { ...ri, result }, ALL)!.svg;
+    expect(svg).toContain('at playback time 1.2 s (instantaneous');
+    expect(svg).toContain('worst case over the whole run');
+    expect(svg).toContain('data-sim="playhead" data-t="1.2"');
+    // Without playback: unchanged labels, no playhead.
+    const plain = buildResultsSvg(doc, opts(), ri, ALL)!.svg;
+    expect(plain).not.toContain('playback');
+    expect(plain).not.toContain('data-sim="playhead"');
+    expect(plain).toContain('at the end of the run');
+  });
+});

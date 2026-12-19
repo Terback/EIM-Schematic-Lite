@@ -703,7 +703,7 @@ export function SchematicCanvas() {
         ...(simRunning
           ? {
               simBody: (c: ComponentInstance, sym: SymbolDef) => simBody(c, sym, pressed),
-              simLive: (c: ComponentInstance, sym: SymbolDef) => simLive(c, sym, simResult, simTran, simOff),
+              simLive: (c: ComponentInstance, sym: SymbolDef) => simLive(c, sym, simResult, simTran, simOff, simResult?.playT),
             }
           : {}),
       }),

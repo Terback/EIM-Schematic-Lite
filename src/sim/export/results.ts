@@ -79,8 +79,11 @@ export type ResultsStatus = 'none' | 'running' | 'outdated' | 'failed' | 'ok';
 export interface ResultsInput {
   status: ResultsStatus;
   analysis: 'dc' | 'tran';
-  /** DC result, or the transient snapshot shown on the schematic (cursor A, else the end). */
-  result: (SimResult & { nl: Netlist; compiled: Compiled }) | null;
+  /**
+   * DC result, or the transient snapshot shown on the schematic (cursor A, else the end; with
+   * `playT`, the Simulation Playback instant: a static snapshot of that time).
+   */
+  result: (SimResult & { nl: Netlist; compiled: Compiled; playT?: number }) | null;
   tran: TranRun | null;
   pressed: ReadonlySet<string>;
   off: ReadonlySet<string>;
@@ -92,6 +95,13 @@ export interface ResultsInput {
   progress?: number | null;
   /** Shown in the summary (the caller's clock; omitted in tests for deterministic output). */
   generatedAt?: string;
+}
+
+/** Where the circuit values come from (export labels): instantaneous values at one time point. */
+function valuesWhen(ri: ResultsInput): string {
+  const p = ri.result?.playT;
+  if (p !== undefined) return `at playback time ${fmtT(p)} (instantaneous; LED brightness averaged over the visible playback window)`;
+  return ri.cursorA !== null ? `at cursor A (${fmtT(ri.cursorA)})` : 'at the end of the run';
 }
 
 /** Status of the session's results for the current document. */
@@ -289,6 +299,8 @@ export interface WavePlotInput {
   yA: YScale | null;
   cursorA: number | null;
   cursorB: number | null;
+  /** Simulation Playback instant of the snapshot (marked in the plot), if any. */
+  playT?: number;
 }
 
 /** Plot input from a run and the viewer's view (whole run and automatic scales without one). */
@@ -310,6 +322,7 @@ export function wavePlotInput(doc: SchematicDoc, getSym: ExportOptions['getSym']
     yA: yScaleFor(shown, 'A', ri.view?.adiv ?? null),
     cursorA: ri.cursorA,
     cursorB: ri.cursorB,
+    playT: ri.result?.playT,
   };
 }
 
@@ -378,6 +391,10 @@ export function wavePlotSvg(w: WavePlotInput, x: number, y: number, width: numbe
         `<rect x="${r2(cx - 7)}" y="${r2(top)}" width="14" height="13" rx="2" fill="#0f172a"/>` +
         `<text x="${r2(cx)}" y="${r2(top + 10)}" text-anchor="middle" font-size="10" font-weight="600" font-family="${SANS}" fill="#ffffff">${name}</text></g>`,
     );
+  }
+  if (w.playT !== undefined && w.playT >= t0 && w.playT <= t1) {
+    const px = xOf(w.playT);
+    parts.push(`<g data-sim="playhead" data-t="${w.playT}"><line x1="${r2(px)}" x2="${r2(px)}" y1="${r2(top)}" y2="${r2(top + ph)}" stroke="#d97706" stroke-width="1.5"/><path d="M${r2(px - 5)} ${r2(top)}h10l-5 6z" fill="#d97706"/></g>`);
   }
   // Legend (traces drawn, in order).
   let lx = x + ml;
@@ -478,7 +495,7 @@ function measurementPanel(doc: SchematicDoc, getSym: ExportOptions['getSym'], ri
       rows.push({ cells: [partName(c, sym), kind, instPanelText(inst, ri.off.has(c.id)) || '—'] });
     }
     if (rows.length) {
-      const when = ri.analysis === 'tran' ? (ri.cursorA !== null ? ` at cursor A (${fmtT(ri.cursorA)})` : ' at the end of the run') : '';
+      const when = ri.analysis === 'tran' ? ` ${valuesWhen(ri)}` : '';
       push(table('Instrument readings', `Idealized EIM instrument models${when}.`, ['Instrument', 'Shows', 'Reading'], rows, x, y + h, Math.min(width, 520), 150));
     }
   }
@@ -498,7 +515,8 @@ function summaryPanel(ri: ResultsInput, x: number, y: number, width: number): Pa
     lines.push(['Maximum step', `${fmtT(s.maxStep)}${s.autoStep ? ' (automatic)' : ''}`]);
     lines.push(['Initial state', s.start === 'zero' ? 'Discharged (0 V, 0 A)' : 'DC operating point']);
     if (run.tran) lines.push(['Time points', `${run.tran.points.toLocaleString('en')}${run.tran.ok ? '' : ` (stopped at ${fmtT(run.tran.failedAt ?? 0)})`}`]);
-    lines.push(['Values on the circuit', ri.cursorA !== null ? `at cursor A (${fmtT(ri.cursorA)})` : 'at the end of the run']);
+    lines.push(['Values on the circuit', valuesWhen(ri)]);
+    if (ri.result?.playT !== undefined) lines.push(['Rating warnings', 'worst case over the whole run (not only this instant)']);
   } else lines.push(['Analysis', 'DC operating point']);
   if (res) {
     lines.push(['Simulated parts', String([...res.parts.values()].filter((p) => p.state === 'ok').length)]);
@@ -556,7 +574,7 @@ export function buildResultsSvg(doc: SchematicDoc, o: ExportOptions, ri: Results
     theme: o.theme,
     getSym: o.getSym,
     ...(ro.states && hasRes ? { simBody: (c: ComponentInstance, sym: SymbolDef) => simBody(c, sym, ri.pressed) } : {}),
-    simLive: (c: ComponentInstance, sym: SymbolDef) => (ro.instruments && hasRes ? simLive(c, sym, res, ri.analysis === 'tran' ? ri.tran : null, ri.off) : withheldLive(c, sym)),
+    simLive: (c: ComponentInstance, sym: SymbolDef) => (ro.instruments && hasRes ? simLive(c, sym, res, ri.analysis === 'tran' ? ri.tran : null, ri.off, res?.playT) : withheldLive(c, sym)),
   });
   const marks: Mark[] = [];
   if (hasRes && ro.states) marks.push(...stateMarks(shown, o.getSym, res!));

@@ -44,7 +44,7 @@ const OVER: Record<string, string> = { 'Ω': '99999000000' };
  * range, idle dashes when there is none); Zoolark in Oscilloscope mode shows the simulated CH1 /
  * CH2 waveforms. Null = the instrument's own display.
  */
-export function simLive(c: ComponentInstance, sym: SymbolDef, res: SimResult | null, run: TranRun | null, off: ReadonlySet<string>): SimLive | null {
+export function simLive(c: ComponentInstance, sym: SymbolDef, res: SimResult | null, run: TranRun | null, off: ReadonlySet<string>, playT?: number | null): SimLive | null {
   const type = sym.instrument?.type;
   if (type === 'mego') return off.has(c.id) ? { display: '' } : null;
   if (type === 'vego') {
@@ -54,7 +54,7 @@ export function simLive(c: ComponentInstance, sym: SymbolDef, res: SimResult | n
     return { config: { showReading: true, displayReading: text } };
   }
   if (type === 'zoolark' && componentConfig(c).instrumentMode === 'oscilloscope' && sym.instrument) {
-    const view = cachedView(c, res, run);
+    const view = cachedView(c, res, run, playT ?? undefined);
     if (view) return { extra: scopeScreen(sym.instrument.display, view, c.mirror) };
     // Never the artwork's illustrative waveform while simulating: say why there is nothing.
     const reason = run && !run.ok ? 'simulation failed' : !res && !run ? 'no simulation result' : 'not simulated';
@@ -65,7 +65,7 @@ export function simLive(c: ComponentInstance, sym: SymbolDef, res: SimResult | n
 
 const views = new WeakMap<object, Map<string, ScopeView | null>>();
 
-function cachedView(c: ComponentInstance, res: SimResult | null, run: TranRun | null): ScopeView | null {
+function cachedView(c: ComponentInstance, res: SimResult | null, run: TranRun | null, until?: number): ScopeView | null {
   const key = run ?? res;
   if (!key) return null;
   let m = views.get(key);
@@ -73,7 +73,9 @@ function cachedView(c: ComponentInstance, res: SimResult | null, run: TranRun | 
   // The generator's frequency sets the time base when WAV drives the circuit.
   const w = res?.parts.get(c.id)?.inst?.zoolark?.wav !== undefined ? zoolarkWave(c) : null;
   const period = w?.ok && w.wave.frequency ? 1 / w.wave.frequency : undefined;
-  const k = `${c.id}|${period ?? ''}`;
-  if (!m.has(k)) m.set(k, scopeView(c.id, res, run, period));
+  const k = `${c.id}|${period ?? ''}|${until ?? ''}`;
+  // Playback asks for a new instant every frame: keep the cache small.
+  if (m.size > 32) m.clear();
+  if (!m.has(k)) m.set(k, scopeView(c.id, res, run, period, until));
   return m.get(k)!;
 }

@@ -218,6 +218,14 @@ await fLow.evaluate(() => document.body.focus());
 await c.keyboard.press('Delete');
 await c.keyboard.press('Control+z');
 check('viewer: drags and keys change nothing', (await fLow.evaluate(() => JSON.stringify(window.__schematic.getState().doc))) === lowBefore);
+// Simulation Playback in a viewer embed: offered, never autoplayed, plays and stops; the drawing stays unchanged.
+check('viewer: playback is offered and idle (no autoplay)', (await fLow.getAttribute('[data-testid=playback-bar]', 'data-mode')) === 'idle');
+await fLow.click('[data-testid=playback-play]');
+await fLow.waitForTimeout(600);
+const embT = Number(await fLow.getAttribute('[data-testid=playback-time]', 'data-t'));
+check('viewer: playback plays', (await fLow.getAttribute('[data-testid=playback-bar]', 'data-mode')) === 'playing' && embT > 0, `t = ${embT}`);
+await fLow.click('[data-testid=playback-stop]');
+check('viewer: playback stops; the drawing is unchanged', (await fLow.getAttribute('[data-testid=playback-bar]', 'data-mode')) === 'idle' && (await fLow.evaluate(() => JSON.stringify(window.__schematic.getState().doc))) === lowBefore);
 const stored = await fLow.evaluate(() => Object.keys(localStorage).filter((k) => k.endsWith(':autosave')));
 check('an embed writes no autosave', stored.length === 0, stored.join(' '));
 

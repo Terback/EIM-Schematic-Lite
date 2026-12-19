@@ -85,3 +85,24 @@ describe('read-only embed modes', () => {
     expect(useEditor.getState().past.length).toBe(1);
   });
 });
+
+describe('Simulation Playback and the embed guards', () => {
+  it('playback makes every mode read-only and locks the controls; stopping restores them', async () => {
+    const { usePlayback } = await import('../sim/playback/lock');
+    useEmbed.setState({ cfg: null });
+    usePlayback.setState({ mode: 'paused' });
+    expect(readOnly()).toBe(true);
+    expect(controlsEnabled()).toBe(false);
+    useEmbed.setState({ cfg: { mode: 'interactive', show: new Set(EMBED_SHOW) } });
+    expect(controlsEnabled()).toBe(false);
+    usePlayback.setState({ mode: 'idle' });
+    expect(controlsEnabled()).toBe(true);
+    useEmbed.setState({ cfg: null });
+    expect(readOnly()).toBe(false);
+  });
+
+  it('old embed links without "playback" in show= do not show it; links without show= do', () => {
+    expect(parseEmbed('?embed=1&mode=viewer&show=schematic,sim,waves')!.show.has('playback')).toBe(false);
+    expect(parseEmbed('?embed=1&mode=viewer')!.show.has('playback')).toBe(true);
+  });
+});

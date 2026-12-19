@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { playbackAllows, playbackLocked } from '../sim/playback/lock';
 import type {
   Clipboard,
   Point,
@@ -263,6 +264,7 @@ export const DEFAULT_SETTINGS: Settings = {
  * the normal application, so editing is unchanged there.
  */
 let commitGuard: ((next: SchematicDoc, prev: SchematicDoc) => boolean) | null = null;
+// V2 Simulation Playback: while a run is replayed the drawing is locked (sim/playback/lock.ts).
 export function setCommitGuard(g: typeof commitGuard) {
   commitGuard = g;
 }
@@ -314,7 +316,7 @@ export const useEditor = create<EditorState>((set, get) => ({
     set((s) => {
       const prev = base ?? s.doc;
       // A refused edit also undoes its live preview (the document before the operation).
-      if (commitGuard && !commitGuard(next, prev)) return prev === s.doc ? {} : { doc: prev };
+      if ((commitGuard && !commitGuard(next, prev)) || !playbackAllows(next, prev)) return prev === s.doc ? {} : { doc: prev };
       // No Connect markers stay consistent in the same undo step: a marker whose pin got a wire
       // (or whose component was deleted) is removed here, whatever operation caused it.
       // Breadboard attachments likewise: a part stays mounted only while all its pins sit in holes
@@ -326,10 +328,12 @@ export const useEditor = create<EditorState>((set, get) => ({
       if (prev === doc) return {};
       return { doc, past: [...s.past, prev].slice(-HISTORY_LIMIT), future: [], dirty: true };
     }),
-  setDocTransient: (doc) => set({ doc }),
+  setDocTransient: (doc) => {
+    if (playbackAllows(doc, get().doc)) set({ doc });
+  },
   undo: () =>
     set((s) => {
-      if (!s.past.length || s.tool.kind === 'move') return {};
+      if (!s.past.length || s.tool.kind === 'move' || playbackLocked()) return {};
       const prev = s.past[s.past.length - 1];
       return {
         doc: prev,
@@ -341,7 +345,7 @@ export const useEditor = create<EditorState>((set, get) => ({
     }),
   redo: () =>
     set((s) => {
-      if (!s.future.length || s.tool.kind === 'move') return {};
+      if (!s.future.length || s.tool.kind === 'move' || playbackLocked()) return {};
       const next = s.future[0];
       return {
         doc: next,
