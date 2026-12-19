@@ -19,6 +19,7 @@ import { useSim, type SimRun } from './simStore';
 import { simBindingOf } from '../models/compile';
 
 import { LED_GLOW } from '../export/results';
+import { placeTags, tagRect } from './tagLayout';
 
 function pinPoint(c: ComponentInstance, sym: SymbolDef, pin: string): Point | null {
   const p = instancePins(c, sym).find((x) => x.id === pin);
@@ -28,10 +29,7 @@ function pinPoint(c: ComponentInstance, sym: SymbolDef, pin: string): Point | nu
 /** A tag: rounded box with text, anchored at `at` (screen-size constant), optionally moved by `off` (world units). */
 function Tag({ at, text, color, z, testId, dim, off, onGrab, onReset }: { at: Point; text: string; color: string; z: number; testId?: string; dim?: boolean; off?: Point; onGrab?: (e: React.PointerEvent) => void; onReset?: (e: React.MouseEvent) => void; }) {
   const fs = 11 / z;
-  const w = (text.length * 6.3 + 10) / z;
-  const h = 16 / z;
-  const x = at.x + 6 / z + (off?.x ?? 0);
-  const y = at.y - h - 6 / z + (off?.y ?? 0);
+  const { x, y, w, h } = tagRect(at, text, z, off);
   // Leader from the anchor to the nearest point of the box.
   const lx = Math.max(x, Math.min(at.x, x + w));
   const ly = Math.max(y, Math.min(at.y, y + h));
@@ -99,12 +97,14 @@ export function SimOverlay() {
         const text = r.model === 'potentiometer' ? r.state2.replace('wiper ', '') : r.model === 'spdt' ? r.state2.replace('common ', '') : r.state2;
         const fs = 10 / z;
         const w = (text.length * 6 + 8) / z;
-        // Below the body; a 555 has a pin and its value there, so inside its (empty) middle instead.
-        const top = r.model === 'timer' ? cy - 7 / z : body.y + body.h + 3 / z;
+        // Below the body. A 555 has its GND pin and value text there (and pin names inside the
+        // body), so its badge starts right of them instead of covering the symbol.
+        const top = body.y + body.h + 3 / z;
+        const bx = r.model === 'timer' ? cx + Math.max(18 / z, 22) + w / 2 : cx;
         out.push(
           <g key={`st${c.id}`} data-testid="sim-state" data-state={r.state2}>
-            <rect x={cx - w / 2} y={top} width={w} height={14 / z} rx={7 / z} fill={on ? '#16a34a' : '#e2e8f0'} />
-            <text x={cx} y={top + 7 / z} textAnchor="middle" dominantBaseline="central" fontSize={fs} fontFamily="system-ui, sans-serif" fill={on ? '#ffffff' : '#334155'}>
+            <rect x={bx - w / 2} y={top} width={w} height={14 / z} rx={7 / z} fill={on ? '#16a34a' : '#e2e8f0'} />
+            <text x={bx} y={top + 7 / z} textAnchor="middle" dominantBaseline="central" fontSize={fs} fontFamily="system-ui, sans-serif" fill={on ? '#ffffff' : '#334155'}>
               {text}
             </text>
           </g>,
@@ -114,6 +114,7 @@ export function SimOverlay() {
   }
 
   // Pinned probes.
+  const tagged: { p: Probe; c: ComponentInstance; at: Point; label: string; value: string | null; color: string }[] = [];
   for (const p of probes) {
     const c = byId.get(p.component);
     if (!c) continue;
@@ -128,6 +129,11 @@ export function SimOverlay() {
     if (!at) continue;
     const label = probeLabel(p, doc, getSym);
     const value = running && res ? probeReading(p, res.nl, res).text : null;
+    tagged.push({ p, c, at, label, value, color });
+  }
+  const tagText = (t: (typeof tagged)[number]) => (t.value === null ? t.label : `${t.label} = ${t.value}`);
+  const offs = placeTags(tagged.map((t) => ({ at: t.at, text: tagText(t), off: t.p.tagOffset })), z);
+  tagged.forEach(({ p, at, label, value, color }, i) => {
     out.push(
       <g key={`pr${p.id}`} data-testid="probe-tag" data-probe={p.id} data-value={value ?? ''}>
         {p.kind === 'voltage' ? (
@@ -135,10 +141,10 @@ export function SimOverlay() {
         ) : (
           <path d={`M${at.x - 4 / z} ${at.y + 4 / z}L${at.x + 4 / z} ${at.y - 4 / z}`} stroke={color} strokeWidth={2.4 / z} strokeLinecap="round" />
         )}
-        <Tag at={at} text={value === null ? label : `${label} = ${value}`} color={color} z={z} dim={value === null} off={p.tagOffset} onGrab={(e) => grabTag(e, p, z)} onReset={(e) => resetTag(e, p)} />
+        <Tag at={at} text={value === null ? label : `${label} = ${value}`} color={color} z={z} dim={value === null} off={offs[i]} onGrab={(e) => grabTag(e, p, z, offs[i])} onReset={(e) => resetTag(e, p)} />
       </g>,
     );
-  }
+  });
 
   // Temporary probe: what is under the mouse (running only, select / probe tools).
   if (running && res && hover && (tool === 'select' || tool === 'probe')) {
@@ -168,14 +174,14 @@ function resetTag(e: React.MouseEvent, p: Probe) {
 }
 
 /** Drag a probe tag: live preview, one undo step at the end. */
-function grabTag(e: React.PointerEvent, p: Probe, z: number) {
+function grabTag(e: React.PointerEvent, p: Probe, z: number, from?: Point) {
   if (e.button !== 0) return;
   e.stopPropagation();
   e.preventDefault();
   const base = useEditor.getState().doc;
   const x0 = e.clientX;
   const y0 = e.clientY;
-  const orig = p.tagOffset ?? { x: 0, y: 0 };
+  const orig = p.tagOffset ?? from ?? { x: 0, y: 0 };
   let moved = false;
   const move = (ev: PointerEvent) => {
     const dx = (ev.clientX - x0) / z;

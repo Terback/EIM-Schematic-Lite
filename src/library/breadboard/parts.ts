@@ -399,7 +399,9 @@ function icPackage(d: IcDevice): SymbolDef {
     name: `${d.title} (DIP-8, physical)`,
     defaultValue: d.part,
     pins: base.pins.map((p) => ({ ...p, name: d.pins[p.id] })),
-    keywords: [...d.keywords, 'dip-8', 'dip8', 'ic', 'chip', 'package', 'physical', 'breadboard'],
+    // The part number is already in the name: repeating it as a keyword would rank the package
+    // above the schematic symbol when searching for the part number (the symbol comes first).
+    keywords: [...d.keywords.filter((k) => k.toLowerCase() !== d.part.toLowerCase()), 'dip-8', 'dip8', 'ic', 'chip', 'package', 'physical', 'breadboard'],
     description: `${d.title} in a DIP-8 package (2.54 mm pitch, 7.62 mm rows): ${pinList}. Straddles the breadboard channel, pin 1 next to the notch. ${d.summary}`,
   };
 }

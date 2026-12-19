@@ -20,6 +20,26 @@ import { analysisOf, withSimSetup } from '../setup';
 import { controlsEnabled, embedConfig, shows } from '../../share/embed';
 import { fmtT } from './plot';
 import { usePlayback } from '../playback/lock';
+import { viewsOf } from '../verify/compare';
+import type { ComponentInstance, SymbolDef } from '../../types';
+
+const viewCache = new WeakMap<SchematicDoc, ReturnType<typeof viewsOf>>();
+
+/**
+ * Rows whose name appears more than once (the same reference in the schematic and in the
+ * breadboard build, as in the Example Library) get their view after the name, so two "Z1" rows
+ * are never confused. The views come from geometric connectivity (cached per document). Call it
+ * on a list already sorted by name: the order is kept (document order for equal names).
+ */
+export function tagViews<T extends { c: ComponentInstance; name: string }>(list: T[], doc: SchematicDoc, getSym: (id: string) => SymbolDef): T[] {
+  const n = new Map<string, number>();
+  for (const x of list) n.set(x.name, (n.get(x.name) ?? 0) + 1);
+  if (![...n.values()].some((k) => k > 1)) return list;
+  let v = viewCache.get(doc);
+  if (!v) viewCache.set(doc, (v = viewsOf(doc, getSym)));
+  const views = v;
+  return list.map((x) => ((n.get(x.name) ?? 0) > 1 ? { ...x, name: `${x.name} · ${views.breadboard.has(x.c.id) ? 'breadboard' : 'schematic'}` } : x));
+}
 
 const SEVERITY_LABEL: Record<Severity, string> = { error: 'Error', warning: 'Warning', info: 'Note' };
 
@@ -68,15 +88,23 @@ export function SimPanel() {
         ? 'No solution'
         : `${res.stats.nodes} ${res.stats.nodes === 1 ? 'node' : 'nodes'} · ${ms < 1 ? '<1' : Math.round(ms)} ms`;
 
-  const controls = doc.components
-    .map((c) => ({ c, model: simBindingOf(getSym(c.symbolId), c)?.model, name: partName(c, getSym(c.symbolId)) }))
-    .filter((x) => x.model === 'switch' || x.model === 'spdt' || x.model === 'slide' || x.model === 'pushbutton' || x.model === 'potentiometer')
-    .sort((a, b) => naturalCompare(a.name, b.name));
+  const controls = tagViews(
+    doc.components
+      .map((c) => ({ c, model: simBindingOf(getSym(c.symbolId), c)?.model, name: partName(c, getSym(c.symbolId)) }))
+      .filter((x) => x.model === 'switch' || x.model === 'spdt' || x.model === 'slide' || x.model === 'pushbutton' || x.model === 'potentiometer')
+      .sort((a, b) => naturalCompare(a.name, b.name)),
+    doc,
+    getSym,
+  );
   const probes = doc.probes ?? [];
-  const instruments = doc.components
-    .map((c) => ({ c, model: simBindingOf(getSym(c.symbolId), c)?.model, name: partName(c, getSym(c.symbolId)) }))
-    .filter((x) => x.model === 'mego' || x.model === 'vego' || x.model === 'zoolark')
-    .sort((a, b) => naturalCompare(a.name, b.name));
+  const instruments = tagViews(
+    doc.components
+      .map((c) => ({ c, model: simBindingOf(getSym(c.symbolId), c)?.model, name: partName(c, getSym(c.symbolId)) }))
+      .filter((x) => x.model === 'mego' || x.model === 'vego' || x.model === 'zoolark')
+      .sort((a, b) => naturalCompare(a.name, b.name)),
+    doc,
+    getSym,
+  );
 
   // V2 embed without results or instrument controls: no panel (probe tags stay on the drawing).
   if (embedConfig() && !shows('results') && !shows('instruments')) return null;

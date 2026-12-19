@@ -1728,3 +1728,53 @@ Not simulation features, but they carry simulation content:
 - **Examples:** LM358 Voltage Follower (DC), Inverting Amplifier, Non-Inverting Amplifier and
   Voltage Comparator (transient), each schematic + build on MEGO 9 V with VEGO / Zoolark, inputs
   inside 0 … 7.5 V and outputs inside the swing (`docs/v2/EXAMPLE_LIBRARY.md`).
+
+## 31. IC library: three representations per device (2026-12-19)
+
+- **One device definition** (`src/library/ics/devices.ts`, `IcDevice`): datasheet pin names, the
+  simulation binding (with `part`, so the model never depends on the value text), supply pins,
+  the datasheet source. Devices: LM358 (TI), MCP6002 (Microchip DS21733), TL072 = TL07xC (TI
+  SLOS080W), LM311 (TI), NE555 (TI).
+- **Representations** (same pin ids = physical pin numbers, same model): A schematic symbol (dual
+  op-amps as units A / B sharing the supply pins), B functional block (model name, pin numbers,
+  meaningful names, both channels), C DIP-8 package (notch, pin-1 mark, model text; seats like
+  every DIP-8). Properties → Representation exchanges them and keeps wires and settings. The library
+  lists one entry per device; search finds the device, Properties reaches the others.
+- **MCP6002:** rail-to-rail input (V− − 0.3 V … V+ + 0.3 V) and output, supply 1.8–6 V,
+  short-circuit current interpolated against the supply (6 mA at 1.8 V, 23 mA at 5.5 V), 1 MHz GBW,
+  0.6 V/µs. Not modelled: offset, bias currents, noise, output resistance detail, temperature.
+- **TL072 (TL07xC):** supply 4.5–40 V (±2.25 … ±20 V), output not rail-to-rail (1.5 V from each
+  rail), inputs must stay above V− + 3 V (up to V+), GBW 5.25 MHz, 20 V/µs. The newer TL072H has
+  different specifications and is not substituted. Not modelled: offset, JFET bias currents,
+  phase reversal outside the input range, noise.
+- **LM311:** a comparator, not an op-amp: the open-loop stage drives an internal NPN whose collector
+  (pin 7) and emitter (pin 1) are separate pins, so the output only sinks; a pull-up is required
+  (warning without one). Output saturation fitted to the datasheet curve (≈ 0.2 V at 8 mA, ≈ 0.8 V
+  at 50 mA), 50 mA collector limit, 40 V collector, 30 V emitter-to-V−, supply 3.5–30 V, input range
+  V− + 0.3 … V+ − 1.2 V. Balance / strobe (pins 5 / 6) are not simulated (warning when connected).
+  Not modelled: offset, hysteresis, oscillation at slow input edges, response time detail (≈ 200 ns
+  edges only).
+- **NE555:** the existing functional model; `bb-ne555` is a dedicated searchable package equal to a
+  Generic DIP-8 valued NE555 (both stay supported).
+
+## 32. Simulation Playback (2026-12-19)
+
+- Replays the computed points of a finished, successful, current transient run; never solves or
+  recalculates per frame. Offered only when `playBlocker()` is null (Run, Transient, complete,
+  ok, results belong to the canvas document).
+- Bar in the Waveforms panel: Play / Pause, Stop, Restart, Loop (off by default; a loop replays the
+  same finite run), speed 0.1 / 0.5 / 1 / 2×, timeline, time / duration. 1× is real time for runs of
+  5 s or more and slowed so shorter runs last 5 s. Space / Esc while active. rAF; a hidden tab
+  suspends; at most a quarter second of wall time per frame.
+- Edit lock while playing or paused: every document change except probe display preferences,
+  undo / redo, canvas edits, circuit and instrument controls, analysis and setup. Zoom, pan,
+  cursors, trace visibility, scrubbing, speed, export stay available. Stop or the end restores
+  editing; outside playback interactive recalculation is unchanged.
+- Displayed values are the computed point at or before t; an LED shows its time-averaged
+  brightness over 1/12 s of wall time (the visible average; no aliased flicker). MEGO keeps its
+  voltage, its current and power follow the run; VEGO shows the computed value at t; Zoolark's
+  screen draws the run up to t (rolling for slow signals, triggered for periodic ones; the time base
+  is chosen from the whole run); pause holds every display.
+- Export during playback is a static snapshot labelled with the playback time (instantaneous),
+  with rating warnings marked as whole-run; no GIF / video. Embeds: `show=playback`, no autoplay.
+

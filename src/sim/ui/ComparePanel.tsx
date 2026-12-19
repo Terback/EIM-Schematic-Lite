@@ -172,6 +172,35 @@ function SimSection({ r }: { r: CompareResult }) {
   );
 }
 
+/**
+ * One side is missing in this drawing (no reference file, no regions): say what is there and offer
+ * the three ways to get a comparison, instead of listing every part as "only in one view".
+ */
+function AbsentSide({ absent }: { absent: NonNullable<CompareResult['absent']> }) {
+  const has = absent === 'both' ? 'This drawing has no parts to compare yet.' : absent === 'build' ? 'This drawing has a schematic but no breadboard build.' : 'This drawing has a breadboard build but no schematic.';
+  const act = 'flex w-full flex-col rounded border border-slate-200 px-2 py-1.5 text-left hover:bg-slate-50';
+  return (
+    <div className="px-3 py-2" data-testid="compare-absent" data-absent={absent}>
+      <p className="font-medium text-slate-600">{has}</p>
+      <p className="mt-0.5 text-[11.5px] text-slate-500">Nothing is compared yet. Choose how to compare:</p>
+      <div className="mt-1.5 flex flex-col gap-1.5">
+        <button className={act} onClick={() => regionFromSelection('reference')} data-testid="compare-action-canvas">
+          <span className="text-slate-800">Compare on this canvas</span>
+          <span className="text-[11.5px] text-slate-500">Draw both versions here, select one and use it as the reference; the rest is compared with it.</span>
+        </button>
+        <button className={act} onClick={() => void chooseReferenceFile()} data-testid="compare-action-file">
+          <span className="text-slate-800">Import a reference schematic…</span>
+          <span className="text-[11.5px] text-slate-500">Check this drawing against a saved project file.</span>
+        </button>
+        <button className={act} onClick={() => useEditor.getState().setDialog({ type: 'experiments' })} data-testid="compare-action-experiment">
+          <span className="text-slate-800">Open a practice experiment…</span>
+          <span className="text-[11.5px] text-slate-500">Build a practice circuit against its reference (practice templates).</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function ComparePanel() {
   const open = useCompare((s) => s.open);
   const reference = useCompare((s) => s.reference);
@@ -225,6 +254,8 @@ export function ComparePanel() {
             <RegionRow which="target" label={reference ? 'Your build' : 'Build'} ids={regions.target} />
           </div>
         </div>
+        {r.absent && <AbsentSide absent={r.absent} />}
+        {!r.absent && (
         <div
           className={`px-3 py-2 font-medium ${nothing ? 'text-slate-500' : r.ok ? 'text-emerald-700' : 'text-red-700'}`}
           data-testid="compare-summary"
@@ -238,6 +269,7 @@ export function ComparePanel() {
                 : `The breadboard matches the schematic (${summary(r)}).`
               : summary(r)}
         </div>
+        )}
         {!nothing && (
           <div className="flex gap-3 px-3 pb-1 text-[11px] text-slate-500" data-testid="compare-legend">
             <span><span className="mr-1 inline-block h-2 w-2 rounded-sm border-2" style={{ borderColor: STATUS_COLOR.ok }} />matches</span>
@@ -246,7 +278,7 @@ export function ComparePanel() {
           </div>
         )}
         <div className="p-1.5 pt-0">
-          {nothing && r.findings.length === 0 && (
+          {nothing && r.findings.length === 0 && !r.absent && (
             <p className="px-2 py-2 text-slate-500" data-testid="compare-empty">
               Draw the circuit as a schematic and build it on a breadboard, or compare with a file. Parts are matched by reference (R1, D1 …), kind and value.
             </p>

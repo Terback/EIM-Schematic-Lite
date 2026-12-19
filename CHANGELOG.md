@@ -5,6 +5,19 @@ The project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] - V2 development (branch develop/v2, not deployed)
 
+### V2: IC library, Simulation Playback, polish (local, not deployed)
+- **IC library:** LM358, MCP6002, TL072, LM311 and NE555 each as schematic symbol, functional block
+  and DIP-8 package from one device definition (Properties → Representation keeps wires). New
+  models: MCP6002 (rail-to-rail), TL072 (TL07xC), LM311 open-collector comparator with separate
+  emitter, pull-up warning and balance / strobe not simulated. Dedicated NE555 DIP-8.
+- **Simulation Playback:** replay a finished transient run in the Waveforms panel (Play, Pause,
+  Stop, Restart, Loop, 0.1–2×, timeline) with LEDs, instruments, Zoolark screen and the waveform
+  playhead in step; editing is locked while it plays and restored on Stop or at the end.
+- **Fixes:** the run auto-fit never interrupts a drag or a user action; Compare explains a missing
+  view and offers canvas / file / practice experiment instead of listing every part as unmatched;
+  instrument rows with the same reference in both views are labelled; probe tags no longer cover
+  each other; the NE555 state badge no longer covers its pin names.
+
 ### V2: LM358 dual op-amp (local, not deployed)
 - **LM358** in the Standard Library (one symbol per amplifier; Properties → Amplifier A / B,
   shared supply pins 8 / 4) and in the Breadboard Library as a DIP-8 that seats like every DIP-8

@@ -46,6 +46,11 @@ export interface CompareResult extends Comparison {
   referenceSide?: 'a' | 'b';
   /** The two compared sides (for the simulation comparison). */
   sides: { a: SideData; b: SideData };
+  /**
+   * This drawing alone, without a reference file or regions, lacks one side (or both): nothing is
+   * compared, and no part is reported as "only in one view" (that would be misleading).
+   */
+  absent?: 'schematic' | 'build' | 'both';
 }
 
 export interface Regions {
@@ -138,7 +143,14 @@ function compareUncached(doc: SchematicDoc, getSym: (id: string) => SymbolDef, o
   const nl = netlistOf(doc, getSym, official, custom);
   if (!reference) {
     const r = compareDocument(doc, getSym, nl, { ...regions, pairs });
-    return { ...r, current: 'both', sides: { a: { doc, getSym, nl, ids: r.schematicIds }, b: { doc, getSym, nl, ids: r.targetIds } } };
+    const sides = { a: { doc, getSym, nl, ids: r.schematicIds }, b: { doc, getSym, nl, ids: r.targetIds } };
+    const noA = r.schematicIds.size === 0;
+    const noB = r.targetIds.size === 0;
+    if (!regions.reference && !regions.target && (noA || noB)) {
+      const absent = noA && noB ? 'both' : noA ? 'schematic' : 'build';
+      return { ok: false, pairs: [], matched: [], connections: 0, findings: [], nodes: [], branches: [], status: {}, current: 'both', sides, absent };
+    }
+    return { ...r, current: 'both', sides };
   }
   const s = useEditor.getState();
   const refSym = (id: string) => resolveSymbol(id, reference.doc.symbols, s.officialLibrary, s.customLibrary);

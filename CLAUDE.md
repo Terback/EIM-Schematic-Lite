@@ -559,6 +559,39 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
   quiescent current only, info, not floating. Compare splits a package into amplifier parts
   (`unitsOf`, `bUnit`); swapped inputs = 'reversed' error; a shared pin is named once. Generated
   LM358 layouts keep every input within 0 … VCC − 1.5 V and every output inside the swing.
+- IC library standard (design §31, `library/ics/`): ONE `IcDevice` per part (`devices.ts`: datasheet
+  pin names, binding, supply pins, `source`) drives three representations that share its model:
+  A = schematic symbol (dual op-amps: units `<key>_a` listed / `<key>_b`, same pin positions;
+  LM311 one symbol `lm311`), B = functional block `<key>_block` (white `BLOCK_FILL` box, pin numbers
+  outside, datasheet names inside, both channels drawn; NE555 keeps its existing `ne555` symbol),
+  C = DIP-8 package `bb-<key>` (`icPackage`, a Generic DIP-8 clone with the device's pin names).
+  Pin id = physical pin number everywhere, so Properties → Representation (`icRepresentations`,
+  `swapSymbol`) keeps wires and settings. Bindings carry `part` (`SimBinding.part`), so the model
+  never depends on the value text (a different value = `sim-ic-value` warning). Only one entry per
+  device is listed; the others are reached through Properties (no search clutter). Models: LM358,
+  MCP6002 (rail-to-rail in / out, short-circuit current vs supply `isc`, 1.8–6 V), TL072 = TL07xC
+  (SLOS080W; never substitute TL072H; inputs above V− + 3 V, not rail-to-rail), LM311 = model
+  `comparator` (never a push-pull op-amp: OA driving an NPN with separate collector pin 7 and
+  emitter pin 1; needs a pull-up, `sim-comparator-pullup`; balance / strobe pins 5 / 6 not
+  simulated, `sim-comparator-pins`), NE555 (`bb-ne555` = the generic DIP-8 NE555 model).
+- Simulation Playback (design §32, `sim/playback/`): replays a FINISHED transient run only
+  (`playBlocker`: running, Transient, complete, ok, `docOf` = the editor document); never solves.
+  `usePlayback` (lock.ts, session only) mode idle / playing / paused; while not idle the drawing is
+  locked: `playbackAllows` in `commit` / `setDocTransient` (only `Probe.hidden` / `tagOffset`
+  may change), undo / redo, `readOnly()` / `controlsEnabled()` (canvas, shortcuts, drop, panel
+  controls), setup fields and the analysis selector. Stop, Esc, or the end without Loop restores
+  editing; a new run, stopped simulation or another document ends playback. Values shown =
+  `playbackSnapshot` (computed point ≤ t; LED brightness time-averaged over `ledWindow` = 1/12 s
+  of wall time); `SimRun.playT` carries the instant to `simLive` / `scopeView(…, until)` (Zoolark
+  time base from the whole run) and to exports (static snapshot labelled instantaneous; rating
+  warnings whole-run). 1× = real time, slowed so a run lasts ≥ 5 s (`baseRate`). No autoplay;
+  embeds show it only with `show=playback`. Outside playback the interactive recalculation is
+  unchanged.
+- Probe tags are kept clear of each other by `placeTags` (`sim/ui/tagLayout.ts`, editor and
+  export); a tag the user dragged (`tagOffset`) is never moved. Simulation panel rows with the
+  same name in both views get "· schematic" / "· breadboard" (`tagViews`). Compare with one view
+  absent (no reference, no regions) reports `absent` and offers canvas / file / experiment, never
+  "only in one view" findings.
 - Zoolark amplitude = peak, labelled Vpk (`ZOOLARK_AMPLITUDE_NOTE`); never claim hardware equivalence.
 - Results export (`src/sim/export/results.ts`, Export dialog section, viewer Export menu):
   `buildResultsSvg` with every option off returns `buildExportSvg` unchanged (V1 bytes; Clean is
@@ -575,7 +608,8 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
   `examples/examples.test.ts` (every `examples/v2` file;
   regenerate with `UPDATE_V2_EXAMPLES=1 npx vitest run src/sim/examples`).
   Browser checks: `e2e/sim.mjs`, `e2e/transient.mjs`, `e2e/analog.mjs`, `e2e/instruments-sim.mjs`, `e2e/breadboard-sim.mjs`,
-  `e2e/ne555-sim.mjs`, `e2e/lm358.mjs`, `e2e/results-export.mjs`, `e2e/decisions.mjs`, `e2e/compare.mjs`.
+  `e2e/ne555-sim.mjs`, `e2e/lm358.mjs`, `e2e/results-export.mjs`, `e2e/decisions.mjs`, `e2e/compare.mjs`,
+  `e2e/ic-library.mjs`, `e2e/playback.mjs`. Unit: `ics.test.ts`, `playback/playback.test.ts`.
 
 ## Interaction rules (do not break)
 

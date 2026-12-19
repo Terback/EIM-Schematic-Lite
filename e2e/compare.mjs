@@ -69,6 +69,8 @@ const panel = () =>
       ok: p.querySelector('[data-testid=compare-summary]')?.getAttribute('data-ok'),
       summary: p.querySelector('[data-testid=compare-summary]')?.textContent ?? '',
       source: p.querySelector('[data-testid=compare-source]')?.textContent ?? '',
+      absent: p.querySelector('[data-testid=compare-absent]')?.getAttribute('data-absent') ?? null,
+      actions: p.querySelectorAll('[data-testid^=compare-action-]').length,
       findings: [...p.querySelectorAll('[data-testid=compare-finding]')].map((f) => ({ kind: f.getAttribute('data-kind'), severity: f.getAttribute('data-severity'), text: f.textContent })),
     };
   });
@@ -185,7 +187,7 @@ await page.waitForTimeout(600);
 await open(example('30-led-switch-breadboard'));
 {
   const o = await panel();
-  check('opening another project drops the template reference', /in this drawing/.test(o.source) && /Nothing to compare yet/.test(o.summary), `${o.summary} | ${o.source}`);
+  check('opening another project drops the template reference', /in this drawing/.test(o.source) && o.absent === 'schematic' && o.findings.length === 0 && o.actions === 3, `${o.absent} | ${o.source}`);
   await page.evaluate(() => window.__schematic.getState().commit({ ...window.__schematic.getState().doc }));
   const u = await page.evaluate(() => window.__schematic.getState().past.length);
   check('(an ordinary edit is not a document load)', u === 1, String(u));
@@ -197,7 +199,7 @@ await open(example('30-led-switch-breadboard'));
   await page.click('[data-testid=compare-this]');
   await page.waitForTimeout(300);
   const q = await panel();
-  check('Use this drawing only: a build without a schematic has nothing to compare', /Nothing to compare yet/.test(q.summary) && /in this drawing/.test(q.source), q.summary);
+  check('Use this drawing only: a build without a schematic has nothing to compare (no misleading findings, three actions)', q.absent === 'schematic' && q.findings.length === 0 && q.actions === 3 && /in this drawing/.test(q.source), String(q.absent));
 }
 
 // ── 6. One document holding both views ──

@@ -510,3 +510,25 @@ describe('simulation comparison', () => {
     expect(sim.problems.length).toBeGreaterThan(0);
   });
 });
+
+describe('Compare panel: one side absent (no reference, no regions)', () => {
+  it('reports what is missing and lists no misleading "only in one view" findings', async () => {
+    const { compareNow } = await import('../ui/compareUi');
+    const { emptyDoc } = await import('../../editor/tools/docOps');
+    const sch = load('23-555-astable');
+    const gs = (id: string) => sch.symbols[id] ?? resolveSymbol(id);
+    const a = compareNow(sch, gs, {}, {}, null);
+    expect(a.absent).toBe('build');
+    expect(a.findings).toEqual([]);
+    expect(Object.keys(a.status)).toEqual([]);
+    const bb = load('35-555-astable-breadboard');
+    const gb = (id: string) => bb.symbols[id] ?? resolveSymbol(id);
+    expect(compareNow(bb, gb, {}, {}, null).absent).toBe('schematic');
+    expect(compareNow(emptyDoc(), resolveSymbol as (id: string) => SymbolDef, {}, {}, null).absent).toBe('both');
+    // Both views present: compared as before.
+    const both = load('35-555-astable-schematic');
+    const merged = { ...both, components: [...both.components, ...bb.components.map((c) => ({ ...c, id: `b:${c.id}` }))], wires: [...both.wires, ...bb.wires.map((w) => ({ ...w, id: `b:${w.id}` }))], symbols: { ...both.symbols, ...bb.symbols } };
+    const gm = (id: string) => merged.symbols[id] ?? resolveSymbol(id);
+    expect(compareNow(merged, gm, {}, {}, null).absent).toBeUndefined();
+  });
+});

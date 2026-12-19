@@ -11,7 +11,7 @@
 // artwork. Results that failed, are still being computed or belong to an older version of the
 // circuit are labelled as such on the export.
 
-import type { ComponentInstance, Point, Rect, SchematicDoc, SymbolDef } from '../../types';
+import type { ComponentInstance, Point, Probe, Rect, SchematicDoc, SymbolDef } from '../../types';
 import { buildExportSvg, docInRegion, exportBounds, REGION_CLIP_ID, type ExportOptions, type ExportResult } from '../../export/exporters';
 import { escapeXml, renderReferenceImage, renderScene, type SimLive } from '../../editor/renderer/scene';
 import { componentBodyRect, componentOrientation, unionRect } from '../../editor/geometry/bounds';
@@ -28,6 +28,7 @@ import { formatSi } from '../models/values';
 import { instPanelText } from '../instrumentReadings';
 import { DIV_X, DIV_Y, fmtT, tracePath, valueAt, type YScale } from '../ui/plot';
 import { simBody, simLive } from '../ui/simArtwork';
+import { placeTags } from '../ui/tagLayout';
 import { scopeNoData } from '../ui/scopeScreen';
 import { shownRows, waveRows, yScaleFor, type PlotView, type WaveRow } from '../ui/waveData';
 
@@ -201,10 +202,14 @@ function stateMarks(doc: SchematicDoc, getSym: ExportOptions['getSym'], res: Sim
   return out;
 }
 
-/** Probe markers and value tags (the overlay's, at 100 %, with each tag's saved offset). */
+/**
+ * Probe markers and value tags (the overlay's, at 100 %, with each tag's saved offset; tags
+ * without one are kept clear of each other as in the editor, `placeTags`).
+ */
 function probeMarks(doc: SchematicDoc, getSym: ExportOptions['getSym'], res: SimResult & { nl: Netlist }): Mark[] {
   const out: Mark[] = [];
   const byId = new Map(doc.components.map((c) => [c.id, c]));
+  const items: { p: Probe; at: Point; text: string; reading: { text: string }; color: string }[] = [];
   for (const p of doc.probes ?? []) {
     const c = byId.get(p.component);
     if (!c) continue;
@@ -218,11 +223,14 @@ function probeMarks(doc: SchematicDoc, getSym: ExportOptions['getSym'], res: Sim
     }
     if (!at) continue;
     const reading = probeReading(p, res.nl, res);
-    const text = `${probeLabel(p, doc, getSym)} = ${reading.text}`;
+    items.push({ p, at, text: `${probeLabel(p, doc, getSym)} = ${reading.text}`, reading, color });
+  }
+  const offs = placeTags(items.map((t) => ({ at: t.at, text: t.text, off: t.p.tagOffset })), 1);
+  items.forEach(({ p, at, text, reading, color }, i) => {
     const w = text.length * 6.3 + 10;
     const h = 16;
-    const x = at.x + 6 + (p.tagOffset?.x ?? 0);
-    const y = at.y - h - 6 + (p.tagOffset?.y ?? 0);
+    const x = at.x + 6 + (offs[i]?.x ?? 0);
+    const y = at.y - h - 6 + (offs[i]?.y ?? 0);
     const lx = Math.max(x, Math.min(at.x, x + w));
     const ly = Math.max(y, Math.min(at.y, y + h));
     const marker =
@@ -237,7 +245,7 @@ function probeMarks(doc: SchematicDoc, getSym: ExportOptions['getSym'], res: Sim
         `<text x="${r2(x + 5)}" y="${r2(y + h / 2)}" dominant-baseline="central" font-size="11" font-family="${MONO}" fill="#0f172a">${esc(text)}</text></g>`,
       box: unionRect({ x, y, w, h }, { x: at.x - 4, y: at.y - 4, w: 8, h: 8 })!,
     });
-  }
+  });
   return out;
 }
 

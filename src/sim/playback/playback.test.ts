@@ -200,3 +200,35 @@ describe('Zoolark screen during playback', () => {
     expect(early.tdiv).toBe(whole.tdiv);
   });
 });
+
+describe('Simulation panel rows in a combined schematic + build document', () => {
+  it('the same reference in both views is labelled with its view', async () => {
+    const { tagViews } = await import('../ui/SimPanel');
+    const { parseProject } = await import('../../persistence/serialize');
+    const { resolveSymbol } = await import('../../library/registry');
+    const fs: { readFileSync(p: string, enc: 'utf8'): string } = await import('node:' + 'fs');
+    const doc = parseProject(fs.readFileSync('examples/v2/library/lm358-inverting-amplifier.schematic.json', 'utf8')).doc;
+    const gs = (sid: string) => doc.symbols[sid] ?? resolveSymbol(sid);
+    const rows = tagViews(doc.components.filter((c) => /^eim-/.test(c.symbolId)).map((c) => ({ c, name: c.ref })), doc, gs);
+    const names = rows.map((r) => `${r.c.id}=${r.name}`).sort();
+    expect(names).toEqual(['bb:c-M1-10=M1 · breadboard', 'bb:c-U2-2=U2 · breadboard', 'bb:c-Z1-9=Z1 · breadboard', 's:c-M1-13=M1 · schematic', 's:c-U2-1=U2 · schematic', 's:c-Z1-15=Z1 · schematic']);
+    // Unique names stay as they are.
+    const one = rows.filter((r) => r.c.id.startsWith('s:')).map((r) => ({ c: r.c, name: r.c.ref }));
+    expect(tagViews(one, doc, gs).map((r) => r.name).sort()).toEqual(['M1', 'U2', 'Z1']);
+  });
+});
+
+describe('probe tag layout', () => {
+  it('tags at the same place stack without overlapping; a dragged tag keeps its offset', async () => {
+    const { placeTags, tagRect } = await import('../ui/tagLayout');
+    const at = { x: 100, y: 100 };
+    const offs = placeTags([{ at, text: 'V- = 4.503 V' }, { at: { x: 104, y: 100 }, text: 'Vout = 4.519 V' }, { at, text: 'X', off: { x: 50, y: 0 } }], 1);
+    const a = tagRect(at, 'V- = 4.503 V', 1, offs[0]);
+    const b = tagRect({ x: 104, y: 100 }, 'Vout = 4.519 V', 1, offs[1]);
+    expect(offs[0]).toBeUndefined();
+    expect(a.y + a.h <= b.y || b.y + b.h <= a.y).toBe(true);
+    expect(offs[2]).toEqual({ x: 50, y: 0 });
+    // Apart already: nothing moves.
+    expect(placeTags([{ at, text: 'A' }, { at: { x: 400, y: 100 }, text: 'B' }], 1)).toEqual([undefined, undefined]);
+  });
+});
