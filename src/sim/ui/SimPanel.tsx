@@ -17,6 +17,7 @@ import { FREQUENCY_UNITS, MEASUREMENT_MODES, ZOOLARK_AMPLITUDE_NOTE, ZOOLARK_WAV
 import type { FrequencyUnit, MeasurementMode, ZoolarkWave } from '../../types';
 import { instPanelText, vegoText } from '../instrumentReadings';
 import { analysisOf, withSimSetup } from '../setup';
+import { controlsEnabled, embedConfig, shows } from '../../share/embed';
 import { fmtT } from './plot';
 
 const SEVERITY_LABEL: Record<Severity, string> = { error: 'Error', warning: 'Warning', info: 'Note' };
@@ -71,6 +72,8 @@ export function SimPanel() {
     .filter((x) => x.model === 'mego' || x.model === 'vego' || x.model === 'zoolark')
     .sort((a, b) => naturalCompare(a.name, b.name));
 
+  // V2 embed without results or instrument controls: no panel (probe tags stay on the drawing).
+  if (embedConfig() && !shows('results') && !shows('instruments')) return null;
   return (
     <div
       className="absolute bottom-3 right-3 z-20 flex max-h-[55%] w-[320px] flex-col rounded-lg border border-slate-200 bg-white text-[12.5px] text-slate-700 shadow-lg"
@@ -114,6 +117,7 @@ export function SimPanel() {
             </div>
           ))}
 
+          {shows('results') && (
           <Section title="Probes">
             {probes.length === 0 ? (
               <p className="px-2 py-1 text-slate-500">
@@ -162,8 +166,10 @@ export function SimPanel() {
               })
             )}
           </Section>
+          )}
 
-          {instruments.length > 0 && (
+          <fieldset disabled={!controlsEnabled()} className="contents" data-testid="sim-controls">
+          {shows('instruments') && instruments.length > 0 && (
             <Section title="Instruments">
               {instruments.map(({ c, model, name }) => (
                 <InstrumentControl key={c.id} id={c.id} model={model!} name={name} />
@@ -171,7 +177,7 @@ export function SimPanel() {
             </Section>
           )}
 
-          {controls.length > 0 && (
+          {shows('instruments') && controls.length > 0 && (
             <Section title="Controls">
               {controls.map(({ c, model, name }) => (
                 <div key={c.id} className="flex items-center gap-2 px-2 py-1" data-testid="sim-control" data-part={name}>
@@ -232,6 +238,7 @@ export function SimPanel() {
               ))}
             </Section>
           )}
+          </fieldset>
           <p className="px-2 pb-1 pt-2 text-[11px] text-slate-400">
             {analysis === 'tran' ? 'Ideal models · transient · values at cursor A, else the end of the run · not saved' : 'Ideal models · DC operating point · values are not saved'}
           </p>

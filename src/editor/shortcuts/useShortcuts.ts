@@ -4,6 +4,7 @@ import * as A from '../actions';
 import * as IA from '../images/imageActions';
 import { POWER_CATEGORY } from '../../library/builtin/symbols';
 import { newProject, openProject, saveProject } from '../../persistence/projectFiles';
+import { readOnly } from '../../share/embed';
 import { toggleNetHighlight } from '../../sim/ui/netUi';
 
 function isTyping(target: EventTarget | null): boolean {
@@ -24,6 +25,18 @@ export function useShortcuts() {
       if (isTyping(e.target) || s.dialog) return;
       const key = e.key.toLowerCase();
       const ctrl = e.ctrlKey || e.metaKey;
+      // V2 read-only embed: only view keys (fit, zoom); nothing edits the drawing.
+      if (readOnly()) {
+        if (ctrl || e.altKey) return;
+        if (key === 'home') {
+          e.preventDefault();
+          A.fitAll();
+        } else if (key === '+' || key === '=' || key === '-') {
+          e.preventDefault();
+          A.zoomBy(key === '-' ? 0.8 : 1.25);
+        }
+        return;
+      }
       // Choosing an export region: only confirm / cancel / view keys; nothing edits the drawing.
       if (s.tool.kind === 'region') {
         if (ctrl || e.altKey) return;

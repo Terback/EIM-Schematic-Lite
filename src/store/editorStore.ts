@@ -106,6 +106,7 @@ export type Dialog =
   /** V2 M7: experiment templates (read-only; starting one opens a copy). */
   | { type: 'experiments' }
   | { type: 'examples' }
+  | { type: 'share' }
   | { type: 'help' };
 
 /** Right-click menu for annotation shapes (screen coordinates inside the canvas). */
@@ -257,6 +258,15 @@ export const DEFAULT_SETTINGS: Settings = {
   gridOpacity: 1,
 };
 
+/**
+ * V2 embeds: a guard that can refuse a commit (read-only embed modes, `share/embed.ts`). Absent in
+ * the normal application, so editing is unchanged there.
+ */
+let commitGuard: ((next: SchematicDoc, prev: SchematicDoc) => boolean) | null = null;
+export function setCommitGuard(g: typeof commitGuard) {
+  commitGuard = g;
+}
+
 export const useEditor = create<EditorState>((set, get) => ({
   doc: emptyDoc(),
   past: [],
@@ -303,6 +313,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   commit: (next, base) =>
     set((s) => {
       const prev = base ?? s.doc;
+      // A refused edit also undoes its live preview (the document before the operation).
+      if (commitGuard && !commitGuard(next, prev)) return prev === s.doc ? {} : { doc: prev };
       // No Connect markers stay consistent in the same undo step: a marker whose pin got a wire
       // (or whose component was deleted) is removed here, whatever operation caused it.
       // Breadboard attachments likewise: a part stays mounted only while all its pins sit in holes

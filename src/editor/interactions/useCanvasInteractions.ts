@@ -10,6 +10,7 @@ import * as A from '../actions';
 import * as BA from '../table/tableActions';
 import * as IA from '../images/imageActions';
 import * as SIM from '../../sim/ui/simStore';
+import { controlsEnabled, readOnly } from '../../share/embed';
 
 /** Pick tolerance in screen pixels. */
 const PICK_PX = 5;
@@ -88,6 +89,17 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
       if (e.button === 1) {
         e.preventDefault();
         drag.current = { type: 'pan', last: sp };
+        return;
+      }
+      // V2 read-only embed: a left drag pans; while simulating, interactive embeds operate the
+      // circuit's controls (simPointerDown / simClick). Nothing is selected, moved or edited.
+      if (readOnly()) {
+        if (e.button !== 0) return;
+        const hit = controlsEnabled() ? hitTest(s.doc, raw, PICK_PX / s.view.zoom, s.getSym, null) : null;
+        if (hit && hit.type !== 'refimage' && SIM.useSim.getState().running) {
+          SIM.simPointerDown(hit);
+          drag.current = { type: 'pending', hit, startScreen: sp, startWorld: p, raw };
+        } else drag.current = { type: 'pan', last: sp };
         return;
       }
       if (s.contextMenu) s.setContextMenu(null);
@@ -214,6 +226,7 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
         return;
       }
       const { raw, p } = track(sp, e.altKey);
+      if (readOnly()) return;
 
       if (s.tool.kind === 'move') {
         // Alt: no smart guides (temporary bypass).
@@ -342,6 +355,7 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
   const onDoubleClick = useCallback(
     (e: React.MouseEvent) => {
       const s = st();
+      if (readOnly()) return;
       if (s.tool.kind === 'crop') {
         IA.applyCrop();
         return;

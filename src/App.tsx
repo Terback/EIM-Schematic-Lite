@@ -29,6 +29,10 @@ import { SimPanel } from './sim/ui/SimPanel';
 import { WaveViewer } from './sim/ui/WaveViewer';
 import { ExplanationPanel } from './content/ExplanationPanel';
 import { ExamplesDialog } from './content/ExamplesDialog';
+import { readOnly, shows, useEmbed } from './share/embed';
+import { ShareDialog } from './share/ShareDialog';
+import { FitOnRun } from './sim/ui/FitOnRun';
+import { EmbedBar, EmbedError, FramedNotice, SharedBar } from './share/EmbedBar';
 import { ImageDialog } from './components/dialogs/ImageDialog';
 import { BomDialog } from './components/dialogs/BomDialog';
 import { TableDialog } from './components/dialogs/TableDialog';
@@ -80,6 +84,8 @@ function DialogHost() {
       return <LtspiceImportDialog key={d.fileName} fileName={d.fileName} bytes={d.bytes} error={d.error} />;
     case 'examples':
       return <ExamplesDialog />;
+    case 'share':
+      return <ShareDialog />;
     case 'experiments':
       return <ExperimentsDialog />;
     case 'help':
@@ -106,6 +112,7 @@ function Toast() {
 
 /** Drop a symbol dragged from the sidebar, or PNG / SVG image files, onto the canvas. */
 function onDrop(e: React.DragEvent<HTMLDivElement>) {
+  if (readOnly()) return;
   const files = Array.from(e.dataTransfer.files ?? []);
   if (files.length && !e.dataTransfer.getData(DRAG_MIME)) {
     e.preventDefault();
@@ -138,11 +145,16 @@ function onDrop(e: React.DragEvent<HTMLDivElement>) {
 
 export default function App() {
   useShortcuts();
+  // V2 embed: a compact bar instead of the editor chrome (editor mode keeps the full tools).
+  const embed = useEmbed((s) => s.cfg);
+  const full = !embed || embed.mode === 'editor';
   return (
     <div className="flex h-full flex-col">
-      <Toolbar />
+      <FramedNotice />
+      {embed && <EmbedBar />}
+      {full && <Toolbar />}
       <div className="flex min-h-0 flex-1">
-        <Sidebar />
+        {full && <Sidebar />}
         <main
           className="relative min-w-0 flex-1"
           onDragOver={(e) => {
@@ -160,12 +172,15 @@ export default function App() {
           <CropBar />
           <ConnectionsPanel />
           <ComparePanel />
-          <WaveViewer />
+          {shows('waves') && <WaveViewer />}
           <SimPanel />
+          <SharedBar />
+          <FitOnRun />
+          <EmbedError />
         </main>
-        <ExplanationPanel />
+        {shows('explanation') && <ExplanationPanel />}
       </div>
-      <StatusBar />
+      {full && <StatusBar />}
       <DialogHost />
       <Toast />
     </div>

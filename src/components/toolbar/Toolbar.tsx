@@ -514,6 +514,20 @@ export function Toolbar() {
       </div>
 
       <MoreMenu />
+      <button
+        className="ml-1 flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[12.5px] font-medium text-blue-700 hover:bg-blue-50 min-[1000px]:h-[38px]"
+        onClick={() => setDialog({ type: 'share' })}
+        data-testid="share"
+        title="Share a link to this project, or embed it in a page"
+      >
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <circle cx="12" cy="3.5" r="2" />
+          <circle cx="4" cy="8" r="2" />
+          <circle cx="12" cy="12.5" r="2" />
+          <path d="M5.8 7l4.4-2.5M5.8 9l4.4 2.5" />
+        </svg>
+        Share
+      </button>
       <button className="btn-primary ml-2 shrink-0 min-[1000px]:px-3.5 min-[1000px]:py-2" onClick={() => setDialog({ type: 'export' })} data-testid="export" title="Export (Ctrl+E)">
         <Icon.Export />
         Export

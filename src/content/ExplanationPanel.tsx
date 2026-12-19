@@ -8,6 +8,7 @@ import { useContent, resetToOrigin } from './contentStore';
 import { guideFor, GUIDE_TARGETS } from './explanation';
 import { Markdown, Inline } from './Markdown';
 import type { SchematicDoc } from '../types';
+import { useEmbed } from '../share/embed';
 
 /** What the open drawing contains, for guide steps with `needs`. */
 function hasContent(doc: SchematicDoc) {
@@ -52,6 +53,7 @@ export function ExplanationPanel() {
   const doc = useEditor((s) => s.doc);
   const { panelOpen, origin, step, setPanelOpen, setStep } = useContent();
   const running = useSim((s) => s.running);
+  const embedded = useEmbed((s) => !!s.cfg);
   const [tab, setTab] = useState<'theory' | 'guide'>('theory');
   const has = useMemo(() => hasContent(doc), [doc]);
   const steps = useMemo(() => (ex ? guideFor(ex, has) : []), [ex, has]);
@@ -79,9 +81,9 @@ export function ExplanationPanel() {
           <div className="truncate text-[13px] font-semibold text-slate-800" data-testid="explanation-title">
             {ex.title || 'Explanation'}
           </div>
-          {origin && <div className="text-[10.5px] uppercase tracking-wide text-slate-400">{origin.kind === 'example' ? 'Example · editable copy' : 'Shared project · editable copy'}</div>}
+          {origin && !embedded && <div className="text-[10.5px] uppercase tracking-wide text-slate-400">{origin.kind === 'example' ? 'Example · editable copy' : 'Shared project · editable copy'}</div>}
         </div>
-        {origin && (
+        {origin && !embedded && (
           <button
             className="rounded px-1.5 py-0.5 text-[11.5px] text-slate-600 hover:bg-slate-100 disabled:opacity-40"
             onClick={() => void resetToOrigin()}
