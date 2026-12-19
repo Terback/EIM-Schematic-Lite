@@ -134,6 +134,14 @@ export function IcGeneratorDialog({ componentId }: { componentId?: string }) {
 
   const applyToInstance = async () => {
     if (!comp || !origSym) return;
+    // Nothing edited: keep the part's own definition (a Standard Library IC keeps its identity and
+    // its V2 simulation model; replacing it by an identical custom IC would lose both).
+    const same = generateIcSymbol(spec(origSym.id));
+    const key = (s: { pins: { id: string; x: number; y: number; name?: string }[] }) => JSON.stringify(s.pins.map((p) => [p.id, p.x, p.y, p.name ?? '']));
+    if (same.name === origSym.name && same.refPrefix === origSym.refPrefix && key(same) === key(origSym)) {
+      close();
+      return;
+    }
     if (updateLibrary && inLibrary) {
       // Same id: every instance using this library symbol is updated.
       const def = { ...generateIcSymbol(spec(origSym.id)), category: origSym.category };

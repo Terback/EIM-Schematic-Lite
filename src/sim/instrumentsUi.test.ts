@@ -136,6 +136,24 @@ describe("Zoolark's oscilloscope screen", () => {
       else expect(live).toBeNull();
     }
   });
+  it('without simulated data the screen says so (never the illustrative waveform)', () => {
+    const b = lowpass('oscilloscope');
+    const z = comp(b, 'Z1');
+    const none = simLive(z, ZOOLARK, null, null, new Set())!;
+    expect(none.extra).toContain('data-zoolark-scope="none"');
+    expect(none.extra).toContain('NO DATA');
+    expect(none.extra).toContain('no simulation result');
+    expect(none.extra).not.toContain('data-scope-trace');
+    // A Zoolark that is not part of the simulated circuit.
+    const lone = circuit();
+    place(lone, ZOOLARK.id, 'Z1', { instrumentMode: 'oscilloscope' });
+    lone.part('vsource_dc', 'V1', '3V').part('resistor_us', 'R1', '1k').net('A', 'V1.+', 'R1.1').net('GND', 'V1.-', 'R1.2');
+    const res = simulateDc(lone.doc, getSym);
+    expect(simLive(comp(lone, 'Z1'), ZOOLARK, res, null, new Set())!.extra).toContain('not simulated');
+    // A failed transient run.
+    const run = simulateTran(b.doc, getSym);
+    expect(simLive(z, ZOOLARK, null, { ...run, ok: false, tran: null }, new Set())!.extra).toContain('simulation failed');
+  });
   it('DC operating point: flat lines at the channel voltages', () => {
     const b = circuit();
     place(b, ZOOLARK.id, 'Z1', { instrumentMode: 'oscilloscope' });

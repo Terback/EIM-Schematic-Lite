@@ -42,7 +42,7 @@ import { naturalCompare, partName } from '../netlist/identity';
 import { isGroundSymbol, powerName } from '../netlist/extract';
 import { parseValue, type Unit } from './values';
 import {
-  bjtModel, diodeModel, ledColour, ledParams, LED_VF, mosModel, opampModel, OPAMP_CCOMP, OPAMP_ROUT, timerModel, TIMER_DIVIDER, zenerModel,
+  bjtModel, diodeModel, ledColour, ledHexColour, ledParams, LED_VF, mosModel, opampModel, OPAMP_CCOMP, OPAMP_ROUT, timerModel, TIMER_DIVIDER, zenerModel,
   type BjtModel, type DiodeParams, type MosModel, type OpAmpModel, type TimerModel,
 } from './catalog';
 import { deviceLinks, deviceTerms, isDevice, mapDevice } from '../engine/devices';
@@ -154,6 +154,9 @@ export interface Compiled {
   active: boolean;
 }
 
+/** An IC drawn with the IC Builder (or a Standard Library IC whose pins were edited): no model. */
+const customIc = (sym: SymbolDef) => !!sym.ic && !BUILTIN_BY_ID[sym.id] && !sym.official;
+
 /** The electrical model of a symbol: its own `sim`, else the built-in definition with the same id and pins. */
 export function simBindingOf(sym: SymbolDef, c?: ComponentInstance): SimBinding | undefined {
   if (sym.sim) return sym.sim;
@@ -197,6 +200,8 @@ interface Part {
   unsupported?: { message: string; hint?: string };
   /** Breadboard LED: colour of the default artwork when the instance has none. */
   ledDefault?: string;
+  /** A warning about the part that does not stop the simulation (e.g. LED colour mismatch). */
+  note?: { message: string; hint?: string };
 }
 
 const endsOf = (e: Element): number[] =>
@@ -244,13 +249,29 @@ function parsePart(d: Part) {
     if (r.ok) d.value = r.wave;
     else d.error = { message: `${d.name}: the function generator ${r.errors.join('; ')}.`, hint: 'Double-click Zoolark to change its settings (official ranges: 0.1 Hz–1 MHz, amplitude and DC offset −4 V to 4 V).' };
   }
-  else if (m === 'diode' || m === 'zener' || m === 'led') {
-    const r = m === 'diode' ? diodeModel(d.c.value) : m === 'zener' ? zenerModel(d.c.value) : ledColour(d.c.value, d.c.color);
-    // A breadboard LED without a colour is drawn red: it is the red LED it shows.
-    if (!r.ok && m === 'led' && d.ledDefault && !d.c.color) {
-      d.value = d.ledDefault;
+  else if (m === 'led') {
+    // The colour the LED is drawn in: its colour setting, else the default artwork's (a breadboard
+    // LED is drawn red; a schematic LED without a colour is an outline and shows none).
+    const drawn = d.c.color ? ledHexColour(d.c.color) : d.ledDefault;
+    const word = ledColour(d.c.value, undefined);
+    if (word.ok && drawn && drawn !== word.value) {
+      // Value and drawing disagree: simulate what is shown (the glow matches the artwork) and say so.
+      d.value = drawn;
+      d.note = {
+        message: `${d.name} is drawn ${drawn} but its value says ${word.value}: simulated as ${drawn} (the colour shown).`,
+        hint: `Set the value to ${drawn}, or the LED colour to ${word.value}, so that both agree.`,
+      };
       return;
     }
+    const r = ledColour(d.c.value, d.c.color);
+    if (!r.ok && drawn) {
+      d.value = drawn;
+      return;
+    }
+    if (r.ok) d.value = r.value;
+    else d.error = { message: `${d.name}: ${r.error}.`, hint: r.hint };
+  } else if (m === 'diode' || m === 'zener') {
+    const r = m === 'diode' ? diodeModel(d.c.value) : zenerModel(d.c.value);
     if (r.ok) d.value = r.value;
     else d.error = { message: `${d.name}: ${r.error}.`, hint: r.hint };
   }
@@ -353,14 +374,17 @@ export function compileDc(doc: SchematicDoc, getSym: GetSym, nl: Netlist, rt: Si
         severity: hasSource ? 'error' : 'info',
         message: d.unsupported
           ? `${d.name} (${d.sym.name}): ${d.unsupported.message}${hasSource ? ', so the circuit it is part of is not simulated' : ''}.`
-          : `${d.name} (${d.sym.name}) has no simulation model${hasSource ? ', so the circuit it is part of is not simulated' : ''}.`,
-        hint: d.unsupported ? d.unsupported.hint : d.sym.id === 'opamp' || d.sym.id === 'comparator'
+          : `${d.name} (${d.sym.name}${customIc(d.sym) ? ', custom IC' : ''}) has no simulation model${hasSource ? ', so the circuit it is part of is not simulated' : ''}.`,
+        hint: d.unsupported ? d.unsupported.hint : customIc(d.sym)
+          ? 'ICs made or edited in the IC Builder (“Edit pins…”) are drawings only. To simulate a 555 use “NE555 Timer” from Integrated Circuits (or a Generic DIP-8 with the value NE555); for an op-amp, “Op-Amp (with supply pins)”.'
+          : d.sym.id === 'opamp' || d.sym.id === 'comparator'
           ? `This symbol has no supply pins, so it cannot be simulated${d.sym.id === 'opamp' ? ': use “Op-Amp (with supply pins)” from Integrated Circuits' : ''}.`
           : hasSource ? 'Remove it or replace it with a supported part (resistors, transistors, op-amps with supply pins, 555, diodes, LEDs, switches, sources …).' : undefined,
         at: { components: [d.c.id] },
       });
     }
     for (const d of modelled) {
+      if (d.note && !d.error) diagnostics.push({ code: 'sim-led-colour', severity: 'warning', message: d.note.message, hint: d.note.hint, at: { components: [d.c.id] } });
       if (!d.error) continue;
       bad = true;
       diagnostics.push({ code: 'sim-value', severity: 'error', message: d.error.message, hint: d.error.hint, at: { components: [d.c.id] } });

@@ -63,6 +63,9 @@ const LED_HEX: Record<string, string> = {
   '#8e24aa': 'Purple',
 };
 
+/** The LED colour name of a colour-picker colour (#rrggbb), if it is one of the LED colours. */
+export const ledHexColour = (hex: string): string | undefined => LED_HEX[hex.toLowerCase()];
+
 export type ModelParse<T> = { ok: true; value: T } | { ok: false; error: string; hint?: string };
 
 const titleCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();

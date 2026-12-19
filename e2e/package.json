@@ -33,7 +33,8 @@
     "transient": "node transient.mjs http://localhost:4317/ output/transient",
     "analog": "node analog.mjs http://localhost:4317/ output/analog",
     "instruments-sim": "node instruments-sim.mjs http://localhost:4317/ output/instruments-sim",
-    "breadboard-sim": "node breadboard-sim.mjs http://localhost:4317/ output/breadboard-sim"
+    "breadboard-sim": "node breadboard-sim.mjs http://localhost:4317/ output/breadboard-sim",
+    "ne555-sim": "node ne555-sim.mjs http://localhost:4317/ output/ne555-sim"
   },
   "devDependencies": {
     "playwright-core": "^1.66.0"

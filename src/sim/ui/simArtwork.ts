@@ -11,7 +11,7 @@ import type { SimResult } from '../analyze';
 import type { TranRun } from '../transient';
 import { readingText } from '../instrumentReadings';
 import { zoolarkWave } from '../models/instruments';
-import { scopeView, scopeScreen, type ScopeView } from './scopeScreen';
+import { scopeNoData, scopeView, scopeScreen, type ScopeView } from './scopeScreen';
 
 /**
  * Replacement body for an instance in its simulated state, or null to draw the definition (the
@@ -55,7 +55,10 @@ export function simLive(c: ComponentInstance, sym: SymbolDef, res: SimResult | n
   }
   if (type === 'zoolark' && componentConfig(c).instrumentMode === 'oscilloscope' && sym.instrument) {
     const view = cachedView(c, res, run);
-    return view ? { extra: scopeScreen(sym.instrument.display, view, c.mirror) } : null;
+    if (view) return { extra: scopeScreen(sym.instrument.display, view, c.mirror) };
+    // Never the artwork's illustrative waveform while simulating: say why there is nothing.
+    const reason = run && !run.ok ? 'simulation failed' : !res && !run ? 'no simulation result' : 'not simulated';
+    return { extra: scopeNoData(sym.instrument.display, reason, c.mirror) };
   }
   return null;
 }

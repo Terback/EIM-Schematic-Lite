@@ -142,6 +142,29 @@ const GRID = '#9a9a9a';
  * from a 1000 px render of Zoolark_Osc.svg: screen 143…595 × 278…720, plot 157…580 × 317…667,
  * header boxes at y 286…308, readout rows at y 685 / 706.
  */
+/**
+ * The oscilloscope screen with no simulated data (no result, the run failed, Zoolark not part of
+ * a simulated circuit): blank grid, dashes and the reason. The official artwork's illustrative
+ * waveform is never shown as if it were measured.
+ */
+export function scopeNoData(d: Rect, reason: string, mirrored: boolean): string {
+  const k = d.w / 452;
+  const X = (px: number) => d.x + (px - 143) * k;
+  const Y = (py: number) => d.y + (py - 278) * k;
+  let s = '<g data-zoolark-scope="none">';
+  s += `<rect x="${f2(X(150))}" y="${f2(Y(284))}" width="${f2(440 * k)}" height="${f2(434 * k)}" fill="${SCREEN_BG}"/>`;
+  const box = (x0: number, x1: number) =>
+    `<rect x="${f2(X(x0))}" y="${f2(Y(286))}" width="${f2((x1 - x0) * k)}" height="${f2(22 * k)}" fill="#9e9e9e"/>` + text(X((x0 + x1) / 2), Y(304), '--', 17 * k, '#ffffff', 'middle');
+  s += box(158, 267) + box(471, 577);
+  s += text(X(368), Y(480), 'NO DATA', 26 * k, '#f2f2f2', 'middle');
+  s += text(X(368), Y(512), reason, 15 * k, '#bdbdbd', 'middle');
+  const row = (color: string, y: number) =>
+    text(X(159), Y(y), 'Max= --', 15 * k, color, 'start') + text(X(321), Y(y), 'Min= --', 15 * k, color, 'start') + text(X(474), Y(y), 'Freq= --', 15 * k, color, 'start');
+  s += row(SCOPE_COLORS.ch1, 691) + row(SCOPE_COLORS.ch2, 712);
+  s += '</g>';
+  return unmirror(s, d.x + d.w / 2, mirrored);
+}
+
 export function scopeScreen(d: Rect, v: ScopeView, mirrored: boolean): string {
   const k = d.w / 452;
   const X = (px: number) => d.x + (px - 143) * k;
