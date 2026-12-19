@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { parseProject } from '../../persistence/serialize';
 import { resolveSymbol } from '../../library/registry';
 import { pinWorldPositions } from '../../editor/geometry/bounds';
-import { MEGO, VEGO, ZOOLARK } from '../testSymbols';
+import { MEGO, MEGO_DUAL, VEGO, ZOOLARK } from '../testSymbols';
 import { isBreadboard } from '../../library/breadboard';
 import { buildExamples, verifyBuilds } from './build';
 import type { Point, SchematicDoc, SymbolDef, Wire } from '../../types';
@@ -18,7 +18,7 @@ const fs: {
   readFileSync(p: string, enc: 'utf8'): string;
 } = await import('node:' + 'fs');
 
-const OFFICIAL: Record<string, SymbolDef> = { [MEGO.id]: MEGO, [VEGO.id]: VEGO, [ZOOLARK.id]: ZOOLARK };
+const OFFICIAL: Record<string, SymbolDef> = { [MEGO.id]: MEGO, [MEGO_DUAL.id]: MEGO_DUAL, [VEGO.id]: VEGO, [ZOOLARK.id]: ZOOLARK };
 const baseId = (id: string) => id.replace(/--earlier(-\d+)?$/, '');
 const key = (p: Point) => `${p.x},${p.y}`;
 

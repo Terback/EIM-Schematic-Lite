@@ -1778,3 +1778,30 @@ Not simulation features, but they carry simulation content:
 - Export during playback is a static snapshot labelled with the playback time (instantaneous),
   with rating warnings marked as whole-run; no GIF / video. Embeds: `show=playback`, no autoplay.
 
+
+## 33. MEGO Dual, physical inductors, Zoolark common ground (2026-12-19)
+
+- MEGO Dual (`eim-mego-dual`, official artwork unchanged): idealized dual supply from EIM's MEGO
+  Dual documentation (support.eimtechnology.com/documentation/mego-dual-module): positive rail up
+  to +12 V, negative rail down to −12 V, one decimal on each half of the display, an ON/OFF per
+  channel. The two GND terminals are one common COM (owner's decision, 2026-12-19). No current or
+  power rating is documented, so the outputs are ideal (an info note says so; above 10 A a
+  short-circuit warning). Settings out of range (or with the wrong sign) are errors, never clamped.
+  Interactive: voltage steppers / fields and per-channel On / Off in the simulation panel
+  (undoable settings, runtime power), readings per channel (V, I, P), DC and transient, playback
+  (settings locked), compare (COM terminals interchangeable), results export row, search aliases
+  (dual / bipolar / split supply …). The single-output MEGO is unchanged.
+- Physical inductors: axial (moulded body, 10.16 mm) and radial (drum core, 5.08 mm), original
+  artwork, two stretchable leads, seated on the breadboard like every two-lead part; the ONE
+  inductor model (R_ON series resistance); RL and RLC test circuits match analytical values and
+  the schematic inductor exactly. The public RL / RLC examples stay schematic-only (notice
+  updated).
+- Zoolark common ground: the model already ties GND, GND-DC, GND-CH1 and GND-CH2 (R_ON). Generated
+  circuits use one external black GND wire per Zoolark; the builder refuses a second one and a test
+  checks every bundled file. The 18 affected files lost only redundant wires: positions, values,
+  refs, signals, settings, probes, simulation parameters, explanations and the deliberate
+  mistakes of the experiment builds are unchanged, and the results are identical with the old
+  wires restored (test).
+- TL072 dual-supply examples (inverting −4.7, non-inverting 5.7): MEGO Dual ±12 V, TL072 DIP-8,
+  Zoolark generator / CH1 / CH2, schematic and breadboard, checked for amplitude, phase, no
+  clipping, view equivalence (M7) and every view combination.

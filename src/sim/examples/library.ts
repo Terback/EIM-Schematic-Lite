@@ -9,10 +9,10 @@ import type { Explanation, GuideStep, SchematicDoc, SymbolDef } from '../../type
 import { BUILTIN_BY_ID } from '../../library/builtin/symbols';
 import { combineViews } from '../../content/exampleViews';
 import { EXAMPLES, type ExampleEntry } from '../../content/examples';
-import { MEGO, VEGO, ZOOLARK } from '../testSymbols';
+import { MEGO, MEGO_DUAL, VEGO, ZOOLARK } from '../testSymbols';
 import { libraryParts, type Example } from './build';
 
-const OFFICIAL: Record<string, SymbolDef> = { [MEGO.id]: MEGO, [VEGO.id]: VEGO, [ZOOLARK.id]: ZOOLARK };
+const OFFICIAL: Record<string, SymbolDef> = { [MEGO.id]: MEGO, [MEGO_DUAL.id]: MEGO_DUAL, [VEGO.id]: VEGO, [ZOOLARK.id]: ZOOLARK };
 const symOf = (id: string): SymbolDef => BUILTIN_BY_ID[id] ?? OFFICIAL[id];
 
 const T = String.raw;
@@ -191,25 +191,43 @@ The LED current is 9.368 mA, so the forced gain $I_C / I_B \approx 22$ is far be
   },
   'op-amp-inverting-amplifier': {
     body: T`## Objective
-Amplify a signal with an op-amp and see the inversion.
+Amplify and invert a 1 kHz sine with a TL072 on a ±12 V dual supply (EIM MEGO Dual), and watch input and output on Zoolark.
 
 ## Principle
-Negative feedback keeps the inverting input at the same voltage as the non-inverting input: 0 V (a virtual ground). The input current $V_{in}/R_{in}$ must flow through $R_F$, so
+Negative feedback keeps the inverting input at the voltage of the non-inverting input. That input is on COM (0 V), so the inverting input is a virtual ground. The input current $v_{in}/R_{in}$ must flow on through $R_F$:
 
 $$V_{out} = -\frac{R_F}{R_{in}}\,V_{in}$$
 
-## Substitution
-$R_F = 47\ \mathrm{k\Omega}$, $R_{in} = 10\ \mathrm{k\Omega}$: gain $= -4.7$. The input is a 1 kHz sine of 0.5 V amplitude (1 Vpp):
+With a dual supply the output can swing above and below 0 V, so no bias reference or coupling capacitor is needed (compare the LM358 example on a single 9 V supply).
 
-$$V_{out} = 4.7 \cdot 1\ \mathrm{Vpp} = 4.700\ \mathrm{Vpp}$$
+## Substitution
+$R_F = 47\ \mathrm{k\Omega}$, $R_{in} = 10\ \mathrm{k\Omega}$. Zoolark: 1 kHz sine, 0.5 Vpk (1 Vpp), no offset:
+
+$$A = -\frac{47\ \mathrm{k\Omega}}{10\ \mathrm{k\Omega}} = -4.7 \qquad V_{out,pp} = 4.7 \cdot 1\ \mathrm{V} = 4.700\ \mathrm{V}$$
+
+$$V_{out} = \pm 4.7 \cdot 0.5\ \mathrm{V} = \pm 2.350\ \mathrm{V}$$
+
+The TL072's output swings to about ±10.5 V on ±12 V, so ±2.35 V is far from clipping. Its inputs must stay at least 3 V above V− (−9 V here): they sit at 0 V.
 
 ## Theory and simulation
-- $V_{out}$: theory 4.700 Vpp, simulated **4.700 Vpp**, inverted
-- Frequency: **1.000 kHz**
+- $V_{out}$ peak to peak: theory 4.700 V, simulated **4.700 V**
+- $V_{out}$ maximum / minimum: theory ±2.350 V, simulated **2.350 V / −2.350 V**
+- Phase: at the input peak (t = 2.25 ms, $V_{in}$ = **500.0 mV**) the output is at its minimum, **−2.350 V**: inverted (180°)
+- Virtual ground: the inverting input stays within **447.9 µV** of 0 V (the TL072's finite gain at 1 kHz)
+- Frequency: **1.000 kHz** (Zoolark CH1 input, CH2 output)
+- MEGO Dual: **+12.00 V / −12.00 V**, COM = circuit ground
 
-The TL072 needs its supply pins connected: V+ to +12 V and V− to −12 V (net labels).`,
-    tryIt: ['Change RF to 470k: the output would need ±23.5 V, so it clips at the TL072 swing limit.', 'Hover the inverting input while running: it stays near 0 V.', 'Swap RIN to 4.7k: the gain becomes −10.'],
+## Simulation model
+TL072 (TL07xC, TI SLOS080W typical values) as a behavioural op-amp: gain, 3 MHz bandwidth, slew rate, output swing and input range. MEGO Dual is an ideal ±12 V supply; its documentation states no current limit, so none is simulated.`,
+    tryIt: ['Change RF to 470k: the output would need ±23.5 V, so it clips at the TL072 swing limit (about ±10.5 V).', 'Hover the inverting input while running: it stays near 0 V.', 'Change RIN to 4.7k: the gain becomes −10.', 'Lower MEGO Dual to ±5 V in the simulation panel and set RF to 100k: the output clips earlier.'],
+    extra: [
+      { text: 'MEGO Dual supplies +12 V (red) and −12 V (blue) around one common COM (black). Each output has its own On / Off in the simulation panel.', needs: ['circuit'] },
+      { text: 'Zoolark generates the sine on WAV; its screen shows CH1 (input) and CH2 (output). One black GND lead is enough: Zoolark\'s GND pins are common inside.', needs: ['circuit'] },
+      { text: 'In the waveform viewer, place cursor A on a peak of Vin and read Vout there: it is at its minimum (inverted).', target: 'wave-viewer', needs: ['circuit'] },
+      { text: 'On the breadboard: the TL072 (pin 1 in E10). Top rail + row (TN) = +12 V to pin 8, the bottom − row (BN) = −12 V to pin 4, the other two rows are COM. RIN feeds pin 2 from column 7; RF returns pin 1 (column 10) to pin 2 through the blue jumper; pin 3 goes to COM.', needs: ['breadboard'] },
+    ],
   },
+
   'ne555-astable': {
     body: T`## Objective
 Make an LED blink with an NE555 timer.
@@ -508,7 +526,7 @@ Model: square law fitted to the onsemi 2N7000 datasheet ($V_{GS(th)}$ 2.1 V).`,
   },
   'op-amp-non-inverting-amplifier': {
     body: T`## Objective
-Amplify a signal without inverting it.
+Amplify a 1 kHz sine without inverting it: a TL072 on a ±12 V dual supply (EIM MEGO Dual), input and output on Zoolark.
 
 ## Principle
 Negative feedback makes the inverting input follow the input voltage. $R_F$ and $R_G$ divide the output back to the inverting input, so
@@ -518,19 +536,31 @@ $$V_{out} = \left(1 + \frac{R_F}{R_G}\right) V_{in}$$
 The source sees only the op-amp input, so it is not loaded.
 
 ## Substitution
-$R_F = 47\ \mathrm{k\Omega}$, $R_G = 10\ \mathrm{k\Omega}$: gain $= 5.7$. Input: 1 kHz sine, 0.5 V amplitude (1 Vpp):
+$R_F = 47\ \mathrm{k\Omega}$, $R_G = 10\ \mathrm{k\Omega}$. Zoolark: 1 kHz sine, 0.5 Vpk (1 Vpp), no offset:
 
-$$V_{out} = 5.7 \cdot 1\ \mathrm{Vpp} = 5.700\ \mathrm{Vpp}$$
+$$A = 1 + \frac{47\ \mathrm{k\Omega}}{10\ \mathrm{k\Omega}} = 5.7 \qquad V_{out,pp} = 5.7 \cdot 1\ \mathrm{V} = 5.700\ \mathrm{V}$$
 
-$$V_{out,max} = 5.7 \cdot 0.5\ \mathrm{V} = 2.850\ \mathrm{V}$$
+$$V_{out} = \pm 5.7 \cdot 0.5\ \mathrm{V} = \pm 2.850\ \mathrm{V}$$
+
+Well inside the TL072's ±10.5 V output swing on ±12 V: no clipping.
 
 ## Theory and simulation
-- $V_{out}$: theory 5.700 Vpp, simulated **5.700 Vpp**, in phase
-- $V_{out}$ maximum: theory 2.850 V, simulated **2.850 V**
+- $V_{out}$ peak to peak: theory 5.700 V, simulated **5.700 V**
+- $V_{out}$ maximum / minimum: theory ±2.850 V, simulated **2.850 V / −2.850 V**
+- Phase: at the input peak (t = 2.25 ms, $V_{in}$ = **500.0 mV**) the output is at its maximum, **2.850 V**: in phase
+- Frequency: **1.000 kHz** (Zoolark CH1 input, CH2 output)
+- MEGO Dual: **+12.00 V / −12.00 V**, COM = circuit ground
 
-The TL072 runs from ±12 V (net labels on its supply pins).`,
-    tryIt: ['Change RG to 4.7k: the gain becomes 11.', 'Set the input amplitude to 2 V: the output clips near the supply.'],
+## Simulation model
+TL072 (TL07xC, TI SLOS080W typical values) as a behavioural op-amp. MEGO Dual is an ideal ±12 V supply (no documented current limit).`,
+    tryIt: ['Change RG to 4.7k: the gain becomes 11, 11 Vpp at the output.', 'Set the Zoolark amplitude to 2 V: the output would need ±11.4 V and clips near ±10.5 V.', 'Change RF to 22k: the gain becomes 1 + 2.2 = 3.2, 3.2 Vpp at the output.'],
+    extra: [
+      { text: 'MEGO Dual supplies +12 V (red) and −12 V (blue) around one common COM (black).', needs: ['circuit'] },
+      { text: 'Zoolark generates the sine on WAV; CH1 shows the input, CH2 the output. One black GND lead connects Zoolark to COM.', needs: ['circuit'] },
+      { text: 'On the breadboard: the TL072 (pin 1 in E10), +12 V from the top rail to pin 8, −12 V from the bottom rail (BN) to pin 4. The input goes to pin 3 (column 12); RF from pin 2 to column 15, jumpered to the output (pin 1); RG from pin 2 to column 7 and COM.', needs: ['breadboard'] },
+    ],
   },
+
   'voltage-follower': {
     body: T`## Objective
 See why a buffer is needed to drive a load from a voltage divider.

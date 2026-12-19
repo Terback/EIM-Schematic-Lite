@@ -264,7 +264,8 @@ Key separations:
   merges. Hit testing, bounds, box select and region export use `wireCenterline` / `wireRect`.
   Bend handles (tool `bend`) exist only in the overlay, for one selected flexible wire.
 - Stretchable leads (v0.9.4, `editor/geometry/leads.ts`, `editor/tools/leads.ts`): parts with
-  `physical.leads` (resistor, diode, ceramic / electrolytic capacitor, LED, TO-92 only; never DIP,
+  `physical.leads` (resistor, diode, ceramic / electrolytic capacitor, LED, TO-92, axial / radial
+  inductor, battery pack only; never DIP,
   boards, headers, modules, instruments or schematic symbols) draw their leads from that data,
   not from `body`. `ComponentInstance.leads` = moved tips in symbol-local coordinates, stored only
   when not the default. Pin positions always go through `instancePins` / `pinWorldPositions`
@@ -519,6 +520,14 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
   keeps male–male; MEGO's connector styles are unchanged. Connector ends are graphics only (never
   connectivity or simulation) and every manual wire end option stays available to the user;
   `src/sim/examples/leadEnds.test.ts` checks every file. Do not apply this to MEGO.
+  **Zoolark ground:** Zoolark has a shared internal ground. Generated circuits with a common circuit ground should use one external black GND wire per Zoolark instrument. Separate GND wires for the generator, CH1 and CH2 are unnecessary.
+  `Sheet.wire` / `Sheet.jumper` throw on a second wire from any Zoolark GND pin
+  (`ZOOLARK_GROUND_PINS`); `src/sim/examples/zoolarkGround.test.ts` checks every bundled file,
+  any single GND pin as the reference, and identical results with the old redundant wires (user
+  projects with several GND wires keep working; a disconnected Zoolark is never grounded
+  automatically). **MEGO Dual** (generated layouts): male–male jumpers like MEGO; +VCC red
+  (#dc2626), COM black (#111111), −VCC blue (#2563eb); on a half board +12 V on TN, COM on TP / BP
+  (the ground rows of every other example), −12 V on BN.
 - Example Library (`src/content/`, More → Examples…; Experiments stay separate and unchanged):
   ONE generated document per example (`examples/v2/library/<id>.schematic.json`, built by
   `src/sim/examples/library.ts` from build.ts drawings with `combineViews`): schematic left,
@@ -593,6 +602,21 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
   absent (no reference, no regions) reports `absent` and offers canvas / file / experiment, never
   "only in one view" findings.
 - Zoolark amplitude = peak, labelled Vpk (`ZOOLARK_AMPLITUDE_NOTE`); never claim hardware equivalence.
+- MEGO Dual (design §33, model `mego-dual`, `INSTRUMENT_BINDINGS['eim-mego-dual']`): two ideal
+  outputs referred to ONE common COM (GND Left and GND Right tied with R_ON, owner's decision):
+  +VCC 0 … +12 V, −VCC −12 … 0 V (`MEGO_DUAL_MAX_V`, EIM MEGO Dual documentation: "up to +12V" /
+  "up to -12V"); out of range = error (`megoDualVoltages`), never clamped or sign-flipped. Each
+  channel has its own runtime ON/OFF (`dualChannelKey(id, 'pos' | 'neg')` in `useSim.off`, panel
+  controls; an off channel's half of the display goes dark via `simLive`). No current / power limit
+  is documented: none is simulated (info note); > 10 A = "practically a short circuit" warning.
+  Voltages are undoable document edits (`setInstrument`, `stepDual`), locked during playback.
+  Compare: `MODEL_TIES['mego-dual'] = { g2: 'g' }`. Search aliases in `SEARCH_ALIASES`. Never
+  edit the MEGO Dual symbol file for this (its description predates the model).
+- Physical inductors (`bb-inductor-axial` 10.16 mm, `bb-inductor-radial` 5.08 mm, original artwork):
+  model `inductor` via `physicalModel` (the schematic inductor's model, never a second one), value
+  in µH / mH / H, stretchable leads. RL / RLC checks in `src/sim/inductors.test.ts`.
+- TL072 examples (op-amp-inverting / non-inverting, files 43 / 44): MEGO Dual ±12 V (pin 8 +12 V,
+  pin 4 −12 V), `bb-tl072`, Zoolark WAV in / CH1 input / CH2 output, one GND lead; both views.
 - Results export (`src/sim/export/results.ts`, Export dialog section, viewer Export menu):
   `buildResultsSvg` with every option off returns `buildExportSvg` unchanged (V1 bytes; Clean is
   the default each time the dialog opens, options are never saved). With options it renders the
@@ -609,7 +633,8 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
   regenerate with `UPDATE_V2_EXAMPLES=1 npx vitest run src/sim/examples`).
   Browser checks: `e2e/sim.mjs`, `e2e/transient.mjs`, `e2e/analog.mjs`, `e2e/instruments-sim.mjs`, `e2e/breadboard-sim.mjs`,
   `e2e/ne555-sim.mjs`, `e2e/lm358.mjs`, `e2e/results-export.mjs`, `e2e/decisions.mjs`, `e2e/compare.mjs`,
-  `e2e/ic-library.mjs`, `e2e/playback.mjs`. Unit: `ics.test.ts`, `playback/playback.test.ts`.
+  `e2e/ic-library.mjs`, `e2e/playback.mjs`, `e2e/mego-dual.mjs`. Unit: `ics.test.ts`, `playback/playback.test.ts`,
+  `megoDual.test.ts`, `inductors.test.ts`, `examples/zoolarkGround.test.ts`.
 
 ## Interaction rules (do not break)
 

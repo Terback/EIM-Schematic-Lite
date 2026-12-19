@@ -476,22 +476,6 @@ export const BREADBOARD_SYMBOLS: SymbolDef[] = [
     physical: { leads: leads([{ x: 0, y: -5 }, { x: 0, y: 0 }], [{ x: 10, y: -5 }, { x: 10, y: 0 }]) },
   }),
   part({
-    id: 'bb-inductor-axial', name: 'Axial Inductor (physical)', category: 'Passive Components', refPrefix: 'L', defaultValue: '100µH',
-    body: axialInductorBody, pins: [{ id: '1', x: -20, y: 0 }, { id: '2', x: 20, y: 0 }],
-    bounds: { x: -21, y: -indH / 2 - 1, w: 42, h: indH + 2 }, refPos: { x: 0, y: -12 }, valuePos: { x: 0, y: 12 },
-    keywords: ['inductor', 'axial', 'choke', 'coil', 'physical', 'breadboard'],
-    description: 'Through-hole axial inductor (moulded body), leads bent at 10.16 mm (4 holes). Not polarised. Set the inductance (µH, mH or H) as its value.',
-    physical: { leads: axialInductorLeads },
-  }),
-  part({
-    id: 'bb-inductor-radial', name: 'Radial Inductor (physical)', category: 'Passive Components', refPrefix: 'L', defaultValue: '1mH',
-    body: radialInductorBody, pins: [{ id: '1', x: -10, y: 0 }, { id: '2', x: 10, y: 0 }],
-    bounds: { x: -RIND.w / 2 - 0.5, y: RIND.bottom - RIND.h - 0.5, w: RIND.w + 1, h: RIND.h - RIND.bottom + 1.5 }, refPos: { x: 0, y: RIND.bottom - RIND.h - 6 }, valuePos: { x: 0, y: 8 },
-    keywords: ['inductor', 'radial', 'drum core', 'choke', 'coil', 'physical', 'breadboard'],
-    description: 'Through-hole radial (drum core) inductor, 5.08 mm lead spacing (2 holes), seen from the front. Not polarised. Set the inductance (µH, mH or H) as its value.',
-    physical: { leads: radialInductorLeads },
-  }),
-  part({
     id: 'bb-led', name: 'LED 5 mm (physical)', category: 'Semiconductors', refPrefix: 'D', defaultValue: 'LED',
     body: ledShape('#e23b2e', '#9c1f17'), colorBody: ledShape('{{accent}}', '#55555a'),
     pins: [{ id: '1', x: 0, y: 0, name: 'Anode (+, longer lead)' }, { id: '2', x: 10, y: 0, name: 'Cathode (−, flat side)' }],
@@ -588,6 +572,23 @@ export const BREADBOARD_SYMBOLS: SymbolDef[] = [
   // V2: dedicated ICs in their DIP-8 packages (LM358 first, as before; then MCP6002, TL072,
   // LM311, NE555), simulated with the same models as their schematic symbols.
   ...IC_DEVICES.map(icPackage),
+  // V2: physical inductors (after the v0.9 parts, so their order is unchanged).
+  part({
+    id: 'bb-inductor-axial', name: 'Axial Inductor (physical)', category: 'Passive Components', refPrefix: 'L', defaultValue: '100µH',
+    body: axialInductorBody, pins: [{ id: '1', x: -20, y: 0 }, { id: '2', x: 20, y: 0 }],
+    bounds: { x: -21, y: -indH / 2 - 1, w: 42, h: indH + 2 }, refPos: { x: 0, y: -12 }, valuePos: { x: 0, y: 12 },
+    keywords: ['inductor', 'axial', 'choke', 'coil', 'physical', 'breadboard'],
+    description: 'Through-hole axial inductor (moulded body), leads bent at 10.16 mm (4 holes). Not polarised. Set the inductance (µH, mH or H) as its value.',
+    physical: { leads: axialInductorLeads },
+  }),
+  part({
+    id: 'bb-inductor-radial', name: 'Radial Inductor (physical)', category: 'Passive Components', refPrefix: 'L', defaultValue: '1mH',
+    body: radialInductorBody, pins: [{ id: '1', x: -10, y: 0 }, { id: '2', x: 10, y: 0 }],
+    bounds: { x: -RIND.w / 2 - 0.5, y: RIND.bottom - RIND.h - 0.5, w: RIND.w + 1, h: RIND.h - RIND.bottom + 1.5 }, refPos: { x: 0, y: RIND.bottom - RIND.h - 6 }, valuePos: { x: 0, y: 8 },
+    keywords: ['inductor', 'radial', 'drum core', 'choke', 'coil', 'physical', 'breadboard'],
+    description: 'Through-hole radial (drum core) inductor, 5.08 mm lead spacing (2 holes), seen from the front. Not polarised. Set the inductance (µH, mH or H) as its value.',
+    physical: { leads: radialInductorLeads },
+  }),
 ];
 
 /** Every Generic DIP variant (only DIP-8 is listed in the library; the others are picked in Properties). */

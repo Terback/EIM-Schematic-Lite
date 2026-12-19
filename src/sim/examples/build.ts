@@ -1669,6 +1669,119 @@ function lmComparatorBoard(): Example {
   return { file: '42-lm358-comparator-breadboard', doc: s.doc, expect: {}, tran: LM_CMP_TRAN };
 }
 
+// ───────────── TL072 on MEGO Dual ±12 V (V2) ─────────────
+
+const NEG_BLUE = '#2563eb';
+/** Zoolark sine, 1 kHz, 0.5 Vpk (1 Vpp), no offset: the input of both TL072 examples. */
+const TL_SINE = { instrumentMode: 'oscilloscope', waveform: 'sine', amplitude: '0.5', frequency: '1', frequencyUnit: 'kHz', dcOffset: '0', showValues: true } as const;
+const DUAL_12 = { positiveVoltage: 12, negativeVoltage: -12 };
+
+/** MEGO Dual U2 (±12 V) at (x, y): +VCC to the +12V label, −VCC to −12V, COM (GND Left) to GND. */
+function megoDualSchem(s: Sheet, x: number, y: number) {
+  s.place(MEGO_DUAL.id, 'U2', 'MEGO Dual', x, y, 0, { config: DUAL_12 });
+  const p = s.p('U2.vcc-positive');
+  const n = s.p('U2.vcc-negative');
+  s.wire(p, { x: p.x, y: p.y + 30 }, { x: p.x - 60, y: p.y + 30 }).label('+12V', p.x - 60, p.y + 30);
+  s.wire(n, { x: n.x, y: n.y + 30 }, { x: n.x + 60, y: n.y + 30 }).label('-12V', n.x + 60, n.y + 30);
+  return s.gnd('U2.gnd-left', 60);
+}
+
+/** TL072 amplifier A (U1A) at (x, y): pin 8 to +12V, pin 4 to −12V (labels). */
+function tlUnit(s: Sheet, x: number, y: number) {
+  s.place('tl072_a', 'U1A', 'TL072', x, y);
+  s.wire('U1A.8', { x, y: y - 50 }).label('+12V', x, y - 50);
+  return s.wire('U1A.4', { x, y: y + 50 }).label('-12V', x, y + 50);
+}
+
+/**
+ * The TL072 package on BB1 (pin 1 in E10) and MEGO Dual above the board: +12 V on the top + rail
+ * (TN), COM on both − rails (TP, BP: the ground rows of every other example) and −12 V on the
+ * bottom + rail (BN). Pin 8 → TN, pin 4 → BN. Leads: red +, black COM, blue −.
+ */
+function tlBoard(s: Sheet) {
+  s.place('bb-half-400', 'BB1', '', 600, 260);
+  s.place(MEGO_DUAL.id, 'U2', 'MEGO Dual', 660, 20, 0, { config: DUAL_12 });
+  s.jumper('U2.vcc-positive', 'BB1.TN6', RED, 15).jumper('U2.gnd-left', 'BB1.TP8', BLACK, 15).jumper('U2.vcc-negative', 'BB1.BN29', NEG_BLUE, -45);
+  s.jumper('BB1.TP28', 'BB1.BP28', BLACK, -30);
+  s.seat('bb-tl072', 'U1', 'TL072', 'BB1.E10');
+  return s.jumper('BB1.J10', 'BB1.TN10', RED).jumper('BB1.A13', 'BB1.BN14', NEG_BLUE);
+}
+
+const TL_INV_TRAN: TranCheck[] = [
+  { probe: 'Vin', measure: 'pp', text: '1.000 V' },
+  { probe: 'Vout', measure: 'pp', from: 0.002, to: 0.005, text: '4.700 V' },
+  { probe: 'Vout', measure: 'max', from: 0.002, to: 0.005, text: '2.350 V' },
+  { probe: 'Vout', measure: 'min', from: 0.002, to: 0.005, text: '-2.350 V' },
+  { probe: 'Vout', measure: 'frequency', from: 0.002, to: 0.005, text: '1.000 kHz' },
+  // Phase: at the input's positive peak (t = 2.25 ms) the output is at its negative peak.
+  { probe: 'Vin', at: 0.00225, text: '500.0 mV' },
+  { probe: 'Vout', at: 0.00225, text: '-2.350 V' },
+  { probe: 'V−', measure: 'max', from: 0.002, to: 0.005, text: '447.9 µV' },
+];
+
+function tlInvertingSchem(): Example {
+  const s = megoDualSchem(new Sheet(), 250, 120)
+    .place('resistor_us', 'RIN', '10k', 480, 290)
+    .place('resistor_us', 'RF', '47k', 600, 220)
+    .setup({ ...TRAN, stop: 0.005 });
+  tlUnit(s, 600, 300);
+  s.wire({ x: 400, y: 290 }, 'RIN.1').label('VIN', 400, 290).wire('RIN.2', 'U1A.2');
+  s.wire({ x: 530, y: 290 }, { x: 530, y: 220 }, 'RF.1').wire('RF.2', { x: 660, y: 220 }, { x: 660, y: 300 });
+  s.wire('U1A.3', { x: 540, y: 310 }, { x: 540, y: 340 }).gndAt(540, 340);
+  s.wire('U1A.1', { x: 720, y: 300 }).label('VOUT', 720, 300);
+  zoolarkLabels(s, 200, 480, TL_SINE, 'VIN', 'VOUT');
+  s.probeV('RIN.1', 'Vin', BLUE).probeV('U1A.2', 'V−', ORANGE).probeV('U1A.1', 'Vout', RED);
+  return { file: '43-tl072-inverting-amplifier-schematic', doc: s.doc, expect: {}, tran: TL_INV_TRAN, inst: { U2: '12.00 V / -12.00 V' } };
+}
+
+function tlInvertingBoard(): Example {
+  const s = tlBoard(new Sheet()).setup({ ...TRAN, stop: 0.005 });
+  // RIN 10k: input (column 7) → 1IN− (column 11); RF 47k: 1OUT (column 10) → column 14, jumpered back
+  // to 1IN−; 1IN+ (column 12) to COM on the bottom − rail.
+  s.seat('bb-resistor', 'RIN', '10k', 'BB1.D11', 180).seat('bb-resistor', 'RF', '47k', 'BB1.C10');
+  s.jumper('BB1.B14', 'BB1.B11', BLUE, 8).jumper('BB1.A12', 'BB1.BP12', BLACK);
+  zoolarkBoardLeads(s, TL_SINE, 'BB1.A7', 'BB1.B7', 'BB1.A10').mountAll();
+  s.probeV('RIN.2', 'Vin', BLUE).probeV('U1.2', 'V−', ORANGE).probeV('U1.1', 'Vout', RED);
+  return { file: '43-tl072-inverting-amplifier-breadboard', doc: s.doc, expect: {}, tran: TL_INV_TRAN, inst: { U2: '12.00 V / -12.00 V' } };
+}
+
+const TL_NONINV_TRAN: TranCheck[] = [
+  { probe: 'Vin', measure: 'pp', text: '1.000 V' },
+  { probe: 'Vout', measure: 'pp', from: 0.002, to: 0.005, text: '5.700 V' },
+  { probe: 'Vout', measure: 'max', from: 0.002, to: 0.005, text: '2.850 V' },
+  { probe: 'Vout', measure: 'min', from: 0.002, to: 0.005, text: '-2.850 V' },
+  { probe: 'Vout', measure: 'frequency', from: 0.002, to: 0.005, text: '1.000 kHz' },
+  // Phase: in phase, both at their positive peak at t = 2.25 ms.
+  { probe: 'Vin', at: 0.00225, text: '500.0 mV' },
+  { probe: 'Vout', at: 0.00225, text: '2.850 V' },
+];
+
+function tlNonInvertingSchem(): Example {
+  const s = megoDualSchem(new Sheet(), 250, 120)
+    .place('resistor_us', 'RG', '10k', 480, 250)
+    .place('resistor_us', 'RF', '47k', 600, 220)
+    .setup({ ...TRAN, stop: 0.005 });
+  tlUnit(s, 600, 300);
+  s.wire('U1A.3', { x: 520, y: 310 }).label('VIN', 520, 310);
+  s.wire('U1A.2', { x: 540, y: 290 }, { x: 540, y: 220 }, 'RF.1').wire('RF.2', { x: 660, y: 220 }, { x: 660, y: 300 });
+  s.wire('RG.2', { x: 540, y: 250 }).wire('RG.1', { x: 420, y: 250 }, { x: 420, y: 270 }).gndAt(420, 270);
+  s.wire('U1A.1', { x: 720, y: 300 }).label('VOUT', 720, 300);
+  zoolarkLabels(s, 200, 480, TL_SINE, 'VIN', 'VOUT');
+  s.probeV('U1A.3', 'Vin', BLUE).probeV('U1A.2', 'V−', ORANGE).probeV('U1A.1', 'Vout', RED);
+  return { file: '44-tl072-non-inverting-amplifier-schematic', doc: s.doc, expect: {}, tran: TL_NONINV_TRAN, inst: { U2: '12.00 V / -12.00 V' } };
+}
+
+function tlNonInvertingBoard(): Example {
+  const s = tlBoard(new Sheet()).setup({ ...TRAN, stop: 0.005 });
+  // RF 47k: 1IN− (column 11) → column 15, jumpered to 1OUT (column 10); RG 10k: column 11 → 7 → COM.
+  s.seat('bb-resistor', 'RF', '47k', 'BB1.D11').seat('bb-resistor', 'RG', '10k', 'BB1.B11', 180);
+  s.jumper('BB1.C15', 'BB1.C10', BLUE, 8).jumper('BB1.A7', 'BB1.BP8', BLACK);
+  zoolarkBoardLeads(s, TL_SINE, 'BB1.A12', 'BB1.B12', 'BB1.A10').mountAll();
+  s.probeV('U1.3', 'Vin', BLUE).probeV('U1.2', 'V−', ORANGE).probeV('U1.1', 'Vout', RED);
+  return { file: '44-tl072-non-inverting-amplifier-breadboard', doc: s.doc, expect: {}, tran: TL_NONINV_TRAN, inst: { U2: '12.00 V / -12.00 V' } };
+}
+
+
 // ───────────── Milestone 7: builds to verify (examples/v2/verify) ─────────────
 //
 // Breadboard builds compared against the schematic of their pair (src/sim/verify/compare.test.ts):
@@ -1846,6 +1959,10 @@ export function buildExamples(): Example[] {
     lmNonInvertingBoard(),
     lmComparatorSchem(),
     lmComparatorBoard(),
+    tlInvertingSchem(),
+    tlInvertingBoard(),
+    tlNonInvertingSchem(),
+    tlNonInvertingBoard(),
   ];
 }
 
@@ -1858,7 +1975,7 @@ export function libraryParts(): Record<string, { schematic: Example | null; brea
     lowPass: { schematic: zoolarkSchem(), breadboard: zoolarkBoard() },
     rectifier: { schematic: rectifier(), breadboard: null },
     bjt: { schematic: bjtSchem(), breadboard: bjtBoard() },
-    inverting: { schematic: invertingAmp(), breadboard: null },
+    inverting: { schematic: tlInvertingSchem(), breadboard: tlInvertingBoard() },
     timer: { schematic: timerSchem(), breadboard: timerBoard() },
     battery: { schematic: batteryLedSchem(), breadboard: batteryLedBoard() },
     ledSwitch: { schematic: ledSwitchSchem(), breadboard: ledSwitchBoard() },
@@ -1871,7 +1988,7 @@ export function libraryParts(): Record<string, { schematic: Example | null; brea
     rlc: { schematic: rlcSeries(), breadboard: null },
     ce: { schematic: ceAmplifier(), breadboard: null },
     mosfet: { schematic: mosfetSwitch(), breadboard: null },
-    nonInverting: { schematic: nonInvertingAmp(), breadboard: null },
+    nonInverting: { schematic: tlNonInvertingSchem(), breadboard: tlNonInvertingBoard() },
     follower: { schematic: follower(), breadboard: null },
     activeFilter: { schematic: activeFilter(), breadboard: null },
     monostable: { schematic: timerMonostable(), breadboard: null },

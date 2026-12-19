@@ -5,6 +5,20 @@ The project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] - V2 development (branch develop/v2, not deployed)
 
+### V2: MEGO Dual, physical inductors, Zoolark common ground (local, not deployed)
+- **MEGO Dual simulation:** +VCC 0 … +12 V and −VCC −12 … 0 V (EIM documentation) around one
+  common COM (both GND terminals), each output with its own On / Off; voltages set in the
+  simulation panel (undoable), readings per output, DC and transient, playback, compare, results
+  export. Ideal outputs: no current limit is documented, so none is simulated (info note). Found
+  by "dual / bipolar / split supply" and similar searches.
+- **Axial and radial inductors** in the Breadboard Library (µH / mH / H, stretchable leads), using
+  the schematic inductor's model; RL / RLC circuits on a breadboard match the schematic.
+- **TL072 examples on ±12 V** (inverting −4.7, non-inverting 5.7) now have a breadboard build with
+  MEGO Dual, the TL072 DIP-8 and Zoolark.
+- **Zoolark ground:** generated examples and experiments use one black GND lead per Zoolark (its
+  GND pins are common inside); redundant ground wires removed, results unchanged. Projects with
+  several GND wires keep working.
+
 ### V2: IC library, Simulation Playback, polish (local, not deployed)
 - **IC library:** LM358, MCP6002, TL072, LM311 and NE555 each as schematic symbol, functional block
   and DIP-8 package from one device definition (Properties → Representation keeps wires). New

@@ -16,7 +16,6 @@ export const EXAMPLE_CATEGORIES: ExampleCategory[] = ['Basics', 'RC circuits', '
 
 const NO_BUILD = 'Schematic only: no breadboard build has been made for this example yet.';
 const NO_INDUCTOR = 'Schematic only: no breadboard build has been made for this example yet (the Breadboard Library has axial and radial inductors).';
-const NO_DIP_TL072 = 'Schematic only: no breadboard build has been made for this TL072 example on ±12 V yet (the TL072 DIP-8 package is in the Breadboard Library; the LM358 examples have builds).';
 const NO_BUILD_LM358 = 'Schematic only: no breadboard build has been made for this example yet (the LM358 examples have builds).';
 
 export interface ExampleEntry {
@@ -51,11 +50,10 @@ export const EXAMPLES: ExampleEntry[] = [
   {
     id: 'op-amp-inverting-amplifier',
     title: 'Op-Amp Inverting Amplifier',
-    summary: 'A TL072 with 10 kΩ and 47 kΩ: gain −4.7 on a 1 kHz sine.',
+    summary: 'A TL072 on MEGO Dual ±12 V with 10 kΩ and 47 kΩ: gain −4.7 on a 1 kHz sine from Zoolark.',
     category: 'Op-amps',
     analysis: 'tran',
-    views: { schematic: true, breadboard: false },
-    limitation: NO_DIP_TL072,
+    views: { schematic: true, breadboard: true },
     flagship: true,
   },
   { id: 'ne555-astable', title: 'NE555 Astable', summary: 'An NE555 blinks a red LED at about 6.8 Hz from MEGO 9 V.', category: 'Timers', analysis: 'tran', views: { schematic: true, breadboard: true }, flagship: true },
@@ -69,7 +67,7 @@ export const EXAMPLES: ExampleEntry[] = [
   { id: 'rlc-step-response', title: 'RLC Step Response', summary: 'Series RLC with 20 Ω (ringing) and 200 Ω (critically damped).', category: 'RL and RLC', analysis: 'tran', views: { schematic: true, breadboard: false }, limitation: NO_INDUCTOR },
   { id: 'ce-amplifier', title: 'Common-Emitter Amplifier', summary: 'A 2N3904 amplifier with divider bias: gain about −2.2.', category: 'Transistors', analysis: 'tran', views: { schematic: true, breadboard: false }, limitation: NO_BUILD },
   { id: 'mosfet-switch', title: 'MOSFET LED Switch', summary: 'A 2N7000 driven by a 0–5 V square wave switches a green LED.', category: 'Transistors', analysis: 'tran', views: { schematic: true, breadboard: false }, limitation: NO_BUILD },
-  { id: 'op-amp-non-inverting-amplifier', title: 'Op-Amp Non-Inverting Amplifier', summary: 'A TL072 with gain 1 + 47k / 10k = 5.7, in phase.', category: 'Op-amps', analysis: 'tran', views: { schematic: true, breadboard: false }, limitation: NO_DIP_TL072 },
+  { id: 'op-amp-non-inverting-amplifier', title: 'Op-Amp Non-Inverting Amplifier', summary: 'A TL072 on MEGO Dual ±12 V with gain 1 + 47k / 10k = 5.7, in phase.', category: 'Op-amps', analysis: 'tran', views: { schematic: true, breadboard: true } },
   { id: 'voltage-follower', title: 'Voltage Follower', summary: 'An LM358 buffer keeps a divider at 4.5 V under a 1 kΩ load.', category: 'Op-amps', analysis: 'dc', views: { schematic: true, breadboard: false }, limitation: NO_BUILD_LM358 },
   { id: 'active-low-pass-filter', title: 'Active Low-Pass Filter', summary: 'A Sallen–Key filter with an LM358: f0 ≈ 1.07 kHz, 40 dB per decade.', category: 'Op-amps', analysis: 'tran', views: { schematic: true, breadboard: false }, limitation: NO_BUILD_LM358 },
   { id: 'ne555-monostable', title: 'NE555 Monostable', summary: 'One 110 ms pulse per trigger: T = 1.1 R C.', category: 'Timers', analysis: 'tran', views: { schematic: true, breadboard: false }, limitation: NO_BUILD },
