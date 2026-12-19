@@ -294,6 +294,32 @@ describe('search', () => {
     const exact = { ...illustration('exact'), name: 'Fixture' };
     expect(searchSymbols('fixture', [illustration('x'), exact])[0].id).toBe('exact');
   });
+
+  it('familiar names find the EIM instruments; schematic results keep their place', () => {
+    const read = (p: string) => {
+      const j = JSON.parse(fs.readFileSync(p, 'utf8'));
+      return (j.symbol ?? j) as SymbolDef;
+    };
+    const list = [
+      ...BUILTIN_SYMBOLS,
+      read('public/library/eim/instruments/mego.symbol.json'),
+      read('public/library/eim/instruments/vego.symbol.json'),
+      read('public/library/eim/instruments/zoolark.symbol.json'),
+    ];
+    const ids = (q: string) => searchSymbols(q, list).map((s) => s.id);
+    const finds = (q: string, id: string) => expect(ids(q), q).toContain(id);
+    for (const q of ['DC voltage source', 'DC source', 'power supply', 'adjustable voltage', 'variable DC source']) finds(q, 'eim-mego');
+    for (const q of ['AC voltage source', 'AC source', 'signal generator', 'function generator', 'oscilloscope', 'scope', 'sine wave', 'square wave', 'triangle wave']) finds(q, 'eim-zoolark');
+    for (const q of ['multimeter', 'DMM', 'voltmeter', 'ammeter', 'ohmmeter', 'voltage meter', 'current meter', 'resistance meter']) finds(q, 'eim-vego');
+    // Schematic symbols whose name is the query stay first.
+    const first = (q: string) => searchSymbols(q, list)[0];
+    for (const q of ['DC Voltage Source', 'Battery', 'Sine Voltage Source']) {
+      const s = list.find((x) => x.name.toLowerCase() === q.toLowerCase());
+      if (s) expect(first(q).id, q).toBe(s.id);
+    }
+    // Aliases are search data only: the symbol definitions are unchanged.
+    expect(list.find((s) => s.id === 'eim-mego')!.keywords).not.toContain('DC source');
+  });
 });
 
 describe('repository Standard Library files', () => {
