@@ -12,7 +12,12 @@ import { partName } from '../netlist/identity';
 import { naturalCompare } from '../netlist/identity';
 import { showDiagnostic } from './netUi';
 import { SEVERITY_COLOR } from './NetOverlay';
-import { press, release, setWiper, stopSim, toggleSwitch, useSim } from './simStore';
+import { press, release, setInstrument, setViewerMax, setWiper, stepMego, stopSim, toggleSwitch, togglePower, useSim } from './simStore';
+import { FREQUENCY_UNITS, MEASUREMENT_MODES, ZOOLARK_WAVES, resolveConfig, type ResolvedConfig } from '../../editor/instruments';
+import type { FrequencyUnit, MeasurementMode, ZoolarkWave } from '../../types';
+import { formatSi } from '../models/values';
+import { vegoText } from '../instrumentReadings';
+import { analysisOf, withSimSetup } from '../setup';
 import { fmtT } from './plot';
 
 const SEVERITY_LABEL: Record<Severity, string> = { error: 'Error', warning: 'Warning', info: 'Note' };
@@ -62,6 +67,10 @@ export function SimPanel() {
     .filter((x) => x.model === 'switch' || x.model === 'spdt' || x.model === 'pushbutton' || x.model === 'potentiometer')
     .sort((a, b) => naturalCompare(a.name, b.name));
   const probes = doc.probes ?? [];
+  const instruments = doc.components
+    .map((c) => ({ c, model: simBindingOf(getSym(c.symbolId))?.model, name: partName(c, getSym(c.symbolId)) }))
+    .filter((x) => x.model === 'mego' || x.model === 'vego' || x.model === 'zoolark')
+    .sort((a, b) => naturalCompare(a.name, b.name));
 
   return (
     <div
@@ -149,6 +158,14 @@ export function SimPanel() {
             )}
           </Section>
 
+          {instruments.length > 0 && (
+            <Section title="Instruments">
+              {instruments.map(({ c, model, name }) => (
+                <InstrumentControl key={c.id} id={c.id} model={model!} name={name} />
+              ))}
+            </Section>
+          )}
+
           {controls.length > 0 && (
             <Section title="Controls">
               {controls.map(({ c, model, name }) => (
@@ -211,6 +228,161 @@ export function SimPanel() {
         </div>
       )}
     </div>
+  );
+}
+
+const fmtV = (v: number) => formatSi(v, 'V', 3);
+
+/** Live controls of one EIM instrument (Milestone 5). Settings are undoable document edits; power is runtime only. */
+function InstrumentControl({ id, model, name }: { id: string; model: string; name: string }) {
+  const c = useEditor((s) => s.doc.components.find((x) => x.id === id));
+  const sym = useEditor((s) => (c ? s.getSym(c.symbolId) : undefined));
+  const off = useSim((s) => s.off.has(id));
+  const reading = useSim((s) => s.result?.parts.get(id)?.inst);
+  const tranDoc = useEditor((s) => analysisOf(s.doc) === 'tran');
+  const [error, setError] = useState<string | null>(null);
+  if (!c || !sym) return null;
+  const cfg = resolveConfig(c.config, sym);
+  const apply = (patch: Partial<ResolvedConfig>) => {
+    const e = setInstrument(id, patch);
+    setError(e);
+    return e;
+  };
+  const btn = 'rounded bg-slate-200 px-2 py-0.5 text-slate-700 hover:bg-slate-300';
+  let body: React.ReactNode = null;
+  let value = '';
+  if (model === 'mego') {
+    const m = reading?.mego;
+    value = off ? 'Off' : m ? `${fmtV(m.v)} · ${formatSi(m.i, 'A', 3)} · ${formatSi(m.p, 'W', 3)}` : '';
+    body = (
+      <>
+        <button className={`rounded px-2 py-0.5 ${off ? 'bg-slate-200 text-slate-700' : 'bg-emerald-600 text-white'}`} onClick={() => togglePower(id)} data-testid="mego-power" title="MEGO's ON/OFF button (also on the instrument)">
+          {off ? 'Off' : 'On'}
+        </button>
+        <button className={btn} onClick={() => setError(stepMego(id, -0.1))} title="−0.1 V" data-testid="mego-down">
+          −
+        </button>
+        <CommitField value={String(cfg.outputVoltage)} unit="V" label={`${name} output voltage`} testid="mego-voltage" onCommit={(t) => apply({ outputVoltage: t.trim() === '' ? NaN : Number(t) })} />
+        <button className={btn} onClick={() => setError(stepMego(id, 0.1))} title="+0.1 V" data-testid="mego-up">
+          +
+        </button>
+      </>
+    );
+  } else if (model === 'vego') {
+    const v = reading?.vego;
+    value = vegoText(v);
+    body = (
+      <select className="rounded border border-slate-200 px-1 py-0.5" value={cfg.measurementMode} onChange={(e) => apply({ measurementMode: e.target.value as MeasurementMode })} aria-label={`${name} measurement`} data-testid="vego-mode">
+        {MEASUREMENT_MODES.map((m) => (
+          <option key={m} value={m}>
+            {m}
+          </option>
+        ))}
+      </select>
+    );
+  } else {
+    const scope = cfg.instrumentMode === 'oscilloscope';
+    body = (
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex items-center gap-1">
+          <button className={`rounded px-2 py-0.5 ${!scope ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-700'}`} onClick={() => apply({ instrumentMode: 'function-generator' })} data-testid="zoolark-fg">
+            Generator
+          </button>
+          <button className={`rounded px-2 py-0.5 ${scope ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-700'}`} onClick={() => apply({ instrumentMode: 'oscilloscope' })} data-testid="zoolark-scope">
+            Scope
+          </button>
+          <button
+            className="ml-auto rounded px-2 py-0.5 text-blue-700 hover:bg-blue-50"
+            title="Show CH1 / CH2 in the waveform viewer (switches to Transient); the generator keeps running"
+            data-testid="zoolark-expand"
+            onClick={() => {
+              const s = useEditor.getState();
+              if (!tranDoc) s.commit(withSimSetup(s.doc, { analysis: 'tran' }));
+              setViewerMax(true);
+            }}
+          >
+            Expand ⤢
+          </button>
+        </div>
+        <div className="flex items-center gap-1">
+          <select className="rounded border border-slate-200 px-1 py-0.5" value={cfg.waveform} onChange={(e) => apply({ waveform: e.target.value as ZoolarkWave })} aria-label={`${name} waveform`} data-testid="zoolark-wave">
+            {ZOOLARK_WAVES.map((w) => (
+              <option key={w.id} value={w.id}>
+                {w.label}
+              </option>
+            ))}
+          </select>
+          <CommitField value={cfg.frequency} label={`${name} frequency`} testid="zoolark-frequency" onCommit={(t) => apply({ frequency: t })} />
+          <select className="rounded border border-slate-200 px-1 py-0.5" value={cfg.frequencyUnit} onChange={(e) => apply({ frequencyUnit: e.target.value as FrequencyUnit })} aria-label={`${name} frequency unit`} data-testid="zoolark-unit">
+            {FREQUENCY_UNITS.map((u) => (
+              <option key={u}>{u}</option>
+            ))}
+          </select>
+        </div>
+        <div className="flex items-center gap-1 text-slate-500">
+          Amp
+          <CommitField value={cfg.amplitude} unit="V" label={`${name} amplitude`} testid="zoolark-amplitude" onCommit={(t) => apply({ amplitude: t })} />
+          Offset
+          <CommitField value={cfg.dcOffset} unit="V" label={`${name} DC offset`} testid="zoolark-offset" onCommit={(t) => apply({ dcOffset: t })} />
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="px-2 py-1" data-testid="inst-control" data-part={name} data-model={model}>
+      <div className="flex items-center gap-1.5">
+        <span className="w-12 shrink-0 font-medium">{name}</span>
+        {model === 'vego' && body}
+        {value && (
+          <span className="ml-auto shrink-0 font-mono tabular-nums text-slate-900" data-testid="inst-value">
+            {value}
+          </span>
+        )}
+      </div>
+      {model !== 'vego' && <div className="mt-1 flex items-center gap-1 pl-[54px]">{body}</div>}
+      {error && (
+        <p className="pl-14 text-[11.5px] text-red-600" data-testid="inst-error">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** A small text field that commits on Enter / blur; an invalid value is reported, never applied. */
+function CommitField(props: { value: string; unit?: string; label: string; testid: string; onCommit: (text: string) => string | null }) {
+  const [text, setText] = useState(props.value);
+  const [bad, setBad] = useState(false);
+  const shown = useRef(props.value);
+  if (shown.current !== props.value) {
+    shown.current = props.value;
+    setText(props.value);
+    setBad(false);
+  }
+  const commit = () => {
+    if (text.trim() === props.value.trim()) return;
+    setBad(!!props.onCommit(text));
+  };
+  return (
+    <span className="flex items-center gap-0.5">
+      <input
+        className={`w-12 rounded border px-1 py-0.5 text-right tabular-nums ${bad ? 'border-red-400 bg-red-50' : 'border-slate-200'}`}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') commit();
+          if (e.key === 'Escape') {
+            setText(props.value);
+            setBad(false);
+          }
+        }}
+        aria-label={props.label}
+        aria-invalid={bad}
+        data-testid={props.testid}
+      />
+      {props.unit && <span className="text-slate-500">{props.unit}</span>}
+    </span>
   );
 }
 

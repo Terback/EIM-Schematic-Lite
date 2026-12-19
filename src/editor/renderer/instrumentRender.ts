@@ -163,7 +163,7 @@ export function lcdDigits(shown: VegoShown | string, box: Rect, color: string, g
 }
 
 /** Text in the product's display font (fixed colour, never themed). */
-function text(x: number, y: number, s: string, size: number, fill: string, anchor: 'start' | 'middle' | 'end', bold = false): string {
+export function text(x: number, y: number, s: string, size: number, fill: string, anchor: 'start' | 'middle' | 'end', bold = false): string {
   const esc = s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]!);
   return (
     `<text x="${f2(x)}" y="${f2(y)}" font-size="${f2(size)}" font-family="${DISPLAY_FONT}" text-anchor="${anchor}" ` +
@@ -172,7 +172,7 @@ function text(x: number, y: number, s: string, size: number, fill: string, ancho
 }
 
 /** Keep text readable on a mirrored instance: flip it back about its own centre line. */
-const unmirror = (markup: string, cx: number, mirrored: boolean) =>
+export const unmirror = (markup: string, cx: number, mirrored: boolean) =>
   mirrored ? `<g transform="matrix(-1 0 0 1 ${f2(2 * cx)} 0)">${markup}</g>` : markup;
 
 const MEGO_RED = '#ff3131';
@@ -290,10 +290,34 @@ function fieldText(f: InstrumentField | undefined, value: string, mirrored: bool
   return unmirror(text(f.x, f.y, value, size, FG_VALUE, 'middle'), f.x, mirrored);
 }
 
+/**
+ * Zoolark's waveform selector (V2) for a waveform other than the artwork's (triangle): the icon row
+ * redrawn with the highlight behind the chosen icon. Positions are read from Zoolark_FG.svg in
+ * the display's coordinates (the official screen artwork is never edited).
+ */
+export function zoolarkWaveSelector(d: Rect, wave: 'triangle' | 'square' | 'sine'): string {
+  // Artwork pixels (screen 291…1136 × 540…1384 in a 1932 px render) → display coordinates.
+  const k = d.w / 845;
+  const X = (px: number) => f2(d.x + (px - 291) * k);
+  const Y = (py: number) => f2(d.y + (py - 540) * k);
+  const L = (px: number) => f2(px * k);
+  const box = { triangle: 376, square: 619, sine: 869 }[wave];
+  const icon = (pts: [number, number][]) => `M${pts.map(([x, y]) => `${X(x)} ${Y(y)}`).join('L')}`;
+  const sine = `M${X(895)} ${Y(745)}C${X(910)} ${Y(700)} ${X(920)} ${Y(676)} ${X(931)} ${Y(676)}C${X(950)} ${Y(676)} ${X(985)} ${Y(820)} ${X(1005)} ${Y(820)}C${X(1018)} ${Y(820)} ${X(1030)} ${Y(790)} ${X(1044)} ${Y(742)}`;
+  return (
+    `<g data-zoolark-wave="${wave}">` +
+    `<rect x="${X(330)}" y="${Y(650)}" width="${L(765)}" height="${L(200)}" fill="#262626"/>` +
+    `<rect x="${X(box)}" y="${Y(664)}" width="${L(202)}" height="${L(170)}" rx="${L(25)}" fill="#d9d9d9"/>` +
+    `<path d="${icon([[399, 749], [436, 681], [511, 818], [548, 746]])}${icon([[643, 746], [643, 675], [721, 675], [721, 818], [798, 818], [798, 743]])}${sine}" fill="none" stroke="${FG_VALUE}" stroke-width="${L(7)}"/>` +
+    '</g>'
+  );
+}
+
 function zoolarkDisplay(c: ComponentInstance, sym: SymbolDef): string {
   const cfg = componentConfig(c);
   if (cfg.instrumentMode !== 'function-generator') return '';
   const fl = sym.instrument?.fields ?? {};
+  const sel = cfg.waveform !== 'triangle' && sym.instrument ? zoolarkWaveSelector(sym.instrument.display, cfg.waveform) : '';
   // The frequency unit is part of the page layout: always shown. The numbers only on request.
   let s = fieldText(fl.frequencyUnit, cfg.frequencyUnit, c.mirror);
   if (cfg.showValues) {
@@ -301,7 +325,7 @@ function zoolarkDisplay(c: ComponentInstance, sym: SymbolDef): string {
     s += fieldText(fl.frequency, cfg.frequency.trim(), c.mirror);
     s += fieldText(fl.dcOffset, cfg.dcOffset.trim(), c.mirror);
   }
-  return s;
+  return sel + s;
 }
 
 /** Display content for an instrument instance (empty for other symbols). */

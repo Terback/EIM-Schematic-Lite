@@ -11,6 +11,12 @@ import { addComponent, commitWirePath, createComponent, emptyDoc } from '../../e
 import { componentOrientation } from '../../editor/geometry/bounds';
 import { instancePins } from '../../editor/geometry/leads';
 import { localToWorld } from '../../editor/geometry/orientation';
+import type { SymbolDef } from '../../types';
+import { MEGO, VEGO, ZOOLARK } from '../testSymbols';
+
+/** Official EIM instrument definitions (loaded from public/library like the app loads them). */
+const OFFICIAL: Record<string, SymbolDef> = { [MEGO.id]: MEGO, [VEGO.id]: VEGO, [ZOOLARK.id]: ZOOLARK };
+const symOf = (id: string): SymbolDef => BUILTIN_BY_ID[id] ?? OFFICIAL[id];
 
 export interface Example {
   file: string;
@@ -21,6 +27,8 @@ export interface Example {
   problems?: string[];
   /** Transient examples: expected measurements of probe waveforms (text as formatSi, 4 digits). */
   tran?: TranCheck[];
+  /** EIM instruments (Milestone 5): part ref → what it shows (`instText`). */
+  inst?: Record<string, string>;
 }
 
 export interface TranCheck {
@@ -40,7 +48,7 @@ class Sheet {
   private n = 0;
 
   place(symbolId: string, ref: string, value: string, x: number, y: number, rotation: Rotation = 0, patch: Partial<ComponentInstance> = {}) {
-    const sym = BUILTIN_BY_ID[symbolId];
+    const sym = symOf(symbolId);
     const c: ComponentInstance = { ...createComponent(this.doc, sym, { x, y }), id: `c-${ref.replace(/[^A-Za-z0-9]/g, '')}-${++this.n}`, ref, value, rotation, ...patch };
     this.doc = addComponent(this.doc, c, sym);
     this.parts[ref] = c;
@@ -51,7 +59,7 @@ class Sheet {
   p(term: string): Point {
     const i = term.lastIndexOf('.');
     const c = this.parts[term.slice(0, i)];
-    const pin = instancePins(c, BUILTIN_BY_ID[c.symbolId]).find((x) => x.id === term.slice(i + 1));
+    const pin = instancePins(c, symOf(c.symbolId)).find((x) => x.id === term.slice(i + 1));
     if (!pin) throw new Error(`no pin ${term}`);
     return localToWorld(pin, componentOrientation(c));
   }
@@ -63,6 +71,12 @@ class Sheet {
       if (path[i].x !== path[i - 1].x && path[i].y !== path[i - 1].y) throw new Error(`diagonal wire ${JSON.stringify(path[i - 1])} → ${JSON.stringify(path[i])}`);
     }
     this.doc = commitWirePath(this.doc, path).doc;
+    return this;
+  }
+
+  /** A GND symbol at a point (the end of a wire). */
+  gndAt(x: number, y: number) {
+    this.place('gnd', `#PWR${this.n + 1}`, 'GND', x, y);
     return this;
   }
 
@@ -857,6 +871,110 @@ function timerMonostable(): Example {
   };
 }
 
+// ───────────── Milestone 5: EIM Virtual Lab instruments ─────────────
+
+function megoVego(): Example {
+  const s = new Sheet()
+    .place(MEGO.id, 'U1', 'MEGO', 200, 200, 0, { config: { outputVoltage: 9 } })
+    .place(VEGO.id, 'M2', 'VEGO', 500, 240, 0, { config: { measurementMode: 'mA' } })
+    .place(VEGO.id, 'M1', 'VEGO', 800, 240, 0, { config: { measurementMode: 'V' } })
+    .place('resistor_us', 'R1', '1k', 1000, 150, V)
+    .place('resistor_us', 'R2', '2k', 1000, 250, V);
+  s.wire('U1.terminal-1', { x: 290, y: 360 }, { x: 530, y: 360 }, 'M2.right-terminal');
+  s.wire('M2.center-terminal', { x: 500, y: 340 }, { x: 1060, y: 340 }, { x: 1060, y: 80 }, { x: 1000, y: 80 }, 'R1.1');
+  s.wire('R1.2', 'R2.1');
+  s.wire('M1.right-terminal', { x: 830, y: 320 }, { x: 940, y: 320 }, { x: 940, y: 200 }, { x: 1000, y: 200 });
+  s.gnd('U1.terminal-2', 100).gnd('M1.center-terminal', 80).gnd('R2.2');
+  s.notes(100, 470, [
+    "MEGO + VEGO: Ohm's law with the Virtual Lab",
+    'Press Run DC. MEGO (9 V) drives R1 + R2 = 3 kΩ: VEGO M2 in mA, IN SERIES, reads 3.000 mA; VEGO M1 in V,',
+    'across R2, reads 6.000 V. Click the ON/OFF button on MEGO to switch its output; click a VEGO dial to change',
+    'the measurement (or use the panel). Change the voltage in the panel (− / +): the readings follow live.',
+    'Try: switch M2 to V. A voltmeter in series reads almost the whole 9 V and blocks the current (M1 drops to 0).',
+  ]);
+  return { file: '25-mego-vego-ohms-law', doc: s.doc, expect: {}, inst: { U1: '9.000 V 3.000 mA', M1: '6.000 V', M2: '3.000 mA' } };
+}
+
+function ohmmeter(): Example {
+  const s = new Sheet()
+    .place(VEGO.id, 'M1', 'VEGO', 250, 240, 0, { config: { measurementMode: 'Ω' } })
+    .place('resistor_us', 'R1', '4.7k', 500, 100, V)
+    .place('resistor_us', 'R2', '2.2k', 500, 200, V)
+    .place(VEGO.id, 'M2', 'VEGO', 700, 240, 0, { config: { measurementMode: 'Ω' } })
+    .place('resistor_us', 'R3', '1Meg', 900, 150, V);
+  s.wire('R1.1', { x: 500, y: 40 }, { x: 560, y: 40 }, { x: 560, y: 340 }, { x: 280, y: 340 }, 'M1.right-terminal');
+  s.wire('R1.2', 'R2.1');
+  s.wire('M1.center-terminal', { x: 250, y: 380 }, { x: 500, y: 380 }, 'R2.2');
+  s.wire('M2.right-terminal', { x: 730, y: 340 }, { x: 960, y: 340 }, { x: 960, y: 80 }, { x: 900, y: 80 }, 'R3.1');
+  s.wire('M2.center-terminal', { x: 700, y: 380 }, { x: 900, y: 380 }, 'R3.2');
+  s.notes(100, 470, [
+    'VEGO as an ohmmeter',
+    'Press Run DC. In Ω mode VEGO applies a small test voltage between VΩ and COM and shows R = V / I,',
+    'auto-ranging Ω / kΩ / MΩ: M1 reads R1 + R2 = 6.9 kΩ, M2 reads 1 MΩ.',
+    'Measure resistance only with the circuit unpowered: on a live circuit VEGO shows dashes and a warning.',
+    'Try: disconnect a lead (OL: an open circuit) or change R3 to 22Meg (22.00 MΩ).',
+  ]);
+  return { file: '26-vego-ohmmeter', doc: s.doc, expect: {}, inst: { M1: '6.9 kΩ', M2: '1 MΩ' } };
+}
+
+function zoolarkLowPass(): Example {
+  const s = new Sheet()
+    .place(ZOOLARK.id, 'Z1', 'Zoolark', 400, 200, 0, { config: { instrumentMode: 'oscilloscope', waveform: 'sine', amplitude: '2', frequency: '1', frequencyUnit: 'kHz', dcOffset: '0', showValues: true } })
+    .place('resistor_us', 'R1', '1k', 530, 380)
+    .place('capacitor', 'C1', '159n', 640, 430, V)
+    .setup({ ...TRAN, stop: 0.01 });
+  // Signals leave the header to the left, grounds to the right (no wire passes over another pin).
+  s.wire('Z1.wav', { x: 460, y: 200 }, { x: 460, y: 380 }, 'R1.1');
+  s.wire('Z1.ch1', { x: 450, y: 220 }, { x: 450, y: 380 }, { x: 460, y: 380 });
+  s.wire('Z1.ch2', { x: 440, y: 230 }, { x: 440, y: 320 }, { x: 640, y: 320 }, { x: 640, y: 380 });
+  s.wire('R1.2', { x: 640, y: 380 }, 'C1.1');
+  s.wire('Z1.gnd', { x: 520, y: 200 }, { x: 520, y: 290 });
+  s.wire('Z1.gnd-ch1', { x: 520, y: 220 });
+  s.wire('Z1.gnd-ch2', { x: 520, y: 230 });
+  s.gndAt(520, 290).gnd('C1.2');
+  s.probeV('R1.1', 'Vin', BLUE).probeV('C1.1', 'Vout', RED);
+  s.notes(100, 520, [
+    'Zoolark: function generator + oscilloscope on an RC low-pass',
+    'Press Run (Transient). WAV generates a 1 kHz sine of amplitude 2 V; CH1 watches the input, CH2 the output.',
+    "The generator keeps running in Oscilloscope mode: Zoolark's screen shows both channels, with V/div, time/div,",
+    'Max / Min / Freq. fc = 1 / (2π · 1k · 159 nF) ≈ 1 kHz, so CH2 ≈ CH1 / √2 (−3 dB). "Expand" in the panel shows',
+    'CH1 / CH2 in the waveform viewer. Click the Zoolark screen to switch to the Function Generator page.',
+  ]);
+  return {
+    file: '27-zoolark-rc-low-pass',
+    doc: s.doc,
+    expect: {},
+    tran: [
+      { probe: 'Vin', measure: 'pp', text: '4.000 V' },
+      { probe: 'Vout', measure: 'pp', from: 0.005, to: 0.01, text: '2.828 V' }, // 2.830 V × (1 − 0.1 %): CH2's 1 MΩ input
+      { probe: 'Vout', measure: 'frequency', from: 0.005, to: 0.01, text: '1.000 kHz' },
+    ],
+  };
+}
+
+function meterMistakes(): Example {
+  const s = new Sheet()
+    .place(MEGO.id, 'U1', 'MEGO', 200, 200, 0, { config: { outputVoltage: 5 } })
+    .place(VEGO.id, 'M1', 'VEGO', 500, 240, 0, { config: { measurementMode: 'mA' } })
+    .place(MEGO.id, 'U2', 'MEGO', 900, 200, 0, { config: { outputVoltage: 5 } })
+    .place('resistor_us', 'R1', '1k', 1250, 250, V)
+    .place(VEGO.id, 'M2', 'VEGO', 1150, 240, 0, { config: { measurementMode: 'A' } });
+  // Mistake 1: an ammeter (mA) straight across the supply.
+  s.wire('U1.terminal-1', { x: 290, y: 360 }, { x: 530, y: 360 }, 'M1.right-terminal');
+  s.wire('U1.terminal-2', { x: 280, y: 400 }, { x: 500, y: 400 }, 'M1.center-terminal');
+  // Mistake 2: A selected, but the red lead is in the VΩ / mA jack.
+  s.wire('U2.terminal-1', { x: 990, y: 340 }, { x: 1180, y: 340 }, 'M2.right-terminal');
+  s.wire('M2.center-terminal', { x: 1150, y: 380 }, { x: 1250, y: 380 }, 'R1.2');
+  s.wire('R1.1', { x: 1250, y: 180 }, { x: 1300, y: 180 }, { x: 1300, y: 420 }, { x: 980, y: 420 }, 'U2.terminal-2');
+  s.notes(100, 480, [
+    'Common meter mistakes (warnings)',
+    'Left: VEGO in mA connected across MEGO. An ammeter is almost a short circuit: the display shows OL and',
+    'the real meter would blow its 500 mA fuse. Put an ammeter IN SERIES with a load.',
+    'Right: A is selected but the red lead is in the VΩ / mA jack: move it to 10A (or select mA).',
+  ]);
+  return { file: '28-meter-mistakes', doc: s.doc, expect: {}, problems: ['sim-instrument', 'sim-rating', 'sim-short-circuit'], inst: { M1: 'OL' } };
+}
+
 export function buildExamples(): Example[] {
   return [
     divider(),
@@ -883,5 +1001,9 @@ export function buildExamples(): Example[] {
     activeFilter(),
     timerAstable(),
     timerMonostable(),
+    megoVego(),
+    ohmmeter(),
+    zoolarkLowPass(),
+    meterMistakes(),
   ];
 }

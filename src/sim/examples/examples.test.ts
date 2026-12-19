@@ -11,6 +11,8 @@ import { measure, probeTrace, simulateTran } from '../transient';
 import { formatSi } from '../models/values';
 import { valueAt } from '../ui/plot';
 import { buildExamples } from './build';
+import { instText } from '../instrumentReadings';
+import type { SymbolDef } from '../../types';
 
 const fs: {
   readFileSync(p: string, enc: 'utf8'): string;
@@ -20,7 +22,9 @@ const fs: {
 const env = ((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {}) as Record<string, string | undefined>;
 
 const DIR = 'examples/v2';
-const getSym = (id: string) => resolveSymbol(id);
+// Projects embed official definitions (the EIM instruments): the document first, as in the editor.
+let docSymbols: Record<string, SymbolDef> = {};
+const getSym = (id: string) => docSymbols[id] ?? resolveSymbol(id);
 const examples = buildExamples();
 
 if (env.UPDATE_V2_EXAMPLES) {
@@ -31,6 +35,7 @@ if (env.UPDATE_V2_EXAMPLES) {
 describe('V2 example projects (examples/v2)', () => {
   it.each(examples.map((e) => [e.file, e] as const))('%s simulates to the documented values', (file, ex) => {
     const doc = parseProject(fs.readFileSync(`${DIR}/${file}.schematic.json`, 'utf8')).doc;
+    docSymbols = doc.symbols;
     if (ex.tran) {
       expect(doc.simSetup?.analysis).toBe('tran');
       const run = simulateTran(doc, getSym);
@@ -48,6 +53,10 @@ describe('V2 example projects (examples/v2)', () => {
       return;
     }
     const res = simulateDc(doc, getSym);
+    if (ex.inst) {
+      const shown = Object.fromEntries(Object.keys(ex.inst).map((ref) => [ref, instText(res.parts.get(doc.components.find((c) => c.ref === ref)!.id)?.inst)]));
+      expect(shown).toEqual(ex.inst);
+    }
     const readings = Object.fromEntries((doc.probes ?? []).map((p) => [p.label!, probeReading(p, res.nl, res).text]));
     expect(readings).toEqual(ex.expect);
     const problems = [...new Set(res.diagnostics.filter((d) => d.severity !== 'info' && d.code.startsWith('sim-')).map((d) => d.code))].sort();

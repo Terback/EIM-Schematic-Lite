@@ -13,6 +13,7 @@ import { extractNetlist } from './netlist/extract';
 import type { Diagnostic, Netlist } from './netlist/types';
 import { terminalKey } from './netlist/identity';
 import { deviceRatings, deviceState } from './deviceReadings';
+import { instRatings, instReading, type InstReading } from './instrumentReadings';
 
 /** A source delivering more than this is reported as a short circuit. */
 export const SHORT_CIRCUIT_A = 10;
@@ -31,6 +32,8 @@ export interface PartReading {
   /** LEDs: 0 … 1 (current / 20 mA, clamped). */
   brightness?: number;
   state2?: string;
+  /** EIM instruments (Milestone 5): what they show. */
+  inst?: InstReading;
 }
 
 export interface SimResult {
@@ -116,7 +119,7 @@ export function finishDc(nl: Netlist, compiled: Compiled, sol: DcSolution | null
 }
 
 function reading(pm: PartModel, netV: Float64Array, netState: ReadingState[], sol: DcSolution | null): PartReading {
-  const pins = Object.values(pm.pinNet);
+  const pins = (pm.used ?? Object.keys(pm.pinNet)).map((p) => pm.pinNet[p]);
   const st = pins.map((n) => netState[n]);
   const state: ReadingState = pm.status === 'floating' || st.includes('floating') ? 'floating' : st.includes('failed') ? 'failed' : st.every((s) => s === 'ok') ? 'ok' : 'off';
   const r: PartReading = { state, model: pm.model, state2: pm.state };
@@ -131,6 +134,13 @@ function reading(pm: PartModel, netV: Float64Array, netState: ReadingState[], so
     // A voltage source delivers current out of its + terminal: report that (positive = delivering).
     if (pm.source?.kind === 'V') r.i = -(pinI[a] ?? 0);
     if (pm.source?.kind === 'I') r.i = pm.source.value;
+  }
+  if (pm.inst) {
+    const ir = instReading(pm, (n) => netV[n], (el) => sol.i[el]);
+    if (ir) {
+      r.inst = ir;
+      if (ir.mego) r.i = ir.mego.i;
+    }
   }
   if (pm.led && r.i !== undefined) r.brightness = Math.max(0, Math.min(1, r.i / LED_IF));
   if (pm.terms) {
@@ -148,6 +158,9 @@ export function termV(pm: PartModel, netV: ArrayLike<number>) {
 }
 
 function checkRatings(pm: PartModel, r: PartReading, out: Diagnostic[], netV?: Float64Array) {
+  if (r.inst) {
+    for (const h of instRatings(pm, r.inst)) out.push({ code: 'sim-rating', severity: 'warning', message: h.message(''), hint: h.hint, at: { components: [pm.component] } });
+  }
   if (pm.terms && netV && r.pinI) {
     const pinI = r.pinI;
     for (const h of deviceRatings(pm, termV(pm, netV), (t) => pinI[pm.terms![t]] ?? 0)) {

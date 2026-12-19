@@ -66,6 +66,8 @@ export type PinSide = 'left' | 'right' | 'top' | 'bottom';
  */
 export type InstrumentType = 'mego' | 'vego' | 'zoolark' | 'mego-dual' | 'board' | 'module';
 export type ZoolarkMode = 'function-generator' | 'oscilloscope';
+/** Zoolark function generator waveform (V2; absent = triangle, as the artwork shows). */
+export type ZoolarkWave = 'triangle' | 'square' | 'sine';
 export type MeasurementMode = 'A' | 'mA' | 'V' | 'Ω' | '°C';
 /** Breadboard slide switch: where the slider knob is drawn. */
 export type SwitchPosition = 'left' | 'right';
@@ -117,6 +119,8 @@ export interface InstrumentConfig {
   frequency?: string;
   frequencyUnit?: FrequencyUnit;
   dcOffset?: string;
+  /** V2: Zoolark waveform (absent = triangle). */
+  waveform?: ZoolarkWave;
   showValues?: boolean;
   /** VEGO */
   measurementMode?: MeasurementMode;

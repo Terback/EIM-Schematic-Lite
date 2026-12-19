@@ -446,6 +446,18 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
   by default). Parameters only in `models/catalog.ts` with a stated `source` (manufacturer SPICE
   models or datasheet typical values); never add a part number without them. States and ratings:
   `deviceReadings.ts` (`sim-rating` warnings, worst case over a run).
+- EIM instruments (Milestone 5, design §24): idealized functional models bound by symbol id
+  (`INSTRUMENT_BINDINGS` in `models/instruments.ts`; an `--earlier` copy binds too, only with every
+  pin present). Ranges only from the official documents (MEGO 3–24 V / 6 W; VEGO jack labels
+  600 V / 500 mA / 10 A; Zoolark TG491: generator 0.1 Hz–1 MHz, amplitude / offset ±4 V, scope
+  1 MΩ, supplies). Out-of-range settings are errors, never clamped. MEGO power is runtime only
+  (`useSim.off` → `SimRuntime.off`); voltage / VEGO mode / Zoolark settings are undoable edits
+  (`setInstrument`). Live displays go through `SceneOptions.simLive` (editor only: exports never
+  pass it, so they stay byte-identical); switch state artwork through `SceneOptions.simBody`
+  (`SIM_STATE_BODIES`, only for unedited built-in bodies). Zoolark's scope screen
+  (`ui/scopeScreen.ts`) is drawn over the official artwork (never edit the SVGs); its viewer rows
+  (`scopeProbes`, ids `scope:`) are session only. DC / PWM pins of Zoolark are not simulated
+  (warning).
 - LTspice reference (`scripts/ltspice-reference.mjs`): runs a locally installed LTspice in batch
   mode on netlists the script writes and stores only numbers in
   `src/sim/fixtures/ltspice-reference.json`. Never copy LTspice models, libraries or other
@@ -453,9 +465,10 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
   changes.
 - Tests: `src/sim/dc.test.ts` (accuracy), `tran.test.ts` (analytical transient solutions),
   `tranUi.test.ts`, `probes.test.ts`, `analog.test.ts` (devices: analytical + LTspice fixture),
+  `instruments.test.ts` / `instrumentsUi.test.ts` (M5),
   `examples/examples.test.ts` (every `examples/v2` file;
   regenerate with `UPDATE_V2_EXAMPLES=1 npx vitest run src/sim/examples`).
-  Browser checks: `e2e/sim.mjs`, `e2e/transient.mjs`, `e2e/analog.mjs`.
+  Browser checks: `e2e/sim.mjs`, `e2e/transient.mjs`, `e2e/analog.mjs`, `e2e/instruments-sim.mjs`.
 
 ## Interaction rules (do not break)
 

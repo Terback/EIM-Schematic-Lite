@@ -1423,3 +1423,71 @@ the body for the 555, whose bottom carries a pin and its value).
   reruns, the LED, rating warnings, unknown part numbers, the oscillation info, the 555 frequency
   between cursors, probe-tag drag / undo / double-click reset, viewer maximize / restore, every
   M4 example runs without errors, and the scene (= exports) is unchanged.
+
+## 24. Milestone 5 implementation notes (Virtual Lab instruments)
+
+Idealized functional models (§20): only ranges, terminals and interaction from the official
+documentation; no internal circuitry, ripple, ADC error, fuses or other hardware non-idealities.
+Model code: `src/sim/models/instruments.ts` (bindings, ranges, sources quoted), cases `mego` /
+`vego` / `zoolark` in `compile.ts`, readings and warnings in `src/sim/instrumentReadings.ts`.
+
+Sources:
+- MEGO [PPS-1024] user documentation:
+  - Adjustable DC output (the document says 4–24 V; the app keeps 3–24 V, an earlier owner
+    decision).
+  - One display, a knob and an ON/OFF push button; rated maximum 6 W.
+  - The pins fit a standard dual-bus breadboard. Both pin pairs carry the one output, so they
+    are joined through R_ON.
+- VEGO: the jack labels printed on the official artwork:
+  - "10A MAX FUSED" (left), COM, and "VΩ|Hz … mA" with "600V CAT II FUSED 500mA" (right).
+  - No published electrical specification was available. Ranges are therefore taken from the
+    printed limits (600 V, 500 mA, 10 A) and the four-digit display (9999 MΩ), and the meter
+    is ideal: voltmeter open, ammeter a 1 mΩ path (R_ON).
+  - The ohmmeter test source (0.2 V) is a modelling choice, not a published value. An ideal
+    ohmmeter's reading does not depend on it (R = V / I).
+- Zoolark TG491 Technical Documentation Rev 1.0:
+  - Generator: triangle / square / sine on WAV, 0.1 Hz–1 MHz, amplitude and DC bias each
+    [−4.0, 4.0] V.
+  - Scope: 1 MΩ input, DC coupling, 30 Vpk-pk maximum, 50 mV–10 V/div, 5 µs–50 s/div; only
+    CH1 has a trigger.
+  - Supplies: +5 V (USB-limited), −5 V 50 mA, +3.3 V 200 mA. The header grounds are common.
+  - **Interpretation to confirm:** the Function Generator screen labels the amplitude in V and
+    the range is signed, so it is modelled as the signed peak (offset ± amplitude). A negative
+    amplitude inverts the waveform.
+  - The DC (±4 V) and PWM outputs are not simulated yet: connecting them gives a warning
+    (never a guess).
+
+Runtime and data:
+- MEGO power (`useSim.off`, passed as `SimRuntime.off`) is runtime only, like a push button:
+  every MEGO is on when a run starts.
+- MEGO voltage, VEGO mode and Zoolark settings are ordinary undoable document edits
+  (`setInstrument`). The panel refuses values outside the official ranges, as the compiler does.
+- Readings are never stored.
+
+Display:
+- `SceneOptions.simLive` (editor only, never passed by exports) provides:
+  - MEGO: a blank display when off.
+  - VEGO: a config override, so the existing LCD renderer shows the simulated reading (four
+    significant digits, `readingText`, OL beyond range).
+  - Zoolark: the scope screen (`src/sim/ui/scopeScreen.ts`), drawn over the official
+    oscilloscope artwork, which is never edited.
+- Scope screen details:
+  - Time base: about three periods of the generator frequency (else the measured CH1 frequency,
+    else the whole run), 1-2-5 steps within 5 µs–50 s/div.
+  - V/div: 1-2-5 steps within 50 mV–10 V/div with 5 % headroom.
+  - Trigger: the CH1 rising mid-level crossing. A DC analysis draws flat lines.
+- The waveform viewer adds `Z1 CH1` / `Z1 CH2` rows (`scopeProbes`, ids `scope:`). They are
+  session only: never document probes, never saved.
+
+Canvas interaction while running:
+- Click MEGO's ON/OFF button (artwork position).
+- Click VEGO's dial: next measurement.
+- Click Zoolark's screen: switch pages.
+- Clicks elsewhere select as usual; the wheel keeps zooming.
+
+Validation:
+- `instruments.test.ts`: dividers, loading by the 1 MΩ input, the RC low-pass at fc
+  (1/√2), OL / warnings, supplies.
+- `instrumentsUi.test.ts`: displays, the scope view and exports unchanged.
+- `examples/v2/25`–`28`.
+- `e2e/instruments-sim.mjs` (65 checks, including byte-identical SVG exports while simulating).

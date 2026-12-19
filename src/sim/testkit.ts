@@ -2,7 +2,7 @@
 // nets are made with net labels at the pins (rule R7), so tests describe topology only.
 // Not imported by the app.
 
-import type { ComponentInstance, Point, SchematicDoc } from '../types';
+import type { ComponentInstance, Point, SchematicDoc, SymbolDef } from '../types';
 import { BUILTIN_BY_ID } from '../library/builtin/symbols';
 import { resolveSymbol } from '../library/registry';
 import { addComponent, createComponent, emptyDoc } from '../editor/tools/docOps';
@@ -10,7 +10,13 @@ import { componentOrientation } from '../editor/geometry/bounds';
 import { instancePins } from '../editor/geometry/leads';
 import { localToWorld } from '../editor/geometry/orientation';
 
-export const getSym = (id: string) => resolveSymbol(id);
+/** Library symbols that are not built in (official instruments, loaded by a test). */
+const EXTRA: Record<string, SymbolDef> = {};
+export function registerSymbols(...list: SymbolDef[]) {
+  for (const s of list) EXTRA[s.id] = s;
+}
+const symOf = (id: string) => EXTRA[id] ?? BUILTIN_BY_ID[id];
+export const getSym = (id: string) => EXTRA[id] ?? resolveSymbol(id);
 
 export class CircuitBuilder {
   doc: SchematicDoc = emptyDoc();
@@ -20,7 +26,7 @@ export class CircuitBuilder {
 
   /** Place a built-in part with reference `ref` and `value`. */
   part(symbolId: string, ref: string, value: string, patch: Partial<ComponentInstance> = {}): this {
-    const sym = BUILTIN_BY_ID[symbolId];
+    const sym = symOf(symbolId);
     if (!sym) throw new Error(`no symbol ${symbolId}`);
     const at: Point = { x: (this.n % 10) * 200, y: Math.floor(this.n / 10) * 200 };
     this.n++;
@@ -32,7 +38,7 @@ export class CircuitBuilder {
 
   pinAt(ref: string, pin: string): Point {
     const c = this.parts[ref];
-    const sym = BUILTIN_BY_ID[c.symbolId];
+    const sym = symOf(c.symbolId);
     const p = instancePins(c, sym).find((x) => x.id === pin);
     if (!p) throw new Error(`${ref} has no pin ${pin}`);
     return localToWorld(p, componentOrientation(c));

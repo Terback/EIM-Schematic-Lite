@@ -29,6 +29,8 @@ import { holeUnder, mountPinPositions, seatedOn } from '../tools/breadboard';
 import { isMountable } from '../../library/breadboard';
 import { NetOverlay } from '../../sim/ui/NetOverlay';
 import { SimOverlay } from '../../sim/ui/SimOverlay';
+import { useSim } from '../../sim/ui/simStore';
+import { simBody, simLive } from '../../sim/ui/simArtwork';
 
 /** Smart alignment guide colour (editor overlay only). */
 const GUIDE_COLOR = '#c026d3';
@@ -682,6 +684,12 @@ export function SchematicCanvas() {
   const theme = THEMES[themeId];
   const ix = useCanvasInteractions(svgRef);
 
+  // V2: while simulating, interactive parts show their state (editor only, never exported).
+  const simRunning = useSim((s) => s.running);
+  const pressed = useSim((s) => s.pressed);
+  const simResult = useSim((s) => s.result);
+  const simTran = useSim((s) => s.tran);
+  const simOff = useSim((s) => s.off);
   const sceneHtml = useMemo(
     () =>
       renderScene(doc, {
@@ -691,9 +699,15 @@ export function SchematicCanvas() {
         highlightColor: SELECTION_COLOR,
         editor: true,
         imageHref: pngObjectUrl,
+        ...(simRunning
+          ? {
+              simBody: (c: ComponentInstance, sym: SymbolDef) => simBody(c, sym, pressed),
+              simLive: (c: ComponentInstance, sym: SymbolDef) => simLive(c, sym, simResult, simTran, simOff),
+            }
+          : {}),
       }),
     // customLibrary is included so symbols re-resolve after the library loads.
-    [doc, theme, selection, getSym, customLibrary],
+    [doc, theme, selection, getSym, customLibrary, simRunning, pressed, simResult, simTran, simOff],
   );
 
   // Object URLs of images that left the document (after the scene above stopped using them).

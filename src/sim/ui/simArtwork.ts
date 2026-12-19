@@ -1,0 +1,76 @@
+// Simulation-state artwork (V2). Pure. While a simulation runs, the editor draws interactive parts
+// in their current state: a closed SPST switch, an SPDT thrown to pin 3, a pressed push button.
+// Only the editor passes these to `renderScene` (`SceneOptions.simBody`); Design Mode and every
+// export draw the symbol definitions unchanged.
+
+import type { ComponentInstance, SymbolDef } from '../../types';
+import { BUILTIN_BY_ID, SIM_STATE_BODIES } from '../../library/builtin/symbols';
+import type { SimLive } from '../../editor/renderer/scene';
+import { componentConfig } from '../../editor/instruments';
+import type { SimResult } from '../analyze';
+import type { TranRun } from '../transient';
+import { readingText } from '../instrumentReadings';
+import { zoolarkWave } from '../models/instruments';
+import { scopeView, scopeScreen, type ScopeView } from './scopeScreen';
+
+/**
+ * Replacement body for an instance in its simulated state, or null to draw the definition (the
+ * default state). Only for the built-in switch symbols with their built-in artwork: an embedded
+ * or edited definition with other artwork keeps its own drawing.
+ */
+export function simBody(c: ComponentInstance, sym: SymbolDef, pressed: ReadonlySet<string>): string | null {
+  const builtin = BUILTIN_BY_ID[sym.id];
+  if (!builtin || builtin.body !== sym.body) return null;
+  switch (sym.id) {
+    case 'switch_spst':
+      return c.config?.switchClosed ? SIM_STATE_BODIES.spstClosed : null;
+    case 'switch_spdt':
+      return c.config?.switchThrow === '3' ? SIM_STATE_BODIES.spdtThrow3 : null;
+    case 'pushbutton':
+      return pressed.has(c.id) ? SIM_STATE_BODIES.buttonPressed : null;
+    default:
+      return null;
+  }
+}
+
+// ───────────── Instruments (Milestone 5) ─────────────
+
+/** VEGO display text that the LCD shows as OL (more digits than it has). */
+const OVER: Record<string, string> = { 'Ω': '99999000000' };
+
+/**
+ * Live instrument content while simulating (`SceneOptions.simLive`): MEGO's display goes dark
+ * when it is switched off; VEGO shows its simulated reading (auto-ranged by the LCD, OL beyond the
+ * range, idle dashes when there is none); Zoolark in Oscilloscope mode shows the simulated CH1 /
+ * CH2 waveforms. Null = the instrument's own display.
+ */
+export function simLive(c: ComponentInstance, sym: SymbolDef, res: SimResult | null, run: TranRun | null, off: ReadonlySet<string>): SimLive | null {
+  const type = sym.instrument?.type;
+  if (type === 'mego') return off.has(c.id) ? { display: '' } : null;
+  if (type === 'vego') {
+    const r = res?.parts.get(c.id)?.inst?.vego;
+    if (!r || r.value === null) return { config: { showReading: false } };
+    const text = r.value === 'OL' ? (OVER[r.mode] ?? '99999') : readingText(r.value);
+    return { config: { showReading: true, displayReading: text } };
+  }
+  if (type === 'zoolark' && componentConfig(c).instrumentMode === 'oscilloscope' && sym.instrument) {
+    const view = cachedView(c, res, run);
+    return view ? { extra: scopeScreen(sym.instrument.display, view, c.mirror) } : null;
+  }
+  return null;
+}
+
+const views = new WeakMap<object, Map<string, ScopeView | null>>();
+
+function cachedView(c: ComponentInstance, res: SimResult | null, run: TranRun | null): ScopeView | null {
+  const key = run ?? res;
+  if (!key) return null;
+  let m = views.get(key);
+  if (!m) views.set(key, (m = new Map()));
+  // The generator's frequency sets the time base when WAV drives the circuit.
+  const w = res?.parts.get(c.id)?.inst?.zoolark?.wav !== undefined ? zoolarkWave(c) : null;
+  const period = w?.ok && w.wave.frequency ? 1 / w.wave.frequency : undefined;
+  const k = `${c.id}|${period ?? ''}`;
+  if (!m.has(k)) m.set(k, scopeView(c.id, res, run, period));
+  return m.get(k)!;
+}

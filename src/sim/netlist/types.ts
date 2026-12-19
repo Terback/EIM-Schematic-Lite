@@ -78,6 +78,7 @@ export type DiagnosticCode =
   | 'sim-wave-dc'
   | 'sim-cap-coupled'
   | 'sim-rating'
+  | 'sim-instrument'
   | 'sim-timer-dc'
   | 'sim-tran-failed';
 

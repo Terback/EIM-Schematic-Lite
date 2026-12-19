@@ -22,7 +22,7 @@ type Drag =
   | null
   | { type: 'pan'; last: Point }
   | { type: 'box'; start: Point; startScreen: Point }
-  | { type: 'pending'; hit: Hit; startScreen: Point; startWorld: Point }
+  | { type: 'pending'; hit: Hit; startScreen: Point; startWorld: Point; raw?: Point }
   | { type: 'label'; compId: string; which: LabelKind; startWorld: Point; center: Point; orig: SchematicDoc }
   | { type: 'refimage'; startWorld: Point; orig: ReferenceImage };
 
@@ -189,7 +189,7 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
         } else if (!s.selection.includes(id)) {
           s.setSelection([id]);
         }
-        drag.current = { type: 'pending', hit, startScreen: sp, startWorld: p };
+        drag.current = { type: 'pending', hit, startScreen: sp, startWorld: p, raw };
         return;
       }
       if (hit?.type === 'refimage' && !additive) {
@@ -309,7 +309,7 @@ export function useCanvasInteractions(svgRef: React.RefObject<SVGSVGElement | nu
       drag.current = null;
       SIM.release();
       // V2: while simulating, a click (no drag) on a switch toggles it (one undoable edit).
-      if (d?.type === 'pending' && !e.shiftKey && !e.ctrlKey && !e.metaKey) SIM.simClick(d.hit);
+      if (d?.type === 'pending' && !e.shiftKey && !e.ctrlKey && !e.metaKey) SIM.simClick(d.hit, d.raw);
       if (d?.type === 'box') {
         setBox(null);
         const raw = screenToWorld(s.view, screenPoint(e));

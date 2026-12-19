@@ -5,6 +5,47 @@ The project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased] - V2 development (branch develop/v2, not deployed)
 
+### V2 Milestone 5: Virtual Lab on the Go (EIM instruments)
+- MEGO, VEGO and Zoolark are simulated as idealized functional models (design §24). Ranges and
+  terminals come from the official documentation only: MEGO [PPS-1024] user documentation,
+  Zoolark TG491 Technical Documentation Rev 1.0, and VEGO's printed jack labels.
+- MEGO: ideal adjustable DC source, 3–24 V (out-of-range values are errors, never clamped), with
+  the same output on both breadboard pin pairs. Its ON/OFF button works on the canvas (runtime
+  only, not saved). The voltage can be changed live in the panel (− / +, typed value) as an
+  undoable edit. Its display goes dark when it is off, and a warning appears above the rated 6 W.
+- VEGO: V, mA, A and Ω, using the correct jacks: VΩ / mA for V, mA and Ω, 10A for A, COM common.
+  - It shows the simulated reading on its own LCD, auto-ranged to four digits (Ω / kΩ / MΩ).
+  - OL appears beyond 600 V, 500 mA, 10 A or 9999 MΩ.
+  - Ammeters are ideal shorts; the ohmmeter uses a 0.2 V test source.
+  - Educational warnings: mA across a supply (OL, fuse, short circuit), lead in the wrong jack,
+    Ω on a powered circuit (no reading). °C has no reading.
+  - Click its dial on the canvas, or use the panel, to change the measurement (undoable).
+- Zoolark: function generator on WAV with triangle / square / sine.
+  - Ranges: 0.1 Hz–1 MHz, amplitude and offset ±4 V; the amplitude is a signed peak, see
+    design §24.
+  - The waveform can be chosen in Properties too; the Function Generator screen highlights it.
+  - Two 1 MΩ oscilloscope inputs (CH1, CH2 to their GND pins).
+  - Fixed supplies: +5 V, −5 V (50 mA), +3.3 V (200 mA), with current-limit warnings.
+  - Common ground; DC / PWM pins are reported as not simulated.
+  - The generator keeps running in Oscilloscope mode. The instrument's screen then shows the
+    simulated CH1 / CH2 waveforms, with automatic V/div and time/div, a CH1 rising-edge trigger,
+    and Max / Min / Freq.
+  - "Expand" in the panel opens the maximized waveform viewer with Z1 CH1 / Z1 CH2 rows (session
+    only, never saved as probes).
+  - Click its screen to switch pages.
+- Fixes from M1–M3 testing:
+  - SPST, SPDT and push-button artwork shows the simulated state (closed, contact 3, pressed).
+    This is editor-only: Design Mode and exports draw the definitions unchanged.
+  - Grounded passive networks without a source now read 0 V / 0 A (info) instead of nothing.
+    Networks without GND are still not simulated, and floating diagnostics are unchanged.
+  - Duration, Max step and Start can be set before a transient run with the new settings button
+    next to the analysis selector.
+- Example projects `examples/v2/25`–`28`: MEGO + VEGO Ohm's law, VEGO ohmmeter, Zoolark RC
+  low-pass with both channels, and meter mistakes. Each is checked by a test.
+- Tests: `src/sim/instruments.test.ts` (models, analytical values), `src/sim/instrumentsUi.test.ts`
+  (displays, scope view, artwork, exports unchanged), and `e2e/instruments-sim.mjs` (65 browser
+  checks).
+
 ### V2 Milestone 4: analog electronics
 - Bipolar transistors (NPN / PNP): Gummel–Poon DC subset (Is, Bf, Br, Vaf, Ikf, Rb / Rc / Re) with
   the published SPICE parameters of 2N3904, 2N3906, 2N2222, BC547B and BC557B. No junction

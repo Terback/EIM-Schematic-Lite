@@ -16,6 +16,7 @@ import { terminalKey } from './netlist/identity';
 import type { Diagnostic, Netlist } from './netlist/types';
 import { finishDc, SHORT_CIRCUIT_A, warmStart, type SimResult } from './analyze';
 import { deviceRatings, type RatingHit } from './deviceReadings';
+import { instRatings, instReading } from './instrumentReadings';
 
 /** Default duration without waveform sources. */
 export const DEFAULT_STOP = 10e-3;
@@ -95,6 +96,8 @@ export function tranDiagnostics(compiled: Compiled, s: TranSettings, tran: TranR
 /** Part current in DC-reading convention at point k (see PartReading.i). */
 function partI(pm: PartModel, tran: TranResult, k: number): number | undefined {
   if (!pm.main) return undefined;
+  // MEGO: the current its source delivers (both pin pairs together).
+  if (pm.inst?.kind === 'mego') return pm.inst.el.src === undefined ? 0 : -tran.i[k * tran.elementCount + pm.inst.el.src];
   const list = pm.pinCurrent[pm.main[0]];
   if (!list) return undefined;
   const i = list.reduce((s, x) => s + x.sign * tran.i[k * tran.elementCount + x.el], 0);
@@ -120,7 +123,27 @@ function deviceRatingsOverRun(compiled: Compiled, pm: PartModel, tran: TranResul
   }
 }
 
+/** Instrument warnings over the run: the worst point of each kind. */
+function instRatingsOverRun(compiled: Compiled, pm: PartModel, tran: TranResult, out: Diagnostic[]) {
+  const worst = new Map<string, { hit: RatingHit; t: number }>();
+  for (let k = 0; k < tran.points; k++) {
+    const r = instReading(pm, (n) => nodeVoltage(compiled, tran, n, k), (el) => tran.i[k * tran.elementCount + el]);
+    if (!r) return;
+    for (const hit of instRatings(pm, r)) {
+      const w = worst.get(hit.key);
+      if (!w || hit.excess > w.hit.excess) worst.set(hit.key, { hit, t: tran.t[k] });
+    }
+  }
+  for (const { hit, t } of worst.values()) {
+    out.push({ code: 'sim-rating', severity: 'warning', message: hit.message(` (at t = ${fmtTime(t)})`), hint: hit.hint, at: { components: [pm.component] } });
+  }
+}
+
 function ratingsOverRun(compiled: Compiled, pm: PartModel, tran: TranResult, out: Diagnostic[]) {
+  if (pm.inst) {
+    instRatingsOverRun(compiled, pm, tran, out);
+    if (pm.inst.kind !== 'mego') return;
+  }
   if (pm.terms) {
     deviceRatingsOverRun(compiled, pm, tran, out);
     return;

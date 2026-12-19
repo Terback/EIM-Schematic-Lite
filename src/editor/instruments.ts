@@ -12,11 +12,18 @@ import type {
   SwitchPosition,
   SymbolDef,
   ZoolarkMode,
+  ZoolarkWave,
 } from '../types';
 
 export const ZOOLARK_MODES: { id: ZoolarkMode; label: string }[] = [
   { id: 'function-generator', label: 'Function Generator' },
   { id: 'oscilloscope', label: 'Oscilloscope' },
+];
+/** Zoolark waveforms in the order of the artwork's selector (absent = triangle). */
+export const ZOOLARK_WAVES: { id: ZoolarkWave; label: string }[] = [
+  { id: 'triangle', label: 'Triangle' },
+  { id: 'square', label: 'Square' },
+  { id: 'sine', label: 'Sine' },
 ];
 export const MEASUREMENT_MODES: MeasurementMode[] = ['A', 'mA', 'V', 'Ω', '°C'];
 /** VEGO artwork layer (selector position, DC indicator) of each measurement mode. */
@@ -40,6 +47,7 @@ export interface ResolvedConfig {
   frequency: string;
   frequencyUnit: FrequencyUnit;
   dcOffset: string;
+  waveform: ZoolarkWave;
   showValues: boolean;
   measurementMode: MeasurementMode;
   showReading: boolean;
@@ -63,6 +71,7 @@ export const DEFAULT_CONFIG: ResolvedConfig = {
   frequency: '10.00',
   frequencyUnit: 'kHz',
   dcOffset: '0',
+  waveform: 'triangle',
   showValues: true,
   measurementMode: 'V',
   showReading: false,
@@ -220,6 +229,7 @@ function typeConfig(type: InstrumentType, cfg: ResolvedConfig): InstrumentConfig
         frequency: t(cfg.frequency),
         frequencyUnit: cfg.frequencyUnit,
         dcOffset: t(cfg.dcOffset),
+        ...(cfg.waveform !== 'triangle' ? { waveform: cfg.waveform } : {}),
         showValues: cfg.showValues,
       };
     case 'vego': {
@@ -247,6 +257,7 @@ export function parseInstrumentConfig(v: unknown): InstrumentConfig | undefined 
   if (typeof v.dcOffset === 'string' && validNumberText(v.dcOffset, { negative: true })) out.dcOffset = v.dcOffset.trim();
   if ((FREQUENCY_UNITS as unknown[]).includes(v.frequencyUnit)) out.frequencyUnit = v.frequencyUnit as FrequencyUnit;
   if (typeof v.showValues === 'boolean') out.showValues = v.showValues;
+  if (v.waveform === 'square' || v.waveform === 'sine' || v.waveform === 'triangle') out.waveform = v.waveform;
   if ((MEASUREMENT_MODES as unknown[]).includes(v.measurementMode)) out.measurementMode = v.measurementMode as MeasurementMode;
   if (typeof v.showReading === 'boolean') out.showReading = v.showReading;
   if (typeof v.displayReading === 'string' && validReadingText(v.displayReading)) out.displayReading = v.displayReading.trim();

@@ -352,7 +352,7 @@ describe('diagnostics: shorts, loops, floating nodes, unsupported parts', () => 
     b.net('GND', 'V1.+', 'V1.-', 'R1.1', 'R1.2');
     const r = run(b);
     expect(errors(r)).toEqual(['sim-source-shorted']);
-    expect(r.parts.size).toBe(0);
+    expect(r.parts.has(id('V1'))).toBe(false);
   });
 
   it('two voltage sources in parallel are a loop error', () => {
@@ -462,17 +462,40 @@ describe('diagnostics: shorts, loops, floating nodes, unsupported parts', () => 
     b.net('+5V', 'P1.1', 'R1.1').net('GND', 'R1.2', 'V1.-', 'R2.2').net('S', 'V1.+', 'R2.1');
     const r = run(b);
     expect(codes(r)).toContain('sim-power-symbol');
-    // R1 has no source (the symbol supplies nothing): it is not simulated; the V1 circuit is.
-    expect(r.parts.has(id('R1'))).toBe(false);
+    // R1 has no source (the symbol supplies nothing): it reads 0 V / 0 A; the V1 circuit is solved.
+    expect(V(r, b, 'R1.1')).toBeCloseTo(0, 12);
+    expect(I(r, 'R1')).toBeCloseTo(0, 12);
     expect(I(r, 'R2')).toBeCloseTo(5e-3, 8);
   });
 
-  it('no source: info only, nothing simulated', () => {
-    const b = circuit().part('resistor_us', 'R1', '1k').part('resistor_us', 'R2', '1k');
-    b.net('A', 'R1.1', 'R2.1').net('GND', 'R1.2', 'R2.2');
+  it('no source but grounded: a well-defined passive network reads 0 V and 0 A (info)', () => {
+    const b = circuit().part('resistor_us', 'R1', '1k').part('resistor_us', 'R2', '1k').part('capacitor', 'C1', '1u').part('led', 'D1', 'Red');
+    b.net('A', 'R1.1', 'R2.1', 'C1.1').net('B', 'R2.2', 'D1.A').net('GND', 'R1.2', 'D1.K', 'C1.2');
     const r = run(b);
     expect(codes(r)).toEqual(['sim-no-source']);
     expect(r.diagnostics[0].severity).toBe('info');
+    expect(r.diagnostics[0].message).toMatch(/every voltage and current there is 0/);
+    expect(V(r, b, 'R1.1')).toBeCloseTo(0, 12);
+    expect(V(r, b, 'D1.A')).toBeCloseTo(0, 12);
+    expect(I(r, 'R2')).toBeCloseTo(0, 12);
+    expect(I(r, 'D1')).toBeCloseTo(0, 12);
+  });
+
+  it('no source and no ground: nothing defines the voltages, still not simulated', () => {
+    const b = circuit().part('resistor_us', 'R1', '1k').part('resistor_us', 'R2', '1k');
+    b.net('A', 'R1.1', 'R2.1').net('B', 'R1.2', 'R2.2');
+    const r = run(b);
+    expect(codes(r)).toEqual(['sim-no-source']);
+    expect(r.diagnostics[0].message).toMatch(/nothing to simulate/);
+    expect(r.parts.has(id('R1'))).toBe(false);
+  });
+
+  it('a grounded network with a capacitor-coupled net is still solved (0 V)', () => {
+    const b = circuit().part('resistor_us', 'R1', '1k').part('capacitor', 'C1', '1u').part('capacitor', 'C2', '1u').part('resistor_us', 'R2', '1k');
+    b.net('A', 'R1.1', 'C1.1').net('GND', 'R1.2', 'C2.2').net('X', 'C1.2', 'R2.1', 'R2.2', 'C2.1');
+    const r = run(b);
+    expect(codes(r)).toContain('sim-no-source');
+    expect(V(r, b, 'R1.1')).toBeCloseTo(0, 12);
   });
 
   it('a solver failure is reported and shows no numbers', () => {

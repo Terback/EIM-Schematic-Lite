@@ -92,7 +92,14 @@ await load('16-');
   check('Q1 is shown saturated', (await states()).includes('saturated'), (await states()).join(', '));
   check('the LED glows', (await page.locator('[data-testid=led-glow]').count()) === 1);
   check('no error or warning diagnostics', !(await codes()).some((c) => /^(error|warning)/.test(c)), (await codes()).join(' '));
-  check('running changes neither the document nor the scene', (await docJson()) === before && (await sceneHtml()) === scene);
+  // V2 M5: interactive parts show their state while running (the saved-closed switch is drawn
+  // closed); stopping returns to the Design Mode scene (exports: instruments-sim.mjs).
+  check('running does not change the document; the closed switch is drawn closed', (await docJson()) === before && (await sceneHtml()) !== scene);
+  await run();
+  await page.waitForTimeout(200);
+  check('Stop: the scene is the Design Mode scene again', (await sceneHtml()) === scene);
+  await run();
+  await page.waitForTimeout(600);
   await page.screenshot({ path: `${OUT}/1-bjt-switch.png` });
   await setValue('RB', '1Meg');
   await page.waitForTimeout(600);

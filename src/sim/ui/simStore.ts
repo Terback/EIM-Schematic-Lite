@@ -26,6 +26,9 @@ import { toggleProbe } from '../probes';
 import { netAtPoint } from '../netlist/query';
 import type { Hit } from '../../editor/geometry/hitTest';
 import type { Point } from '../../types';
+import { worldToLocal } from '../../editor/geometry/orientation';
+import { zoolarkWave } from '../models/instruments';
+import { MEASUREMENT_MODES, MEGO_MAX_V, MEGO_MIN_V, configErrors, instrumentType, resolveConfig, storedConfig, type ResolvedConfig } from '../../editor/instruments';
 
 export type SimRun = SimResult & { nl: Netlist; compiled: Compiled };
 
@@ -45,9 +48,13 @@ interface SimState {
   /** Waveform viewer cursors (s); A also selects the instant shown on the schematic (else the end). */
   cursorA: number | null;
   cursorB: number | null;
+  /** EIM instruments switched off with their power button (runtime only; all on at start). */
+  off: ReadonlySet<string>;
+  /** Waveform viewer maximized (also opened from Zoolark's panel). */
+  viewerMax: boolean;
 }
 
-export const useSim = create<SimState>(() => ({ running: false, result: null, pressed: new Set(), ms: 0, analysis: 'dc', tran: null, progress: null, cursorA: null, cursorB: null }));
+export const useSim = create<SimState>(() => ({ running: false, result: null, pressed: new Set(), ms: 0, analysis: 'dc', tran: null, progress: null, cursorA: null, cursorB: null, off: new Set(), viewerMax: false }));
 
 /** Delay before a transient run starts after a change (ms): drags and typing start one run. */
 export const TRAN_DELAY = 150;
@@ -157,7 +164,7 @@ function recompute() {
   const s = useEditor.getState();
   const doc = s.doc;
   const nl = netlistOf(doc, s.getSym, s.officialLibrary, s.customLibrary);
-  const compiled = compileDc(doc, s.getSym, nl, { pressed: useSim.getState().pressed, analysis: doc.simSetup?.analysis === 'tran' ? 'tran' : 'dc' });
+  const compiled = compileDc(doc, s.getSym, nl, { pressed: useSim.getState().pressed, off: useSim.getState().off, analysis: doc.simSetup?.analysis === 'tran' ? 'tran' : 'dc' });
   if (doc.simSetup?.analysis === 'tran') {
     recomputeTran(nl, compiled);
     return;
@@ -201,7 +208,7 @@ export function scheduleSim() {
 
 export function startSim() {
   if (useSim.getState().running) return;
-  useSim.setState({ running: true, result: null, pressed: new Set(), analysis: 'dc', tran: null, progress: null, cursorA: null, cursorB: null });
+  useSim.setState({ running: true, result: null, pressed: new Set(), off: new Set(), analysis: 'dc', tran: null, progress: null, cursorA: null, cursorB: null });
   tranKey = '';
   warm = undefined;
   unsubscribe = useEditor.subscribe((s, prev) => {
@@ -217,7 +224,7 @@ export function stopSim() {
   warm = undefined;
   cancelTran();
   tranKey = '';
-  useSim.setState({ running: false, result: null, pressed: new Set(), analysis: 'dc', tran: null, progress: null, cursorA: null, cursorB: null });
+  useSim.setState({ running: false, result: null, pressed: new Set(), off: new Set(), analysis: 'dc', tran: null, progress: null, cursorA: null, cursorB: null, viewerMax: false });
   const s = useEditor.getState();
   if (s.tool.kind === 'probe') s.setTool({ kind: 'select' });
 }
@@ -285,11 +292,92 @@ export function simPointerDown(hit: Hit | null): void {
   if (c && modelOf(c) === 'pushbutton') press(c.id);
 }
 
-/** Canvas click (no drag) on a part while running: switches toggle. */
-export function simClick(hit: Hit): void {
+/**
+ * Canvas click (no drag) on a part while running: switches toggle; MEGO's ON/OFF button switches
+ * its output; a click on VEGO's dial selects the next measurement; a click on Zoolark's screen switches
+ * between Function Generator and Oscilloscope.
+ */
+export function simClick(hit: Hit, at?: Point): void {
   if (!useSim.getState().running || hit.type !== 'component') return;
-  toggleSwitch(hit.id);
+  if (toggleSwitch(hit.id)) return;
+  const s = useEditor.getState();
+  const c = s.doc.components.find((x) => x.id === hit.id);
+  const sym = c && s.getSym(c.symbolId);
+  const m = sym && simBindingOf(sym)?.model;
+  if (!c || !sym || !at) return;
+  const local = worldToLocal(at, c);
+  if (m === 'mego') {
+    if (Math.hypot(local.x - MEGO_BUTTON.x, local.y - MEGO_BUTTON.y) <= MEGO_BUTTON.r) togglePower(c.id);
+  } else if (m === 'vego' || m === 'zoolark') {
+    const d = sym.instrument?.display;
+    const inDisplay = d && local.x >= d.x && local.x <= d.x + d.w && local.y >= d.y && local.y <= d.y + d.h;
+    if (m === 'zoolark' && inDisplay) {
+      const cfg = resolveConfig(c.config, sym);
+      setInstrument(c.id, { instrumentMode: cfg.instrumentMode === 'oscilloscope' ? 'function-generator' : 'oscilloscope' });
+    } else if (m === 'vego' && Math.hypot(local.x - VEGO_DIAL.x, local.y - VEGO_DIAL.y) <= VEGO_DIAL.r) {
+      const cfg = resolveConfig(c.config, sym);
+      const i = MEASUREMENT_MODES.indexOf(cfg.measurementMode);
+      setInstrument(c.id, { measurementMode: MEASUREMENT_MODES[(i + 1) % MEASUREMENT_MODES.length] });
+    }
+  }
 }
+
+// ───────────── EIM instruments (Milestone 5) ─────────────
+
+/** MEGO's ON/OFF button in symbol-local coordinates (from the official artwork). */
+export const MEGO_BUTTON = { x: -99.6, y: 41.36, r: 14 };
+
+/** VEGO's selector dial in symbol-local coordinates (from the official artwork). */
+export const VEGO_DIAL = { x: -0.7, y: 4, r: 37 };
+
+/** Switch an instrument's power (runtime only, like pressing MEGO's button). */
+export function togglePower(id: string) {
+  const off = new Set(useSim.getState().off);
+  if (off.has(id)) off.delete(id);
+  else off.add(id);
+  useSim.setState({ off });
+  scheduleSim();
+}
+
+/**
+ * Change an instrument's settings (voltage, mode, waveform …): an ordinary undoable document edit,
+ * stored as the Properties dialog stores it. Returns an error message for invalid settings (never
+ * applied or clamped).
+ */
+export function setInstrument(id: string, patch: Partial<ResolvedConfig>, transient = false): string | null {
+  const s = useEditor.getState();
+  const c = s.doc.components.find((x) => x.id === id);
+  const sym = c && s.getSym(c.symbolId);
+  const type = instrumentType(sym);
+  if (!c || !sym || !type) return 'Not an instrument.';
+  const prev = resolveConfig(c.config, sym);
+  const next = { ...prev, ...patch };
+  const errors = configErrors(type, next, prev);
+  if (errors.length) return errors[0];
+  const config = storedConfig(type, next);
+  // While simulating, Zoolark's generator settings must be inside its official ranges.
+  if (type === 'zoolark') {
+    const w = zoolarkWave({ ...c, config });
+    if (!w.ok) return w.errors[0].replace(/^./, (ch) => ch.toUpperCase());
+  }
+  const doc = updateComponent(s.doc, id, { config });
+  if (transient) s.setDocTransient(doc);
+  else s.commit(doc);
+  return null;
+}
+
+/** Step MEGO's output voltage (one decimal), within 3–24 V. */
+export function stepMego(id: string, dv: number): string | null {
+  const s = useEditor.getState();
+  const c = s.doc.components.find((x) => x.id === id);
+  if (!c) return null;
+  const v = resolveConfig(c.config).outputVoltage;
+  const next = Math.round((Math.min(MEGO_MAX_V, Math.max(MEGO_MIN_V, v + dv))) * 10) / 10;
+  return next === v ? null : setInstrument(id, { outputVoltage: next });
+}
+
+/** Open or close the maximized waveform viewer. */
+export const setViewerMax = (viewerMax: boolean) => useSim.setState({ viewerMax });
 
 // ───────────── Probe tool ─────────────
 

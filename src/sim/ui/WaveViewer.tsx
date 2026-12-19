@@ -15,7 +15,8 @@ import { probeLabel, PROBE_COLORS, updateProbe } from '../probes';
 import { formatSi } from '../models/values';
 import { formatQuantity, parseQuantity } from '../models/waves';
 import { autoY, DIV_X, DIV_Y, fmtT, STEPS_125, tracePath, valueAt, type YScale } from './plot';
-import { setCursor, useSim } from './simStore';
+import { setCursor, setViewerMax, useSim } from './simStore';
+import { SCOPE_PREFIX, scopeProbes } from './scopeProbes';
 import type { Probe } from '../../types';
 
 const PANEL_RIGHT = 344; // the results panel (320 px) and margins
@@ -48,7 +49,11 @@ function Viewer() {
   const commit = useEditor((s) => s.commit);
   const setTool = useEditor((s) => s.setTool);
   const [collapsed, setCollapsed] = useState(false);
-  const [maximized, setMaximized] = useState(false);
+  const maximized = useSim((s) => s.viewerMax);
+  const setMaximized = (f: (m: boolean) => boolean) => setViewerMax(f(useSim.getState().viewerMax));
+  const simResult = useSim((s) => s.result);
+  // Zoolark oscilloscope channels shown in the viewer (session only: never document probes).
+  const [scopeHidden, setScopeHidden] = useState<ReadonlySet<string>>(new Set());
   const [height, setHeight] = useState(DEFAULT_H);
   const [view, setView] = useState<{ t0: number; tdiv: number } | null>(null);
   const [vdiv, setVdiv] = useState<number | null>(null);
@@ -57,17 +62,21 @@ function Viewer() {
   const tr = run?.tran ?? null;
   const stop = run?.settings.stop ?? 0;
   const probes = doc.probes;
+  const scopes = useMemo(() => scopeProbes(doc, getSym, simResult), [doc.components, getSym, simResult]);
+  const scopeKey = scopes.map((s) => s.p.id).join('|');
   const rows: Row[] = useMemo(
-    () =>
-      (probes ?? []).map((p) => ({
+    () => [
+      ...(probes ?? []).map((p) => ({
         p,
         name: probeLabel(p, doc, getSym),
         color: p.color ?? PROBE_COLORS[0],
         trace: run ? probeTrace(run, p) : null,
       })),
+      ...scopes.map((s) => ({ ...s, p: scopeHidden.has(s.p.id) ? { ...s.p, hidden: true } : s.p, trace: run ? probeTrace(run, s.p) : null })),
+    ],
     // Labels depend on the document only through the probes and part names; recomputing on every
     // document change is cheap compared with the traces, which depend on the run.
-    [run, probes, doc.components],
+    [run, probes, doc.components, scopeKey, scopeHidden],
   );
 
   // Zoom: null = the whole run.
@@ -188,7 +197,13 @@ function Viewer() {
                 end={tr && tr.points ? tr.t[tr.points - 1] : 0}
                 onView={setView}
               />
-              <Readouts rows={rows} t={tr?.t ?? null} meas={meas} cursorA={cursorA} cursorB={cursorB} cursors={cursorA !== null && cursorB !== null} onToggle={(p) => commit(updateProbe(doc, p.id, { hidden: !p.hidden }))} />
+              <Readouts rows={rows} t={tr?.t ?? null} meas={meas} cursorA={cursorA} cursorB={cursorB} cursors={cursorA !== null && cursorB !== null} onToggle={(p) => {
+                  if (!p.id.startsWith(SCOPE_PREFIX)) return commit(updateProbe(doc, p.id, { hidden: !p.hidden }));
+                  const next = new Set(scopeHidden);
+                  if (next.has(p.id)) next.delete(p.id);
+                  else next.add(p.id);
+                  setScopeHidden(next);
+                }} />
             </>
           )}
         </>
@@ -221,8 +236,11 @@ function ResizeHandle({ height, onHeight }: { height: number; onHeight: (h: numb
   );
 }
 
-/** Duration, maximum time step and initial state: document data (simSetup), undoable. */
-function SetupFields() {
+/**
+ * Duration, maximum time step and initial state: document data (simSetup), undoable. Shown in the
+ * viewer header and, before a run, in the toolbar's transient settings (`stacked`).
+ */
+export function SetupFields({ prefix = 'wave', stacked = false }: { prefix?: string; stacked?: boolean }) {
   const setup = useEditor((s) => s.doc.simSetup);
   const run = useSim((s) => s.tran);
   const set = (patch: Parameters<typeof withSimSetup>[1]) => {
@@ -233,11 +251,11 @@ function SetupFields() {
   const autoStop = run?.settings.autoStop ? run.settings.stop : undefined;
   const autoStep = run?.settings.autoStep ? run.settings.maxStep : undefined;
   return (
-    <span className="flex items-center gap-2">
-      <TimeField label="Duration" value={setup?.stop} auto={autoStop} onSet={(v) => set({ stop: v })} testid="wave-duration" />
-      <TimeField label="Max step" value={setup?.maxStep} auto={autoStep} onSet={(v) => set({ maxStep: v })} testid="wave-maxstep" />
-      <label className="flex items-center gap-1 text-slate-500" title="Initial state at t = 0">
-        Start
+    <span className={stacked ? 'grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-2' : 'flex items-center gap-2'}>
+      <TimeField label="Duration" value={setup?.stop} auto={autoStop} onSet={(v) => set({ stop: v })} testid={`${prefix}-duration`} stacked={stacked} />
+      <TimeField label="Max step" value={setup?.maxStep} auto={autoStep} onSet={(v) => set({ maxStep: v })} testid={`${prefix}-maxstep`} stacked={stacked} />
+      <label className={stacked ? 'contents text-slate-500' : 'flex items-center gap-1 text-slate-500'} title="Initial state at t = 0">
+        <span className="text-slate-500">Start</span>
         <select
           className="rounded border border-slate-200 px-1 py-0.5 text-[12px] text-slate-700"
           value={setup?.start ?? 'op'}
@@ -245,7 +263,7 @@ function SetupFields() {
             set({ start: e.target.value === 'zero' ? 'zero' : undefined });
             e.currentTarget.blur();
           }}
-          data-testid="wave-start"
+          data-testid={`${prefix}-start`}
         >
           <option value="op">DC operating point</option>
           <option value="zero">Discharged (0 V, 0 A)</option>
@@ -255,7 +273,7 @@ function SetupFields() {
   );
 }
 
-function TimeField({ label, value, auto, onSet, testid }: { label: string; value: number | undefined; auto: number | undefined; onSet: (v: number | undefined) => void; testid: string }) {
+function TimeField({ label, value, auto, onSet, testid, stacked }: { label: string; value: number | undefined; auto: number | undefined; onSet: (v: number | undefined) => void; testid: string; stacked?: boolean }) {
   const [text, setText] = useState(value !== undefined ? formatQuantity(value, 's') : '');
   const [bad, setBad] = useState(false);
   const skipBlur = useRef(false);
@@ -282,10 +300,10 @@ function TimeField({ label, value, auto, onSet, testid }: { label: string; value
     onSet(v);
   };
   return (
-    <label className="flex items-center gap-1 text-slate-500">
-      {label}
+    <label className={stacked ? 'contents text-slate-500' : 'flex items-center gap-1 text-slate-500'}>
+      <span className="text-slate-500">{label}</span>
       <input
-        className={`w-[72px] rounded border px-1 py-0.5 text-[12px] text-slate-800 focus:outline-none ${bad ? 'border-red-400 bg-red-50' : 'border-slate-200 focus:border-blue-400'}`}
+        className={`${stacked ? 'w-[96px]' : 'w-[72px]'} rounded border px-1 py-0.5 text-[12px] text-slate-800 focus:outline-none ${bad ? 'border-red-400 bg-red-50' : 'border-slate-200 focus:border-blue-400'}`}
         value={text}
         placeholder={auto !== undefined ? `auto ${fmtT(auto, 3).replace(' ', '')}` : 'auto'}
         onChange={(e) => setText(e.target.value)}

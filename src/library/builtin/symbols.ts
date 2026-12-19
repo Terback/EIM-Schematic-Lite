@@ -409,6 +409,22 @@ const AFTER_CONNECTORS: SymbolDef[] = [
  * model terminal → pin id. Symbols not listed are not simulated (reported, never guessed).
  * Current source: its arrow points to pin 1, so current flows from pin 2 through it to pin 1.
  */
+/**
+ * V2: artwork of interactive parts in their other state, drawn only while a simulation runs
+ * (`sim/ui/simArtwork.ts`). The definitions above show the default state (open, throw to pin 2,
+ * released); Design Mode and exports always draw those.
+ */
+export const SIM_STATE_BODIES = {
+  /** SPST closed: the lever lies on both contacts. */
+  spstClosed: line(-30, 0, -14, 0) + line(14, 0, 30, 0) + circle(-12, 0, 2) + circle(12, 0, 2) + line(-10.5, -1.6, 10.5, -1.6),
+  /** SPDT common → pin 3: the lever turns down to the lower contact. */
+  spdtThrow3: line(-30, 0, -14, 0) + line(14, -10, 30, -10) + line(14, 10, 30, 10) +
+    circle(-12, 0, 2) + circle(12, -10, 2) + circle(12, 10, 2) + line(-10.5, 1, 10, 8),
+  /** Push button pressed: the bar rests on the contacts. */
+  buttonPressed: line(-30, 0, -14, 0) + line(14, 0, 30, 0) + circle(-12, 0, 2) + circle(12, 0, 2) +
+    line(-14, -2.6, 14, -2.6) + line(0, -2.6, 0, -10.6) + line(-6, -10.6, 6, -10.6),
+};
+
 const SIM_BINDINGS: Record<string, SimBinding> = {
   resistor_us: { model: 'resistor', pins: { p: '1', n: '2' } },
   resistor_iec: { model: 'resistor', pins: { p: '1', n: '2' } },

@@ -29,7 +29,9 @@
 //   opamp          behavioural op-amp with explicit supply pins (gain, GBW, slew, swing, current limits)
 //   timer          555: CV divider 3 × 5 kΩ, comparators, latch (logic state), output stage, discharge
 
-import type { ComponentInstance, SchematicDoc, SimBinding, SymbolDef } from '../../types';
+import type { ComponentInstance, MeasurementMode, SchematicDoc, SimBinding, SymbolDef } from '../../types';
+import { resolveConfig } from '../../editor/instruments';
+import { instrumentBinding, megoVoltage, vegoJack, VEGO_JACK_NAME, VEGO_TEST_V, zoolarkWave, ZOOLARK_SCOPE_R, ZOOLARK_SUPPLIES } from './instruments';
 import type { GetSym } from '../../editor/tools/docOps';
 import { BUILTIN_BY_ID } from '../../library/builtin/symbols';
 import { isBreadboard } from '../../library/breadboard';
@@ -70,6 +72,8 @@ export const R_ON = 1e-3;
 export interface SimRuntime {
   /** Push buttons held down (component ids). */
   pressed?: ReadonlySet<string>;
+  /** Instruments switched off (MEGO power button; component ids). Default: on. */
+  off?: ReadonlySet<string>;
   /**
    * The analysis the circuit is compiled for (default 'dc'). Transient allows a current source
    * whose path closes through a capacitor (it charges it), which has no DC operating point.
@@ -111,6 +115,27 @@ export interface PartModel {
   source?: { kind: 'V' | 'I'; value: number };
   /** Waveform sources. */
   wave?: Wave;
+  /** Pins whose nets decide whether the part has readings (instruments: the terminals in use). */
+  used?: string[];
+  /** Milestone 5: EIM instruments (idealized functional models). */
+  inst?: InstModel;
+}
+
+/** An instrument's model state; `el` = its element indices by role (remapped with the circuit). */
+export interface InstModel {
+  kind: 'mego' | 'vego' | 'zoolark';
+  el: Record<string, number>;
+  /** Model terminal → pin id. */
+  pins: Record<string, string>;
+  /** MEGO: power on and the set voltage. */
+  on?: boolean;
+  v?: number;
+  /** VEGO: mode, the red jack it uses, and whether an Ω measurement found the circuit powered. */
+  mode?: MeasurementMode;
+  jack?: 'a10' | 'v';
+  powered?: boolean;
+  /** Zoolark: oscilloscope channels in use. */
+  ch?: ('ch1' | 'ch2')[];
 }
 
 export interface Compiled {
@@ -131,6 +156,7 @@ export interface Compiled {
 /** The electrical model of a symbol: its own `sim`, else the built-in definition with the same id and pins. */
 export function simBindingOf(sym: SymbolDef): SimBinding | undefined {
   if (sym.sim) return sym.sim;
+  if (sym.instrument) return instrumentBinding(sym);
   const b = BUILTIN_BY_ID[sym.id]?.sim;
   if (!b) return undefined;
   const pins = new Set(sym.pins.map((p) => p.id));
@@ -140,7 +166,7 @@ export function simBindingOf(sym: SymbolDef): SimBinding | undefined {
 /** Voltage-source models (terminals p, n). */
 const V_MODELS = new Set(['vdc', ...Object.keys(WAVE_MODELS)]);
 const SOURCE_MODELS = new Set([...V_MODELS, 'idc']);
-const KNOWN_MODELS = new Set(['resistor', 'potentiometer', 'capacitor', 'inductor', 'diode', 'zener', 'led', 'switch', 'pushbutton', 'spdt', 'idc', ...V_MODELS, 'npn', 'pnp', 'nmos', 'pmos', 'opamp', 'timer']);
+const KNOWN_MODELS = new Set(['resistor', 'potentiometer', 'capacitor', 'inductor', 'diode', 'zener', 'led', 'switch', 'pushbutton', 'spdt', 'idc', ...V_MODELS, 'npn', 'pnp', 'nmos', 'pmos', 'opamp', 'timer', 'mego', 'vego', 'zoolark']);
 /** Model terminals that must be connected (high-impedance inputs and supplies). */
 const MUST_CONNECT: Record<string, { term: string; name: string }[]> = {
   nmos: [{ term: 'g', name: 'gate (G)' }],
@@ -158,6 +184,10 @@ interface Part {
   pinNet: Record<string, number>;
   value?: unknown;
   error?: { message: string; hint?: string };
+  /** Pins wired to anything else (instruments use only their connected terminals). */
+  conn?: Set<string>;
+  /** VEGO Ω: a source in its circuit (no test source is applied). */
+  powered?: boolean;
 }
 
 const endsOf = (e: Element): number[] =>
@@ -193,6 +223,17 @@ function parsePart(d: Part) {
     const r = m === 'npn' || m === 'pnp' ? bjtModel(d.c.value, m) : m === 'nmos' || m === 'pmos' ? mosModel(d.c.value, m) : m === 'opamp' ? opampModel(d.c.value) : timerModel(d.c.value);
     if (r.ok) d.value = r.value;
     else d.error = { message: `${d.name}: ${r.error}.`, hint: r.hint };
+  }
+  else if (m === 'mego') {
+    const r = megoVoltage(d.c);
+    if (r.ok) d.value = r.v;
+    else d.error = { message: `${d.name}: ${r.error}.`, hint: 'Double-click MEGO to set its output voltage.' };
+  }
+  else if (m === 'vego') d.value = resolveConfig(d.c.config).measurementMode;
+  else if (m === 'zoolark') {
+    const r = zoolarkWave(d.c);
+    if (r.ok) d.value = r.wave;
+    else d.error = { message: `${d.name}: the function generator ${r.errors.join('; ')}.`, hint: 'Double-click Zoolark to change its settings (official ranges: 0.1 Hz–1 MHz, amplitude and DC offset −4 V to 4 V).' };
   }
   else if (m === 'diode' || m === 'zener' || m === 'led') {
     const r = m === 'diode' ? diodeModel(d.c.value) : m === 'zener' ? zenerModel(d.c.value) : ledColour(d.c.value, d.c.color);
@@ -234,7 +275,10 @@ export function compileDc(doc: SchematicDoc, getSym: GetSym, nl: Netlist, rt: Si
     parts.push({ c, sym, name: partName(c, sym), binding, cluster: -1, pinNet });
   }
   parts.sort((a, b) => naturalCompare(a.name, b.name));
-  for (const d of parts) if (d.binding) parsePart(d);
+  for (const d of parts) {
+    d.conn = new Set(Object.entries(d.pinNet).filter(([, n]) => connected(n, d.c.id)).map(([p]) => p));
+    if (d.binding) parsePart(d);
+  }
   // Inputs and supplies of transistors / ICs must be wired (an open gate or input has no voltage).
   for (const d of parts) {
     const need = d.binding && !d.error ? MUST_CONNECT[d.binding.model] : undefined;
@@ -269,7 +313,18 @@ export function compileDc(doc: SchematicDoc, getSym: GetSym, nl: Netlist, rt: Si
   const simulated = new Set<number>();
   for (const [cl, list] of clusters) {
     const modelled = list.filter((d) => d.binding);
-    const hasSource = modelled.some((d) => SOURCE_MODELS.has(d.binding!.model));
+    const drives = (d: Part) => {
+      const m = d.binding!.model;
+      if (SOURCE_MODELS.has(m)) return true;
+      if (m === 'mego') return !rt.off?.has(d.c.id);
+      if (m === 'zoolark') return ['wav', 'p5', 'n5', 'p33'].some((t) => d.conn!.has(d.binding!.pins[t]));
+      return false;
+    };
+    const powered = modelled.some((d) => !d.error && drives(d));
+    // An ohmmeter applies its own small test source, but only to an unpowered circuit.
+    const ohms = modelled.filter((d) => d.binding!.model === 'vego' && d.value === 'Ω');
+    for (const d of ohms) d.powered = powered;
+    const hasSource = powered || ohms.some((d) => d.conn!.has(d.binding!.pins.v));
     let bad = false;
     for (const d of list) {
       if (d.binding) continue;
@@ -304,13 +359,22 @@ export function compileDc(doc: SchematicDoc, getSym: GetSym, nl: Netlist, rt: Si
     }
     if (!hasSource) {
       if (!bad && modelled.length) {
+        // A passive network tied to GND is well defined without a source: every voltage and current
+        // is 0, so it is simulated (it reads 0 V / 0 A instead of nothing). Without GND nothing
+        // defines its potential: it stays unsimulated.
+        const grounded = list.some((d) => Object.values(d.pinNet).some((n) => nets[n].isGround));
+        const offMego = modelled.filter((d) => d.binding!.model === 'mego' && rt.off?.has(d.c.id));
+        const names = `${modelled.slice(0, 3).map((d) => d.name).join(', ')}${modelled.length > 3 ? ' …' : ''}`;
         diagnostics.push({
           code: 'sim-no-source',
           severity: 'info',
-          message: `No source in the circuit with ${modelled.slice(0, 3).map((d) => d.name).join(', ')}${modelled.length > 3 ? ' …' : ''}: nothing to simulate.`,
-          hint: 'Add a DC voltage source or a battery (and a GND symbol).',
+          message: grounded ? `No source in the circuit with ${names}: every voltage and current there is 0.` : `No source in the circuit with ${names}: nothing to simulate.`,
+          hint: offMego.length
+            ? `${offMego.map((d) => d.name).join(', ')} ${offMego.length > 1 ? 'are' : 'is'} switched off: press the ON/OFF button.`
+            : 'Add a DC voltage source or a battery (and a GND symbol).',
           at: { components: modelled.map((d) => d.c.id) },
         });
+        if (grounded) simulated.add(cl);
       }
       continue;
     }
@@ -388,6 +452,7 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime): Built {
   const models = new Map<string, PartModel>();
   const innerKeys: string[] = [];
   const inner = (key: string) => nets.length + innerKeys.push(key) - 1;
+  const reference: Diagnostic[] = [];
   for (const d of list) {
     const pin = d.binding!.pins;
     const net = (t: string) => d.pinNet[pin[t]];
@@ -570,6 +635,100 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime): Built {
         pm.timerEl = el;
         break;
       }
+      case 'mego': {
+        // One output on both pin pairs (MEGO documentation): the pairs are tied, the source sits
+        // between terminal 1 (+) and terminal 2 (GND). Switched off: no source (an open output).
+        const on = !rt.off?.has(d.c.id);
+        const el: Record<string, number> = {};
+        resistor('p', 'p2', R_ON);
+        resistor('n', 'n2', R_ON);
+        if (on) {
+          el.src = add({ kind: 'V', p: net('p'), n: net('n'), v: d.value as number });
+          into(pin.p, el.src, 1);
+          into(pin.n, el.src, -1);
+          pm.source = { kind: 'V', value: d.value as number };
+        }
+        pm.main = [pin.p, pin.n];
+        pm.state = on ? 'on' : 'off';
+        pm.inst = { kind: 'mego', el, pins: pin, on, v: d.value as number };
+        pm.used = [pin.p, pin.n, pin.p2, pin.n2];
+        break;
+      }
+      case 'vego': {
+        // Ideal meter: V and °C draw nothing, mA / A are a (near) zero-resistance path from the
+        // red jack to COM, Ω applies a small test voltage to an unpowered circuit.
+        const mode = d.value as MeasurementMode;
+        const jack = vegoJack(mode);
+        const other = jack === 'v' ? 'a10' : 'v';
+        const el: Record<string, number> = {};
+        if (mode === 'mA' || mode === 'A') {
+          el.meter = add({ kind: 'R', a: net(jack), b: net('com'), r: R_ON });
+          into(pin[jack], el.meter, 1);
+          into(pin.com, el.meter, -1);
+        } else if (mode === 'Ω' && !d.powered && d.conn!.has(pin.v)) {
+          const k = inner(`${d.name}#ohm`);
+          into(pin.v, add({ kind: 'R', a: net('v'), b: k, r: R_ON }), 1);
+          el.meter = add({ kind: 'V', p: k, n: net('com'), v: VEGO_TEST_V });
+          into(pin.com, el.meter, -1);
+        }
+        pm.main = [pin[jack], pin.com];
+        pm.state = mode === 'Ω' && d.powered ? 'Ω: circuit powered' : `${mode} mode`;
+        pm.inst = { kind: 'vego', el, pins: pin, mode, jack, powered: !!d.powered };
+        pm.used = mode === '°C' ? [] : [pin[jack], pin.com];
+        const at = { components: [d.c.id] };
+        if (!d.conn!.has(pin[jack]) && d.conn!.has(pin[other])) {
+          reference.push({
+            code: 'sim-instrument', severity: 'warning', at,
+            message: `${d.name}: the red lead is in the ${VEGO_JACK_NAME[other]} jack, but ${mode} mode measures at the ${VEGO_JACK_NAME[jack]} jack.`,
+            hint: mode === 'A' ? 'For currents up to 10 A use the 10A jack (left); for small currents choose mA mode.' : 'Move the red lead to the VΩ / mA jack (right); the 10A jack (left) is only for A mode.',
+          });
+        }
+        if (mode === 'Ω' && d.powered) {
+          reference.push({
+            code: 'sim-instrument', severity: 'warning', at,
+            message: `${d.name} measures resistance only in an unpowered circuit: this circuit has a source switched on, so no reading is shown.`,
+            hint: 'Switch MEGO off (or disconnect the source) before measuring resistance. A real meter would show a wrong value and could be damaged.',
+          });
+        }
+        if (mode === '°C') {
+          reference.push({ code: 'sim-instrument', severity: 'info', at, message: `${d.name}: the °C mode needs VEGO's temperature probe; temperature is not simulated.`, hint: 'Choose V, mA, A or Ω.' });
+        }
+        break;
+      }
+      case 'zoolark': {
+        // Common ground (artwork and documentation), the function generator on WAV, the fixed
+        // supplies and 1 MΩ oscilloscope inputs; only terminals that are wired take part.
+        const has = (t: string) => d.conn!.has(pin[t]);
+        const el: Record<string, number> = {};
+        for (const g of ['gdc', 'g1', 'g2']) resistor('gnd', g, R_ON);
+        if (has('wav')) {
+          const wave = d.value as Wave;
+          el.wav = add({ kind: 'V', p: net('wav'), n: net('gnd'), v: waveValue(wave, 0), wave });
+          into(pin.wav, el.wav, 1);
+          into(pin.gnd, el.wav, -1);
+          pm.wave = wave;
+        }
+        for (const sp of ZOOLARK_SUPPLIES) {
+          if (!has(sp.term)) continue;
+          el[sp.term] = add({ kind: 'V', p: net(sp.term), n: net('gnd'), v: sp.v });
+          into(pin[sp.term], el[sp.term], 1);
+          into(pin.gnd, el[sp.term], -1);
+        }
+        const ch = (['ch1', 'ch2'] as const).filter(has);
+        for (const c of ch) resistor(c, c === 'ch1' ? 'g1' : 'g2', ZOOLARK_SCOPE_R);
+        pm.inst = { kind: 'zoolark', el, pins: pin, ch };
+        pm.used = [pin.gnd, ...['wav', 'ch1', 'ch2', 'p5', 'n5', 'p33'].filter(has).map((t) => pin[t])];
+        pm.state = cfg?.instrumentMode === 'oscilloscope' ? 'oscilloscope' : 'function generator';
+        const unused = (['dc', 'pwm'] as const).filter(has);
+        if (unused.length) {
+          reference.push({
+            code: 'sim-instrument', severity: 'warning', at: { components: [d.c.id] },
+            message: `${d.name}: the ${unused.map((t) => t.toUpperCase()).join(' and ')} output${unused.length > 1 ? 's are' : ' is'} not simulated (only the function generator on WAV, the oscilloscope and the fixed +5V / −5V / +3.3V outputs are); ${unused.length > 1 ? 'they are' : 'it is'} left open.`,
+            hint: 'Use WAV for a test signal (a square wave for digital signals).',
+          });
+        }
+        break;
+      }
     }
     models.set(d.c.id, pm);
   }
@@ -577,7 +736,6 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime): Built {
   const total = nets.length + innerKeys.length;
   const bad = new Set<number>();
   const topology: Diagnostic[] = [];
-  const reference: Diagnostic[] = [];
 
   // Loops of ideal voltage sources (two in parallel, or a ring).
   const vsets = new IntSets(total);
@@ -612,7 +770,7 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime): Built {
     if (e.kind === 'C') cs.union(e.a, e.b);
     for (const k of endsOf(e)) touched[k] = 1;
   });
-  for (const pm of models.values()) for (const n of Object.values(pm.pinNet)) touched[n] = 1;
+  for (const pm of models.values()) for (const p of pm.used ?? Object.keys(pm.pinNet)) touched[pm.pinNet[p]] = 1;
   // A current source needs a closed path: through conducting parts at DC; in a transient
   // analysis a capacitor closes it too (the source charges it).
   const pathSets = rt.analysis === 'tran' ? cs : g;
@@ -660,7 +818,8 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime): Built {
       if (v && v.e.kind === 'V') {
         ref = v.e.n;
         const src = rawOwner[v.k];
-        reference.push(
+        // An ohmmeter on a part with no GND: its COM is the natural 0 V; nothing to report.
+        if (src.binding?.model !== 'vego' || groundUsed) reference.push(
           groundUsed
             ? {
                 code: 'sim-floating',
@@ -748,10 +907,17 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime): Built {
     owner.push(rawOwner[j].c.id);
   });
   for (const pm of models.values()) {
-    if (Object.values(pm.pinNet).some((n) => nodeOfPseudo[n] === NET_FLOATING)) pm.status = 'floating';
+    if ((pm.used ?? Object.keys(pm.pinNet)).some((p) => nodeOfPseudo[pm.pinNet[p]] === NET_FLOATING)) pm.status = 'floating';
     for (const p of Object.keys(pm.pinCurrent)) pm.pinCurrent[p] = pm.pinCurrent[p].filter((x) => remap.has(x.el)).map((x) => ({ el: remap.get(x.el)!, sign: x.sign }));
     if (pm.junction !== undefined) pm.junction = remap.get(pm.junction);
     if (pm.timerEl !== undefined) pm.timerEl = remap.get(pm.timerEl);
+    if (pm.inst) {
+      for (const [k, el] of Object.entries(pm.inst.el)) {
+        const r = remap.get(el);
+        if (r === undefined) delete pm.inst.el[k];
+        else pm.inst.el[k] = r;
+      }
+    }
   }
   const charge: ChargeRow[] = [];
   for (const isl of islands) {
