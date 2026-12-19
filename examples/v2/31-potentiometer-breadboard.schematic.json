@@ -386,8 +386,8 @@
           "y": 412
         }
       ],
-      "capA": "male",
-      "capB": "male",
+      "capA": "female",
+      "capB": "clip",
       "attach": {
         "a": {
           "component": "c-M1-5",
@@ -418,8 +418,8 @@
           "y": 464
         }
       ],
-      "capA": "male",
-      "capB": "male",
+      "capA": "female",
+      "capB": "clip",
       "attach": {
         "a": {
           "component": "c-M1-5",

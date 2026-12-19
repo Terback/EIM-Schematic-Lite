@@ -5,7 +5,7 @@
 // UPDATE_V2_EXAMPLES=1; the same test checks every committed file against `expect` (DC: probe
 // label → reading text) or `tran` (waveform measurements) by simulating it. Not imported by the app.
 
-import type { ComponentInstance, Point, Probe, Rotation, SchematicDoc, SimSetup, WaveConfig } from '../../types';
+import type { ComponentInstance, Point, Probe, Rotation, SchematicDoc, SimSetup, WaveConfig, WireEnd } from '../../types';
 import { BUILTIN_BY_ID } from '../../library/builtin/symbols';
 import { addComponent, commitWirePath, createComponent, emptyDoc } from '../../editor/tools/docOps';
 import { componentOrientation } from '../../editor/geometry/bounds';
@@ -139,13 +139,33 @@ class Sheet {
     return this;
   }
 
-  /** Curved jumper wire between two terminals / holes ("REF.pin"), bowed by `bow` world units. */
+  /** 'vego' / 'zoolark' when `end` ("REF.pin") is a terminal of that instrument (`--earlier` copies too). */
+  private leadInstrument(end: Point | string): 'vego' | 'zoolark' | null {
+    if (typeof end !== 'string') return null;
+    const base = this.parts[end.split('.')[0]]?.symbolId.replace(/--earlier(-\d+)?$/, '');
+    return base === VEGO.id ? 'vego' : base === ZOOLARK.id ? 'zoolark' : null;
+  }
+
+  /**
+   * Curved jumper wire between two terminals / holes ("REF.pin"), bowed by `bow` world units.
+   * Lead ends follow the instrument wiring conventions (CLAUDE.md): a VEGO lead has a female Dupont
+   * at VEGO and an alligator clip at the circuit, red on a measuring jack and black on COM; a Zoolark
+   * lead has a female Dupont at Zoolark and a male Dupont at the breadboard, in the colour given.
+   * Every other jumper is male–male. Ends are graphics only: connectivity comes from the wire ends.
+   */
   jumper(from: Point | string, to: Point | string, color: string, bow = 12) {
     const a = typeof from === 'string' ? this.p(from) : from;
     const b = typeof to === 'string' ? this.p(to) : to;
     const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
     const via = { x: Math.round((a.x + b.x) / 2 + ((b.y - a.y) / len) * bow), y: Math.round((a.y + b.y) / 2 - ((b.x - a.x) / len) * bow) };
-    const w = { id: `jw-${this.doc.wires.length + 1}`, a, b, color, style: 'jumper' as const, route: 'curve' as const, via: [via], capA: 'male' as const, capB: 'male' as const };
+    const instA = this.leadInstrument(from);
+    const instB = this.leadInstrument(to);
+    const cap = (own: typeof instA, other: typeof instA): WireEnd => (own ? 'female' : other === 'vego' ? 'clip' : 'male');
+    if (instA === 'vego' || instB === 'vego') {
+      const pin = String(instA === 'vego' ? from : to).split('.')[1];
+      color = pin === 'center-terminal' ? BLACK : RED;
+    }
+    const w = { id: `jw-${this.doc.wires.length + 1}`, a, b, color, style: 'jumper' as const, route: 'curve' as const, via: [via], capA: cap(instA, instB), capB: cap(instB, instA) };
     this.doc = { ...this.doc, wires: [...this.doc.wires, w] };
     return this;
   }

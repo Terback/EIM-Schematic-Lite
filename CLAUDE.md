@@ -509,6 +509,14 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
   never from the value text (`batteryPackOf`). Never add a custom voltage to it; the schematic
   `battery` symbol is unchanged. Search aliases (`SEARCH_ALIASES` in `library/search.ts`) are
   search data only, never symbol keywords.
+- Instrument leads in generated breadboard layouts (examples, experiment builds and any future
+  generated layout; `Sheet.jumper` in `src/sim/examples/build.ts` applies them by default):
+  **VEGO**: female Dupont at the VEGO jack, alligator clip at the circuit end; red lead on a
+  measuring jack (V/Ω/mA, 10A), black lead on COM (`center-terminal`). **Zoolark**: female Dupont
+  at the Zoolark header, male Dupont at the breadboard; keep its terminal colours (WAV, CH1 / CH2,
+  GND black). Every other generated jumper stays male–male. Connector ends are graphics only (never
+  connectivity or simulation) and every manual wire end option stays available to the user;
+  `src/sim/examples/leadEnds.test.ts` checks every file. Do not apply this to MEGO.
 - Example Library (`src/content/`, More → Examples…; Experiments stay separate and unchanged):
   ONE generated document per example (`examples/v2/library/<id>.schematic.json`, built by
   `src/sim/examples/library.ts` from build.ts drawings with `combineViews`): schematic left,
