@@ -39,9 +39,9 @@ function dualUnit(d: IcDevice, u: IcUnit): SymbolDef {
     body,
     pins,
     texts: [
-      num(-34, -13, p.inn, 'middle'),
-      num(-34, 7, p.inp, 'middle'),
-      num(34, -3, p.out, 'middle'),
+      num(-34, -15, p.inn, 'middle'),
+      num(-34, 5, p.inp, 'middle'),
+      num(34, -5, p.out, 'middle'),
       num(4, -24, d.vp, 'start'),
       num(4, 26, d.vn, 'start'),
       // Amplifier letter inside the triangle (which half of the package this is).
@@ -90,9 +90,9 @@ function comparatorSymbol(d: IcDevice): SymbolDef {
     body,
     pins,
     texts: [
-      num(-44, -13, b.inp, 'middle'),
-      num(-44, 7, b.inn, 'middle'),
-      num(44, -3, b.c, 'middle'),
+      num(-44, -15, b.inp, 'middle'),
+      num(-44, 5, b.inn, 'middle'),
+      num(44, -5, b.c, 'middle'),
       num(-13, -34, b.vp, 'end'),
       num(-13, 34, b.vn, 'end'),
       num(13, 34, b.e, 'start'),
