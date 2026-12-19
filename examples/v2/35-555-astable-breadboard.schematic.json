@@ -269,8 +269,6 @@
           "y": 190
         }
       ],
-      "capA": "male",
-      "capB": "male",
       "attach": {
         "a": {
           "component": "c-BB1-1",
@@ -301,8 +299,6 @@
           "y": 339
         }
       ],
-      "capA": "male",
-      "capB": "male",
       "attach": {
         "a": {
           "component": "c-BB1-1",
@@ -333,8 +329,6 @@
           "y": 340
         }
       ],
-      "capA": "male",
-      "capB": "male",
       "attach": {
         "a": {
           "component": "c-BB1-1",
@@ -365,8 +359,6 @@
           "y": 250
         }
       ],
-      "capA": "male",
-      "capB": "male",
       "attach": {
         "a": {
           "component": "c-BB1-1",
@@ -397,8 +389,6 @@
           "y": 257
         }
       ],
-      "capA": "male",
-      "capB": "male",
       "attach": {
         "a": {
           "component": "c-BB1-1",
@@ -429,8 +419,6 @@
           "y": 340
         }
       ],
-      "capA": "male",
-      "capB": "male",
       "attach": {
         "a": {
           "component": "c-BB1-1",

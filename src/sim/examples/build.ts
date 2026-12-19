@@ -139,11 +139,18 @@ class Sheet {
     return this;
   }
 
-  /** 'vego' / 'zoolark' when `end` ("REF.pin") is a terminal of that instrument (`--earlier` copies too). */
-  private leadInstrument(end: Point | string): 'vego' | 'zoolark' | null {
-    if (typeof end !== 'string') return null;
-    const base = this.parts[end.split('.')[0]]?.symbolId.replace(/--earlier(-\d+)?$/, '');
-    return base === VEGO.id ? 'vego' : base === ZOOLARK.id ? 'zoolark' : null;
+  /**
+   * What a jumper end ("REF.pin") sits on: a VEGO or Zoolark terminal (`--earlier` copies too), a
+   * breadboard hole, or anything else (MEGO, another part, a bare point).
+   */
+  private leadEnd(end: Point | string): 'vego' | 'zoolark' | 'board' | 'other' {
+    if (typeof end !== 'string') return 'other';
+    const part = this.parts[end.split('.')[0]];
+    if (!part) return 'other';
+    const base = part.symbolId.replace(/--earlier(-\d+)?$/, '');
+    if (base === VEGO.id) return 'vego';
+    if (base === ZOOLARK.id) return 'zoolark';
+    return isBreadboard(symOf(part.symbolId)) ? 'board' : 'other';
   }
 
   /**
@@ -151,21 +158,25 @@ class Sheet {
    * Lead ends follow the instrument wiring conventions (CLAUDE.md): a VEGO lead has a female Dupont
    * at VEGO and an alligator clip at the circuit, red on a measuring jack and black on COM; a Zoolark
    * lead has a female Dupont at Zoolark and a male Dupont at the breadboard, in the colour given.
-   * Every other jumper is male–male. Ends are graphics only: connectivity comes from the wire ends.
+   * A jumper between two breadboard holes has no connector ends (None–None); any other jumper (e.g.
+   * on MEGO) keeps male–male. Ends are graphics only: connectivity comes from the wire ends.
    */
   jumper(from: Point | string, to: Point | string, color: string, bow = 12) {
     const a = typeof from === 'string' ? this.p(from) : from;
     const b = typeof to === 'string' ? this.p(to) : to;
     const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
     const via = { x: Math.round((a.x + b.x) / 2 + ((b.y - a.y) / len) * bow), y: Math.round((a.y + b.y) / 2 - ((b.x - a.x) / len) * bow) };
-    const instA = this.leadInstrument(from);
-    const instB = this.leadInstrument(to);
-    const cap = (own: typeof instA, other: typeof instA): WireEnd => (own ? 'female' : other === 'vego' ? 'clip' : 'male');
-    if (instA === 'vego' || instB === 'vego') {
-      const pin = String(instA === 'vego' ? from : to).split('.')[1];
+    const endA = this.leadEnd(from);
+    const endB = this.leadEnd(to);
+    const inst = (e: typeof endA) => e === 'vego' || e === 'zoolark';
+    const cap = (own: typeof endA, other: typeof endA): WireEnd => (inst(own) ? 'female' : other === 'vego' ? 'clip' : 'male');
+    if (endA === 'vego' || endB === 'vego') {
+      const pin = String(endA === 'vego' ? from : to).split('.')[1];
       color = pin === 'center-terminal' ? BLACK : RED;
     }
-    const w = { id: `jw-${this.doc.wires.length + 1}`, a, b, color, style: 'jumper' as const, route: 'curve' as const, via: [via], capA: cap(instA, instB), capB: cap(instB, instA) };
+    // None = no capA / capB (WireEnd 'none' is stored as absent).
+    const caps = endA === 'board' && endB === 'board' ? {} : { capA: cap(endA, endB), capB: cap(endB, endA) };
+    const w = { id: `jw-${this.doc.wires.length + 1}`, a, b, color, style: 'jumper' as const, route: 'curve' as const, via: [via], ...caps };
     this.doc = { ...this.doc, wires: [...this.doc.wires, w] };
     return this;
   }

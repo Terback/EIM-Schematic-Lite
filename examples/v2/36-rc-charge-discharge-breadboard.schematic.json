@@ -353,8 +353,6 @@
           "y": 340
         }
       ],
-      "capA": "male",
-      "capB": "male",
       "attach": {
         "a": {
           "component": "c-BB1-1",

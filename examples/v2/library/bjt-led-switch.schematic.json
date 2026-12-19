@@ -530,8 +530,6 @@
           "y": 205
         }
       ],
-      "capA": "male",
-      "capB": "male",
       "attach": {
         "a": {
           "component": "bb:c-BB1-1",
@@ -562,8 +560,6 @@
           "y": 210
         }
       ],
-      "capA": "male",
-      "capB": "male",
       "attach": {
         "a": {
           "component": "bb:c-BB1-1",
@@ -594,8 +590,6 @@
           "y": 205
         }
       ],
-      "capA": "male",
-      "capB": "male",
       "attach": {
         "a": {
           "component": "bb:c-BB1-1",

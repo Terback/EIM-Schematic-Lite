@@ -1,6 +1,7 @@
 // Instrument lead conventions of the generated breadboard drawings (CLAUDE.md, "Instrument leads"):
 // VEGO = female Dupont at VEGO, alligator clip at the circuit, red on a measuring jack, black on COM;
-// Zoolark = female Dupont at Zoolark, male Dupont at the breadboard. Every generated example file is
+// Zoolark = female Dupont at Zoolark, male Dupont at the breadboard; a jumper between two breadboard
+// holes has no connector ends (None–None); any other jumper keeps male–male. Every generated file is
 // checked, plus the builder itself (examples are files, the builder is the default for new layouts).
 
 import { describe, expect, it } from 'vitest';
@@ -8,6 +9,7 @@ import { parseProject } from '../../persistence/serialize';
 import { resolveSymbol } from '../../library/registry';
 import { pinWorldPositions } from '../../editor/geometry/bounds';
 import { MEGO, VEGO, ZOOLARK } from '../testSymbols';
+import { isBreadboard } from '../../library/breadboard';
 import { buildExamples, verifyBuilds } from './build';
 import type { Point, SchematicDoc, SymbolDef, Wire } from '../../types';
 
@@ -96,11 +98,24 @@ describe('instrument lead conventions', () => {
     expect(n).toBeGreaterThan(0);
   });
 
-  it('leaves every other jumper male–male', () => {
+  it('draws board-to-board jumpers None–None and every other jumper male–male', () => {
+    let internal = 0;
     for (const f of files) {
       const doc = parseProject(fs.readFileSync(f, 'utf8')).doc;
       const leads = new Set(instrumentLeads(doc).map((l) => l.wire.id));
-      for (const w of doc.wires) if (w.style === 'jumper' && !leads.has(w.id)) expect([w.capA, w.capB], `${f} ${w.id}`).toEqual(['male', 'male']);
+      const holes = new Set<string>();
+      for (const c of doc.components) {
+        const sym = doc.symbols[c.symbolId] ?? resolveSymbol(c.symbolId);
+        if (sym && isBreadboard(sym)) for (const p of pinWorldPositions(c, sym)) holes.add(key(p));
+      }
+      for (const w of doc.wires) {
+        if (w.style !== 'jumper' || leads.has(w.id)) continue;
+        if (holes.has(key(w.a)) && holes.has(key(w.b))) {
+          internal++;
+          expect([w.capA, w.capB], `${f} ${w.id}`).toEqual([undefined, undefined]);
+        } else expect([w.capA, w.capB], `${f} ${w.id}`).toEqual(['male', 'male']);
+      }
     }
+    expect(internal).toBeGreaterThan(0);
   });
 });

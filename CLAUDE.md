@@ -514,7 +514,9 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
   **VEGO**: female Dupont at the VEGO jack, alligator clip at the circuit end; red lead on a
   measuring jack (V/Ω/mA, 10A), black lead on COM (`center-terminal`). **Zoolark**: female Dupont
   at the Zoolark header, male Dupont at the breadboard; keep its terminal colours (WAV, CH1 / CH2,
-  GND black). Every other generated jumper stays male–male. Connector ends are graphics only (never
+  GND black). **Internal breadboard wiring** (a jumper with both ends on breadboard holes): no
+  connector ends, None–None (`capA` / `capB` absent). Any other generated jumper (e.g. on MEGO)
+  keeps male–male; MEGO's connector styles are unchanged. Connector ends are graphics only (never
   connectivity or simulation) and every manual wire end option stays available to the user;
   `src/sim/examples/leadEnds.test.ts` checks every file. Do not apply this to MEGO.
 - Example Library (`src/content/`, More → Examples…; Experiments stay separate and unchanged):
