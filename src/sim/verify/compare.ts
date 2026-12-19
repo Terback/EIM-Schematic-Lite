@@ -180,6 +180,7 @@ const TERM_NAMES: Record<string, Record<string, string>> = {
   mego: { p: '+', n: '−' },
   zoolark: { gnd: 'GND' },
   opamp: { inp: '+ input', inn: '− input', out: 'output', vp: 'V+', vn: 'V−' },
+  comparator: { inp: '+ input', inn: '− input', c: 'collector output', e: 'emitter output', vp: 'V+', vn: 'V−', bal: 'balance', strb: 'balance / strobe' },
 };
 
 interface Part {
@@ -255,7 +256,7 @@ function candidates(a: Part, b: Part): Candidate[] | null {
   if (a.model === b.model || (SWITCHES.includes(a.model) && SWITCHES.includes(b.model))) {
     if (a.model.startsWith('sym:')) return [id];
     // An op-amp with its + and − inputs swapped (a wiring mistake, reported as such).
-    if (a.model === 'opamp') return [id, swap(['inp', 'inn'], 'swapped-inputs')];
+    if (a.model === 'opamp' || a.model === 'comparator') return [id, swap(['inp', 'inn'], 'swapped-inputs')];
     const sym = SYMMETRIC[a.model];
     if (sym && !(a.model === 'capacitor' && (polarCap(a.sym) || polarCap(b.sym)))) return [id, swap(sym, a.model === 'potentiometer' ? 'reversed-pot' : undefined)];
     const pol = POLAR[a.model] ?? TURNED[a.model];
@@ -709,7 +710,10 @@ export function compareViews(sch: Side, bb: Side, opts: MatchOptions = {}): Comp
         kind: 'reversed',
         severity: 'error',
         message: `${nameOf(b)}'s + and − inputs are swapped on the breadboard: what the schematic connects to the + input (pin ${pinNo(a, 'inp')}) goes to the − input (pin ${pinNo(b, 'inn')}) and the other way round.`,
-        hint: 'Swap the two input connections. On an LM358, amplifier A has + on pin 3 and − on pin 2; amplifier B has + on pin 5 and − on pin 6. Swapped inputs turn negative feedback into positive feedback: the output goes to a limit.',
+        hint:
+          a.model === 'comparator'
+            ? 'Swap the two input connections. On the LM311, + is pin 2 and − is pin 3. Swapped inputs invert the output: it is on (low) where it should be off.'
+            : 'Swap the two input connections. On a dual op-amp (LM358, MCP6002, TL072), amplifier A has + on pin 3 and − on pin 2; amplifier B has + on pin 5 and − on pin 6. Swapped inputs turn negative feedback into positive feedback: the output goes to a limit.',
         schematic: [a.c.id],
         breadboard: [b.c.id],
         pins: [...pinsOf(a), ...pinsOf(b)],

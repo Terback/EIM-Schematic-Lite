@@ -14,7 +14,7 @@
 
 import { waveValue, type Wave } from '../models/waves';
 import { GMIN, VT } from './constants';
-import { deviceCurrents, deviceStamp, deviceTerms, isDevice, opampTarget, timerNext, timerTarget, type Device, type ElM, type ElOA, type ElP, type ElQ, type ElT } from './devices';
+import { deviceCurrents, deviceStamp, deviceTerms, isDevice, opampLimits, opampTarget, timerNext, timerTarget, type Device, type ElM, type ElOA, type ElP, type ElQ, type ElT } from './devices';
 
 export { GMIN, VT };
 export type { ElM, ElOA, ElP, ElQ, ElT };
@@ -231,7 +231,7 @@ export function newton(c: DcCircuit, x0: Float64Array, o: NewtonOptions): Attemp
     // Op-amp: input difference and output drive; 555: output drive. Their tanh limits are flat far
     // from the linear region, so these move by bounded steps (Newton then starts where it has gain).
     // Both start inside their linear window, where the linearisation has gain.
-    else if (e.kind === 'OA') lim = [clampAbs(v[0] - v[1], e.p.imax / e.p.gm), clampAbs(opampTarget(e.p, v) - v[2], Math.min(e.p.isrc, e.p.isnk) * e.p.rout)];
+    else if (e.kind === 'OA') lim = [clampAbs(v[0] - v[1], e.p.imax / e.p.gm), clampAbs(opampTarget(e.p, v) - v[2], Math.min(...opampLimits(e.p, v[3] - v[4])) * e.p.rout)];
     else if (e.kind === 'T') lim = [clampAbs(timerTarget(e.p, v, o.logic?.[j] ?? 0) - v[6], e.p.ilim * Math.min(e.p.rHigh, e.p.rLow))];
     devs.push({ e, j, terms, lim, vcrit });
   });
@@ -370,7 +370,8 @@ export function newton(c: DcCircuit, x0: Float64Array, o: NewtonOptions): Attemp
         lim[0] += step;
       } else {
         const want = e.kind === 'OA' ? [v[0] - v[1], opampTarget(e.p, v) - v[2]] : [timerTarget(e.p, v, o.logic?.[dv.j] ?? 0) - v[6]];
-        const span = e.kind === 'OA' ? [(2 * e.p.imax) / e.p.gm, 2 * Math.max(e.p.isrc, e.p.isnk) * e.p.rout] : [2 * e.p.ilim * Math.min(e.p.rHigh, e.p.rLow)];
+        // Op-amp output drive: within its (supply-dependent) current limit, where tanh has gain.
+        const span = e.kind === 'OA' ? [(2 * e.p.imax) / e.p.gm, 2 * Math.max(...opampLimits(e.p, v[3] - v[4])) * e.p.rout] : [2 * e.p.ilim * Math.min(e.p.rHigh, e.p.rLow)];
         want.forEach((w, k) => {
           const max = Math.max(span[k], Math.abs(lim[k]));
           const step = Math.max(-max, Math.min(max, w - lim[k]));

@@ -18,10 +18,11 @@
 //     part's output swing, through Rout with separate source / sink current limits. Output current
 //     is drawn from V+ (sourcing) or returned to V− (sinking); a quiescent current flows V+ → V−.
 //     Input common-mode range (optional, `cmLo` / `cmHi`; only models that state it, e.g. the
-//     LM358): each input is limited smoothly to V− − cmLo … V+ − cmHi before the difference is
-//     taken, an educational approximation of an input stage that stops working outside its range
-//     (it is not a model of what a real part then does). No input offset, bias currents or phase
-//     reversal.
+//     LM358): each input is limited smoothly to V− + cmLo … V+ + cmHi (signed offsets) before
+//     the difference is taken, an educational approximation of an input stage that stops working
+//     outside its range (it is not a model of what a real part then does). No input offset, bias
+//     currents or phase reversal. Optional supply-dependent output current limit (`isc`: linear
+//     between two stated supply voltages, e.g. MCP6002) and clamp strength (`kclamp`).
 //  T  555 timer (functional): comparators against CV (threshold) and CV / 2 (trigger), an RS
 //     latch held as a logic state outside Newton (`logic`), reset below 0.7 V; output stage and
 //     discharge switch by state. The CV divider and the supply current are separate resistors.
@@ -65,9 +66,16 @@ export interface OpAmpParams {
   isnk: number;
   /** Quiescent supply current (A). */
   iq: number;
-  /** Input common-mode range V− − cmLo … V+ − cmHi (V); absent = unlimited. */
+  /** Input common-mode range V− + cmLo … V+ + cmHi (V, signed offsets); absent = unlimited. */
   cmLo?: number;
   cmHi?: number;
+  /**
+   * Short-circuit current that depends on the supply (V+ − V−): i1 at v1, i2 at v2, linear between
+   * and held outside. Lowers isrc / isnk where it is smaller. Absent = isrc / isnk only.
+   */
+  isc?: { v1: number; i1: number; v2: number; i2: number };
+  /** Strength of the soft clamp that keeps X near the rails (A/V); default 0.01. */
+  kclamp?: number;
 }
 export interface ElOA { kind: 'OA'; inp: number; inn: number; out: number; vp: number; vn: number; x: number; p: OpAmpParams }
 
@@ -231,8 +239,8 @@ const posPart = (i: number) => (i + Math.sqrt(i * i + 1e-12)) / 2;
 
 /** An input voltage limited (smoothly, 2 mV rounding) to the op-amp's common-mode range. */
 export function cmLimit(p: OpAmpParams, vin: number, vp: number, vn: number): number {
-  const lo = vn - (p.cmLo ?? 0);
-  const hi = vp - (p.cmHi ?? 0);
+  const lo = vn + (p.cmLo ?? 0);
+  const hi = vp + (p.cmHi ?? 0);
   return hi > lo ? smin(smax(vin, lo, 0.002), hi, 0.002) : (lo + hi) / 2;
 }
 
@@ -249,6 +257,15 @@ export function timerTarget(p: TimerParams, v: number[], q: number): number {
   return q === 1 ? v[0] - p.dropHigh : v[1] + p.vLow;
 }
 
+/** Output source / sink current limits at supply span vs (V+ − V−). */
+export function opampLimits(p: OpAmpParams, vs: number): [number, number] {
+  if (!p.isc) return [p.isrc, p.isnk];
+  const { v1, i1, v2, i2 } = p.isc;
+  const t = Math.min(1, Math.max(0, (vs - v1) / (v2 - v1)));
+  const i = i1 + (i2 - i1) * t;
+  return [Math.min(p.isrc, i), Math.min(p.isnk, i)];
+}
+
 /** Op-amp output current (into the output node) and supply split, at terminal voltages v. */
 function opampCurrents(p: OpAmpParams, v: number[]): number[] {
   const [vinp, vinn, vout, vp, vn, vx] = v;
@@ -257,10 +274,11 @@ function opampCurrents(p: OpAmpParams, v: number[]): number[] {
   const mid = (vp + vn) / 2;
   const ir = (vx - mid) / p.r0;
   // Keep X within half a volt of the rails (no wind-up far beyond them).
-  const iclamp = 1e-2 * (softplus(vx - (vp + 0.5), 0.02) - softplus(vn - 0.5 - vx, 0.02));
+  const iclamp = (p.kclamp ?? 1e-2) * (softplus(vx - (vp + 0.5), 0.02) - softplus(vn - 0.5 - vx, 0.02));
   const ix = igm - ir - iclamp;
   const raw = (opampTarget(p, v) - vout) / p.rout;
-  const iout = raw >= 0 ? p.isrc * Math.tanh(raw / p.isrc) : p.isnk * Math.tanh(raw / p.isnk);
+  const [isrc, isnk] = opampLimits(p, vp - vn);
+  const iout = raw >= 0 ? isrc * Math.tanh(raw / isrc) : isnk * Math.tanh(raw / isnk);
   const ipos = posPart(iout);
   return [0, 0, -iout, p.iq + ipos, -p.iq - ipos + iout + ix, -ix];
 }

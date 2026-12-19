@@ -81,6 +81,9 @@ export type DiagnosticCode =
   | 'sim-rating'
   | 'sim-led-colour'
   | 'sim-opamp-unit-unused'
+  | 'sim-ic-value'
+  | 'sim-comparator-pullup'
+  | 'sim-comparator-pins'
   | 'sim-instrument'
   | 'sim-timer-dc'
   | 'sim-tran-failed';

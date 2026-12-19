@@ -3,7 +3,7 @@
 // change the result.
 
 import { OPAMP_UNITS, unitTerm, type PartModel } from './models/compile';
-import type { OpAmpModel } from './models/catalog';
+import { opampCurrentLimits, type OpAmpModel } from './models/catalog';
 import { formatSi } from './models/values';
 
 /** Voltage of a model terminal (V) and current into it (A). */
@@ -32,13 +32,26 @@ export function deviceState(pm: PartModel, v: TermV, i: TermI): string | undefin
     return OPAMP_UNITS.map((u) => `${u}: ${used.includes(u) ? opampState(pm.opamp!, (t) => v(unitTerm(t, u)), (t) => i(unitTerm(t, u))) : 'not used'}`).join(' · ');
   }
   if (pm.opamp) return opampState(pm.opamp, v, i);
+  if (pm.comparator) {
+    // Open collector: ON = the transistor sinks current into pin 7 (output low), OFF = open.
+    const ic = i('c');
+    return ic > 1e-6 ? `output on (sinking ${formatSi(ic, 'A', 3)})` : 'output off (open collector)';
+  }
   if (pm.timer) return v('out') - v('gnd') > (v('vcc') - v('gnd')) / 2 ? 'output high' : 'output low';
   return undefined;
 }
 
+/** "V− + 3 V", "V+ − 1.5 V", "V−": a rail with a signed offset. */
+const railOffset = (rail: 'V−' | 'V+', off: number) => {
+  const a = Math.abs(off);
+  if (a < 1e-9) return rail;
+  return `${rail} ${off > 0 ? '+' : '−'} ${a >= 1 ? `${+a.toFixed(2)} V` : `${+(a * 1000).toFixed(0)} mV`}`;
+};
+
 function opampState(m: OpAmpModel, v: TermV, i: TermI): string {
   const io = -i('out');
-  if (io >= 0.98 * m.isrc || -io >= 0.98 * m.isnk) return 'output current limit';
+  const [isrc, isnk] = opampCurrentLimits(m, v('vp') - v('vn'));
+  if (io >= 0.98 * isrc || -io >= 0.98 * isnk) return 'output current limit';
   const vo = v('out');
   if (vo >= v('vp') - m.voh - 0.05) return 'output at + limit';
   if (vo <= v('vn') + m.vol + 0.05) return 'output at − limit';
@@ -82,14 +95,17 @@ export function deviceRatings(pm: PartModel, v: TermV, i: TermI): RatingHit[] {
       const who = u ? `${n} amplifier ${u}` : n;
       const key = (k: string) => (u ? `${u}:${k}` : k);
       const io = -ti('out');
-      if (io >= 0.98 * m.isrc || -io >= 0.98 * m.isnk) {
-        const lim = io > 0 ? m.isrc : m.isnk;
+      const [isrc, isnk] = opampCurrentLimits(m, tv('vp') - tv('vn'));
+      if (io >= 0.98 * isrc || -io >= 0.98 * isnk) {
+        const lim = io > 0 ? isrc : isnk;
         out.push({ key: key('iout'), excess: Math.abs(io) / lim, message: (w) => `${who}'s output is at its current limit (${formatSi(lim, 'A')})${w}: the load needs more current than the op-amp can ${io > 0 ? 'source' : 'sink'}.`, hint: 'Increase the load resistance, or add a transistor buffer.' });
       }
       if (m.cm) {
-        // Stated input common-mode range: V− … V+ − headroom (the datasheet's range, 25 °C).
-        const lo = tv('vn');
-        const hi = tv('vp') - m.cm.headroom;
+        // Stated input common-mode range: V− + lo … V+ + hi (the datasheet's range, 25 °C).
+        const cm = m.cm;
+        const lo = tv('vn') + cm.lo;
+        const hi = tv('vp') + cm.hi;
+        const range = `${railOffset('V−', cm.lo)} … ${railOffset('V+', cm.hi)}`;
         for (const [t, label] of [['inp', '+'], ['inn', '−']] as const) {
           const vin = tv(t);
           const beyond = vin > hi ? vin - hi : vin < lo ? lo - vin : 0;
@@ -98,8 +114,10 @@ export function deviceRatings(pm: PartModel, v: TermV, i: TermI): RatingHit[] {
             key: key(`cm-${t}`),
             excess: 1 + beyond,
             message: (w) =>
-              `${who}'s ${label} input is at ${formatSi(vin, 'V', 3)}${w}, outside its input common-mode range (V− … V+ − ${formatSi(m.cm!.headroom, 'V')} = ${formatSi(lo, 'V', 3)} … ${formatSi(hi, 'V', 3)}). Its input stage does not work properly there; the simulation only limits the input to the range.`,
-            hint: 'Keep both inputs inside the range: bias them at about half the supply, or raise the supply voltage. This op-amp is not rail-to-rail.',
+              `${who}'s ${label} input is at ${formatSi(vin, 'V', 3)}${w}, outside its input common-mode range (${range} = ${formatSi(lo, 'V', 3)} … ${formatSi(hi, 'V', 3)}). Its input stage does not work properly there; the simulation only limits the input to the range.`,
+            hint: m.railToRail
+              ? 'Keep both inputs within the supply rails (this op-amp accepts inputs slightly beyond them).'
+              : `Keep both inputs inside the range: bias them at about half the supply, or raise the supply voltage. This op-amp is not rail-to-rail${cm.lo > 0 ? ': its inputs must stay above V−' : ''}.`,
           });
         }
       }
@@ -108,6 +126,31 @@ export function deviceRatings(pm: PartModel, v: TermV, i: TermI): RatingHit[] {
     if (vs > m.vsMax) out.push({ key: 'vsmax', excess: vs / m.vsMax, message: (w) => `${n} has a ${formatSi(vs, 'V', 3)} supply (V+ − V−)${w}, more than its ${formatSi(m.vsMax, 'V')} maximum.`, hint: 'Lower the supply voltage.' });
     if (vs < 0) out.push({ key: 'vsrev', excess: -vs, message: (w) => `${n}'s supply is reversed${w}: V+ is ${formatSi(-vs, 'V', 3)} below V−.`, hint: 'Swap the supply connections: V+ to the positive supply, V− to GND or the negative supply.' });
     else if (m.vsMin && vs < m.vsMin) out.push({ key: 'vsmin', excess: m.vsMin / Math.max(vs, 1e-3), message: (w) => `${n} has only ${formatSi(vs, 'V', 3)} supply${w}, below its ${formatSi(m.vsMin!, 'V')} minimum: a real op-amp would not work properly.`, hint: 'Raise the supply voltage.' });
+  }
+  if (pm.comparator) {
+    const m = pm.comparator;
+    const ic = i('c');
+    if (ic > m.icMax) out.push({ key: 'ic', excess: ic / m.icMax, message: (w) => `${n}'s output sinks ${formatSi(ic, 'A', 3)}${w}, more than the ${formatSi(m.icMax, 'A')} it is specified for.`, hint: 'Use a larger pull-up / load resistance.' });
+    const vc = v('c') - v('vn');
+    if (vc > m.vcMax) out.push({ key: 'vc', excess: vc / m.vcMax, message: (w) => `${n}'s collector output is ${formatSi(vc, 'V', 3)} above V−${w}, more than its ${formatSi(m.vcMax, 'V')} rating.`, hint: 'Pull the output up to a lower voltage.' });
+    const ve = v('e') - v('vn');
+    if (ve > m.veMax) out.push({ key: 've', excess: ve / m.veMax, message: (w) => `${n}'s emitter output is ${formatSi(ve, 'V', 3)} above V−${w}, more than its ${formatSi(m.veMax, 'V')} rating.`, hint: 'Connect the emitter (pin 1) to GND or V−.' });
+    const lo = v('vn') + m.cm.lo;
+    const hi = v('vp') + m.cm.hi;
+    for (const [t, label] of [['inp', '+'], ['inn', '−']] as const) {
+      const vin = v(t);
+      const beyond = vin > hi ? vin - hi : vin < lo ? lo - vin : 0;
+      if (beyond <= 1e-3) continue;
+      out.push({
+        key: `cm-${t}`,
+        excess: 1 + beyond,
+        message: (w) => `${n}'s ${label} input is at ${formatSi(vin, 'V', 3)}${w}, outside its input common-mode range (${railOffset('V−', m.cm.lo)} … ${railOffset('V+', m.cm.hi)} = ${formatSi(lo, 'V', 3)} … ${formatSi(hi, 'V', 3)}). The simulation only limits the input to the range.`,
+        hint: 'Keep both inputs inside the range (e.g. with a divider), or raise the supply.',
+      });
+    }
+    const vs = v('vp') - v('vn');
+    if (vs < 0) out.push({ key: 'vsrev', excess: -vs, message: (w) => `${n}'s supply is reversed${w}: V+ is ${formatSi(-vs, 'V', 3)} below V−.`, hint: 'Pin 8 to the positive supply, pin 4 to GND or the negative supply.' });
+    else if (vs > m.vsMax || vs < m.vsMin) out.push({ key: 'vs', excess: vs > m.vsMax ? vs / m.vsMax : m.vsMin / Math.max(vs, 1e-3), message: (w) => `${n} has a ${formatSi(vs, 'V', 3)} supply${w}, outside its ${formatSi(m.vsMin, 'V')} … ${formatSi(m.vsMax, 'V')} range.`, hint: 'Use a supply within the operating range.' });
   }
   if (pm.timer) {
     const m = pm.timer;

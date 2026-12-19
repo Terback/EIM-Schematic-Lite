@@ -4,7 +4,7 @@ import { generateIcSymbol } from '../custom/icGenerator';
 import { BREADBOARD_SYMBOLS, DIP_VARIANTS } from '../breadboard/parts';
 import { BATTERY_VARIANTS } from '../breadboard/battery';
 import { HEADER_DEFAULT_ID, HEADER_VARIANTS } from './pinHeader';
-import { LM358_SYMBOLS, lm358UnitBinding } from './lm358';
+import { IC_LISTED_SYMBOLS, IC_UNLISTED_SYMBOLS } from '../ics/symbols';
 
 /**
  * Standard Library categories, in display order. Built-in and official (repository) symbols
@@ -279,9 +279,10 @@ const BEFORE_CONNECTORS: SymbolDef[] = [
     pins: opampPins, bounds: { x: -40, y: -25, w: 80, h: 50 },
     refPos: { x: 12, y: -22 }, valuePos: { x: 12, y: 22 }, keywords: ['comparator', 'schmitt'],
   }),
-  // LM358 dual op-amp: amplifier A is listed; amplifier B is chosen in Properties (LM358_UNIT_B).
-  LM358_SYMBOLS[0],
-  { ...ne555, category: 'Integrated Circuits', kind: 'builtin', keywords: ['555', 'timer', 'ne555', 'oscillator'] },
+  // Dedicated ICs (src/library/ics): per device its schematic symbol (dual op-amps: amplifier A;
+  // amplifier B is chosen in Properties) and its functional block. Packages: Breadboard Library.
+  ...IC_LISTED_SYMBOLS,
+  { ...ne555, category: 'Integrated Circuits', kind: 'builtin', keywords: ['555', 'timer', 'ne555', 'oscillator', 'block', 'functional block'] },
   { ...genericIc, category: 'Integrated Circuits', kind: 'builtin', keywords: ['ic', 'chip', 'generic', 'dip'] },
 
   // ───────────── Switches & Connectors ─────────────
@@ -456,16 +457,11 @@ const SIM_BINDINGS: Record<string, SimBinding> = {
   pmos: { model: 'pmos', pins: { d: 'D', g: 'G', s: 'S' } },
   opamp_supply: { model: 'opamp', pins: { inp: '3', inn: '2', out: '1', vp: '8', vn: '4' } },
   ne555: { model: 'timer', pins: { vcc: '8', gnd: '1', trig: '2', thr: '6', cv: '5', rst: '4', out: '3', dis: '7' } },
-  lm358_a: lm358UnitBinding('A'),
-  lm358_b: lm358UnitBinding('B'),
 };
-
-/** LM358 amplifier B: not listed (Properties switches amplifier A ↔ B), resolvable with its model. */
-const LM358_UNIT_B: SymbolDef = { ...LM358_SYMBOLS[1], sim: SIM_BINDINGS.lm358_b };
 
 export const BUILTIN_SYMBOLS: SymbolDef[] = [...BEFORE_CONNECTORS, ...AFTER_CONNECTORS].map((s) => (SIM_BINDINGS[s.id] ? { ...s, sim: SIM_BINDINGS[s.id] } : s));
 
 /** Built-in lookup: Standard Library built-ins plus the Breadboard Library (listed separately). */
 export const BUILTIN_BY_ID: Record<string, SymbolDef> = Object.fromEntries(
-  [...BUILTIN_SYMBOLS, LM358_UNIT_B, ...LEGACY_SYMBOLS, ...HEADER_VARIANTS.filter((s) => s.id !== HEADER_DEFAULT_ID), ...BREADBOARD_SYMBOLS, ...DIP_VARIANTS, ...BATTERY_VARIANTS].map((s) => [s.id, s]),
+  [...BUILTIN_SYMBOLS, ...IC_UNLISTED_SYMBOLS, ...LEGACY_SYMBOLS, ...HEADER_VARIANTS.filter((s) => s.id !== HEADER_DEFAULT_ID), ...BREADBOARD_SYMBOLS, ...DIP_VARIANTS, ...BATTERY_VARIANTS].map((s) => [s.id, s]),
 );

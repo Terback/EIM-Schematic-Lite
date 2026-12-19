@@ -185,10 +185,16 @@ describe('physical parts → electrical models', () => {
     expect(physicalModel(sym('bb-mosfet-to220'), withValue('IRFZ44N'))!.binding).toEqual({ model: 'nmos', pins: { g: '1', d: '2', s: '3' } });
   });
 
-  it('a DIP-8 is a 555 with a 555 part number, the LM358 dual op-amp with LM358, else unsupported', () => {
+  it('a DIP-8 is a 555 with a 555 part number, a dual op-amp with LM358 / MCP6002 / TL072, the LM311 comparator, else unsupported', () => {
     expect(physicalModel(sym('bb-dip-8'), withValue('NE555'))!.binding!.model).toBe('timer');
     expect(physicalModel(sym('bb-dip-8'), withValue('LM358'))!.binding).toEqual({ model: 'opamp2', pins: { outA: '1', innA: '2', inpA: '3', vn: '4', inpB: '5', innB: '6', outB: '7', vp: '8' } });
-    expect(physicalModel(sym('bb-dip-8'), withValue('TL072'))!.unsupported!.message).toMatch(/TL072/);
+    // The same pinout for every supported dual op-amp (each datasheet states it).
+    expect(physicalModel(sym('bb-dip-8'), withValue('TL072'))!.binding!.model).toBe('opamp2');
+    expect(physicalModel(sym('bb-dip-8'), withValue('MCP6002'))!.binding!.model).toBe('opamp2');
+    expect(physicalModel(sym('bb-dip-8'), withValue('LM311'))!.binding).toEqual({ model: 'comparator', pins: { e: '1', inp: '2', inn: '3', vn: '4', bal: '5', strb: '6', c: '7', vp: '8' } });
+    // A part number without a verified pinout stays unsupported (never guessed).
+    expect(physicalModel(sym('bb-dip-8'), withValue('LM393'))!.unsupported!.message).toMatch(/LM393/);
+    expect(physicalModel(sym('bb-dip-8'), withValue('LM741'))!.unsupported!.message).toMatch(/LM741/);
     expect(physicalModel(BUILTIN_BY_ID['bb-dip-14'] ?? resolveSymbol('bb-dip-14'), withValue('NE555'))!.unsupported).toBeTruthy();
   });
 

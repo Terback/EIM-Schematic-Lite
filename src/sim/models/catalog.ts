@@ -204,11 +204,25 @@ export interface OpAmpModel {
   vsMax: number;
   railToRail?: boolean;
   /**
-   * Input common-mode range, where the datasheet states it: the inputs work from `below` V under
-   * V− up to `headroom` V under V+ (V). Outside, the model limits the input and warns.
+   * Input common-mode range, where the datasheet states it: V− + lo … V+ + hi (signed offsets, V;
+   * e.g. LM358 lo 0, hi −1.5). Outside it the readings warn. The model limits the inputs at
+   * V− + (limitLo ?? lo) … V+ + (limitHi ?? hi) (e.g. LM358: 0.3 V below V−, its absolute maximum).
    */
-  cm?: { below: number; headroom: number };
+  cm?: { lo: number; hi: number; limitLo?: number; limitHi?: number };
+  /**
+   * Short-circuit current that depends on the supply (V+ − V−), where the datasheet states it at
+   * two supply voltages (e.g. MCP6002 ±6 mA at 1.8 V, ±23 mA at 5.5 V): linear between, held outside.
+   */
+  isc?: { v1: number; i1: number; v2: number; i2: number };
   source: string;
+}
+
+/** The output current limits of an op-amp model at supply span vs (V+ − V−). */
+export function opampCurrentLimits(m: Pick<OpAmpModel, 'isrc' | 'isnk' | 'isc'>, vs: number): [number, number] {
+  if (!m.isc) return [m.isrc, m.isnk];
+  const { v1, i1, v2, i2 } = m.isc;
+  const i = i1 + (i2 - i1) * Math.min(1, Math.max(0, (vs - v1) / (v2 - v1)));
+  return [Math.min(m.isrc, i), Math.min(m.isnk, i)];
 }
 
 /** Output resistance of every op-amp model (not part-specific; within the current limit the output is stiff). */
@@ -221,16 +235,68 @@ export const OPAMP_MODELS: Record<string, OpAmpModel> = {
   // source 40 mA / sink 20 mA typ, supply current 0.7 mA for two amplifiers, 3 … 32 V.
   // Input common-mode range 0 … VCC − 1.5 V (25 °C); inputs may go 0.3 V below GND (absolute
   // maximum −0.3 V): the model's input limit sits there, the warning at the stated range.
-  LM358: { a0: 1e5, gbw: 0.7e6, sr: 0.3e6, vol: 0.005, voh: 1.5, isrc: 0.04, isnk: 0.02, iq: 0.35e-3, vsMin: 3, vsMax: 32, cm: { below: 0.3, headroom: 1.5 }, source: 'TI LM358 datasheet (typical)' },
-  // TI TL072: AVD 200 V/mV, GBW 3 MHz, SR 13 V/µs, ±13.5 V swing at ±15 V (10 kΩ), 1.4 mA per
-  // amplifier, ±18 V maximum; short-circuit current about 40 mA (older TI datasheet).
-  TL072: { a0: 2e5, gbw: 3e6, sr: 13e6, vol: 1.5, voh: 1.5, isrc: 0.04, isnk: 0.04, iq: 1.4e-3, vsMax: 36, source: 'TI TL072 datasheet (typical)' },
+  LM358: { a0: 1e5, gbw: 0.7e6, sr: 0.3e6, vol: 0.005, voh: 1.5, isrc: 0.04, isnk: 0.02, iq: 0.35e-3, vsMin: 3, vsMax: 32, cm: { lo: 0, hi: -1.5, limitLo: -0.3 }, source: 'TI LM358 datasheet (typical)' },
+  // TI TL072, the standard device (TL07xC; TI SLOS080W, sections 5.3, 5.8, 5.9, values for the
+  // P package = "all other devices"; never the TL07xH die): AOL 200 V/mV, GBW 5.25 MHz, SR 20 V/µs,
+  // VOM ±13.5 V at ±15 V (10 kΩ) = 1.5 V from each rail, IQ 1.4 mA per amplifier, VS 4.5 … 40 V
+  // (recommended), VCM −12 … 15 V typical at ±15 V = V− + 3 V … V+ (JFET inputs: not down to V−).
+  // The TL07xC short-circuit current is not stated in SLOS080W (its ±26 mA is the TL07xH): about
+  // 40 mA as in the older TI TL072 datasheet.
+  TL072: { a0: 2e5, gbw: 5.25e6, sr: 20e6, vol: 1.5, voh: 1.5, isrc: 0.04, isnk: 0.04, iq: 1.4e-3, vsMin: 4.5, vsMax: 40, cm: { lo: 3, hi: 0 }, source: 'TI TL072 datasheet SLOS080W, TL07xC (typical)' },
   // TI LM741: AVD 200 V/mV, GBW about 1 MHz, SR 0.5 V/µs, ±14 V swing at ±15 V (10 kΩ),
   // short-circuit current 25 mA, supply current 1.7 mA, ±18 V maximum.
   LM741: { a0: 2e5, gbw: 1e6, sr: 0.5e6, vol: 1, voh: 1, isrc: 0.025, isnk: 0.025, iq: 1.7e-3, vsMax: 36, source: 'TI LM741 datasheet (typical)' },
-  // Microchip MCP6002: AOL 112 dB, GBWP 1 MHz, SR 0.6 V/µs, rail-to-rail output within 25 mV,
-  // ISC ±23 mA at 5.5 V, IQ 100 µA per amplifier, 1.8 … 5.5 V.
-  MCP6002: { a0: 4e5, gbw: 1e6, sr: 0.6e6, vol: 0.025, voh: 0.025, isrc: 0.023, isnk: 0.023, iq: 100e-6, vsMin: 1.8, vsMax: 5.5, railToRail: true, source: 'Microchip MCP6002 datasheet (typical)' },
+  // Microchip MCP6002 (DS20001733L): AOL 112 dB, GBWP 1 MHz, SR 0.6 V/µs, rail-to-rail output
+  // within 25 mV (RL 10 kΩ), ISC ±6 mA at 1.8 V and ±23 mA at 5.5 V, IQ 100 µA per amplifier,
+  // VDD 1.8 … 6.0 V, VCMR VSS − 0.3 V … VDD + 0.3 V (rail-to-rail input).
+  MCP6002: {
+    a0: 4e5, gbw: 1e6, sr: 0.6e6, vol: 0.025, voh: 0.025, isrc: 0.023, isnk: 0.023, iq: 100e-6, vsMin: 1.8, vsMax: 6, railToRail: true,
+    cm: { lo: -0.3, hi: 0.3 }, isc: { v1: 1.8, i1: 6e-3, v2: 5.5, i2: 23e-3 }, source: 'Microchip MCP6002 datasheet DS20001733L (typical)',
+  },
+};
+
+/**
+ * Comparator with an open-collector output (LM311): an input stage (the op-amp core: gain, speed,
+ * common-mode range) drives the base of an output NPN transistor whose collector and emitter are
+ * separate pins. The output only sinks current: a pull-up resistor (or load to a supply) makes the
+ * high level. Balance and strobe are not modelled (pins left open in the model).
+ */
+export interface ComparatorModel {
+  /** Input stage: DC gain (V/V), gain-bandwidth (Hz) and slew of its internal node (V/s). */
+  a0: number;
+  gbw: number;
+  sr: number;
+  /** Base drive of the output transistor when the output is on (A). */
+  idrive: number;
+  /** Supply current V+ → V− with the output off (A); the base drive adds to it when on. */
+  iq: number;
+  /** Output transistor (Gummel–Poon DC subset): saturation current, betas, collector resistance. */
+  out: { is: number; bf: number; br: number; rc: number };
+  vsMin: number;
+  vsMax: number;
+  /** Input common-mode range V− + lo … V+ + hi (V, typical). */
+  cm: { lo: number; hi: number };
+  /** Ratings: output sink current (A), collector-to-V− and emitter-to-V− voltage (V). */
+  icMax: number;
+  vcMax: number;
+  veMax: number;
+  source: string;
+}
+
+/**
+ * TI LM311 (SLCS007K, typical at 25 °C): AVD 200 V/mV; VICR −14.7 … 13.8 V at ±15 V (V− + 0.3 V …
+ * V+ − 1.2 V); VOL 0.75 V at 50 mA and 0.23 V at 8 mA (fitted: the output transistor's RC = 12 Ω and reverse beta 0.1 give
+ * about 0.21 V and 0.77 V with the base drive below); ICC+ 5.1 mA with the output low, ICC− 4.1 mA with it high
+ * (iq 4.1 mA + 1 mA base drive); supply VCC+ − VCC− 3.5 … 30 V (recommended); output 50 mA (the
+ * VOL test current), collector-to-VCC− 40 V, emitter-to-VCC− 30 V (absolute maximum). Response
+ * time 115 / 165 ns (5 mV overdrive): the input stage's speed (gbw, sr) is chosen so the output
+ * switches within a few hundred nanoseconds; the datasheet response curves are not reproduced.
+ */
+export const COMPARATOR_MODELS: Record<string, ComparatorModel> = {
+  LM311: {
+    a0: 2e5, gbw: 2e8, sr: 5e7, idrive: 1e-3, iq: 4.1e-3, out: { is: 1e-14, bf: 150, br: 0.1, rc: 12 },
+    vsMin: 3.5, vsMax: 30, cm: { lo: 0.3, hi: -1.2 }, icMax: 0.05, vcMax: 40, veMax: 30, source: 'TI LM311 datasheet SLCS007K (typical)',
+  },
 };
 
 export interface TimerModel {
@@ -259,7 +325,7 @@ export const NE555: TimerModel = { dropHigh: 1.4, rHigh: 3, vLow: 0.05, rLow: 7,
 export const TIMER_MODELS: Record<string, TimerModel> = { NE555, LM555: NE555, SA555: NE555, NA555: NE555 };
 export const TIMER_DIVIDER = 5000;
 
-const partKey = (value: string) => value.trim().toUpperCase().replace(/[\s_]+/g, '');
+export const partKey = (value: string) => value.trim().toUpperCase().replace(/[\s_]+/g, '');
 
 function lookup<T>(table: Record<string, T>, value: string, what: string, filter?: (m: T) => boolean): ModelParse<T> {
   const m = table[partKey(value)];
@@ -275,4 +341,5 @@ function lookup<T>(table: Record<string, T>, value: string, what: string, filter
 export const bjtModel = (value: string, type: 'npn' | 'pnp') => lookup(BJT_MODELS, value, `${type.toUpperCase()} transistor`, (m) => m.type === type);
 export const mosModel = (value: string, type: 'nmos' | 'pmos') => lookup(MOS_MODELS, value, `${type === 'nmos' ? 'N' : 'P'}-channel MOSFET`, (m) => m.type === type);
 export const opampModel = (value: string) => lookup(OPAMP_MODELS, value, 'op-amp');
+export const comparatorModel = (value: string) => lookup(COMPARATOR_MODELS, value, 'comparator');
 export const timerModel = (value: string) => lookup(TIMER_MODELS, value, '555 timer', (m) => m === NE555);

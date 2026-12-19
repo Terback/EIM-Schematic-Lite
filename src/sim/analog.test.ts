@@ -237,13 +237,14 @@ describe('op-amps (behavioural, explicit supplies)', () => {
     const t10 = crossings(tr.t, tr.y, 0.5, 1)[0];
     const t90 = crossings(tr.t, tr.y, 4.5, 1)[0];
     close(4 / (t90 - t10), 0.5e6, 0.03);
-    // TL072 inverting ×10, 10 mV step: first-order response with τ = (1 + 10) / (2π · 3 MHz).
+    // TL072 inverting ×10, 10 mV step: first-order response with τ = (1 + 10) / (2π · 5.25 MHz)
+    // (TL07xC GBW, TI SLOS080W).
     const b = inverting('TL072', '0V', '10k', '100k');
     b.set('VIN', { symbolId: 'vsource_pulse', value: '', config: { wave: { low: 0, high: 0.01, frequency: 1000, duty: 50, rise: 1e-10, fall: 1e-10, delay: 1e-6 } } });
     r = tran(b, { stop: 6e-6, maxStep: 10e-9 });
     expect(r.ok).toBe(true);
     tr = trace(r, 'U1.1');
-    const tau = 11 / (2 * Math.PI * 3e6);
+    const tau = 11 / (2 * Math.PI * 5.25e6);
     const at = (time: number) => {
       let k = 0;
       while (tr.t[k + 1] < time) k++;

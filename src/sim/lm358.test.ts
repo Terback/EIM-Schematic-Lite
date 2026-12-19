@@ -44,8 +44,9 @@ describe('LM358 symbols and pinout (TI datasheet, D / P package)', () => {
   });
 
   it('each unit binds one op-amp to its own pins and the shared supply pins 8 / 4', () => {
-    expect(simBindingOf(BUILTIN_BY_ID.lm358_a)).toEqual({ model: 'opamp', pins: { inp: '3', inn: '2', out: '1', vp: '8', vn: '4' } });
-    expect(simBindingOf(BUILTIN_BY_ID.lm358_b)).toEqual({ model: 'opamp', pins: { inp: '5', inn: '6', out: '7', vp: '8', vn: '4' } });
+    // `part`: a dedicated IC symbol is its device (the model does not follow the value text).
+    expect(simBindingOf(BUILTIN_BY_ID.lm358_a)).toEqual({ model: 'opamp', pins: { inp: '3', inn: '2', out: '1', vp: '8', vn: '4' }, part: 'LM358' });
+    expect(simBindingOf(BUILTIN_BY_ID.lm358_b)).toEqual({ model: 'opamp', pins: { inp: '5', inn: '6', out: '7', vp: '8', vn: '4' }, part: 'LM358' });
     // An embedded copy (files strip `sim`) still binds through the built-in definition.
     expect(simBindingOf(portableSymbol(BUILTIN_BY_ID.lm358_b))?.model).toBe('opamp');
   });
@@ -54,7 +55,7 @@ describe('LM358 symbols and pinout (TI datasheet, D / P package)', () => {
     expect(DUAL_OPAMP_BINDING).toEqual({ model: 'opamp2', pins: { outA: '1', innA: '2', inpA: '3', vn: '4', inpB: '5', innB: '6', outB: '7', vp: '8' } });
     const bb = BUILTIN_BY_ID['bb-lm358'];
     expect(bb.pins.map((p) => p.id)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
-    expect(physicalModel(bb, { value: 'LM358' } as never)?.binding).toEqual(DUAL_OPAMP_BINDING);
+    expect(physicalModel(bb, { value: 'LM358' } as never)?.binding).toEqual({ ...DUAL_OPAMP_BINDING, part: 'LM358' });
     // Same footprint as the Generic DIP-8: seats the same way.
     expect(bb.pins.map((p) => [p.x, p.y])).toEqual(BUILTIN_BY_ID['bb-dip-8'].pins.map((p) => [p.x, p.y]));
   });

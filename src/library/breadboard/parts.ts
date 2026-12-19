@@ -25,6 +25,7 @@
 import { BATTERY_LISTED } from './battery';
 import type { LeadDef, PinDef, PhysicalDef, Point, Rect, SymbolDef } from '../../types';
 import { breadboardArtwork, breadboardLayout, breadboardPins, UNITS_PER_MM, type BreadboardKind } from './geometry';
+import { IC_DEVICES, icSymbolIds, type IcDevice } from '../ics/devices';
 
 export const BREADBOARD_CATEGORIES = ['Breadboards', 'Power', 'Passive Components', 'Semiconductors', 'Integrated Circuits', 'Switches & Controls', 'Audio'];
 
@@ -385,20 +386,21 @@ function dip(pins: number): SymbolDef {
 }
 
 /**
- * LM358 dual op-amp: the DIP-8 package as drawn for the Generic DIP (same artwork, seating and
- * pins), with the LM358 pin names (TI LM358 datasheet) and the value LM358 printed on top.
+ * C. A dedicated IC's DIP-8 package (src/library/ics/devices.ts): the Generic DIP-8 artwork,
+ * seating and pin positions, with the device's datasheet pin names and its part number printed on
+ * top. Pin 1 is next to the notch and the pin-1 dot.
  */
-function lm358Part(): SymbolDef {
+function icPackage(d: IcDevice): SymbolDef {
   const base = dip(8);
-  const names: Record<string, string> = { '1': '1OUT', '2': '1IN−', '3': '1IN+', '4': 'GND', '5': '2IN+', '6': '2IN−', '7': '2OUT', '8': 'VCC' };
+  const pinList = Object.entries(d.pins).map(([n, nm]) => `${n} ${nm}`).join(', ');
   return {
     ...base,
-    id: 'bb-lm358',
-    name: 'LM358 Dual Op-Amp (DIP-8, physical)',
-    defaultValue: 'LM358',
-    pins: base.pins.map((p) => ({ ...p, name: names[p.id] })),
-    keywords: ['lm358', 'op-amp', 'opamp', 'operational amplifier', 'dual', 'dip-8', 'dip8', 'ic', 'chip', 'physical', 'breadboard'],
-    description: 'LM358 dual op-amp in a DIP-8 package (2.54 mm pitch, 7.62 mm rows). Amplifier A: pins 1 OUT, 2 IN−, 3 IN+; amplifier B: 7 OUT, 6 IN−, 5 IN+; 8 VCC (V+), 4 GND (V−). Straddles the breadboard channel, pin 1 next to the notch.',
+    id: icSymbolIds(d).package,
+    name: `${d.title} (DIP-8, physical)`,
+    defaultValue: d.part,
+    pins: base.pins.map((p) => ({ ...p, name: d.pins[p.id] })),
+    keywords: [...d.keywords, 'dip-8', 'dip8', 'ic', 'chip', 'package', 'physical', 'breadboard'],
+    description: `${d.title} in a DIP-8 package (2.54 mm pitch, 7.62 mm rows): ${pinList}. Straddles the breadboard channel, pin 1 next to the notch. ${d.summary}`,
   };
 }
 
@@ -525,8 +527,9 @@ export const BREADBOARD_SYMBOLS: SymbolDef[] = [
   }),
   // V2: the battery pack (2 × AA listed; the other configurations through Properties).
   BATTERY_LISTED,
-  // V2: the LM358 dual op-amp in its DIP-8 package, simulated as two op-amps on shared supply pins.
-  lm358Part(),
+  // V2: dedicated ICs in their DIP-8 packages (LM358 first, as before; then MCP6002, TL072,
+  // LM311, NE555), simulated with the same models as their schematic symbols.
+  ...IC_DEVICES.map(icPackage),
 ];
 
 /** Every Generic DIP variant (only DIP-8 is listed in the library; the others are picked in Properties). */

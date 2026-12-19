@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useEditor } from '../../store/editorStore';
 import { MAX_SCALE, MIN_SCALE, normScale, scaleComponents, swapSymbol, updateComponent } from '../../editor/tools/docOps';
 import { BATTERY_PACKS, batteryPackOf, DIP_PIN_COUNTS, dipSymbolId, isAttachable, isBreadboard, mountPinIndices } from '../../library/breadboard';
-import { LM358_UNITS, LM358_UNIT_PINS, lm358UnitId, lm358UnitOf, type Lm358Unit } from '../../library/builtin/lm358';
+import { DUAL_UNIT_PINS, IC_UNITS, icRefOf, icRepresentations, icSymbolIds } from '../../library/ics/devices';
 import { resistorBands } from '../../library/breadboard/resistorCode';
 import { isIcSymbol } from '../../library/custom/icGenerator';
 import { Modal } from './Modal';
@@ -46,8 +46,9 @@ export function PropertiesDialog({ id }: { id: string }) {
   const [attachTo, setAttachTo] = useState('');
   /** Battery pack: the configuration (= symbol id) chosen in the dialog. */
   const [battery, setBatteryState] = useState<string | undefined>(() => (c ? batteryPackOf(c.symbolId)?.id : undefined));
-  // LM358 schematic units: amplifier A or B of the package (pin ids = package pins, wires kept).
-  const [lmUnit, setLmUnitState] = useState<Lm358Unit | null>(() => (c ? lm358UnitOf(c.symbolId) : null));
+  // Dedicated ICs (src/library/ics): the representation (schematic symbol / amplifier A or B,
+  // functional block, DIP-8 package) as the symbol id to use. Pin ids are package pins: wires kept.
+  const [icSym, setIcSymState] = useState<string | null>(() => (c && icRefOf(c.symbolId) ? c.symbolId.replace(/--earlier(-\d+)?$/, '') : null));
   // v0.9.9 Pin Header / Connector settings (also offered on the old Connector / Pin Header 1x4).
   const [hdr, setHdrState] = useState<HeaderDraft | null>(() => {
     const hs = c ? getSym(c.symbolId) : undefined;
@@ -114,13 +115,14 @@ export function PropertiesDialog({ id }: { id: string }) {
     return Object.keys(out).length ? out : undefined;
   };
   /** Base document with the dialog's size applied (wires follow the moved pins). */
-  const sized = (pct: number, pins = dipPins, h = hdr, bat = battery, unit = lmUnit) => {
+  const sized = (pct: number, pins = dipPins, h = hdr, bat = battery, ic = icSym) => {
     // Generic DIP: another pin count is another variant of the same package (pins keep their ids).
     let d = pins && pins !== sym.physical?.dipPins ? swapSymbol(doc, [id], getSym(dipSymbolId(pins)), getSym) : doc;
     // Battery pack: every configuration has the same two lead pins, so wires and lead tips stay.
     if (bat && bat !== batteryPackOf(sym.id)?.id) d = swapSymbol(d, [id], getSym(bat), getSym);
-    // LM358 unit: the other amplifier's symbol (its + / − / out pins move to the other numbers).
-    if (unit && unit !== lm358UnitOf(sym.id)) d = swapSymbol(d, [id], getSym(lm358UnitId(unit)), getSym);
+    // Dedicated IC: another representation of the same device (or the other amplifier's unit,
+    // whose + / − / out pins are the other numbers). The package pins keep their wires.
+    if (ic && ic !== sym.id.replace(/--earlier(-\d+)?$/, '')) d = swapSymbol(d, [id], getSym(ic), getSym);
     // Pin Header / Connector: pin ids are the pin numbers, so retained pins keep their wires.
     const hid = h && headerTarget(h);
     if (hid) d = swapSymbol(d, [id], getSym(hid), getSym);
@@ -139,9 +141,9 @@ export function PropertiesDialog({ id }: { id: string }) {
     setValue(pack.value);
     setDocTransient(updateComponent(sized(Number.isFinite(sizePct) && sizePct > 0 ? sizePct : Math.round((c.scale ?? 1) * 100), dipPins, hdr, bat), id, { value: pack.value }));
   };
-  const setLmUnit = (u: Lm358Unit) => {
-    setLmUnitState(u);
-    setDocTransient(sized(Number.isFinite(sizePct) && sizePct > 0 ? sizePct : Math.round((c.scale ?? 1) * 100), dipPins, hdr, battery, u));
+  const setIcSym = (target: string) => {
+    setIcSymState(target);
+    setDocTransient(sized(Number.isFinite(sizePct) && sizePct > 0 ? sizePct : Math.round((c.scale ?? 1) * 100), dipPins, hdr, battery, target));
   };
   const setHdr = (h: HeaderDraft) => {
     if (hdr && value === headerValue(hdr.rows, hdr.perRow)) setValue(headerValue(h.rows, h.perRow));
@@ -349,21 +351,53 @@ export function PropertiesDialog({ id }: { id: string }) {
             </div>
           </div>
         )}
-        {lmUnit && (
-          <div className="col-span-2 flex items-center gap-2">
-            <label className="label mb-0" htmlFor="props-lm358-unit">
-              Amplifier
-            </label>
-            <select id="props-lm358-unit" className="input w-56" value={lmUnit} onChange={(e) => setLmUnit(e.target.value as Lm358Unit)} data-testid="props-lm358-unit">
-              {LM358_UNITS.map((u) => (
-                <option key={u} value={u}>
-                  {u} (pins {LM358_UNIT_PINS[u].inp} +, {LM358_UNIT_PINS[u].inn} −, {LM358_UNIT_PINS[u].out} out)
-                </option>
-              ))}
-            </select>
-            <span className="text-[11.5px] text-slate-500">Both share 8 V+ and 4 V−.</span>
-          </div>
-        )}
+        {icSym &&
+          (() => {
+            const cur = icRefOf(icSym)!;
+            const dev = cur.device;
+            const reps = icRepresentations(dev);
+            const units = icSymbolIds(dev).units;
+            return (
+              <>
+                <div className="col-span-2 flex items-center gap-2">
+                  <label className="label mb-0" htmlFor="props-ic-rep">
+                    Representation
+                  </label>
+                  <select
+                    id="props-ic-rep"
+                    className="input w-64"
+                    value={cur.rep === 'unit' ? reps[0].id : icSym}
+                    onChange={(e) => setIcSym(e.target.value)}
+                    data-testid="props-ic-rep"
+                  >
+                    {reps.map((r) => (
+                      <option key={r.rep} value={r.id}>
+                        {r.label}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="text-[11.5px] text-slate-500">Same pins and model ({dev.part}).</span>
+                </div>
+                {cur.rep === 'unit' && units && (
+                  <div className="col-span-2 flex items-center gap-2">
+                    <label className="label mb-0" htmlFor="props-lm358-unit">
+                      Amplifier
+                    </label>
+                    <select id="props-lm358-unit" className="input w-56" value={cur.unit} onChange={(e) => setIcSym(units[e.target.value as 'A' | 'B'])} data-testid="props-lm358-unit">
+                      {IC_UNITS.map((u) => (
+                        <option key={u} value={u}>
+                          {u} (pins {DUAL_UNIT_PINS[u].inp} +, {DUAL_UNIT_PINS[u].inn} −, {DUAL_UNIT_PINS[u].out} out)
+                        </option>
+                      ))}
+                    </select>
+                    <span className="text-[11.5px] text-slate-500">
+                      Both share {dev.vp} {dev.pins[dev.vp]} and {dev.vn} {dev.pins[dev.vn]}.
+                    </span>
+                  </div>
+                )}
+              </>
+            );
+          })()}
         {sym.physical?.dipPins && /^bb-dip-/.test(sym.id) && (
           <div className="col-span-2 flex items-center gap-2">
             <label className="label mb-0" htmlFor="props-dip-pins">

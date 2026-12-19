@@ -19,18 +19,25 @@
 //    the order the part's optional G / D / S letters show.
 //  - DIP-8 555 timers (NE555, LM555, SA555, NA555): the standard 555 pinout (TI NE555 datasheet),
 //    the same pin numbers as the schematic 555 symbol.
-//  - DIP-8 dual op-amp LM358 (TI LM358 datasheet, D / P package): 1 1OUT, 2 1IN−, 3 1IN+,
-//    4 GND (V−), 5 2IN+, 6 2IN−, 7 2OUT, 8 VCC (V+). Amplifier A = 1, amplifier B = 2; they share
-//    the supply pins. The listed part bb-lm358 is this package; a Generic DIP-8 with the value
-//    LM358 is the same.
+//  - DIP-8 dual op-amps LM358 (TI LM358 datasheet, D / P package), MCP6002 (Microchip
+//    DS20001733L, PDIP) and TL072 (TI SLOS080W, P package): 1 OUT A, 2 IN− A, 3 IN+ A, 4 V−,
+//    5 IN+ B, 6 IN− B, 7 OUT B, 8 V+; the amplifiers share the supply pins.
+//  - DIP-8 comparator LM311 (TI SLCS007K, P package): 1 emitter output, 2 IN+, 3 IN−, 4 VCC−,
+//    5 balance, 6 balance / strobe, 7 collector output, 8 VCC+.
+//  The dedicated packages (bb-lm358, bb-mcp6002, bb-tl072, bb-lm311, bb-ne555) always use their
+//  device's binding (src/library/ics/devices.ts); a Generic DIP-8 with one of these part numbers
+//  as its value is the same.
 
 import type { ComponentInstance, SimBinding, SymbolDef } from '../../types';
+import { DUAL_OPAMP_PINS, IC_DEVICES, icRefOf, packageBinding } from '../../library/ics/devices';
 import { BJT_MODELS, MOS_MODELS, TIMER_MODELS } from './catalog';
 
-/** Dual op-amps in DIP-8 with the standard pinout (datasheet above). */
-export const DUAL_OPAMP_DIP8 = new Set(['LM358']);
+/** Dual op-amps in DIP-8 with the standard pinout (datasheets above). */
+export const DUAL_OPAMP_DIP8 = new Set(IC_DEVICES.filter((d) => d.family === 'dual-opamp').map((d) => d.part));
+/** Comparators in DIP-8 with the LM311 pinout. */
+export const COMPARATOR_DIP8 = new Set(IC_DEVICES.filter((d) => d.family === 'comparator').map((d) => d.part));
 /** The dual op-amp DIP-8 pinout: amplifier A (1), amplifier B (2), shared supply. */
-export const DUAL_OPAMP_BINDING: SimBinding = { model: 'opamp2', pins: { outA: '1', innA: '2', inpA: '3', vn: '4', inpB: '5', innB: '6', outB: '7', vp: '8' } };
+export const DUAL_OPAMP_BINDING: SimBinding = { model: 'opamp2', pins: DUAL_OPAMP_PINS };
 /** The Breadboard Library's LM358 part (a DIP-8 package). */
 export const LM358_PART_ID = 'bb-lm358';
 
@@ -98,8 +105,9 @@ export function physicalModel(sym: SymbolDef, c?: ComponentInstance): PhysicalMo
     return pins.every((p) => ids.has(p)) ? fixed : { unsupported: { message: 'its pins differ from the Breadboard Library part' } };
   }
   const value = key(c?.value ?? '');
-  // The LM358 part is always the dual op-amp package; its value names the model (LM358).
-  if (id === LM358_PART_ID) return { binding: DUAL_OPAMP_BINDING };
+  // A dedicated IC package is always its device (the value is only printed on it).
+  const ic = icRefOf(id);
+  if (ic?.rep === 'package') return { binding: packageBinding(ic.device) };
   if (id === 'bb-to92' || id === 'bb-mosfet-to220') {
     const table = id === 'bb-to92' ? TO92 : TO220;
     const order = table[value];
@@ -116,10 +124,11 @@ export function physicalModel(sym: SymbolDef, c?: ComponentInstance): PhysicalMo
   if (dip) {
     if (dip[1] === '8' && TIMER_MODELS[value]) return { binding: { model: 'timer', pins: { vcc: '8', gnd: '1', trig: '2', thr: '6', cv: '5', rst: '4', out: '3', dis: '7' } } };
     if (dip[1] === '8' && DUAL_OPAMP_DIP8.has(value)) return { binding: DUAL_OPAMP_BINDING };
+    if (dip[1] === '8' && COMPARATOR_DIP8.has(value)) return { binding: IC_DEVICES.find((d) => d.part === value)!.binding };
     return {
       unsupported: {
         message: value ? `the generic DIP-${dip[1]} “${c!.value.trim()}” has no model` : `the generic DIP-${dip[1]} has no part number`,
-        hint: 'In DIP form only 555 timers and the LM358 dual op-amp are simulated: a DIP-8 with the value NE555, LM555, SA555, NA555 or LM358.',
+        hint: `In DIP form only these are simulated: a DIP-8 with the value ${[...Object.keys(TIMER_MODELS), ...DUAL_OPAMP_DIP8, ...COMPARATOR_DIP8].join(', ')} (or the dedicated LM358, MCP6002, TL072, LM311 and NE555 packages in the Breadboard Library).`,
       },
     };
   }

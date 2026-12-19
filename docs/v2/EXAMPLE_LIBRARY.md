@@ -57,7 +57,7 @@ These are practice examples of the application, not official EIM curriculum.
 Without a breadboard build (reported in the list, never faked):
 
 - Half-Wave Rectifier: the 10 V peak input is beyond the ±4 V of the Zoolark generator.
-- Op-Amp Inverting / Non-Inverting Amplifier: in DIP form the breadboard simulates only 555 timers and the LM358, and these use a TL072 on ±12 V.
+- Op-Amp Inverting / Non-Inverting Amplifier: no breadboard build yet for these TL072 circuits on ±12 V (the TL072 DIP-8 package exists in the Breadboard Library since the IC library expansion; builds are left to the owner's example design).
 - Voltage Follower, Active Low-Pass Filter (LM358): no breadboard build has been made yet; the four LM358 examples have builds.
 - RL Circuit, RLC Step Response: the Breadboard Library has no inductor.
 - The other schematic-only examples: no breadboard build has been made yet (the list says so).

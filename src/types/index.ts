@@ -242,6 +242,11 @@ export interface SymbolDef {
 export interface SimBinding {
   model: string;
   pins: Record<string, string>;
+  /**
+   * Dedicated IC symbols (src/library/ics): the part number the model is fixed to (the device of
+   * the symbol). Absent = the part number comes from the instance value (generic symbols).
+   */
+  part?: string;
 }
 
 /** Text printed on a physical part's body (the instance value), in symbol-local coordinates. */

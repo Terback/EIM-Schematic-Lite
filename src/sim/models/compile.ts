@@ -44,8 +44,8 @@ import { isGroundSymbol, powerName } from '../netlist/extract';
 import { parseValue, type Unit } from './values';
 import { builtinTwin } from './recover';
 import {
-  bjtModel, diodeModel, ledColour, ledHexColour, ledParams, LED_VF, mosModel, opampModel, OPAMP_CCOMP, OPAMP_ROUT, timerModel, TIMER_DIVIDER, zenerModel,
-  type BjtModel, type DiodeParams, type MosModel, type OpAmpModel, type TimerModel,
+  bjtModel, comparatorModel, diodeModel, ledColour, ledHexColour, ledParams, LED_VF, mosModel, opampModel, OPAMP_CCOMP, OPAMP_ROUT, partKey, timerModel, TIMER_DIVIDER, zenerModel,
+  type BjtModel, type ComparatorModel, type DiodeParams, type MosModel, type OpAmpModel, type TimerModel,
 } from './catalog';
 import { deviceLinks, deviceTerms, isDevice, mapDevice } from '../engine/devices';
 import { resolveWave, waveValue, WAVE_MODELS, type Wave } from './waves';
@@ -110,6 +110,8 @@ export interface PartModel {
   bjt?: BjtModel;
   mos?: MosModel;
   opamp?: OpAmpModel;
+  /** Comparators (LM311): the model (state text, ratings). */
+  comparator?: ComparatorModel;
   /** Dual op-amp packages: the amplifiers in use (readings and ratings per amplifier). */
   units?: OpAmpUnit[];
   timer?: TimerModel;
@@ -178,7 +180,7 @@ export function simBindingOf(sym: SymbolDef, c?: ComponentInstance): SimBinding 
 /** Voltage-source models (terminals p, n). */
 const V_MODELS = new Set(['vdc', ...Object.keys(WAVE_MODELS)]);
 const SOURCE_MODELS = new Set([...V_MODELS, 'idc']);
-const KNOWN_MODELS = new Set(['resistor', 'potentiometer', 'capacitor', 'inductor', 'diode', 'zener', 'led', 'switch', 'pushbutton', 'spdt', 'slide', 'idc', ...V_MODELS, 'npn', 'pnp', 'nmos', 'pmos', 'opamp', 'opamp2', 'timer', 'mego', 'vego', 'zoolark']);
+const KNOWN_MODELS = new Set(['resistor', 'potentiometer', 'capacitor', 'inductor', 'diode', 'zener', 'led', 'switch', 'pushbutton', 'spdt', 'slide', 'idc', ...V_MODELS, 'npn', 'pnp', 'nmos', 'pmos', 'opamp', 'opamp2', 'comparator', 'timer', 'mego', 'vego', 'zoolark']);
 /** Units of a dual op-amp package (model 'opamp2'): unit u uses terminals inp<u>, inn<u>, out<u> and the shared vp / vn. */
 export const OPAMP_UNITS = ['A', 'B'] as const;
 export type OpAmpUnit = (typeof OPAMP_UNITS)[number];
@@ -189,6 +191,10 @@ const MUST_CONNECT: Record<string, { term: string; name: string }[]> = {
   nmos: [{ term: 'g', name: 'gate (G)' }],
   pmos: [{ term: 'g', name: 'gate (G)' }],
   opamp: [{ term: 'inp', name: 'non-inverting input (+)' }, { term: 'inn', name: 'inverting input (−)' }, { term: 'vp', name: 'positive supply (V+)' }, { term: 'vn', name: 'negative supply (V−)' }],
+  comparator: [
+    { term: 'inp', name: 'non-inverting input (+, pin 2)' }, { term: 'inn', name: 'inverting input (−, pin 3)' },
+    { term: 'vp', name: 'positive supply (pin 8)' }, { term: 'vn', name: 'negative supply (pin 4)' }, { term: 'e', name: 'emitter output (pin 1)' },
+  ],
   timer: [{ term: 'vcc', name: 'VCC' }, { term: 'gnd', name: 'GND' }, { term: 'trig', name: 'TRIG' }, { term: 'thr', name: 'THR' }, { term: 'rst', name: 'RESET' }],
 };
 
@@ -212,7 +218,7 @@ interface Part {
   /** Breadboard LED: colour of the default artwork when the instance has none. */
   ledDefault?: string;
   /** A warning about the part that does not stop the simulation (e.g. LED colour mismatch). */
-  note?: { message: string; hint?: string };
+  note?: { message: string; hint?: string; code?: 'sim-led-colour' | 'sim-ic-value' };
   /** Dual op-amp packages: the units with any of their own pins connected. */
   units?: OpAmpUnit[];
 }
@@ -222,6 +228,35 @@ const endsOf = (e: Element): number[] =>
 /** Pairs of terminals an element joins at DC (capacitors and current sources join none). */
 const linksOf = (e: Element): [number, number][] =>
   e.kind === 'C' || e.kind === 'I' || e.kind === 'P' ? [] : isDevice(e) ? deviceLinks(e) : e.kind === 'V' ? [[e.p, e.n]] : e.kind === 'D' ? [[e.a, e.k]] : [[e.a, e.b]];
+
+/**
+ * Comparator wiring notes (LM311): balance / strobe are not simulated, and an open-collector
+ * output without anything on it (no pull-up resistor or load) can only pull low.
+ */
+function comparatorChecks(d: Part, others: (net: number) => number, connected: (net: number, self: string) => boolean, out: Diagnostic[]) {
+  const pin = d.binding!.pins;
+  const at = { components: [d.c.id] };
+  const extra = (['bal', 'strb'] as const).filter((t) => connected(d.pinNet[pin[t]], d.c.id));
+  if (extra.length) {
+    out.push({
+      code: 'sim-comparator-pins',
+      severity: 'warning',
+      message: `${d.name}: ${extra.map((t) => `pin ${pin[t]} (${t === 'bal' ? 'balance' : 'balance / strobe'})`).join(' and ')} ${extra.length > 1 ? 'are' : 'is'} connected, but balance and strobe are not simulated: the model leaves these pins open.`,
+      hint: 'On a real LM311, a potentiometer between pins 5 and 6 nulls the offset, and pulling pin 6 low (about 3 mA) strobes the output off. The simulation ignores both.',
+      at,
+    });
+  }
+  const c = d.pinNet[pin.c];
+  if (!connected(c, d.c.id) || others(c) === 0) {
+    out.push({
+      code: 'sim-comparator-pullup',
+      severity: 'warning',
+      message: `${d.name}: the open-collector output (pin ${pin.c}) has no pull-up resistor or load, so it can only pull low; its high level is undefined.`,
+      hint: 'Connect a pull-up resistor (e.g. 1 kΩ … 10 kΩ) from pin 7 to the positive supply, or a load (e.g. an LED with its resistor) from the supply to pin 7.',
+      at,
+    });
+  }
+}
 
 /** Parse a part's value for its model (sets `value` or `error`). */
 function parsePart(d: Part) {
@@ -251,10 +286,25 @@ function parsePart(d: Part) {
     if (r.ok) d.value = r.wave;
     else d.error = { message: `${d.name}: ${r.errors.join('; ')}.`, hint: 'Double-click the source to edit its waveform.' };
   }
-  else if (m === 'npn' || m === 'pnp' || m === 'nmos' || m === 'pmos' || m === 'opamp' || m === 'opamp2' || m === 'timer') {
-    const r = m === 'npn' || m === 'pnp' ? bjtModel(d.c.value, m) : m === 'nmos' || m === 'pmos' ? mosModel(d.c.value, m) : m === 'opamp' || m === 'opamp2' ? opampModel(d.c.value) : timerModel(d.c.value);
+  else if (m === 'npn' || m === 'pnp' || m === 'nmos' || m === 'pmos' || m === 'opamp' || m === 'opamp2' || m === 'timer' || m === 'comparator') {
+    // A dedicated IC symbol is its device (binding.part); generic symbols take the value.
+    const pn = d.binding!.part ?? d.c.value;
+    const model = (v: string) =>
+      m === 'npn' || m === 'pnp' ? bjtModel(v, m) : m === 'nmos' || m === 'pmos' ? mosModel(v, m) : m === 'opamp' || m === 'opamp2' ? opampModel(v) : m === 'comparator' ? comparatorModel(v) : timerModel(v);
+    const r = model(pn);
     if (r.ok) d.value = r.value;
     else d.error = { message: `${d.name}: ${r.error}.`, hint: r.hint };
+    const typed = d.c.value.trim();
+    if (r.ok && d.binding!.part && typed && partKey(typed) !== d.binding!.part) {
+      const other = model(typed);
+      if (!(other.ok && other.value === r.value)) {
+        d.note = {
+          code: 'sim-ic-value',
+          message: `${d.name} is a ${d.binding!.part} symbol but its value says “${typed}”: simulated as ${d.binding!.part}.`,
+          hint: `The symbol decides the device. Set the value to ${d.binding!.part}, or use the symbol of the part you mean (or a generic symbol whose value names the part).`,
+        };
+      }
+    }
   }
   else if (m === 'mego') {
     const r = megoVoltage(d.c);
@@ -358,11 +408,12 @@ export function compileDc(doc: SchematicDoc, getSym: GetSym, nl: Netlist, rt: Si
         message: `${d.name}: the ${open.map((t) => t.name).join(', ')} ${open.length === 1 ? 'is' : 'are'} not connected.`,
         hint: d.binding!.model === 'opamp2'
           ? 'Pin 8 (V+) goes to the supply and pin 4 (V−) to GND or a negative supply; each amplifier in use needs both inputs connected (A: pins 3 + and 2 −, B: pins 5 + and 6 −).'
+          : d.binding!.model === 'comparator' ? 'Pin 8 goes to the positive supply and pin 4 to GND or a negative supply; connect both inputs (pins 2 +, 3 −) and the emitter output (pin 1, usually to GND). The collector output (pin 7) needs a pull-up resistor to the supply.'
           : d.binding!.model === 'opamp' ? 'An op-amp needs both supply pins wired (e.g. V+ to +9 V and V− to GND or −9 V) and both inputs connected.' : d.binding!.model === 'timer' ? 'Connect VCC and GND to the supply and RESET to VCC; TRIG and THR set the timing.' : 'A floating gate has no defined voltage: connect it (e.g. through a resistor).',
       };
       continue;
     }
-    if (((d.binding!.model === 'opamp' || d.binding!.model === 'opamp2') && d.pinNet[d.binding!.pins.vp] === d.pinNet[d.binding!.pins.vn]) || (d.binding!.model === 'timer' && d.pinNet[d.binding!.pins.vcc] === d.pinNet[d.binding!.pins.gnd])) {
+    if (((d.binding!.model === 'opamp' || d.binding!.model === 'opamp2' || d.binding!.model === 'comparator') && d.pinNet[d.binding!.pins.vp] === d.pinNet[d.binding!.pins.vn]) || (d.binding!.model === 'timer' && d.pinNet[d.binding!.pins.vcc] === d.pinNet[d.binding!.pins.gnd])) {
       d.error = { message: `${d.name}: both supply pins are on the same net, so it has no supply.`, hint: 'Connect the positive supply pin to the supply voltage and the negative one to GND (or a negative supply).' };
     }
   }
@@ -433,7 +484,8 @@ export function compileDc(doc: SchematicDoc, getSym: GetSym, nl: Netlist, rt: Si
       });
     }
     for (const d of modelled) {
-      if (d.note && !d.error) diagnostics.push({ code: 'sim-led-colour', severity: 'warning', message: d.note.message, hint: d.note.hint, at: { components: [d.c.id] } });
+      if (d.note && !d.error) diagnostics.push({ code: d.note.code ?? 'sim-led-colour', severity: 'warning', message: d.note.message, hint: d.note.hint, at: { components: [d.c.id] } });
+      if (d.binding!.model === 'comparator' && !d.error) comparatorChecks(d, (n) => partTerms(n).filter((t) => t.component !== d.c.id).length, connected, diagnostics);
       if (!d.error) continue;
       bad = true;
       diagnostics.push({ code: 'sim-value', severity: 'error', message: d.error.message, hint: d.error.hint, at: { components: [d.c.id] } });
@@ -561,7 +613,7 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime, boards: Set<
     const pin = d.binding!.pins;
     const net = (t: string) => d.pinNet[pin[t]];
     const pm: PartModel = { component: d.c.id, name: d.name, model: d.binding!.model, status: 'ok', pinNet: d.pinNet, pinCurrent: {} };
-    if (['npn', 'pnp', 'nmos', 'pmos', 'opamp', 'opamp2', 'timer'].includes(pm.model)) pm.terms = d.binding!.pins;
+    if (['npn', 'pnp', 'nmos', 'pmos', 'opamp', 'opamp2', 'comparator', 'timer'].includes(pm.model)) pm.terms = d.binding!.pins;
     for (const p of Object.keys(d.pinNet)) pm.pinCurrent[p] = [];
     const add = (e: Element) => {
       raw.push(e);
@@ -718,7 +770,8 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime, boards: Set<
         const gm = 2 * Math.PI * m.gbw * OPAMP_CCOMP;
         const p = {
           gm, imax: m.sr * OPAMP_CCOMP, r0: m.a0 / gm, vol: m.vol, voh: m.voh, rout: OPAMP_ROUT, isrc: m.isrc, isnk: m.isnk, iq: m.iq,
-          ...(m.cm ? { cmLo: m.cm.below, cmHi: m.cm.headroom } : {}),
+          ...(m.cm ? { cmLo: m.cm.limitLo ?? m.cm.lo, cmHi: m.cm.limitHi ?? m.cm.hi } : {}),
+          ...(m.isc ? { isc: m.isc } : {}),
         };
         const amp = (term: (t: string) => string, tag: string) => {
           const x = inner(`${d.name}${tag}#x`);
@@ -742,6 +795,33 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime, boards: Set<
           pm.used = [pin.vp, pin.vn, ...d.units!.flatMap((u) => ['inp', 'inn', 'out'].map((t) => pin[unitTerm(t, u)]))];
         }
         pm.opamp = m;
+        break;
+      }
+      case 'comparator': {
+        // Input stage = the op-amp core with its inputs exchanged (output transistor ON when the
+        // − input is above the + input), driving the base of the output NPN. Collector (through
+        // RC) and emitter are the package pins; balance / strobe stay open (not modelled).
+        const m = d.value as ComparatorModel;
+        const gm = 2 * Math.PI * m.gbw * OPAMP_CCOMP;
+        const x = inner(`${d.name}#x`);
+        const base = inner(`${d.name}#b`);
+        const el = add({
+          kind: 'OA', inp: net('inn'), inn: net('inp'), out: base, vp: net('vp'), vn: net('vn'), x,
+          p: { gm, imax: m.sr * OPAMP_CCOMP, r0: m.a0 / gm, vol: 0, voh: 0, rout: OPAMP_ROUT, isrc: m.idrive, isnk: m.idrive, iq: m.iq, cmLo: m.cm.lo, cmHi: m.cm.hi, kclamp: 1 },
+        });
+        add({ kind: 'C', a: x, b: net('vn'), c: OPAMP_CCOMP });
+        into(pin.inn, add({ kind: 'P', el, term: 0 }), 1);
+        into(pin.inp, add({ kind: 'P', el, term: 1 }), 1);
+        into(pin.vp, add({ kind: 'P', el, term: 3 }), 1);
+        into(pin.vn, add({ kind: 'P', el, term: 4 }), 1);
+        const col = inner(`${d.name}#c`);
+        into(pin.c, add({ kind: 'R', a: net('c'), b: col, r: m.out.rc }), 1);
+        const q = add({ kind: 'Q', c: col, b: base, e: net('e'), pol: 1, p: { is: m.out.is, bf: m.out.bf, br: m.out.br, nf: 1, nr: 1, ise: 0, ne: 1.5, isc: 0, nc: 2 } });
+        into(pin.e, add({ kind: 'P', el: q, term: 2 }), 1);
+        pm.comparator = m;
+        pm.main = [pin.c, pin.e];
+        // Balance / strobe may stay open: they never make the part floating.
+        pm.used = ['inp', 'inn', 'vp', 'vn', 'c', 'e'].map((t) => pin[t]);
         break;
       }
       case 'timer': {

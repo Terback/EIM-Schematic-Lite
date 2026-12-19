@@ -16,7 +16,7 @@ export const EXAMPLE_CATEGORIES: ExampleCategory[] = ['Basics', 'RC circuits', '
 
 const NO_BUILD = 'Schematic only: no breadboard build has been made for this example yet.';
 const NO_INDUCTOR = 'Schematic only: the Breadboard Library has no inductor.';
-const NO_DIP_TL072 = 'Schematic only: in DIP form the breadboard simulates only 555 timers and the LM358, and this example uses a TL072 on ±12 V (see the LM358 examples for builds).';
+const NO_DIP_TL072 = 'Schematic only: no breadboard build has been made for this TL072 example on ±12 V yet (the TL072 DIP-8 package is in the Breadboard Library; the LM358 examples have builds).';
 const NO_BUILD_LM358 = 'Schematic only: no breadboard build has been made for this example yet (the LM358 examples have builds).';
 
 export interface ExampleEntry {
