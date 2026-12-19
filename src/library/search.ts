@@ -9,6 +9,7 @@ import type { SymbolDef } from '../types';
  */
 export const SEARCH_ALIASES: Record<string, string[]> = {
   'eim-mego': ['DC voltage source', 'DC source', 'power supply', 'adjustable voltage', 'variable DC source', 'physical'],
+  'eim-mego-dual': ['Dual power supply', 'Dual DC supply', 'Bipolar power supply', 'Positive and negative supply', 'Split supply', 'Dual voltage source', 'physical'],
   'eim-zoolark': ['AC voltage source', 'AC source', 'signal generator', 'function generator', 'oscilloscope', 'scope', 'sine wave', 'square wave', 'triangle wave', 'physical'],
   'eim-vego': ['multimeter', 'DMM', 'voltmeter', 'ammeter', 'ohmmeter', 'voltage meter', 'current meter', 'resistance meter', 'physical'],
   'bb-battery-pack': ['battery', 'battery holder', 'battery pack', 'AA battery', '9V battery', 'physical'],

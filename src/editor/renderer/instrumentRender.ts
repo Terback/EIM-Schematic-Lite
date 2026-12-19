@@ -268,8 +268,9 @@ export const DUAL_NEGATIVE_COLOR = '#5aa9ff';
 /**
  * MEGO Dual: the screen is split in two halves, the positive voltage on the left ("+ 4.5", red)
  * and the negative one on the right ("− 4.5", blue). Horizontal text, fitted inside each half.
+ * While simulating, a channel switched off shows a dark half (`shown`).
  */
-function megoDualDisplay(c: ComponentInstance, d: Rect): string {
+export function megoDualDisplay(c: ComponentInstance, d: Rect, shown: { positive: boolean; negative: boolean } = { positive: true, negative: true }): string {
   const cfg = componentConfig(c);
   const half = d.w / 2;
   const side = (s: string, x0: number, fill: string) => {
@@ -279,8 +280,8 @@ function megoDualDisplay(c: ComponentInstance, d: Rect): string {
     return unmirror(text(cx, d.y + d.h / 2 + size * 0.36, s, size, fill, 'middle', true), cx, c.mirror);
   };
   return (
-    side(dualDisplayText(cfg.positiveVoltage, 'positive'), d.x, DUAL_POSITIVE_COLOR) +
-    side(dualDisplayText(cfg.negativeVoltage, 'negative'), d.x + half, DUAL_NEGATIVE_COLOR)
+    (shown.positive ? side(dualDisplayText(cfg.positiveVoltage, 'positive'), d.x, DUAL_POSITIVE_COLOR) : '') +
+    (shown.negative ? side(dualDisplayText(cfg.negativeVoltage, 'negative'), d.x + half, DUAL_NEGATIVE_COLOR) : '')
   );
 }
 

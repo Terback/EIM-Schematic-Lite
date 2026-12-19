@@ -10,9 +10,14 @@ import { formatSi } from './models/values';
 import type { RatingHit } from './deviceReadings';
 import { MEGO_RATED_W, VEGO_MAX_A, VEGO_MAX_MA, VEGO_MAX_OHM, VEGO_MAX_V, VEGO_TEST_V, ZOOLARK_SCOPE_MAX, ZOOLARK_SUPPLIES } from './models/instruments';
 
+/** A MEGO Dual output current above this is reported as practically a short circuit (as SHORT_CIRCUIT_A). */
+const DUAL_SHORT_A = 10;
+
 export interface InstReading {
   /** MEGO: on, output voltage, delivered current and power. */
   mego?: { on: boolean; v: number; i: number; p: number };
+  /** MEGO Dual: each channel's output voltage to COM, delivered current (out of its terminal) and power. */
+  megoDual?: { pos: DualChannel; neg: DualChannel };
   /**
    * VEGO: the value in the mode's display unit (V, mA, A or Ω), 'OL' beyond the range, or null for
    * no reading (idle dashes: °C, an ohmmeter on a powered circuit). `raw` = the measured value in
@@ -22,6 +27,8 @@ export interface InstReading {
   /** Zoolark: oscilloscope channel voltages (to its ground) and the supply currents (A, delivered). */
   zoolark?: { ch1?: number; ch2?: number; supply: Record<string, number>; wav?: number };
 }
+
+export interface DualChannel { on: boolean; v: number; i: number; p: number }
 
 /** Node voltage of a net and current of an element (in the circuit the model was compiled for). */
 export type NetV = (net: number) => number;
@@ -43,6 +50,17 @@ export function instReading(pm: PartModel, nv: NetV, ei: ElI): InstReading | nul
     const raw = on ? -el('src') : 0;
     const i = Math.abs(raw) < 1e-9 ? 0 : raw;
     return { mego: { on, v: vo, i, p: vo * i } };
+  }
+  if (m.kind === 'mego-dual') {
+    const ch = (t: 'p' | 'n', k: 'pos' | 'neg'): DualChannel => {
+      const on = !!m.dual?.[k].on;
+      const vo = v(t) - v('g');
+      const raw = on ? -el(k) : 0;
+      // Current out of the terminal: positive when the channel sources (+VCC) or sinks (−VCC) load current.
+      const i = Math.abs(raw) < 1e-9 ? 0 : raw;
+      return { on, v: vo, i, p: vo * i };
+    };
+    return { megoDual: { pos: ch('p', 'pos'), neg: ch('n', 'neg') } };
   }
   if (m.kind === 'vego') {
     const mode = m.mode!;
@@ -84,6 +102,18 @@ export function instRatings(pm: PartModel, r: InstReading): RatingHit[] {
       message: (w) => `${n} delivers ${formatSi(r.mego!.p, 'W', 3)}${w}, more than its rated ${MEGO_RATED_W} W (${formatSi(r.mego!.i, 'A', 3)} at ${formatSi(r.mego!.v, 'V', 3)}).`,
       hint: 'Increase the load resistance or lower the voltage. A real MEGO would switch off (overload protection).',
     });
+  }
+  if (r.megoDual) {
+    for (const [k, name] of [['pos', 'positive'], ['neg', 'negative']] as const) {
+      const c = r.megoDual[k];
+      if (!c.on || Math.abs(c.i) <= DUAL_SHORT_A) continue;
+      hits.push({
+        key: `mego-dual-${k}`,
+        excess: Math.abs(c.i) / DUAL_SHORT_A,
+        message: (w) => `${n}'s ${name} output delivers ${formatSi(Math.abs(c.i), 'A', 3)}${w}: practically a short circuit.`,
+        hint: 'Check the wiring between that output and COM. (The model is ideal: MEGO Dual has no documented current limit.)',
+      });
+    }
   }
   const g = r.vego;
   if (g && g.value === 'OL' && Number.isFinite(g.raw)) {
@@ -135,6 +165,7 @@ export function vegoText(v: InstReading['vego']): string {
 
 /** What an instrument shows, as text (examples, tests): MEGO voltage and current, VEGO's display. */
 export function instText(r: InstReading | undefined): string {
+  if (r?.megoDual) return [r.megoDual.pos, r.megoDual.neg].map((c) => (c.on ? formatSi(c.v, 'V') : 'off')).join(' / ');
   if (r?.mego) return r.mego.on ? `${formatSi(r.mego.v, 'V')} ${formatSi(r.mego.i, 'A')}` : 'off';
   if (r?.vego) return vegoText(r.vego);
   if (r?.zoolark) return [r.zoolark.ch1, r.zoolark.ch2].map((v) => (v === undefined ? '--' : formatSi(v, 'V'))).join(' / ');
@@ -146,6 +177,7 @@ export function instText(r: InstReading | undefined): string {
  * "9.00 V · 3.00 mA · 27.0 mW" (Off when switched off), VEGO's display, Zoolark's CH1 / CH2.
  */
 export function instPanelText(r: InstReading | undefined, off = false): string {
+  if (r?.megoDual) return (['pos', 'neg'] as const).map((k) => { const c = r.megoDual![k]; return `${k === 'pos' ? '+' : '−'}: ${c.on ? `${formatSi(c.v, 'V', 3)} · ${formatSi(Math.abs(c.i), 'A', 3)}` : 'Off'}`; }).join('  ');
   if (r?.mego) return off || !r.mego.on ? 'Off' : `${formatSi(r.mego.v, 'V', 3)} · ${formatSi(r.mego.i, 'A', 3)} · ${formatSi(r.mego.p, 'W', 3)}`;
   return instText(r);
 }

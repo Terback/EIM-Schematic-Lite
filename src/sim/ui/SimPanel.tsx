@@ -12,10 +12,12 @@ import { partName } from '../netlist/identity';
 import { naturalCompare } from '../netlist/identity';
 import { showDiagnostic } from './netUi';
 import { SEVERITY_COLOR } from './NetOverlay';
-import { applyFix, press, release, setInstrument, setViewerMax, setWiper, stepMego, stopSim, toggleSwitch, togglePower, useSim } from './simStore';
+import { applyFix, press, release, setInstrument, setViewerMax, setWiper, stepDual, stepMego, stopSim, toggleSwitch, togglePower, useSim } from './simStore';
 import { FREQUENCY_UNITS, MEASUREMENT_MODES, ZOOLARK_AMPLITUDE_NOTE, ZOOLARK_WAVES, resolveConfig, type ResolvedConfig } from '../../editor/instruments';
 import type { FrequencyUnit, MeasurementMode, ZoolarkWave } from '../../types';
 import { instPanelText, vegoText } from '../instrumentReadings';
+import { dualChannelKey } from '../models/instruments';
+import { formatSi } from '../models/values';
 import { analysisOf, withSimSetup } from '../setup';
 import { controlsEnabled, embedConfig, shows } from '../../share/embed';
 import { fmtT } from './plot';
@@ -100,7 +102,7 @@ export function SimPanel() {
   const instruments = tagViews(
     doc.components
       .map((c) => ({ c, model: simBindingOf(getSym(c.symbolId), c)?.model, name: partName(c, getSym(c.symbolId)) }))
-      .filter((x) => x.model === 'mego' || x.model === 'vego' || x.model === 'zoolark')
+      .filter((x) => x.model === 'mego' || x.model === 'mego-dual' || x.model === 'vego' || x.model === 'zoolark')
       .sort((a, b) => naturalCompare(a.name, b.name)),
     doc,
     getSym,
@@ -292,6 +294,8 @@ function InstrumentControl({ id, model, name }: { id: string; model: string; nam
   const c = useEditor((s) => s.doc.components.find((x) => x.id === id));
   const sym = useEditor((s) => (c ? s.getSym(c.symbolId) : undefined));
   const off = useSim((s) => s.off.has(id));
+  const offPos = useSim((s) => s.off.has(dualChannelKey(id, 'pos')));
+  const offNeg = useSim((s) => s.off.has(dualChannelKey(id, 'neg')));
   const reading = useSim((s) => s.result?.parts.get(id)?.inst);
   const tranDoc = useEditor((s) => analysisOf(s.doc) === 'tran');
   const [error, setError] = useState<string | null>(null);
@@ -322,6 +326,32 @@ function InstrumentControl({ id, model, name }: { id: string; model: string; nam
         </button>
       </>
     );
+  } else if (model === 'mego-dual') {
+    const row = (side: 'positive' | 'negative') => {
+      const k = side === 'positive' ? 'pos' : 'neg';
+      const chOff = k === 'pos' ? offPos : offNeg;
+      const sign = k === 'pos' ? '+' : '−';
+      const r = reading?.megoDual?.[k];
+      return (
+        <div className="flex items-center gap-1" key={k}>
+          <span className={`w-3 text-center font-semibold ${k === 'pos' ? 'text-red-600' : 'text-blue-600'}`}>{sign}</span>
+          <button className={`rounded px-2 py-0.5 ${chOff ? 'bg-slate-200 text-slate-700' : 'bg-emerald-600 text-white'}`} onClick={() => togglePower(dualChannelKey(id, k))} data-testid={`dual-power-${k}`} title={`MEGO Dual's ${side} channel ON/OFF`}>
+            {chOff ? 'Off' : 'On'}
+          </button>
+          <button className={btn} onClick={() => setError(stepDual(id, side, -0.1))} title="−0.1 V" data-testid={`dual-down-${k}`}>
+            −
+          </button>
+          <CommitField value={String(k === 'pos' ? cfg.positiveVoltage : cfg.negativeVoltage)} unit="V" label={`${name} ${side} output voltage`} testid={`dual-voltage-${k}`} onCommit={(t) => apply(k === 'pos' ? { positiveVoltage: t.trim() === '' ? NaN : Number(t) } : { negativeVoltage: t.trim() === '' ? NaN : Number(t) })} />
+          <button className={btn} onClick={() => setError(stepDual(id, side, 0.1))} title="+0.1 V" data-testid={`dual-up-${k}`}>
+            +
+          </button>
+          <span className="ml-auto font-mono tabular-nums text-slate-900" data-testid={`dual-value-${k}`}>
+            {chOff ? 'Off' : r ? `${formatSi(r.v, 'V', 3)} · ${formatSi(Math.abs(r.i), 'A', 3)}` : ''}
+          </span>
+        </div>
+      );
+    };
+    body = <div className="flex min-w-0 flex-1 flex-col gap-1">{row('positive')}{row('negative')}</div>;
   } else if (model === 'vego') {
     const v = reading?.vego;
     value = vegoText(v);

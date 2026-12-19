@@ -146,6 +146,8 @@ export interface Comparison {
 const MODEL_TIES: Record<string, Record<string, string>> = {
   mego: { p2: 'p', n2: 'n' },
   zoolark: { gdc: 'gnd', g1: 'gnd', g2: 'gnd' },
+  // MEGO Dual: one common COM (GND Left and GND Right joined; owner's decision, design §33).
+  'mego-dual': { g2: 'g' },
 };
 
 /** Models whose two ends are interchangeable. */
@@ -179,6 +181,7 @@ const TERM_NAMES: Record<string, Record<string, string>> = {
   slide: { c: 'common', t2: 'throw', t3: 'throw' },
   mego: { p: '+', n: '−' },
   zoolark: { gnd: 'GND' },
+  'mego-dual': { p: '+VCC', n: '−VCC', g: 'COM (GND)' },
   opamp: { inp: '+ input', inn: '− input', out: 'output', vp: 'V+', vn: 'V−' },
   comparator: { inp: '+ input', inn: '− input', c: 'collector output', e: 'emitter output', vp: 'V+', vn: 'V−', bal: 'balance', strb: 'balance / strobe' },
 };
@@ -332,6 +335,7 @@ function settingsText(c: ComponentInstance, sym: SymbolDef): string | null {
   if (!type) return null;
   const k = componentConfig(c, sym);
   if (type === 'mego') return `${k.outputVoltage} V`;
+  if (type === 'mego-dual') return `+${k.positiveVoltage} V / ${k.negativeVoltage} V`;
   if (type === 'vego') return k.measurementMode;
   if (type === 'zoolark') return `${k.instrumentMode === 'oscilloscope' ? 'oscilloscope' : 'function generator'}, ${k.waveform} ${k.amplitude} Vpk ${k.frequency} ${k.frequencyUnit}, offset ${k.dcOffset} V`;
   return null;
@@ -885,7 +889,7 @@ export function compareViews(sch: Side, bb: Side, opts: MatchOptions = {}): Comp
     // No GND symbol: the negative terminal of the first supply is the reference.
     const sup = nodes.find((n) => {
       const l = pairs.find((p) => p.a.c.id === n.a.component);
-      return l && ['mego', 'vdc', 'zoolark'].includes(l.a.model) && ['n', 'gnd'].includes(l.a.cls[n.a.pin]);
+      return l && (['mego', 'vdc', 'zoolark'].includes(l.a.model) && ['n', 'gnd'].includes(l.a.cls[n.a.pin]) || (l.a.model === 'mego-dual' && l.a.cls[n.a.pin] === 'g'));
     });
     if (sup) sup.ground = true;
   }

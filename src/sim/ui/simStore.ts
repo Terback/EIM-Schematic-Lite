@@ -32,7 +32,7 @@ import type { Hit } from '../../editor/geometry/hitTest';
 import type { Point } from '../../types';
 import { worldToLocal } from '../../editor/geometry/orientation';
 import { zoolarkWave } from '../models/instruments';
-import { MEASUREMENT_MODES, MEGO_MAX_V, MEGO_MIN_V, configErrors, instrumentType, resolveConfig, storedConfig, type ResolvedConfig } from '../../editor/instruments';
+import { MEASUREMENT_MODES, MEGO_DUAL_MAX_V, MEGO_MAX_V, MEGO_MIN_V, configErrors, instrumentType, resolveConfig, storedConfig, type ResolvedConfig } from '../../editor/instruments';
 
 /** `playT`: the playback time these values belong to (Simulation Playback only). */
 export type SimRun = SimResult & { nl: Netlist; compiled: Compiled; playT?: number };
@@ -416,6 +416,19 @@ export function stepMego(id: string, dv: number): string | null {
   const v = resolveConfig(c.config).outputVoltage;
   const next = Math.round((Math.min(MEGO_MAX_V, Math.max(MEGO_MIN_V, v + dv))) * 10) / 10;
   return next === v ? null : setInstrument(id, { outputVoltage: next });
+}
+
+/** Step one of MEGO Dual's outputs by dv volts (kept inside 0…+12 V / −12…0 V). */
+export function stepDual(id: string, side: 'positive' | 'negative', dv: number): string | null {
+  const s = useEditor.getState();
+  const c = s.doc.components.find((x) => x.id === id);
+  if (!c) return null;
+  const key = side === 'positive' ? 'positiveVoltage' : 'negativeVoltage';
+  const v = resolveConfig(c.config)[key];
+  const [lo, hi] = side === 'positive' ? [0, MEGO_DUAL_MAX_V] : [-MEGO_DUAL_MAX_V, 0];
+  if (!Number.isFinite(v)) return null;
+  const next = Math.round(Math.min(hi, Math.max(lo, v + dv)) * 10) / 10 || 0;
+  return next === v ? null : setInstrument(id, { [key]: next });
 }
 
 /** Open or close the maximized waveform viewer. */

@@ -16,15 +16,22 @@
 //    fixed DC outputs +5 V, −5 V (50 mA), +3.3 V (200 mA); the header's ground pins are common.
 //    The screen labels the amplitude "Amplitude … V": modelled as the (signed) PEAK value, Vpk
 //    (offset ± amplitude, Vpp = 2 × Vpk). Convention only: not verified on a physical Zoolark.
+//  - MEGO Dual module documentation (support.eimtechnology.com/documentation/mego-dual-module):
+//    "Positive Rail (up to +12V)", "Negative Rail (up to -12V)" (MEGO_DUAL_MAX_V), a display per
+//    side starting at 0.0 with one decimal, and an ON/OFF per channel ("If you require both positive
+//    and negative voltages, ensure that both channels are turned ON"). Left header +VCC / GND,
+//    right header GND / −VCC. The two GND terminals are one common COM (owner's decision). No
+//    current or power rating is documented: both outputs are ideal (an info note says so).
 
 import type { ComponentInstance, MeasurementMode, SimBinding, SymbolDef, ZoolarkWave } from '../../types';
-import { megoVoltageInRange, MEGO_MAX_V, MEGO_MIN_V, resolveConfig } from '../../editor/instruments';
+import { dualVoltageInRange, megoVoltageInRange, MEGO_DUAL_MAX_V, MEGO_MAX_V, MEGO_MIN_V, resolveConfig } from '../../editor/instruments';
 import type { Wave } from './waves';
 
 /** Electrical models of the official instrument symbols (by symbol id). */
 export const INSTRUMENT_BINDINGS: Record<string, SimBinding> = {
   'eim-mego': { model: 'mego', pins: { p: 'terminal-1', n: 'terminal-2', p2: 'terminal-3', n2: 'terminal-4' } },
   'eim-vego': { model: 'vego', pins: { a10: 'left-terminal', com: 'center-terminal', v: 'right-terminal' } },
+  'eim-mego-dual': { model: 'mego-dual', pins: { p: 'vcc-positive', g: 'gnd-left', g2: 'gnd-right', n: 'vcc-negative' } },
   'eim-zoolark': {
     model: 'zoolark',
     pins: { wav: 'wav', gnd: 'gnd', dc: 'dc', gdc: 'gnd-dc', ch1: 'ch1', g1: 'gnd-ch1', ch2: 'ch2', g2: 'gnd-ch2', p5: 'pos-5v', n5: 'neg-5v', p33: '3v3', pwm: 'pwm' },
@@ -40,7 +47,7 @@ export function instrumentBinding(sym: SymbolDef): SimBinding | undefined {
   return Object.values(b.pins).every((p) => ids.has(p)) ? b : undefined;
 }
 
-export const INSTRUMENT_MODELS = new Set(['mego', 'vego', 'zoolark']);
+export const INSTRUMENT_MODELS = new Set(['mego', 'mego-dual', 'vego', 'zoolark']);
 
 // ── MEGO ──
 /** Rated output power (MEGO user documentation). */
@@ -49,6 +56,19 @@ export const MEGO_RATED_W = 6;
 export function megoVoltage(c: ComponentInstance): { ok: true; v: number } | { ok: false; error: string } {
   const v = resolveConfig(c.config).outputVoltage;
   return megoVoltageInRange(v) ? { ok: true, v } : { ok: false, error: `MEGO's output is set to ${v} V, outside its ${MEGO_MIN_V}–${MEGO_MAX_V} V range` };
+}
+
+// ── MEGO Dual ──
+/** Runtime power keys of MEGO Dual's two channels (in `SimRuntime.off` / `useSim.off`). */
+export const dualChannelKey = (id: string, side: 'pos' | 'neg') => `${id}#${side}`;
+
+/** MEGO Dual's two set voltages (positive ≥ 0, negative ≤ 0); out of range = error, never clamped. */
+export function megoDualVoltages(c: ComponentInstance): { ok: true; pos: number; neg: number } | { ok: false; error: string } {
+  const cfg = resolveConfig(c.config);
+  const errors: string[] = [];
+  if (!dualVoltageInRange(cfg.positiveVoltage, 'positive')) errors.push(`the positive output is set to ${cfg.positiveVoltage} V, outside its 0 to +${MEGO_DUAL_MAX_V} V range`);
+  if (!dualVoltageInRange(cfg.negativeVoltage, 'negative')) errors.push(`the negative output is set to ${cfg.negativeVoltage} V, outside its −${MEGO_DUAL_MAX_V} to 0 V range`);
+  return errors.length ? { ok: false, error: errors.join('; ') } : { ok: true, pos: cfg.positiveVoltage, neg: cfg.negativeVoltage };
 }
 
 // ── VEGO ──

@@ -148,6 +148,18 @@ export function formatDualVoltage(v: number, side: 'positive' | 'negative'): str
   return one <= DUAL_MAX ? one.toFixed(1) : null;
 }
 
+/**
+ * MEGO Dual's adjustable range per side, from EIM's MEGO Dual documentation
+ * (support.eimtechnology.com/documentation/mego-dual-module, specification image: "Positive Rail
+ * (up to +12V)", "Negative Rail (up to -12V)"; the display starts at 0.0, one decimal).
+ */
+export const MEGO_DUAL_MAX_V = 12;
+
+/** One side within MEGO Dual's documented range (0 … +12 V, −12 … 0 V). */
+export function dualVoltageInRange(v: number, side: 'positive' | 'negative'): boolean {
+  return formatDualVoltage(v, side) !== null && Math.abs(v) <= MEGO_DUAL_MAX_V + 1e-9;
+}
+
 /** Display text of one side: "+ 4.5" / "− 4.5" (U+2212 minus). */
 export function dualDisplayText(v: number, side: 'positive' | 'negative'): string {
   const m = formatDualVoltage(v, side);
@@ -184,8 +196,12 @@ export function configErrors(type: InstrumentType, cfg: ResolvedConfig, original
     if (!kept && !megoVoltageInRange(cfg.outputVoltage)) e.push(MEGO_RANGE_ERROR);
   }
   if (type === 'mego-dual') {
-    if (formatDualVoltage(cfg.positiveVoltage, 'positive') === null) e.push(`Positive voltage must be a number from 0 to ${DUAL_MAX} V.`);
-    if (formatDualVoltage(cfg.negativeVoltage, 'negative') === null) e.push(`Negative voltage must be a number from −${DUAL_MAX} to 0 V (enter it with its minus sign).`);
+    // Documented range 0 … ±12 V. A value saved before the range was enforced stays valid while
+    // it is not edited (old projects open unchanged), as for MEGO.
+    const keptP = original !== undefined && cfg.positiveVoltage === original.positiveVoltage && formatDualVoltage(cfg.positiveVoltage, 'positive') !== null;
+    const keptN = original !== undefined && cfg.negativeVoltage === original.negativeVoltage && formatDualVoltage(cfg.negativeVoltage, 'negative') !== null;
+    if (!keptP && !dualVoltageInRange(cfg.positiveVoltage, 'positive')) e.push(`Positive voltage must be a number from 0 to ${MEGO_DUAL_MAX_V} V.`);
+    if (!keptN && !dualVoltageInRange(cfg.negativeVoltage, 'negative')) e.push(`Negative voltage must be a number from −${MEGO_DUAL_MAX_V} to 0 V (enter it with its minus sign).`);
   }
   if (type === 'zoolark') {
     if (!validNumberText(cfg.amplitude)) e.push('Amplitude must be a positive number (up to 6 digits).');

@@ -10,7 +10,8 @@ import { componentConfig } from '../../editor/instruments';
 import type { SimResult } from '../analyze';
 import type { TranRun } from '../transient';
 import { readingText } from '../instrumentReadings';
-import { zoolarkWave } from '../models/instruments';
+import { dualChannelKey, zoolarkWave } from '../models/instruments';
+import { megoDualDisplay } from '../../editor/renderer/instrumentRender';
 import { scopeNoData, scopeView, scopeScreen, type ScopeView } from './scopeScreen';
 
 /**
@@ -47,6 +48,10 @@ const OVER: Record<string, string> = { 'Ω': '99999000000' };
 export function simLive(c: ComponentInstance, sym: SymbolDef, res: SimResult | null, run: TranRun | null, off: ReadonlySet<string>, playT?: number | null): SimLive | null {
   const type = sym.instrument?.type;
   if (type === 'mego') return off.has(c.id) ? { display: '' } : null;
+  if (type === 'mego-dual' && sym.instrument) {
+    const shown = { positive: !off.has(dualChannelKey(c.id, 'pos')), negative: !off.has(dualChannelKey(c.id, 'neg')) };
+    return shown.positive && shown.negative ? null : { display: megoDualDisplay(c, sym.instrument.display, shown) };
+  }
   if (type === 'vego') {
     const r = res?.parts.get(c.id)?.inst?.vego;
     if (!r || r.value === null) return { config: { showReading: false } };

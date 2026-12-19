@@ -499,7 +499,7 @@ function measurementPanel(doc: SchematicDoc, getSym: ExportOptions['getSym'], ri
       const inst = res.parts.get(c.id)?.inst;
       if (!inst) continue;
       const sym = getSym(c.symbolId);
-      const kind = inst.mego ? 'MEGO output' : inst.vego ? 'VEGO display' : 'Zoolark CH1 / CH2';
+      const kind = inst.mego ? 'MEGO output' : inst.megoDual ? 'MEGO Dual + / − outputs' : inst.vego ? 'VEGO display' : 'Zoolark CH1 / CH2';
       rows.push({ cells: [partName(c, sym), kind, instPanelText(inst, ri.off.has(c.id)) || '—'] });
     }
     if (rows.length) {

@@ -31,9 +31,9 @@
 
 import { batteryPackOf } from '../../library/breadboard/battery';
 import type { ComponentInstance, MeasurementMode, SchematicDoc, SimBinding, SymbolDef } from '../../types';
-import { resolveConfig } from '../../editor/instruments';
+import { MEGO_DUAL_MAX_V, resolveConfig } from '../../editor/instruments';
 import { physicalModel } from './physical';
-import { instrumentBinding, megoVoltage, vegoJack, VEGO_JACK_NAME, VEGO_TEST_V, zoolarkWave, ZOOLARK_SCOPE_R, ZOOLARK_SUPPLIES } from './instruments';
+import { dualChannelKey, instrumentBinding, megoDualVoltages, megoVoltage, vegoJack, VEGO_JACK_NAME, VEGO_TEST_V, zoolarkWave, ZOOLARK_SCOPE_R, ZOOLARK_SUPPLIES } from './instruments';
 import type { GetSym } from '../../editor/tools/docOps';
 import { BUILTIN_BY_ID } from '../../library/builtin/symbols';
 import { isBreadboard } from '../../library/breadboard';
@@ -130,13 +130,15 @@ export interface PartModel {
 
 /** An instrument's model state; `el` = its element indices by role (remapped with the circuit). */
 export interface InstModel {
-  kind: 'mego' | 'vego' | 'zoolark';
+  kind: 'mego' | 'mego-dual' | 'vego' | 'zoolark';
   el: Record<string, number>;
   /** Model terminal → pin id. */
   pins: Record<string, string>;
   /** MEGO: power on and the set voltage. */
   on?: boolean;
   v?: number;
+  /** MEGO Dual: each channel's power and set voltage (negative ≤ 0). */
+  dual?: { pos: { on: boolean; v: number }; neg: { on: boolean; v: number } };
   /** VEGO: mode, the red jack it uses, and whether an Ω measurement found the circuit powered. */
   mode?: MeasurementMode;
   jack?: 'a10' | 'v';
@@ -180,7 +182,7 @@ export function simBindingOf(sym: SymbolDef, c?: ComponentInstance): SimBinding 
 /** Voltage-source models (terminals p, n). */
 const V_MODELS = new Set(['vdc', ...Object.keys(WAVE_MODELS)]);
 const SOURCE_MODELS = new Set([...V_MODELS, 'idc']);
-const KNOWN_MODELS = new Set(['resistor', 'potentiometer', 'capacitor', 'inductor', 'diode', 'zener', 'led', 'switch', 'pushbutton', 'spdt', 'slide', 'idc', ...V_MODELS, 'npn', 'pnp', 'nmos', 'pmos', 'opamp', 'opamp2', 'comparator', 'timer', 'mego', 'vego', 'zoolark']);
+const KNOWN_MODELS = new Set(['resistor', 'potentiometer', 'capacitor', 'inductor', 'diode', 'zener', 'led', 'switch', 'pushbutton', 'spdt', 'slide', 'idc', ...V_MODELS, 'npn', 'pnp', 'nmos', 'pmos', 'opamp', 'opamp2', 'comparator', 'timer', 'mego', 'mego-dual', 'vego', 'zoolark']);
 /** Units of a dual op-amp package (model 'opamp2'): unit u uses terminals inp<u>, inn<u>, out<u> and the shared vp / vn. */
 export const OPAMP_UNITS = ['A', 'B'] as const;
 export type OpAmpUnit = (typeof OPAMP_UNITS)[number];
@@ -311,6 +313,11 @@ function parsePart(d: Part) {
     if (r.ok) d.value = r.v;
     else d.error = { message: `${d.name}: ${r.error}.`, hint: 'Double-click MEGO to set its output voltage.' };
   }
+  else if (m === 'mego-dual') {
+    const r = megoDualVoltages(d.c);
+    if (r.ok) d.value = { pos: r.pos, neg: r.neg };
+    else d.error = { message: `${d.name}: ${r.error}.`, hint: `Double-click MEGO Dual (or use the simulation panel) to set its outputs: 0 to +${MEGO_DUAL_MAX_V} V and −${MEGO_DUAL_MAX_V} to 0 V.` };
+  }
   else if (m === 'vego') d.value = resolveConfig(d.c.config).measurementMode;
   else if (m === 'zoolark') {
     const r = zoolarkWave(d.c);
@@ -439,6 +446,7 @@ export function compileDc(doc: SchematicDoc, getSym: GetSym, nl: Netlist, rt: Si
       const m = d.binding!.model;
       if (SOURCE_MODELS.has(m)) return true;
       if (m === 'mego') return !rt.off?.has(d.c.id);
+      if (m === 'mego-dual') return !rt.off?.has(dualChannelKey(d.c.id, 'pos')) || !rt.off?.has(dualChannelKey(d.c.id, 'neg'));
       if (m === 'zoolark') return ['wav', 'p5', 'n5', 'p33'].some((t) => d.conn!.has(d.binding!.pins[t]));
       return false;
     };
@@ -509,14 +517,14 @@ export function compileDc(doc: SchematicDoc, getSym: GetSym, nl: Netlist, rt: Si
         // is 0, so it is simulated (it reads 0 V / 0 A instead of nothing). Without GND nothing
         // defines its potential: it stays unsimulated.
         const grounded = list.some((d) => Object.values(d.pinNet).some((n) => nets[n].isGround));
-        const offMego = modelled.filter((d) => d.binding!.model === 'mego' && rt.off?.has(d.c.id));
+        const offMego = modelled.filter((d) => (d.binding!.model === 'mego' && rt.off?.has(d.c.id)) || (d.binding!.model === 'mego-dual' && !drives(d)));
         const names = `${modelled.slice(0, 3).map((d) => d.name).join(', ')}${modelled.length > 3 ? ' …' : ''}`;
         diagnostics.push({
           code: 'sim-no-source',
           severity: 'info',
           message: grounded ? `No source in the circuit with ${names}: every voltage and current there is 0.` : `No source in the circuit with ${names}: nothing to simulate.`,
           hint: offMego.length
-            ? `${offMego.map((d) => d.name).join(', ')} ${offMego.length > 1 ? 'are' : 'is'} switched off: press the ON/OFF button.`
+            ? `${offMego.map((d) => d.name).join(', ')} ${offMego.length > 1 ? 'are' : 'is'} switched off: ${offMego.some((d) => d.binding!.model === 'mego-dual') ? 'switch a channel on in the simulation panel' : 'press the ON/OFF button'}.`
             : 'Add a DC voltage source or a battery (and a GND symbol).',
           at: { components: modelled.map((d) => d.c.id) },
         });
@@ -541,7 +549,7 @@ export function compileDc(doc: SchematicDoc, getSym: GetSym, nl: Netlist, rt: Si
   for (const p of powerNets) {
     if (seen.has(p.name)) continue;
     seen.add(p.name);
-    const driven = [...built.models.values()].some((pm) => pm.source?.kind === 'V' && Object.values(pm.pinNet).includes(p.net));
+    const driven = [...built.models.values()].some((pm) => (pm.source?.kind === 'V' || pm.inst?.kind === 'mego-dual') && Object.values(pm.pinNet).includes(p.net));
     if (!driven && built.nodeOfNet[p.net] !== -1) {
       diagnostics.push({
         code: 'sim-power-symbol',
@@ -591,8 +599,8 @@ interface Built {
 }
 
 /** Physical power: their − terminal is the natural 0 V of a breadboard circuit (no GND symbol needed). */
-const PHYSICAL_SUPPLIES = new Set(['mego', 'zoolark', 'battery-pack']);
-const SUPPLY_LABEL: Record<string, string> = { mego: 'MEGO', zoolark: 'Zoolark', 'battery-pack': 'battery', vego: 'VEGO' };
+const PHYSICAL_SUPPLIES = new Set(['mego', 'mego-dual', 'zoolark', 'battery-pack']);
+const SUPPLY_LABEL: Record<string, string> = { mego: 'MEGO', 'mego-dual': 'MEGO Dual', zoolark: 'Zoolark', 'battery-pack': 'battery', vego: 'VEGO' };
 /** "MEGO U1", "battery BT1", "V1". */
 const supplyModel = (p: Part) => (batteryPackOf(p.sym.id) ? 'battery-pack' : p.binding?.model);
 const referenceLabel = (p: Part) => {
@@ -859,6 +867,34 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime, boards: Set<
         pm.used = [pin.p, pin.n, pin.p2, pin.n2];
         break;
       }
+      case 'mego-dual': {
+        // Two ideal outputs referred to one common COM (GND Left and GND Right are joined): +VCC
+        // at +vPos and −VCC at vNeg (≤ 0) with respect to COM. A channel switched off is open.
+        const set = d.value as { pos: number; neg: number };
+        const onPos = !rt.off?.has(dualChannelKey(d.c.id, 'pos'));
+        const onNeg = !rt.off?.has(dualChannelKey(d.c.id, 'neg'));
+        const el: Record<string, number> = {};
+        resistor('g', 'g2', R_ON);
+        if (onPos) {
+          el.pos = add({ kind: 'V', p: net('p'), n: net('g'), v: set.pos });
+          into(pin.p, el.pos, 1);
+          into(pin.g, el.pos, -1);
+        }
+        if (onNeg) {
+          el.neg = add({ kind: 'V', p: net('n'), n: net('g'), v: set.neg });
+          into(pin.n, el.neg, 1);
+          into(pin.g, el.neg, -1);
+        }
+        pm.state = onPos && onNeg ? 'both channels on' : onPos ? 'negative channel off' : onNeg ? 'positive channel off' : 'off';
+        pm.inst = { kind: 'mego-dual', el, pins: pin, dual: { pos: { on: onPos, v: set.pos }, neg: { on: onNeg, v: set.neg } } };
+        pm.used = [pin.g, pin.g2, ...(onPos || d.conn!.has(pin.p) ? [pin.p] : []), ...(onNeg || d.conn!.has(pin.n) ? [pin.n] : [])];
+        reference.push({
+          code: 'sim-instrument', severity: 'info', at: { components: [d.c.id] },
+          message: `${d.name}: MEGO Dual's outputs are ideal; its documentation states no current or power limit, so none is simulated.`,
+          hint: 'Keep loads modest (a few tens of mA per rail for op-amp circuits); a real module may limit or switch off under overload.',
+        });
+        break;
+      }
       case 'vego': {
         // Ideal meter: V and °C draw nothing, mA / A are a (near) zero-resistance path from the
         // red jack to COM, Ω applies a small test voltage to an unpowered circuit.
@@ -1048,7 +1084,7 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime, boards: Set<
             : {
                 code: 'sim-reference',
                 severity: 'info',
-                message: `Using the ${model === 'zoolark' ? 'GND terminal' : 'negative (−) terminal'} of ${referenceLabel(src)} as the 0 V reference${groundUsed ? ' for this circuit (it has no GND connection)' : ''}.`,
+                message: `Using the ${model === 'zoolark' ? 'GND terminal' : model === 'mego-dual' ? 'common GND (COM)' : 'negative (−) terminal'} of ${referenceLabel(src)} as the 0 V reference${groundUsed ? ' for this circuit (it has no GND connection)' : ''}.`,
                 hint: PHYSICAL_SUPPLIES.has(model ?? '') ? undefined : 'Add a GND symbol to choose the 0 V reference yourself.',
                 at: { components: [src.c.id], net: ref < nets.length ? ref : undefined },
               },
