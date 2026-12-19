@@ -57,6 +57,8 @@ const STATIC: Record<string, PhysicalModel> = {
   'bb-resistor': { binding: two('resistor', 'p', 'n') },
   'bb-cap-ceramic': { binding: two('capacitor', 'p', 'n') },
   'bb-cap-electrolytic': { binding: two('capacitor', 'p', 'n') },
+  'bb-inductor-axial': { binding: two('inductor', 'p', 'n') },
+  'bb-inductor-radial': { binding: two('inductor', 'p', 'n') },
   'bb-led': { binding: two('led', 'a', 'k'), ledDefault: 'Red' },
   'bb-diode': { binding: two('diode', 'a', 'k') },
   'bb-button': { binding: two('pushbutton', 'p', 'n'), ties: [['1', '3'], ['2', '4']] },

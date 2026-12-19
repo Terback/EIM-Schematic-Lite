@@ -12,12 +12,12 @@ import { componentOrientation } from '../../editor/geometry/bounds';
 import { instancePins } from '../../editor/geometry/leads';
 import { localToWorld } from '../../editor/geometry/orientation';
 import type { SymbolDef } from '../../types';
-import { MEGO, VEGO, ZOOLARK } from '../testSymbols';
+import { MEGO, MEGO_DUAL, VEGO, ZOOLARK } from '../testSymbols';
 import { settleMounts } from '../../editor/tools/breadboard';
 import { isBreadboard } from '../../library/breadboard';
 
 /** Official EIM instrument definitions (loaded from public/library like the app loads them). */
-const OFFICIAL: Record<string, SymbolDef> = { [MEGO.id]: MEGO, [VEGO.id]: VEGO, [ZOOLARK.id]: ZOOLARK };
+const OFFICIAL: Record<string, SymbolDef> = { [MEGO.id]: MEGO, [MEGO_DUAL.id]: MEGO_DUAL, [VEGO.id]: VEGO, [ZOOLARK.id]: ZOOLARK };
 const symOf = (id: string): SymbolDef => BUILTIN_BY_ID[id] ?? OFFICIAL[id];
 
 export interface Example {
@@ -44,7 +44,7 @@ export interface TranCheck {
   text: string;
 }
 
-class Sheet {
+export class Sheet {
   doc: SchematicDoc = emptyDoc();
   parts: Record<string, ComponentInstance> = {};
   private n = 0;

@@ -15,7 +15,7 @@ export type ExampleCategory = 'Basics' | 'RC circuits' | 'RL and RLC' | 'Diodes'
 export const EXAMPLE_CATEGORIES: ExampleCategory[] = ['Basics', 'RC circuits', 'RL and RLC', 'Diodes', 'Transistors', 'Op-amps', 'Timers', 'EIM instruments'];
 
 const NO_BUILD = 'Schematic only: no breadboard build has been made for this example yet.';
-const NO_INDUCTOR = 'Schematic only: the Breadboard Library has no inductor.';
+const NO_INDUCTOR = 'Schematic only: no breadboard build has been made for this example yet (the Breadboard Library has axial and radial inductors).';
 const NO_DIP_TL072 = 'Schematic only: no breadboard build has been made for this TL072 example on ±12 V yet (the TL072 DIP-8 package is in the Breadboard Library; the LM358 examples have builds).';
 const NO_BUILD_LM358 = 'Schematic only: no breadboard build has been made for this example yet (the LM358 examples have builds).';
 

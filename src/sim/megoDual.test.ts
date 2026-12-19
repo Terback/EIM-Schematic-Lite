@@ -46,7 +46,7 @@ describe('MEGO Dual binding and settings', () => {
     expect(simBindingOf({ ...MEGO_DUAL, pins: MEGO_DUAL.pins.slice(1) })).toBeUndefined();
   });
   it('range 0…+12 V and −12…0 V from the documentation: errors, never clamped', () => {
-    const c = (pos: number, neg: number) => ({ id: 'x', symbolId: MEGO_DUAL.id, x: 0, y: 0, rotation: 0 as const, mirror: false, ref: 'U1', value: '', ...dual(pos, neg) });
+    const c = (pos: number, neg: number) => ({ id: 'x', symbolId: MEGO_DUAL.id, x: 0, y: 0, rotation: 0 as const, mirror: false, ref: 'U1', value: '', name: '', showRef: true, showValue: true, ...dual(pos, neg) });
     expect(megoDualVoltages(c(12, -12))).toEqual({ ok: true, pos: 12, neg: -12 });
     expect(megoDualVoltages(c(0, 0)).ok).toBe(true);
     expect(megoDualVoltages(c(12.1, -5)).ok).toBe(false);

@@ -129,6 +129,46 @@ const diodeBody =
   `<rect x="${n(diodeW / 2 - 4.6)}" y="${n(-diodeH / 2)}" width="2.4" height="${n(diodeH)}" fill="#c9ccd1" stroke="none"/>` +
   `<line x1="${n(-diodeW / 2 + 2)}" y1="${n(-diodeH / 2 + 1.3)}" x2="${n(diodeW / 2 - 6)}" y2="${n(-diodeH / 2 + 1.3)}" stroke="#555" stroke-width="0.8" stroke-linecap="round"/>`;
 
+/**
+ * Axial inductor (V2): a moulded, green epoxy-coated body with rounded ends (the common
+ * through-hole "colour-coded" style, drawn without bands: the value is not encoded). Original
+ * artwork. Leads bent at 10.16 mm (4 holes) like the axial resistor.
+ */
+const indW = mm(7.6);
+const indH = mm(3.3);
+const axialInductorLeads = leads([{ x: -indW / 2 + 0.5, y: 0 }, { x: -20, y: 0 }], [{ x: indW / 2 - 0.5, y: 0 }, { x: 20, y: 0 }]);
+const axialInductorBody = (() => {
+  const w = indW / 2;
+  const h = indH / 2;
+  return (
+    `<rect x="${n(-w)}" y="${n(-h)}" width="${n(indW)}" height="${n(indH)}" rx="${n(h * 0.85)}" fill="#3e8e5c" stroke="#245a39" stroke-width="0.6"/>` +
+    [-1, 1].map((s) => `<line x1="${n(s * (w - 4.2))}" y1="${n(-h + 0.9)}" x2="${n(s * (w - 4.2))}" y2="${n(h - 0.9)}" stroke="#2f7049" stroke-width="0.8"/>`).join('') +
+    `<line x1="${n(-w + 3)}" y1="${n(-h + 1.5)}" x2="${n(w - 3)}" y2="${n(-h + 1.5)}" stroke="#a6dbb8" stroke-width="0.9" stroke-linecap="round" opacity="0.7"/>`
+  );
+})();
+
+/**
+ * Radial inductor (V2): a ferrite drum core standing on its two leads (5.08 mm spacing, 2 holes),
+ * seen from the front: dark flanges top and bottom, copper winding between them. Original artwork.
+ */
+const RIND = { w: mm(8), h: mm(9.5), bottom: -5, flange: 2.6 };
+const radialInductorLeads = leads([{ x: -10, y: RIND.bottom }, { x: -10, y: 0 }], [{ x: 10, y: RIND.bottom }, { x: 10, y: 0 }]);
+const radialInductorBody = (() => {
+  const { w, h, bottom, flange } = RIND;
+  const top = bottom - h;
+  const coreW = w - 5;
+  const turns: string[] = [];
+  for (let y = top + flange + 1.4; y < bottom - flange - 0.6; y += 1.7) turns.push(`M${n(-coreW / 2 + 0.4)} ${n(y)}H${n(coreW / 2 - 0.4)}`);
+  return (
+    `<defs><linearGradient id="indcopper" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a4a1c"/>` +
+    `<stop offset="0.35" stop-color="#e09a5a"/><stop offset="0.6" stop-color="#b8692e"/><stop offset="1" stop-color="#6f3a14"/></linearGradient></defs>` +
+    `<rect x="${n(-coreW / 2)}" y="${n(top + flange)}" width="${n(coreW)}" height="${n(h - 2 * flange)}" fill="url(#indcopper)" stroke="#6f3a14" stroke-width="0.5"/>` +
+    `<path d="${turns.join('')}" stroke="#5e3010" stroke-width="0.45" opacity="0.65" fill="none"/>` +
+    [top, bottom - flange].map((y) => `<rect x="${n(-w / 2)}" y="${n(y)}" width="${n(w)}" height="${flange}" rx="0.8" fill="#38383c" stroke="#18181a" stroke-width="0.6"/>`).join('') +
+    `<line x1="${n(-w / 2 + 1.5)}" y1="${n(top + 0.8)}" x2="${n(w / 2 - 1.5)}" y2="${n(top + 0.8)}" stroke="#6a6a70" stroke-width="0.6" stroke-linecap="round"/>`
+  );
+})();
+
 // ── Radial parts (front view, standing on their leads; pins at y = 0) ──
 
 const CER_R = mm(2.3);
@@ -434,6 +474,22 @@ export const BREADBOARD_SYMBOLS: SymbolDef[] = [
     keywords: ['capacitor', 'electrolytic', 'polarised', 'polarized', 'physical', 'breadboard'],
     description: 'Radial electrolytic capacitor (5 × 11 mm), 2.54 mm lead spacing; the stripe marks the negative lead (pin 2).',
     physical: { leads: leads([{ x: 0, y: -5 }, { x: 0, y: 0 }], [{ x: 10, y: -5 }, { x: 10, y: 0 }]) },
+  }),
+  part({
+    id: 'bb-inductor-axial', name: 'Axial Inductor (physical)', category: 'Passive Components', refPrefix: 'L', defaultValue: '100µH',
+    body: axialInductorBody, pins: [{ id: '1', x: -20, y: 0 }, { id: '2', x: 20, y: 0 }],
+    bounds: { x: -21, y: -indH / 2 - 1, w: 42, h: indH + 2 }, refPos: { x: 0, y: -12 }, valuePos: { x: 0, y: 12 },
+    keywords: ['inductor', 'axial', 'choke', 'coil', 'physical', 'breadboard'],
+    description: 'Through-hole axial inductor (moulded body), leads bent at 10.16 mm (4 holes). Not polarised. Set the inductance (µH, mH or H) as its value.',
+    physical: { leads: axialInductorLeads },
+  }),
+  part({
+    id: 'bb-inductor-radial', name: 'Radial Inductor (physical)', category: 'Passive Components', refPrefix: 'L', defaultValue: '1mH',
+    body: radialInductorBody, pins: [{ id: '1', x: -10, y: 0 }, { id: '2', x: 10, y: 0 }],
+    bounds: { x: -RIND.w / 2 - 0.5, y: RIND.bottom - RIND.h - 0.5, w: RIND.w + 1, h: RIND.h - RIND.bottom + 1.5 }, refPos: { x: 0, y: RIND.bottom - RIND.h - 6 }, valuePos: { x: 0, y: 8 },
+    keywords: ['inductor', 'radial', 'drum core', 'choke', 'coil', 'physical', 'breadboard'],
+    description: 'Through-hole radial (drum core) inductor, 5.08 mm lead spacing (2 holes), seen from the front. Not polarised. Set the inductance (µH, mH or H) as its value.',
+    physical: { leads: radialInductorLeads },
   }),
   part({
     id: 'bb-led', name: 'LED 5 mm (physical)', category: 'Semiconductors', refPrefix: 'D', defaultValue: 'LED',
