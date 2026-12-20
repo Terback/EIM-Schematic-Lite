@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useEditor } from '../../store/editorStore';
 import { MAX_SCALE, MIN_SCALE, normScale, scaleComponents, swapSymbol, updateComponent } from '../../editor/tools/docOps';
-import { DIP_PIN_COUNTS, dipSymbolId, isAttachable, isBreadboard, mountPinIndices } from '../../library/breadboard';
+import { BATTERY_PACKS, batteryPackOf, DIP_PIN_COUNTS, dipSymbolId, isAttachable, isBreadboard, mountPinIndices } from '../../library/breadboard';
+import { DUAL_UNIT_PINS, IC_UNITS, icRefOf, icRepresentations, icSymbolIds } from '../../library/ics/devices';
 import { resistorBands } from '../../library/breadboard/resistorCode';
 import { isIcSymbol } from '../../library/custom/icGenerator';
 import { Modal } from './Modal';
@@ -10,11 +11,14 @@ import { InstrumentFields } from './InstrumentFields';
 import { MEGO_RANGE_ERROR, MEGO_MAX_V, configErrors, hasPhysicalConfig, physicalConfig, resolveConfig, storedConfig, type ResolvedConfig } from '../../editor/instruments';
 import type { InstrumentConfig } from '../../types';
 import { hasCustomLeads, hasLeads } from '../../editor/geometry/leads';
-import { resetLeadsOf, toggleLeadEdit } from '../../editor/actions';
+import { resetLeadsOf, startPlace, toggleLeadEdit } from '../../editor/actions';
 import { HeaderFields, type HeaderDraft } from './HeaderFields';
 import { headerShape, headerSymbolId, headerValue, parsePinNames, removedHeaderPins } from '../../library/builtin/pinHeader';
 import { pinWorldPositions } from '../../editor/geometry/bounds';
 import { samePoint } from '../../editor/geometry/snap';
+import { simBindingOf } from '../../sim/models/compile';
+import { storedWave, waveSummary, WAVE_MODELS } from '../../sim/models/waves';
+import { readWaveDraft, waveDraftOf, WaveFields, type WaveDraft } from '../../sim/ui/WaveFields';
 
 /** E / double-click: compact component property editor. */
 export function PropertiesDialog({ id }: { id: string }) {
@@ -40,14 +44,36 @@ export function PropertiesDialog({ id }: { id: string }) {
   const [voltageReveal, setVoltageReveal] = useState(false);
   const [dipPins, setDipPinsState] = useState<number | undefined>(() => (c ? getSym(c.symbolId).physical?.dipPins : undefined));
   const [attachTo, setAttachTo] = useState('');
+  /** Battery pack: the configuration (= symbol id) chosen in the dialog. */
+  const [battery, setBatteryState] = useState<string | undefined>(() => (c ? batteryPackOf(c.symbolId)?.id : undefined));
+  // Dedicated ICs (src/library/ics): the representation (schematic symbol / amplifier A or B,
+  // functional block, DIP-8 package) as the symbol id to use. Pin ids are package pins: wires kept.
+  const [icSym, setIcSymState] = useState<string | null>(() => (c && icRefOf(c.symbolId) ? c.symbolId.replace(/--earlier(-\d+)?$/, '') : null));
   // v0.9.9 Pin Header / Connector settings (also offered on the old Connector / Pin Header 1x4).
   const [hdr, setHdrState] = useState<HeaderDraft | null>(() => {
     const hs = c ? getSym(c.symbolId) : undefined;
     const shape = hs && headerShape(hs);
     return shape ? { ...shape, names: c?.config?.pinNames ?? [], numbers: hs.header ? (c?.config?.showPinNumbers ?? true) : false } : null;
   });
+  // V2: waveform voltage sources (simulation settings, document data).
+  const [waveDraft, setWaveDraft] = useState<WaveDraft | null>(() => {
+    const ws = c ? WAVE_MODELS[simBindingOf(getSym(c.symbolId))?.model ?? ''] : undefined;
+    return ws ? waveDraftOf(ws, c?.config?.wave) : null;
+  });
   if (!c) return null;
   const sym = getSym(c.symbolId);
+  const waveShape = WAVE_MODELS[simBindingOf(sym)?.model ?? ''];
+  const waveRead = waveShape && waveDraft ? readWaveDraft(waveShape, waveDraft) : null;
+  const waveErrors = waveRead && !waveRead.ok ? waveRead.errors : [];
+  /** Config with the edited waveform; the value text follows it while it is the automatic summary. */
+  const wavePatch = () => {
+    if (!waveShape || !waveRead?.ok) return {};
+    const { wave: _old, ...rest } = c.config ?? {};
+    const wave = storedWave(waveShape, waveRead.wave);
+    const config = wave ? { ...rest, wave } : Object.keys(rest).length ? rest : undefined;
+    const auto = value === waveSummary(waveShape, c.config?.wave) || value.trim() === '';
+    return { config, ...(auto ? { value: waveSummary(waveShape, wave) } : {}) };
+  };
   // Breadboards and parts inserted into one keep their physical size (holes and pins must align).
   const sizeLocked = isBreadboard(sym) || !!c.mount?.hole;
   const board = c.mount ? doc.components.find((b) => b.id === c.mount!.board) : undefined;
@@ -89,9 +115,14 @@ export function PropertiesDialog({ id }: { id: string }) {
     return Object.keys(out).length ? out : undefined;
   };
   /** Base document with the dialog's size applied (wires follow the moved pins). */
-  const sized = (pct: number, pins = dipPins, h = hdr) => {
+  const sized = (pct: number, pins = dipPins, h = hdr, bat = battery, ic = icSym) => {
     // Generic DIP: another pin count is another variant of the same package (pins keep their ids).
     let d = pins && pins !== sym.physical?.dipPins ? swapSymbol(doc, [id], getSym(dipSymbolId(pins)), getSym) : doc;
+    // Battery pack: every configuration has the same two lead pins, so wires and lead tips stay.
+    if (bat && bat !== batteryPackOf(sym.id)?.id) d = swapSymbol(d, [id], getSym(bat), getSym);
+    // Dedicated IC: another representation of the same device (or the other amplifier's unit,
+    // whose + / − / out pins are the other numbers). The package pins keep their wires.
+    if (ic && ic !== sym.id.replace(/--earlier(-\d+)?$/, '')) d = swapSymbol(d, [id], getSym(ic), getSym);
     // Pin Header / Connector: pin ids are the pin numbers, so retained pins keep their wires.
     const hid = h && headerTarget(h);
     if (hid) d = swapSymbol(d, [id], getSym(hid), getSym);
@@ -102,6 +133,17 @@ export function PropertiesDialog({ id }: { id: string }) {
     let next = sized(Number.isFinite(sizePct) && sizePct > 0 ? sizePct : Math.round((c.scale ?? 1) * 100), pins);
     if (sym.colorBody && color !== c.color) next = updateComponent(next, id, { color });
     setDocTransient(next);
+  };
+  const setBattery = (bat: string) => {
+    const pack = batteryPackOf(bat);
+    if (!pack) return;
+    setBatteryState(bat);
+    setValue(pack.value);
+    setDocTransient(updateComponent(sized(Number.isFinite(sizePct) && sizePct > 0 ? sizePct : Math.round((c.scale ?? 1) * 100), dipPins, hdr, bat), id, { value: pack.value }));
+  };
+  const setIcSym = (target: string) => {
+    setIcSymState(target);
+    setDocTransient(sized(Number.isFinite(sizePct) && sizePct > 0 ? sizePct : Math.round((c.scale ?? 1) * 100), dipPins, hdr, battery, target));
   };
   const setHdr = (h: HeaderDraft) => {
     if (hdr && value === headerValue(hdr.rows, hdr.perRow)) setValue(headerValue(h.rows, h.perRow));
@@ -183,6 +225,7 @@ export function PropertiesDialog({ id }: { id: string }) {
     ...(inst || physCfg ? { config: unchangedConfig() ? c.config : configFor(cfg) } : {}),
     ...(hdr ? { config: headerConfig(hdr) } : {}),
     ...(resetLabels ? { refPos: undefined, valuePos: undefined, productPos: undefined } : {}),
+    ...wavePatch(),
   });
 
   /** Apply pending field edits, then edit the stretchable leads on the canvas / reset them. */
@@ -205,6 +248,7 @@ export function PropertiesDialog({ id }: { id: string }) {
   };
 
   const apply = () => {
+    if (waveErrors.length) return;
     if (errors.length) {
       setVoltageReveal(true);
       return;
@@ -227,7 +271,7 @@ export function PropertiesDialog({ id }: { id: string }) {
           <button className="btn" onClick={close}>
             Cancel
           </button>
-          <button className="btn-primary" onClick={apply} disabled={shownErrors.length > 0} data-testid="props-ok">
+          <button className="btn-primary" onClick={apply} disabled={shownErrors.length > 0 || waveErrors.length > 0} data-testid="props-ok">
             OK
           </button>
         </>
@@ -247,17 +291,32 @@ export function PropertiesDialog({ id }: { id: string }) {
         <label className="flex items-center gap-1.5 pb-2 text-[12px] text-slate-600">
           <input type="checkbox" checked={showRef} onChange={(e) => setShowRef(e.target.checked)} /> Show
         </label>
-        <div>
-          <label className="label">{sym.physical?.dipPins || sym.physical?.pinLabels ? 'Top label' : 'Value'}</label>
-          <input
-            className="input"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            autoFocus
-            onFocus={(e) => e.target.select()}
-            data-testid="props-value"
-          />
-        </div>
+        {battery ? (
+          <div>
+            <label className="label" htmlFor="props-battery">
+              Battery type
+            </label>
+            <select id="props-battery" className="input" value={battery} onChange={(e) => setBattery(e.target.value)} autoFocus data-testid="props-battery">
+              {BATTERY_PACKS.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : (
+          <div>
+            <label className="label">{sym.physical?.dipPins || sym.physical?.pinLabels ? 'Top label' : 'Value'}</label>
+            <input
+              className="input"
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              autoFocus
+              onFocus={(e) => e.target.select()}
+              data-testid="props-value"
+            />
+          </div>
+        )}
         <label className="flex items-center gap-1.5 pb-2 text-[12px] text-slate-600">
           <input type="checkbox" checked={showValue} onChange={(e) => setShowValue(e.target.checked)} /> Show
         </label>
@@ -270,7 +329,76 @@ export function PropertiesDialog({ id }: { id: string }) {
             No colour bands: four bands cannot show this value exactly.
           </p>
         )}
-        {sym.physical?.dipPins && (
+        {battery && (
+          <div className="col-span-2 -mt-1 space-y-1.5 text-[12px] text-slate-600">
+            <div>
+              Voltage: <span className="font-semibold text-slate-800" data-testid="props-battery-voltage">{batteryPackOf(battery)!.volts.toFixed(1)} V</span>{' '}
+              <span className="text-slate-400">(fixed by the battery type; red lead +, black lead −)</span>
+            </div>
+            <div className="flex items-center justify-between gap-2 rounded border border-sky-100 bg-sky-50 px-2 py-1.5 text-[11.5px] text-sky-800" data-testid="props-battery-mego">
+              <span>Need an adjustable voltage? Use EIM MEGO Portable Power Supply.</span>
+              <button
+                type="button"
+                className="shrink-0 rounded border border-sky-300 bg-white px-1.5 py-0.5 text-[11px] font-medium hover:bg-sky-100"
+                onClick={() => {
+                  apply();
+                  startPlace('eim-mego');
+                }}
+                data-testid="props-add-mego"
+              >
+                Add MEGO
+              </button>
+            </div>
+          </div>
+        )}
+        {icSym &&
+          (() => {
+            const cur = icRefOf(icSym)!;
+            const dev = cur.device;
+            const reps = icRepresentations(dev);
+            const units = icSymbolIds(dev).units;
+            return (
+              <>
+                <div className="col-span-2 flex items-center gap-2">
+                  <label className="label mb-0" htmlFor="props-ic-rep">
+                    Representation
+                  </label>
+                  <select
+                    id="props-ic-rep"
+                    className="input w-64"
+                    value={cur.rep === 'unit' ? reps[0].id : icSym}
+                    onChange={(e) => setIcSym(e.target.value)}
+                    data-testid="props-ic-rep"
+                  >
+                    {reps.map((r) => (
+                      <option key={r.rep} value={r.id}>
+                        {r.label}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="text-[11.5px] text-slate-500">Same pins and model ({dev.part}).</span>
+                </div>
+                {cur.rep === 'unit' && units && (
+                  <div className="col-span-2 flex items-center gap-2">
+                    <label className="label mb-0" htmlFor="props-lm358-unit">
+                      Amplifier
+                    </label>
+                    <select id="props-lm358-unit" className="input w-56" value={cur.unit} onChange={(e) => setIcSym(units[e.target.value as 'A' | 'B'])} data-testid="props-lm358-unit">
+                      {IC_UNITS.map((u) => (
+                        <option key={u} value={u}>
+                          {u} (pins {DUAL_UNIT_PINS[u].inp} +, {DUAL_UNIT_PINS[u].inn} −, {DUAL_UNIT_PINS[u].out} out)
+                        </option>
+                      ))}
+                    </select>
+                    <span className="text-[11.5px] text-slate-500">
+                      Both share {dev.vp} {dev.pins[dev.vp]} and {dev.vn} {dev.pins[dev.vn]}.
+                    </span>
+                  </div>
+                )}
+              </>
+            );
+          })()}
+        {sym.physical?.dipPins && /^bb-dip-/.test(sym.id) && (
           <div className="col-span-2 flex items-center gap-2">
             <label className="label mb-0" htmlFor="props-dip-pins">
               Pins
@@ -286,6 +414,7 @@ export function PropertiesDialog({ id }: { id: string }) {
           </div>
         )}
         {hdr && <HeaderFields draft={hdr} onChange={setHdr} />}
+        {waveShape && waveDraft && <WaveFields shape={waveShape} draft={waveDraft} onChange={setWaveDraft} errors={waveErrors} />}
         {sym.physical?.slider && (
           <div className="col-span-2 flex items-center gap-3 text-[12px] text-slate-600" data-testid="props-switch">
             <span className="label mb-0">Switch position</span>

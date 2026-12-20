@@ -76,6 +76,8 @@ export const VIEW_TITLES: Record<BomView, string> = { schematic: 'Schematic view
 const STATED_PACKAGES: Record<string, string> = {
   'bb-resistor': 'Axial',
   'bb-diode': 'Axial',
+  'bb-inductor-axial': 'Axial',
+  'bb-inductor-radial': 'Radial',
   'bb-led': '5 mm',
   'bb-to92': 'TO-92',
   'bb-mosfet-to220': 'TO-220',

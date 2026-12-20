@@ -5,6 +5,8 @@ import {
   MEASUREMENT_MODES,
   VOLTAGE_PRESETS,
   ZOOLARK_MODES,
+  ZOOLARK_WAVES,
+  ZOOLARK_AMPLITUDE_NOTE,
   MEGO_MAX_V,
   MEGO_MIN_V,
   dualDisplayText,
@@ -97,9 +99,17 @@ export function InstrumentFields({
         </div>
         {fg ? (
           <div className="mt-2.5 grid grid-cols-[auto_1fr_auto] items-center gap-x-2 gap-y-1.5 text-[12px] text-slate-600">
-            <span>Amplitude</span>
-            <input className="input" value={cfg.amplitude} onChange={(e) => onChange({ amplitude: e.target.value })} data-testid="inst-amplitude" />
-            <span>V</span>
+            <span>Waveform</span>
+            <div className="col-span-2 flex gap-1 rounded-md border border-slate-200 p-0.5">
+              {ZOOLARK_WAVES.map((w) => (
+                <button key={w.id} type="button" className={seg(cfg.waveform === w.id)} onClick={() => onChange({ waveform: w.id })} data-testid={`inst-wave-${w.id}`}>
+                  {w.label}
+                </button>
+              ))}
+            </div>
+            <span title={ZOOLARK_AMPLITUDE_NOTE}>Amplitude (peak)</span>
+            <input className="input" value={cfg.amplitude} onChange={(e) => onChange({ amplitude: e.target.value })} title={ZOOLARK_AMPLITUDE_NOTE} data-testid="inst-amplitude" />
+            <span title={ZOOLARK_AMPLITUDE_NOTE} data-testid="inst-amplitude-unit">Vpk</span>
             <span>Frequency</span>
             <input className="input" value={cfg.frequency} onChange={(e) => onChange({ frequency: e.target.value })} data-testid="inst-frequency" />
             <select

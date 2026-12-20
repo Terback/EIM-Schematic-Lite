@@ -264,7 +264,8 @@ Key separations:
   merges. Hit testing, bounds, box select and region export use `wireCenterline` / `wireRect`.
   Bend handles (tool `bend`) exist only in the overlay, for one selected flexible wire.
 - Stretchable leads (v0.9.4, `editor/geometry/leads.ts`, `editor/tools/leads.ts`): parts with
-  `physical.leads` (resistor, diode, ceramic / electrolytic capacitor, LED, TO-92 only; never DIP,
+  `physical.leads` (resistor, diode, ceramic / electrolytic capacitor, LED, TO-92, axial / radial
+  inductor, battery pack only; never DIP,
   boards, headers, modules, instruments or schematic symbols) draw their leads from that data,
   not from `body`. `ComponentInstance.leads` = moved tips in symbol-local coordinates, stored only
   when not the default. Pin positions always go through `instancePins` / `pinWorldPositions`
@@ -364,6 +365,285 @@ Key separations:
   Tile size is sidebar-only: never touch canvas, symbol or export geometry for it.
 - Keep dependencies minimal: React, Zustand, Tailwind, and MathJax (loaded lazily, equations only). No backend.
 
+## V2: simulation and Virtual Lab (branch `develop/v2` only, not released)
+
+Design: `docs/v2/SIMULATION_DESIGN.md` (approved, decisions in §17). V2 never merges into `main` or
+deploys without the owner's approval. Design Mode must stay exactly V1: `src/regression/v1Golden.test.ts`
+requires every export of the example / review / LTspice fixtures to be byte-identical to v1.0.0
+(regenerate `v1-golden.json` only from a V1 commit, never to make a V2 change pass).
+
+- Electrical connectivity (Milestone 1, `src/sim/netlist/`): ONE core (`extractNetlist`, union-find
+  over coincident points) with rule modules (`schematicRules` now, physical breadboard rules in M5).
+  It follows the editor's complete rules, not only where a dot is drawn: a wire end joins every wire
+  end, wire passing through, pin, label and junction at its point (two branches connect too);
+  crossings without an end never connect; a pin inside a wire with no end there is NOT connected
+  (diagnostic); pins touching pins connect; labels join by exact, case-sensitive text (and attach to
+  a wire passing through their anchor); power symbols name their net by value and supply nothing;
+  `gnd` / GND = ground. Colour, style, z, NC markers, shapes and texts are never electrical.
+  Invariant tests tie it to `endpointInfo` / `danglingEnds`: keep them passing.
+- Identity: a terminal is (component id, pin id); net indices belong to one extraction; net keys are
+  deterministic (name, else `N(<ref>.<pin>)`). Highlights / probes anchor to object ids
+  (`NetAnchor`), never to net indices.
+- Net highlight (`` ` ``, KiCad style; Esc clears) and the Connections panel (More menu) are session
+  state (`netHighlight`, `connectionsOpen`) drawn in `NetOverlay`: never in `renderScene`, the
+  document, history, autosave or exports.
+- Priorities (design §20): generic schematic simulation first (ideal sources, passives, probes,
+  generic waveform viewer; DC in M2, transient in M3), independent of MEGO / VEGO / Zoolark and the
+  breadboard. Instruments come later as IDEALIZED functional models (ranges, terminals and
+  interaction from the official documentation only; no internal circuitry, ripple, ADC error,
+  fuses or other hardware non-idealities), built from generic elements, with basic educational
+  warnings. Do not implement instruments before that milestone.
+- Never guess: unsupported parts are reported and unknown part numbers / values are errors.
+  Models declare `fidelity` 'ideal' or 'eim-instrument' (`src/sim/engine/interfaces.ts`).
+- Persistent settings changed during simulation (MEGO voltage, VEGO mode, Zoolark settings, values,
+  switch and potentiometer positions) are normal undoable document edits; button presses, instrument
+  power, readings, LED brightness and waveforms are runtime state only.
+- DC simulation (Milestone 2): `SymbolDef.sim` (`SimBinding`: model id + model terminal → pin id) is
+  runtime data from code (`SIM_BINDINGS` in `builtin/symbols.ts`, `connector` for pin headers),
+  stripped by `portableSymbol` and ignored by `sameSymbolDef`; `simBindingOf` falls back to the
+  built-in definition with the same id and pins. Pipeline: `extractNetlist` → `compileDc`
+  (`models/compile.ts`: values, clusters, topology checks, reference, primitives R / V / I / D) →
+  `solveDc` (`engine/dc.ts`, dense MNA + Newton, in `worker/dcWorker.ts` via `solveAsync`) →
+  `finishDc` (`analyze.ts`: readings, ratings). Error scope = a cluster of parts joined through
+  nets other than GND (circuits sharing only GND are independent). Closed switches / inductors are
+  `R_ON` (1 mΩ). Model parameters live in `models/catalog.ts`; never add a part number or colour
+  without stated parameters, and never fall back to a default value (`parseValue` errors).
+- Settings: `config.switchClosed` (SPST, default open), `config.switchThrow` '2' | '3' (SPDT,
+  default 2), `config.wiper` 0–100 % from pin 1 (default 50): document data, undoable.
+  Push buttons are pressed only while held (`useSim.pressed`).
+- Probes (D17): `doc.probes` (`Probe`: voltage = component + pin [+ ref terminal], current =
+  component; optional label / colour) are saved only when non-empty, parsed by `parseProbe`,
+  pruned by `store.commit` (`pruneProbes`, after `pruneImages`). Values are never stored; hover
+  readings are not data. `SimOverlay` / `SimPanel` / `SimChip` are editor UI only: never in
+  `renderScene`, exports or autosave. Tool `probe` (toolbar) pins / unpins with each click.
+- Simulation runtime: `sim/ui/simStore.ts` (`useSim`: running, result, pressed); it subscribes to
+  the document while running and coalesces solves. Canvas hooks (`simPointerDown`, `simClick`,
+  `release`) do nothing unless running, so Design Mode input is unchanged.
+- Transient (Milestone 3): `doc.simSetup` (`SimSetup`: analysis 'dc' | 'tran', stop, maxStep, start
+  'op' | 'zero'; absent = DC / automatic; `withSimSetup` drops defaults, `parseSimSetup` sanitises)
+  is document data. Waveform sources (`vsource_sine` / `_square` / `_triangle` / `_pulse`, models
+  vsine … vpulse) keep their settings in `config.wave` (`WaveConfig`, only non-default fields,
+  `storedWave`); `resolveWave` validates (errors, never clamped). Engine: `engine/tran.ts`
+  (`solveTran`: companion models through `newton(…, { reactive })`, TR with BE after corners, LTE
+  step control, `circuitBreakpoints`); `transient.ts` (`simulateTran`, `finishTran`,
+  `snapshotAt` = a DC-style `SimResult` at a time point so overlays / panel are unchanged,
+  `probeTrace`, `measure`). Worker: `worker/tranWorker.ts` via `tranAsync` (cancel = terminate).
+  Viewer: `ui/WaveViewer.tsx` + pure `ui/plot.ts`; cursors (`useSim.cursorA/B`, snapped to points),
+  zoom and waveforms are session state; `Probe.hidden` (trace visibility) is document data.
+  Frequency is shown only for signals that repeat (`repeats`): never a misleading number.
+- DC groups tied to the reference only through capacitors are solved with charge-conservation rows
+  (`DcCircuit.charge`, info `sim-cap-coupled`), applied only outside transient steps; genuinely
+  underdetermined nets stay `sim-floating`. `Probe.tagOffset` (world units) is a saved display
+  preference for the tag position (drag; double-click resets).
+- Analog devices (Milestone 4, `engine/devices.ts`): elements `Q` / `M` / `OA` / `T` / `P` stamped
+  generically (`deviceStamp`: terminal currents + Jacobian); series resistances, body diodes, the
+  op-amp compensation C and the 555 divider are ordinary R / D / C elements from `compile.ts`.
+  Newton accepts a solution only when every control voltage equals its linearisation point
+  (`CTL_TOL`); keep the per-device step limits (pnjlim, Vgs, op-amp / 555 drive bounds). Models:
+  BJT Gummel–Poon DC subset, MOSFET VDMOS square law, behavioural op-amp (GBW, slew, swing, current
+  limits, Iq; only the `opamp_supply` symbol, the 3-pin op-amp stays unsupported), functional 555
+  (latch `logic` held fixed per solve; DC fixed point → `sim-timer-dc` when it oscillates;
+  transient locates each comparator crossing and retakes the step; a run with a 555 starts 'zero'
+  by default). Parameters only in `models/catalog.ts` with a stated `source` (manufacturer SPICE
+  models or datasheet typical values); never add a part number without them. States and ratings:
+  `deviceReadings.ts` (`sim-rating` warnings, worst case over a run).
+- EIM instruments (Milestone 5, design §24): idealized functional models bound by symbol id
+  (`INSTRUMENT_BINDINGS` in `models/instruments.ts`; an `--earlier` copy binds too, only with every
+  pin present). Ranges only from the official documents (MEGO 3–24 V / 6 W; VEGO jack labels
+  600 V / 500 mA / 10 A; Zoolark TG491: generator 0.1 Hz–1 MHz, amplitude / offset ±4 V, scope
+  1 MΩ, supplies). Out-of-range settings are errors, never clamped. MEGO power is runtime only
+  (`useSim.off` → `SimRuntime.off`); voltage / VEGO mode / Zoolark settings are undoable edits
+  (`setInstrument`). Live displays go through `SceneOptions.simLive` (editor only: exports never
+  pass it, so they stay byte-identical); switch state artwork through `SceneOptions.simBody`
+  (`SIM_STATE_BODIES`, only for unedited built-in bodies). Zoolark's scope screen
+  (`ui/scopeScreen.ts`) is drawn over the official artwork (never edit the SVGs); its viewer rows
+  (`scopeProbes`, ids `scope:`) are session only. DC / PWM pins of Zoolark are not simulated
+  (warning).
+- Breadboard simulation (Milestone 6, design §25): `physicalRules` (default after `schematicRules`)
+  joins the holes of each strip by hole id (`breadboardStrip`: A–E / F–J of a column, each rail row
+  over the whole board, as the Fritzing bus data of the boards our layout follows; EIM's own rail
+  continuity still to confirm). Pins, lead tips, jumper ends and instrument contacts join a hole by
+  coincidence; board holes never count as partners (a pin alone in a strip is unconnected).
+  Breadboard parts map to the schematic models in `models/physical.ts` (`physicalModel`, used by
+  `simBindingOf(sym, c)`): TO-92 / TO-220 / DIP-8 pinouts only from a datasheet per part number in
+  the value, anything else `sim-unsupported`; never add a pinout without its source. Button legs
+  across the channel are `ties` (R_ON); the slide switch is model `slide` (`config.switchPosition`).
+  Equivalence pairs `examples/v2/29`–`35` (`breadboardPairs` in `examples/build.ts`) are
+  compared by `src/sim/breadboard.test.ts` with the documented tolerances.
+- LTspice reference (`scripts/ltspice-reference.mjs`): runs a locally installed LTspice in batch
+  mode on netlists the script writes and stores only numbers in
+  `src/sim/fixtures/ltspice-reference.json`. Never copy LTspice models, libraries or other
+  proprietary files into the repository; regenerate the fixture only when a reference circuit
+  changes.
+- Verification (Milestone 7, `src/sim/verify/`): `compareViews` compares PARTITIONS of model
+  terminals (`simBindingOf`; MEGO / Zoolark internal ties, button `ties`), never pin ids,
+  positions or routing. Matching order: user `pairs` → same unique ref with a compatible kind →
+  compatibility clusters scored value diff × 1000 + partition mismatch (ties = 'ambiguous' with
+  `choices`; info when equivalent). Candidate maps per part: identity, swap for non-polar
+  two-terminal parts (and the potentiometer ends, an info note), swap of LED / diode / zener /
+  polar capacitor / BJT c↔e / MOSFET d↔s = one "reversed" error, SPST ↔ slide (common + one
+  throw). Views of one document come from GEOMETRIC connectivity
+  (`extractNetlist(doc, getSym, { names: false })`, `splitViews` / `viewsOf`; physical
+  breadboard parts are always the build): labels and power symbols must never merge the views.
+  `Regions` (selection ids) override the split, session only. Diagnostics get the views lazily
+  (`DiagnosticInput.views`); one part per view is not a duplicate ref. `simCompare.ts`
+  (`simulateAndCompare`): nodes / branches from the comparison, tolerances 1 mV / 1 µA + 0.5 %
+  (transient relative to span; frequency 1 %, second half, only when periodic), status match /
+  mismatch / unsupported / failed / nothing: never report an unsupported model or a failed run as
+  a wiring mistake. Overlay `sim/ui/CompareOverlay.tsx` (editor only). Templates
+  (`verify/experiments.ts`) are the examples/v2/29–36 pairs plus `examples/v2/verify/` builds
+  (`verifyBuilds()` in `examples/build.ts`, written by `UPDATE_V2_EXAMPLES`), loaded lazily
+  (`import.meta.glob`), `official: false`, labelled as practice; never mark one official without
+  EIM material. Starting one opens an untitled copy; the reference stays the bundled original.
+  `useCompare` (`sim/ui/compareUi.ts`: reference, regions, pairs, sim result) is session state
+  only; loading another document drops it.
+- Branding (V2): the interface name comes from `src/brand.ts` (`PRODUCT_NAME`, `PRODUCT_STAGE`,
+  `TAGLINE`; build settings `VITE_PRODUCT_NAME` / `VITE_PRODUCT_STAGE`, index.html via the
+  `brand-html` plugin in `vite.config.ts`). Never rename the file-format id, saved `app` field, export
+  comments or storage keys for it. Browser storage keys go only through `storageKey` /
+  `STORAGE_NS` (`persistence/storageKeys.ts`, default `schematic-lite`, `VITE_STORAGE_NS`).
+- Battery packs (V2, `library/breadboard/battery.ts`): five fixed physical configurations
+  `bb-battery-1aa` … `-4aa`, `-9v` (only `-2aa` listed; Properties swaps the symbol). Same pins at
+  the same place in every configuration (pin 1 = red + lead tip at (0, 10), pin 2 = black − at the
+  origin, matching the board rail markings). Leads are `physical.leads` with `color` (insulated
+  wire); the B tool moves the tips. Simulation: `vdc` with the voltage from the configuration,
+  never from the value text (`batteryPackOf`). Never add a custom voltage to it; the schematic
+  `battery` symbol is unchanged. Search aliases (`SEARCH_ALIASES` in `library/search.ts`) are
+  search data only, never symbol keywords.
+- Instrument leads in generated breadboard layouts (examples, experiment builds and any future
+  generated layout; `Sheet.jumper` in `src/sim/examples/build.ts` applies them by default):
+  **VEGO**: female Dupont at the VEGO jack, alligator clip at the circuit end; red lead on a
+  measuring jack (V/Ω/mA, 10A), black lead on COM (`center-terminal`). **Zoolark**: female Dupont
+  at the Zoolark header, male Dupont at the breadboard; keep its terminal colours (WAV, CH1 / CH2,
+  GND black). **Internal breadboard wiring** (a jumper with both ends on breadboard holes): no
+  connector ends, None–None (`capA` / `capB` absent). Any other generated jumper (e.g. on MEGO)
+  keeps male–male; MEGO's connector styles are unchanged. Connector ends are graphics only (never
+  connectivity or simulation) and every manual wire end option stays available to the user;
+  `src/sim/examples/leadEnds.test.ts` checks every file. Do not apply this to MEGO.
+  **Zoolark ground:** Zoolark has a shared internal ground. Generated circuits with a common circuit ground should use one external black GND wire per Zoolark instrument. Separate GND wires for the generator, CH1 and CH2 are unnecessary.
+  `Sheet.wire` / `Sheet.jumper` throw on a second wire from any Zoolark GND pin
+  (`ZOOLARK_GROUND_PINS`); `src/sim/examples/zoolarkGround.test.ts` checks every bundled file,
+  any single GND pin as the reference, and identical results with the old redundant wires (user
+  projects with several GND wires keep working; a disconnected Zoolark is never grounded
+  automatically). **Direct mounting:** Both MEGO and MEGO Dual are direct-mount breadboard power supplies. Generated breadboard circuits should seat these instruments directly onto compatible breadboard power rails rather than using unnecessary external power wires.
+  `Sheet.jumper` throws on a jumper from a MEGO / MEGO Dual terminal to a breadboard hole unless the
+  sheet calls `externalSupply()` (a layout that deliberately shows external wiring). External wiring
+  stays a valid, fully supported user setup with identical results (`src/sim/megoDualMount.test.ts`).
+  MEGO Dual's terminals (10 / 170 / 10 apart) match the rail spacing like MEGO's; it is mountable and
+  attachable, seating uses the ordinary `settleMounts` and its contacts join the rail holes by
+  coincidence. **MEGO Dual** (generated layouts): seated at the right end of a half board, rotation
+  270, terminals in column 30: +VCC → TN (+12 V), GND Left → TP and GND Right → BN (COM), −VCC → BP
+  (−12 V). (Rotation 90 at the left end, as MEGO, gives the reverse: polarity follows the terminals,
+  never the rail names.) Any other generated jumper to it: +VCC red (#dc2626), COM black (#111111),
+  −VCC blue (#2563eb), male–male.
+- Example Library (`src/content/`, More → Examples…; Experiments stay separate and unchanged):
+  ONE generated document per example (`examples/v2/library/<id>.schematic.json`, built by
+  `src/sim/examples/library.ts` from build.ts drawings with `combineViews`): schematic left,
+  build right, every object id prefixed `s:` / `bb:` (characters `parseProject` keeps);
+  `selectViews` opens any non-empty combination by prefix only. Registry `EXAMPLES` in
+  `content/examples.ts`. Never expose an example `library.test.ts` does not check (readings in
+  every view combination, no net joining the views, M7 equivalence, formulas render); an example
+  without a build carries a `limitation`, never a fake. Opening = untitled copy + `useContent`
+  origin (session only, dropped on any other document load); Reset reloads the origin.
+- Explanations: `doc.explanation` (title, Markdown-subset body with TeX, guide steps with
+  `target` from `GUIDE_TARGETS` and `needs`, tryIt) parsed by `parseExplanation`; rendered as
+  React text by `Markdown.tsx` (never HTML), TeX via the lazy MathJax chunk. The Explanation panel
+  is a flex sibling of `<main>` (never over the canvas).
+- Share links (`src/share/shareLink.ts`): `#share=s1.<base64url(deflate-raw(envelope))>`; only
+  the drawing (default settings, no file name / prefs / storage). Official definitions identical
+  to the library go in `lib` (FNV hash) and are restored only on a hash match: never substitute.
+  Keep the limits (`MAX_SHARE_CHARS`, streamed `MAX_SHARE_JSON`), `parseProject` as the only
+  gate, readable `ShareError`s, no truncation. A shared copy (`origin.kind 'share'`) is never
+  autosaved (`setAutosaveGuard`); a failed link restores the user's session.
+- Embeds (`src/share/embed.ts`, `?embed=1&mode=…&show=…`): no restoreSession, no autosave, no
+  My Library. Read-only modes are enforced at canvas input, shortcuts, drop and
+  `setCommitGuard(embedAllows)` (viewer: nothing; interactive: component `config` only). Public
+  address from `VITE_PUBLIC_URL`. Frame permissions belong to the embed route only (edge rule,
+  owner's authorisation): never add a global `frame-ancestors *`. Never claim public share /
+  embed availability from localhost tests.
+- Board topology is per board MODEL (`sim/netlist/boardTopology.ts`, `BOARD_TOPOLOGY` keyed by
+  base symbol id, `--earlier` copies included): continuous rails are a provisional assumption;
+  split rails are `{ segments }`. Unknown models join nothing (`board-topology-unknown`).
+- Unchanged "Edit pins…" copies of a modelled built-in IC (`builtinTwin`, `sim/models/recover.ts`:
+  name, ref prefix, pins, body, bounds identical) get a diagnostic `fix` (Restore, `applyFix`);
+  never restore or bind a model automatically; any real edit = a drawing only.
+- LM358 dual op-amp (`library/builtin/lm358.ts`, `bb-lm358`, design §30): schematic units
+  `lm358_a` (listed) / `lm358_b` (Properties → Amplifier; same pin positions, so exchanging them keeps
+  wires) with shared pins 8 / 4; the package (and a DIP-8 valued LM358) is model `opamp2` =
+  two `OA` on shared vp / vn (`unitTerm`). Pinout only from the TI datasheet. LM358 is NOT
+  rail-to-rail: swing V− + 5 mV … VCC − 1.5 V, input common-mode range V− … VCC − 1.5 V
+  (`OpAmpModel.cm`: smooth input limit + rating warning, an approximation). Unused amplifier =
+  quiescent current only, info, not floating. Compare splits a package into amplifier parts
+  (`unitsOf`, `bUnit`); swapped inputs = 'reversed' error; a shared pin is named once. Generated
+  LM358 layouts keep every input within 0 … VCC − 1.5 V and every output inside the swing.
+- IC library standard (design §31, `library/ics/`): ONE `IcDevice` per part (`devices.ts`: datasheet
+  pin names, binding, supply pins, `source`) drives three representations that share its model:
+  A = schematic symbol (dual op-amps: units `<key>_a` listed / `<key>_b`, same pin positions;
+  LM311 one symbol `lm311`), B = functional block `<key>_block` (white `BLOCK_FILL` box, pin numbers
+  outside, datasheet names inside, both channels drawn; NE555 keeps its existing `ne555` symbol),
+  C = DIP-8 package `bb-<key>` (`icPackage`, a Generic DIP-8 clone with the device's pin names).
+  Pin id = physical pin number everywhere, so Properties → Representation (`icRepresentations`,
+  `swapSymbol`) keeps wires and settings. Bindings carry `part` (`SimBinding.part`), so the model
+  never depends on the value text (a different value = `sim-ic-value` warning). Only one entry per
+  device is listed; the others are reached through Properties (no search clutter). Models: LM358,
+  MCP6002 (rail-to-rail in / out, short-circuit current vs supply `isc`, 1.8–6 V), TL072 = TL07xC
+  (SLOS080W; never substitute TL072H; inputs above V− + 3 V, not rail-to-rail), LM311 = model
+  `comparator` (never a push-pull op-amp: OA driving an NPN with separate collector pin 7 and
+  emitter pin 1; needs a pull-up, `sim-comparator-pullup`; balance / strobe pins 5 / 6 not
+  simulated, `sim-comparator-pins`), NE555 (`bb-ne555` = the generic DIP-8 NE555 model).
+- Simulation Playback (design §32, `sim/playback/`): replays a FINISHED transient run only
+  (`playBlocker`: running, Transient, complete, ok, `docOf` = the editor document); never solves.
+  `usePlayback` (lock.ts, session only) mode idle / playing / paused; while not idle the drawing is
+  locked: `playbackAllows` in `commit` / `setDocTransient` (only `Probe.hidden` / `tagOffset`
+  may change), undo / redo, `readOnly()` / `controlsEnabled()` (canvas, shortcuts, drop, panel
+  controls), setup fields and the analysis selector. Stop, Esc, or the end without Loop restores
+  editing; a new run, stopped simulation or another document ends playback. Values shown =
+  `playbackSnapshot` (computed point ≤ t; LED brightness time-averaged over `ledWindow` = 1/12 s
+  of wall time); `SimRun.playT` carries the instant to `simLive` / `scopeView(…, until)` (Zoolark
+  time base from the whole run) and to exports (static snapshot labelled instantaneous; rating
+  warnings whole-run). 1× = real time, slowed so a run lasts ≥ 5 s (`baseRate`). No autoplay;
+  embeds show it only with `show=playback`. Outside playback the interactive recalculation is
+  unchanged.
+- Probe tags are kept clear of each other by `placeTags` (`sim/ui/tagLayout.ts`, editor and
+  export); a tag the user dragged (`tagOffset`) is never moved. Simulation panel rows with the
+  same name in both views get "· schematic" / "· breadboard" (`tagViews`). Compare with one view
+  absent (no reference, no regions) reports `absent` and offers canvas / file / experiment, never
+  "only in one view" findings.
+- Zoolark amplitude = peak, labelled Vpk (`ZOOLARK_AMPLITUDE_NOTE`); never claim hardware equivalence.
+- MEGO Dual (design §33, model `mego-dual`, `INSTRUMENT_BINDINGS['eim-mego-dual']`): two ideal
+  outputs referred to ONE common COM (GND Left and GND Right tied with R_ON, owner's decision):
+  +VCC 0 … +12 V, −VCC −12 … 0 V (`MEGO_DUAL_MAX_V`, EIM MEGO Dual documentation: "up to +12V" /
+  "up to -12V"); out of range = error (`megoDualVoltages`), never clamped or sign-flipped. Each
+  channel has its own runtime ON/OFF (`dualChannelKey(id, 'pos' | 'neg')` in `useSim.off`, panel
+  controls; an off channel's half of the display goes dark via `simLive`). No current / power limit
+  is documented: none is simulated (info note); > 10 A = "practically a short circuit" warning.
+  Voltages are undoable document edits (`setInstrument`, `stepDual`), locked during playback.
+  Compare: `MODEL_TIES['mego-dual'] = { g2: 'g' }`. Search aliases in `SEARCH_ALIASES`. Never
+  edit the MEGO Dual symbol file for this (its description predates the model).
+- Physical inductors (`bb-inductor-axial` 10.16 mm, `bb-inductor-radial` 5.08 mm, original artwork):
+  model `inductor` via `physicalModel` (the schematic inductor's model, never a second one), value
+  in µH / mH / H, stretchable leads. RL / RLC checks in `src/sim/inductors.test.ts`.
+- TL072 examples (op-amp-inverting / non-inverting, files 43 / 44): MEGO Dual ±12 V (pin 8 +12 V,
+  pin 4 −12 V; seated on the rails in the build, no power wires), `bb-tl072`, Zoolark WAV in / CH1 input / CH2 output, one GND lead; both views.
+- Results export (`src/sim/export/results.ts`, Export dialog section, viewer Export menu):
+  `buildResultsSvg` with every option off returns `buildExportSvg` unchanged (V1 bytes; Clean is
+  the default each time the dialog opens, options are never saved). With options it renders the
+  scene with `simBody` / `simLive` (instruments off → `withheldLive`: VEGO dashes, Zoolark NO
+  DATA, never illustrative values), marks at 100 % (LED glow, state badges, probe tags) and panels
+  (waveforms from `waveData.ts`, shared with the viewer; the viewer publishes `useSim.plotView`).
+  Status from `resultsStatus` (`useSim.docOf` = document of the results); non-ok results are
+  labelled. Read-only: never touches the document, history or view. CSV = `waveformCsv`.
+- Tests: `src/sim/dc.test.ts` (accuracy), `tran.test.ts` (analytical transient solutions),
+  `tranUi.test.ts`, `probes.test.ts`, `analog.test.ts` (devices: analytical + LTspice fixture),
+  `instruments.test.ts` / `instrumentsUi.test.ts` (M5), `breadboard.test.ts` (M6),
+  `exportResults.test.ts`, `ne555.test.ts`, `lm358.test.ts`, `ledColour.test.ts`, `decisions.test.ts`, `verify/compare.test.ts`,
+  `examples/examples.test.ts` (every `examples/v2` file;
+  regenerate with `UPDATE_V2_EXAMPLES=1 npx vitest run src/sim/examples`).
+  Browser checks: `e2e/sim.mjs`, `e2e/transient.mjs`, `e2e/analog.mjs`, `e2e/instruments-sim.mjs`, `e2e/breadboard-sim.mjs`,
+  `e2e/ne555-sim.mjs`, `e2e/lm358.mjs`, `e2e/results-export.mjs`, `e2e/decisions.mjs`, `e2e/compare.mjs`,
+  `e2e/ic-library.mjs`, `e2e/playback.mjs`, `e2e/mego-dual.mjs`. Unit: `ics.test.ts`, `playback/playback.test.ts`,
+  `megoDual.test.ts`, `megoDualMount.test.ts`, `inductors.test.ts`, `examples/zoolarkGround.test.ts`.
+
 ## Interaction rules (do not break)
 
 - Shortcuts target **selection if non-empty, otherwise the hovered object** (KiCad style).
@@ -385,8 +665,13 @@ Key separations:
 
 ## Branding & compatibility
 
-- Product name: **EIM Schematic Lite** (package `eim-schematic-lite`). Logo/favicon: `public/logoOnly.svg`
-  (PNG fallback `public/logoOnly.png`). Versions are recorded in `CHANGELOG.md`.
+- Product name (V2.0, public beta): **EEDraw**, attribution **by EIM Technology** always shown with it
+  (`src/brand.ts`: `PRODUCT_NAME`, `BRAND_BY`, `TAGLINE` "Draw. Build. Simulate. Learn.", `PAGE_TITLE`
+  "EEDraw – Circuit Design & Simulation | EIM Technology", same text in `vite.config.ts` for index.html).
+  Formerly EIM Schematic Lite / EIM Circuit Studio; package `eim-schematic-lite`, repository and site
+  addresses unchanged. Never watermark exports. Logo/favicon: `public/logoOnly.svg`
+  (PNG fallback `public/logoOnly.png`). Versions are recorded in `CHANGELOG.md`. Release tags must be
+  plain `vX.Y.Z` (`deploy-eim.yml` rejects anything else); the Beta stage is the in-app badge.
 - Do **not** rename the file-format id `schematic-lite` (`FORMAT` in `persistence/serialize.ts`) or the
   `schematic-lite:*` localStorage keys / `schematic-lite` IndexedDB name: existing projects and saved
   user data depend on them.
@@ -450,7 +735,10 @@ Quality references: mpu6050-module, ad9833-module, microsd-module, esp-01s.
 
 ## Product constraints
 
-Excluded on purpose: simulation, SPICE, ERC, PCB, footprints, netlists, auto-routing, collaboration,
-accounts, servers, AI recognition, hierarchy. Prefer simplicity over features.
+Excluded on purpose: PCB, footprints, auto-routing, collaboration, accounts, servers, AI
+recognition, hierarchy. Prefer simplicity over features. V1 (`main`) has no simulation, ERC or
+netlists; V2 (`develop/v2`) adds connectivity and educational simulation only as designed in
+`docs/v2/SIMULATION_DESIGN.md`. Still out of scope in V2: MCU firmware / ESP32 / RP2040 / FPGA
+emulation, code editors, I2C / SPI protocol simulation and complex third-party module models.
 The LTspice importer reads schematics for redrawing only: no simulation, RAW files, ASY parsing or
 LTspice export.

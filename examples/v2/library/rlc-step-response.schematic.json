@@ -1,0 +1,541 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-19T09:34:52.254Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "s:c-V1-1",
+      "symbolId": "vsource_pulse",
+      "name": "Pulse Voltage Source",
+      "ref": "V1",
+      "value": "PULSE 0–5 V 100 Hz 50 %",
+      "x": 100,
+      "y": 220,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true,
+      "config": {
+        "wave": {
+          "frequency": 100
+        }
+      }
+    },
+    {
+      "id": "s:c-R1-2",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R1",
+      "value": "20",
+      "x": 200,
+      "y": 100,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-L1-3",
+      "symbolId": "inductor",
+      "name": "Inductor",
+      "ref": "L1",
+      "value": "10m",
+      "x": 300,
+      "y": 100,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-C1-4",
+      "symbolId": "capacitor",
+      "name": "Capacitor",
+      "ref": "C1",
+      "value": "1u",
+      "x": 400,
+      "y": 220,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-V2-5",
+      "symbolId": "vsource_pulse",
+      "name": "Pulse Voltage Source",
+      "ref": "V2",
+      "value": "PULSE 0–5 V 100 Hz 50 %",
+      "x": 560,
+      "y": 220,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true,
+      "config": {
+        "wave": {
+          "frequency": 100
+        }
+      }
+    },
+    {
+      "id": "s:c-R2-6",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R2",
+      "value": "200",
+      "x": 660,
+      "y": 100,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-L2-7",
+      "symbolId": "inductor",
+      "name": "Inductor",
+      "ref": "L2",
+      "value": "10m",
+      "x": 760,
+      "y": 100,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-C2-8",
+      "symbolId": "capacitor",
+      "name": "Capacitor",
+      "ref": "C2",
+      "value": "1u",
+      "x": 860,
+      "y": 220,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-PWR9-9",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR9",
+      "value": "GND",
+      "x": 100,
+      "y": 270,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "s:c-PWR10-10",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR10",
+      "value": "GND",
+      "x": 400,
+      "y": 270,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "s:c-PWR11-11",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR11",
+      "value": "GND",
+      "x": 560,
+      "y": 270,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "s:c-PWR12-12",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR12",
+      "value": "GND",
+      "x": 860,
+      "y": 270,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    }
+  ],
+  "wires": [
+    {
+      "id": "s:w_mxu80x1ogl8ldb0",
+      "a": {
+        "x": 100,
+        "y": 190
+      },
+      "b": {
+        "x": 100,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-V1-1",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1oehm1ub1",
+      "a": {
+        "x": 100,
+        "y": 100
+      },
+      "b": {
+        "x": 170,
+        "y": 100
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-R1-2",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1ouy78ub2",
+      "a": {
+        "x": 230,
+        "y": 100
+      },
+      "b": {
+        "x": 270,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-R1-2",
+          "pin": "2"
+        },
+        "b": {
+          "component": "s:c-L1-3",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1ot1jrzb3",
+      "a": {
+        "x": 330,
+        "y": 100
+      },
+      "b": {
+        "x": 400,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-L1-3",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1o5c1pub4",
+      "a": {
+        "x": 400,
+        "y": 100
+      },
+      "b": {
+        "x": 400,
+        "y": 190
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-C1-4",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1oyk1ofb5",
+      "a": {
+        "x": 100,
+        "y": 250
+      },
+      "b": {
+        "x": 100,
+        "y": 270
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-V1-1",
+          "pin": "-"
+        },
+        "b": {
+          "component": "s:c-PWR9-9",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1odixclb7",
+      "a": {
+        "x": 400,
+        "y": 250
+      },
+      "b": {
+        "x": 400,
+        "y": 270
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-C1-4",
+          "pin": "2"
+        },
+        "b": {
+          "component": "s:c-PWR10-10",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1ok72ieb9",
+      "a": {
+        "x": 560,
+        "y": 190
+      },
+      "b": {
+        "x": 560,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-V2-5",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1o49n3gba",
+      "a": {
+        "x": 560,
+        "y": 100
+      },
+      "b": {
+        "x": 630,
+        "y": 100
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-R2-6",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1obb1k8bb",
+      "a": {
+        "x": 690,
+        "y": 100
+      },
+      "b": {
+        "x": 730,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-R2-6",
+          "pin": "2"
+        },
+        "b": {
+          "component": "s:c-L2-7",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1odj9v3bc",
+      "a": {
+        "x": 790,
+        "y": 100
+      },
+      "b": {
+        "x": 860,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-L2-7",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1oktug7bd",
+      "a": {
+        "x": 860,
+        "y": 100
+      },
+      "b": {
+        "x": 860,
+        "y": 190
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-C2-8",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1oz2434be",
+      "a": {
+        "x": 560,
+        "y": 250
+      },
+      "b": {
+        "x": 560,
+        "y": 270
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-V2-5",
+          "pin": "-"
+        },
+        "b": {
+          "component": "s:c-PWR11-11",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1oimts5bg",
+      "a": {
+        "x": 860,
+        "y": 250
+      },
+      "b": {
+        "x": 860,
+        "y": 270
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-C2-8",
+          "pin": "2"
+        },
+        "b": {
+          "component": "s:c-PWR12-12",
+          "pin": "1"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [],
+  "shapes": [],
+  "probes": [
+    {
+      "id": "s:probe-1",
+      "kind": "voltage",
+      "component": "s:c-C1-4",
+      "pin": "1",
+      "label": "Vc underdamped",
+      "color": "#dc2626"
+    },
+    {
+      "id": "s:probe-2",
+      "kind": "voltage",
+      "component": "s:c-C2-8",
+      "pin": "1",
+      "label": "Vc critical",
+      "color": "#2563eb"
+    },
+    {
+      "id": "s:probe-3",
+      "kind": "current",
+      "component": "s:c-L1-3",
+      "label": "I(L1)",
+      "color": "#16a34a"
+    }
+  ],
+  "simSetup": {
+    "analysis": "tran",
+    "stop": 0.01
+  },
+  "explanation": {
+    "title": "RLC Step Response",
+    "body": "## Objective\nCompare a ringing (underdamped) and a critically damped series RLC circuit.\n\n## Principle\n$L$ and $C$ exchange energy at the natural frequency; $R$ damps it. The damping ratio decides whether the capacitor voltage overshoots:\n\n$$f_0 = \\frac{1}{2\\pi\\sqrt{LC}}$$\n\n$$\\zeta = \\frac{R}{2}\\sqrt{\\frac{C}{L}}$$\n\n$$\\text{overshoot} = e^{-\\pi\\zeta/\\sqrt{1-\\zeta^2}}$$\n\n## Substitution\n$L = 10\\ \\mathrm{mH}$, $C = 1\\ \\mathrm{\\mu F}$: $f_0 = 1.59\\ \\mathrm{kHz}$, $\\sqrt{L/C} = 100\\ \\Omega$. The source steps from 0 to 5 V.\n\nLeft, $R = 20\\ \\Omega$: $\\zeta = 0.1$, overshoot $e^{-0.316} = 0.729$:\n\n$$V_{C,max} = 5\\ \\mathrm{V}\\,(1 + 0.729) = 8.646\\ \\mathrm{V}$$\n\nRight, $R = 200\\ \\Omega$: $\\zeta = 1$, critically damped: $V_C$ rises to 5 V without overshoot.\n\n## Theory and simulation\n- $V_C$ maximum, $R = 20\\ \\Omega$: theory 8.646 V, simulated **8.645 V**\n- $I(L_1)$ maximum: theory about 43.1 mA, simulated **43.11 mA**\n- $V_C$ maximum, $R = 200\\ \\Omega$: theory 5.000 V, simulated **5.000 V**",
+    "guide": [
+      {
+        "text": "Press {run} to simulate. This example is set to **Transient**: the waveforms of the probes open in the waveform viewer.",
+        "target": "sim-run",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "The analysis selector next to Run switches between **DC** and **Transient**. {setup} sets the run time.",
+        "target": "sim-analysis",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "While the simulation runs, hover any pin or wire to read its voltage. Press {stop} to return to editing.",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "To measure somewhere else, choose {probe} and click a pin (voltage) or a part (current). Click the probe again to remove it.",
+        "target": "probe-tool",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "On the breadboard, each column of five holes (A–E, F–J) is one metal strip, and each rail row is one strip. Drag a part to another column and run again to see what changes.",
+        "needs": [
+          "breadboard"
+        ]
+      },
+      {
+        "text": "With both drawings open, **More → Compare schematic ↔ breadboard** checks that the build matches the schematic.",
+        "target": "more-menu",
+        "needs": [
+          "schematic",
+          "breadboard"
+        ]
+      },
+      {
+        "text": "{export} saves a PNG or SVG image, optionally with the simulation results.",
+        "target": "export",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "This is your own copy: edit anything. **Reset** at the top of this panel restores the example as it was opened.",
+        "target": "content-reset"
+      }
+    ],
+    "tryIt": [
+      "Change R1 to 50: $\\zeta$ = 0.25 and the ringing dies out faster.",
+      "Change R2 to 1k: overdamped, the rise becomes slower."
+    ]
+  }
+}

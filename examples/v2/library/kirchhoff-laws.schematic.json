@@ -1,0 +1,411 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-19T09:34:52.253Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "s:c-V1-1",
+      "symbolId": "vsource_dc",
+      "name": "DC Voltage Source",
+      "ref": "V1",
+      "value": "10V",
+      "x": 100,
+      "y": 220,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-R1-2",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R1",
+      "value": "1k",
+      "x": 200,
+      "y": 100,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-R3-3",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R3",
+      "value": "3k",
+      "x": 300,
+      "y": 220,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-R2-4",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R2",
+      "value": "2k",
+      "x": 400,
+      "y": 100,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-V2-5",
+      "symbolId": "vsource_dc",
+      "name": "DC Voltage Source",
+      "ref": "V2",
+      "value": "5V",
+      "x": 500,
+      "y": 220,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-PWR6-6",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR6",
+      "value": "GND",
+      "x": 100,
+      "y": 270,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "s:c-PWR7-7",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR7",
+      "value": "GND",
+      "x": 300,
+      "y": 270,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "s:c-PWR8-8",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR8",
+      "value": "GND",
+      "x": 500,
+      "y": 270,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    }
+  ],
+  "wires": [
+    {
+      "id": "s:w_mxu80x1o87b9l9i",
+      "a": {
+        "x": 100,
+        "y": 190
+      },
+      "b": {
+        "x": 100,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-V1-1",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1omwn559j",
+      "a": {
+        "x": 100,
+        "y": 100
+      },
+      "b": {
+        "x": 170,
+        "y": 100
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-R1-2",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1onsqvv9k",
+      "a": {
+        "x": 230,
+        "y": 100
+      },
+      "b": {
+        "x": 300,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-R1-2",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1o3lh379m",
+      "a": {
+        "x": 300,
+        "y": 100
+      },
+      "b": {
+        "x": 370,
+        "y": 100
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-R2-4",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1o0rk8w9l",
+      "a": {
+        "x": 300,
+        "y": 100
+      },
+      "b": {
+        "x": 300,
+        "y": 190
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-R3-3",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1oivrni9n",
+      "a": {
+        "x": 430,
+        "y": 100
+      },
+      "b": {
+        "x": 500,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-R2-4",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1of62e79o",
+      "a": {
+        "x": 500,
+        "y": 100
+      },
+      "b": {
+        "x": 500,
+        "y": 190
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-V2-5",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1opxgkf9p",
+      "a": {
+        "x": 100,
+        "y": 250
+      },
+      "b": {
+        "x": 100,
+        "y": 270
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-V1-1",
+          "pin": "-"
+        },
+        "b": {
+          "component": "s:c-PWR6-6",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1o1dm319r",
+      "a": {
+        "x": 300,
+        "y": 250
+      },
+      "b": {
+        "x": 300,
+        "y": 270
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-R3-3",
+          "pin": "2"
+        },
+        "b": {
+          "component": "s:c-PWR7-7",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1ocdo9b9t",
+      "a": {
+        "x": 500,
+        "y": 250
+      },
+      "b": {
+        "x": 500,
+        "y": 270
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-V2-5",
+          "pin": "-"
+        },
+        "b": {
+          "component": "s:c-PWR8-8",
+          "pin": "1"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [
+    {
+      "id": "s:t1",
+      "kind": "label",
+      "x": 300,
+      "y": 100,
+      "text": "A",
+      "size": 10,
+      "rotation": 0
+    }
+  ],
+  "shapes": [],
+  "probes": [
+    {
+      "id": "s:probe-1",
+      "kind": "voltage",
+      "component": "s:c-R3-3",
+      "pin": "1",
+      "label": "V(A)",
+      "color": "#2563eb"
+    },
+    {
+      "id": "s:probe-2",
+      "kind": "current",
+      "component": "s:c-R1-2",
+      "label": "I1",
+      "color": "#dc2626"
+    },
+    {
+      "id": "s:probe-3",
+      "kind": "current",
+      "component": "s:c-R2-4",
+      "label": "I2",
+      "color": "#16a34a"
+    },
+    {
+      "id": "s:probe-4",
+      "kind": "current",
+      "component": "s:c-R3-3",
+      "label": "I3",
+      "color": "#9333ea"
+    }
+  ],
+  "explanation": {
+    "title": "Kirchhoff’s Laws",
+    "body": "## Objective\nUse Kirchhoff's current and voltage laws on a circuit with two sources.\n\n## Principle\n**KCL:** the currents leaving node A add up to zero. With node voltage $V_A$:\n\n$$\\frac{V_A - V_1}{R_1} + \\frac{V_A - V_2}{R_2} + \\frac{V_A}{R_3} = 0$$\n\n**KVL:** around any loop the voltages add up to zero, e.g. $V_1 - I_1 R_1 - V_A = 0$.\n\n## Substitution\n$V_1 = 10\\ \\mathrm{V}$, $V_2 = 5\\ \\mathrm{V}$, $R_1 = 1\\ \\mathrm{k\\Omega}$, $R_2 = 2\\ \\mathrm{k\\Omega}$, $R_3 = 3\\ \\mathrm{k\\Omega}$. Multiplying by $6\\ \\mathrm{k\\Omega}$: $6(V_A - 10) + 3(V_A - 5) + 2V_A = 0$, so\n\n$$V_A = \\frac{75}{11}\\ \\mathrm{V} = 6.818\\ \\mathrm{V}$$\n\n$$I_1 = \\frac{10 - 6.818}{1\\ \\mathrm{k\\Omega}} = 3.182\\ \\mathrm{mA}$$\n\n$$I_2 = \\frac{6.818 - 5}{2\\ \\mathrm{k\\Omega}} = 909.1\\ \\mathrm{\\mu A}$$\n\n$$I_3 = \\frac{6.818}{3\\ \\mathrm{k\\Omega}} = 2.273\\ \\mathrm{mA}$$\n\n$I_1 = I_2 + I_3$: because $V_A > 5\\ \\mathrm{V}$, $R_2$ carries current into the + terminal of $V_2$.\n\n## Theory and simulation\n- $V_A$: theory 6.818 V, simulated **6.818 V**\n- $I_1$, $I_2$, $I_3$: theory 3.182 mA, 909.1 µA, 2.273 mA; simulated **3.182 mA**, **909.1 µA**, **2.273 mA**",
+    "guide": [
+      {
+        "text": "Press {run} to simulate. The DC operating point is solved and every probe tag shows its reading.",
+        "target": "sim-run",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "The analysis selector next to Run switches between **DC** and **Transient**. {setup} sets the run time.",
+        "target": "sim-analysis",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "While the simulation runs, hover any pin or wire to read its voltage. Press {stop} to return to editing.",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "To measure somewhere else, choose {probe} and click a pin (voltage) or a part (current). Click the probe again to remove it.",
+        "target": "probe-tool",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "On the breadboard, each column of five holes (A–E, F–J) is one metal strip, and each rail row is one strip. Drag a part to another column and run again to see what changes.",
+        "needs": [
+          "breadboard"
+        ]
+      },
+      {
+        "text": "With both drawings open, **More → Compare schematic ↔ breadboard** checks that the build matches the schematic.",
+        "target": "more-menu",
+        "needs": [
+          "schematic",
+          "breadboard"
+        ]
+      },
+      {
+        "text": "{export} saves a PNG or SVG image, optionally with the simulation results.",
+        "target": "export",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "This is your own copy: edit anything. **Reset** at the top of this panel restores the example as it was opened.",
+        "target": "content-reset"
+      }
+    ],
+    "tryIt": [
+      "Set V2 to 8V: now $V_A$ is below 8 V and the current in R2 reverses.",
+      "Hover node A while running and check KVL around the left loop."
+    ]
+  }
+}

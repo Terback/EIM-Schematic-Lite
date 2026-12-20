@@ -27,7 +27,17 @@
     "v0910": "node v0910.mjs http://localhost:4317/ output/v0910",
     "module-qa": "node module-qa.mjs http://localhost:4317/ output/module-qa mpu6050-module ad9833-module microsd-module esp-01s",
     "review-v094": "node review-v094.mjs http://localhost:4317/ ../review/v0.9.4",
-    "examples": "node examples.mjs http://localhost:4317/ output/examples"
+    "examples": "node examples.mjs http://localhost:4317/ output/examples",
+    "connectivity": "node connectivity.mjs http://localhost:4317/ output/connectivity",
+    "sim": "node sim.mjs http://localhost:4317/ output/sim",
+    "transient": "node transient.mjs http://localhost:4317/ output/transient",
+    "analog": "node analog.mjs http://localhost:4317/ output/analog",
+    "instruments-sim": "node instruments-sim.mjs http://localhost:4317/ output/instruments-sim",
+    "breadboard-sim": "node breadboard-sim.mjs http://localhost:4317/ output/breadboard-sim",
+    "ne555-sim": "node ne555-sim.mjs http://localhost:4317/ output/ne555-sim",
+    "results-export": "node results-export.mjs http://localhost:4317/ output/results-export",
+    "decisions": "node decisions.mjs http://localhost:4317/ output/decisions",
+    "compare": "node compare.mjs http://localhost:4317/ output/compare"
   },
   "devDependencies": {
     "playwright-core": "^1.66.0"

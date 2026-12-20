@@ -5,6 +5,9 @@ import { WireIndex } from '../../editor/geometry/junctions';
 import { pointKey } from '../../editor/geometry/snap';
 import type { AscFile } from './asc';
 import { LT_BY_KEY, ltTransform } from './symbols';
+import { UnionFind } from '../../sim/netlist/unionFind';
+
+export { UnionFind };
 
 /**
  * Connectivity of a source .asc file and of an imported document, as partitions of the same
@@ -22,31 +25,6 @@ import { LT_BY_KEY, ltTransform } from './symbols';
  * are one net; power symbols with the same value (GND) are one net. A pin lying on a wire's
  * interior with no wire ending there does NOT connect in the editor: reported as ambiguous.
  */
-
-class UnionFind {
-  private p = new Map<string, string>();
-  add(k: string) {
-    if (!this.p.has(k)) this.p.set(k, k);
-    return k;
-  }
-  find(k: string): string {
-    this.add(k);
-    let r = k;
-    while (this.p.get(r) !== r) r = this.p.get(r)!;
-    let c = k;
-    while (c !== r) {
-      const n = this.p.get(c)!;
-      this.p.set(c, r);
-      c = n;
-    }
-    return r;
-  }
-  union(a: string, b: string) {
-    const ra = this.find(a);
-    const rb = this.find(b);
-    if (ra !== rb) this.p.set(ra, rb);
-  }
-}
 
 /** Closed-segment test with exact integer / rational arithmetic (diagonal wires included). */
 function onClosedSegment(p: Point, a: Point, b: Point): boolean {

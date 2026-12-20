@@ -1,0 +1,290 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-18T20:23:21.347Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "c-V1-1",
+      "symbolId": "vsource_sine",
+      "name": "Sine Voltage Source",
+      "ref": "V1",
+      "value": "SINE 1 V 1 kHz",
+      "x": 100,
+      "y": 200,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-R1-2",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R1",
+      "value": "1k",
+      "x": 220,
+      "y": 100,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-C1-3",
+      "symbolId": "capacitor",
+      "name": "Capacitor",
+      "ref": "C1",
+      "value": "159n",
+      "x": 320,
+      "y": 200,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-PWR4-4",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR4",
+      "value": "GND",
+      "x": 100,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR5-5",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR5",
+      "value": "GND",
+      "x": 320,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    }
+  ],
+  "wires": [
+    {
+      "id": "w_mxtfr0u6j5jyw7f",
+      "a": {
+        "x": 100,
+        "y": 170
+      },
+      "b": {
+        "x": 100,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "c-V1-1",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u6x54xe7g",
+      "a": {
+        "x": 100,
+        "y": 100
+      },
+      "b": {
+        "x": 190,
+        "y": 100
+      },
+      "attach": {
+        "b": {
+          "component": "c-R1-2",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u6j9j0s7h",
+      "a": {
+        "x": 250,
+        "y": 100
+      },
+      "b": {
+        "x": 320,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "c-R1-2",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u6d9zhc7i",
+      "a": {
+        "x": 320,
+        "y": 100
+      },
+      "b": {
+        "x": 320,
+        "y": 170
+      },
+      "attach": {
+        "b": {
+          "component": "c-C1-3",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u6is6ni7j",
+      "a": {
+        "x": 320,
+        "y": 100
+      },
+      "b": {
+        "x": 400,
+        "y": 100
+      }
+    },
+    {
+      "id": "w_mxtfr0u6jc9va7k",
+      "a": {
+        "x": 100,
+        "y": 230
+      },
+      "b": {
+        "x": 100,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-V1-1",
+          "pin": "-"
+        },
+        "b": {
+          "component": "c-PWR4-4",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtfr0u6isuk07m",
+      "a": {
+        "x": 320,
+        "y": 230
+      },
+      "b": {
+        "x": 320,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-C1-3",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-PWR5-5",
+          "pin": "1"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [
+    {
+      "id": "t1",
+      "kind": "label",
+      "x": 400,
+      "y": 100,
+      "text": "VOUT",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t2",
+      "kind": "text",
+      "x": 480,
+      "y": 90,
+      "text": "RC low-pass filter",
+      "size": 13,
+      "rotation": 0,
+      "bold": true
+    },
+    {
+      "id": "t3",
+      "kind": "text",
+      "x": 480,
+      "y": 105,
+      "text": "Cut-off frequency fc = 1 / (2π R C) = 1 / (2π × 1k × 159 nF) ≈ 1.00 kHz. The input is 1 kHz, so",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t4",
+      "kind": "text",
+      "x": 480,
+      "y": 120,
+      "text": "the output is about 1/√2 of the input (−3 dB): 2 Vpp in → about 1.415 Vpp out, lagging by 45°.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t5",
+      "kind": "text",
+      "x": 480,
+      "y": 135,
+      "text": "Place cursors A and B on the peaks of Vin and Vout: Δt ≈ 125 µs = 45° of a 1 ms period.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t6",
+      "kind": "text",
+      "x": 480,
+      "y": 150,
+      "text": "Double-click V1 and try 100 Hz (almost all passes) or 10 kHz (strongly attenuated).",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    }
+  ],
+  "shapes": [],
+  "probes": [
+    {
+      "id": "probe-1",
+      "kind": "voltage",
+      "component": "c-V1-1",
+      "pin": "+",
+      "label": "Vin",
+      "color": "#2563eb"
+    },
+    {
+      "id": "probe-2",
+      "kind": "voltage",
+      "component": "c-C1-3",
+      "pin": "1",
+      "label": "Vout",
+      "color": "#dc2626"
+    }
+  ],
+  "simSetup": {
+    "analysis": "tran",
+    "stop": 0.01
+  }
+}

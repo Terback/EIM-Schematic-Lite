@@ -1,4 +1,4 @@
-import type { ComponentInstance, ReferenceImage, SchematicDoc, SymbolDef, TextItem, Theme } from '../../types';
+import type { ComponentInstance, InstrumentConfig, ReferenceImage, SchematicDoc, SymbolDef, TextItem, Theme } from '../../types';
 import {
   componentBodyTexts,
   componentLabels,
@@ -127,6 +127,25 @@ export interface SceneOptions {
   editor?: boolean;
   /** Editor-only: where PNG images are drawn from (cached object URLs); exports keep data URLs. */
   imageHref?: ImageHref;
+  /**
+   * Editor-only, while a simulation runs (V2): replacement body markup in symbol-local
+   * coordinates for an instance (a closed switch, a pressed button), or null for the definition's
+   * body. Exports never pass it.
+   */
+  simBody?: (c: ComponentInstance, sym: SymbolDef) => string | null;
+  /**
+   * Editor-only, while a simulation runs (V2): live instrument content. `config` overrides
+   * settings for the display and mode artwork (a reading), `display` replaces the display content
+   * (symbol-local markup; '' = blank, e.g. a supply switched off), `extra` is drawn after it.
+   */
+  simLive?: (c: ComponentInstance, sym: SymbolDef) => SimLive | null;
+}
+
+/** Live instrument content (see `SceneOptions.simLive`). */
+export interface SimLive {
+  config?: InstrumentConfig;
+  display?: string;
+  extra?: string;
 }
 
 export function renderComponent(c: ComponentInstance, sym: SymbolDef, o: SceneOptions, hl: boolean): string {
@@ -134,16 +153,23 @@ export function renderComponent(c: ComponentInstance, sym: SymbolDef, o: SceneOp
   const color = hl ? o.highlightColor! : t.symbol;
   const data = o.editor ? ` data-id="${c.id}"` : '';
   let s = `<g${data}>`;
-  let art = `<use href="#${defId(sym, instanceColor(c, sym))}" transform="${orientTransform(c)}" color="${color}"/>`;
+  const alt = o.simBody?.(c, sym) ?? null;
+  let art =
+    alt !== null
+      ? `<g transform="${orientTransform(c)}" color="${color}"><g fill="none" stroke="currentColor" stroke-width="${SYMBOL_STROKE}" stroke-linecap="round" stroke-linejoin="round">${alt}</g></g>`
+      : `<use href="#${defId(sym, instanceColor(c, sym))}" transform="${orientTransform(c)}" color="${color}"/>`;
   // Stretchable leads (v0.9.4): per instance, below the body.
   if (sym.physical?.leads) art = `<g transform="${orientTransform(c)}">${leadsMarkup(c, sym)}</g>` + art;
   if (sym.instrument) {
     // Mode artwork and the instance's display content, in symbol-local coordinates.
-    const layer = instrumentLayer(c, sym);
+    const live = o.simLive?.(c, sym) ?? null;
+    const ci = live?.config ? { ...c, config: { ...c.config, ...live.config } } : c;
+    const layer = instrumentLayer(ci, sym);
     art +=
       `<g transform="${orientTransform(c)}">` +
       (layer ? `<use href="#${layerDefId(sym, layer)}"/>` : '') +
-      instrumentDisplay(c, sym) +
+      (live?.display ?? instrumentDisplay(ci, sym)) +
+      (live?.extra ?? '') +
       '</g>';
     // Object opacity for the illustration only: terminals, labels and wires stay opaque.
     const op = componentConfig(c).opacity;
@@ -188,7 +214,8 @@ export function renderScene(doc: SchematicDoc, o: SceneOptions): string {
     const sym = used.get(c.symbolId)!;
     const col = instanceColor(c, sym);
     if (col && !variants.has(defId(sym, col))) variants.set(defId(sym, col), symbolDef(sym, col));
-    const layer = instrumentLayer(c, sym);
+    const live = o.simLive?.(c, sym)?.config;
+    const layer = instrumentLayer(live ? { ...c, config: { ...c.config, ...live } } : c, sym);
     if (layer) layers.set(c.symbolId, (layers.get(c.symbolId) ?? new Set()).add(layer));
   }
 

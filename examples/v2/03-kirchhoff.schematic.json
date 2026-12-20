@@ -1,0 +1,399 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-18T19:03:01.608Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "c-V1-1",
+      "symbolId": "vsource_dc",
+      "name": "DC Voltage Source",
+      "ref": "V1",
+      "value": "10V",
+      "x": 100,
+      "y": 220,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-R1-2",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R1",
+      "value": "1k",
+      "x": 200,
+      "y": 100,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-R3-3",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R3",
+      "value": "3k",
+      "x": 300,
+      "y": 220,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-R2-4",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R2",
+      "value": "2k",
+      "x": 400,
+      "y": 100,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-V2-5",
+      "symbolId": "vsource_dc",
+      "name": "DC Voltage Source",
+      "ref": "V2",
+      "value": "5V",
+      "x": 500,
+      "y": 220,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-PWR6-6",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR6",
+      "value": "GND",
+      "x": 100,
+      "y": 270,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR7-7",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR7",
+      "value": "GND",
+      "x": 300,
+      "y": 270,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR8-8",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR8",
+      "value": "GND",
+      "x": 500,
+      "y": 270,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    }
+  ],
+  "wires": [
+    {
+      "id": "w_mxtcvpwkq3zmj13",
+      "a": {
+        "x": 100,
+        "y": 190
+      },
+      "b": {
+        "x": 100,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "c-V1-1",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwkyblbz14",
+      "a": {
+        "x": 100,
+        "y": 100
+      },
+      "b": {
+        "x": 170,
+        "y": 100
+      },
+      "attach": {
+        "b": {
+          "component": "c-R1-2",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwk05dw315",
+      "a": {
+        "x": 230,
+        "y": 100
+      },
+      "b": {
+        "x": 300,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "c-R1-2",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwki34sa17",
+      "a": {
+        "x": 300,
+        "y": 100
+      },
+      "b": {
+        "x": 370,
+        "y": 100
+      },
+      "attach": {
+        "b": {
+          "component": "c-R2-4",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwk1l7yf16",
+      "a": {
+        "x": 300,
+        "y": 100
+      },
+      "b": {
+        "x": 300,
+        "y": 190
+      },
+      "attach": {
+        "b": {
+          "component": "c-R3-3",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwk93zoo18",
+      "a": {
+        "x": 430,
+        "y": 100
+      },
+      "b": {
+        "x": 500,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "c-R2-4",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwkhq8yp19",
+      "a": {
+        "x": 500,
+        "y": 100
+      },
+      "b": {
+        "x": 500,
+        "y": 190
+      },
+      "attach": {
+        "b": {
+          "component": "c-V2-5",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwkonk5o1a",
+      "a": {
+        "x": 100,
+        "y": 250
+      },
+      "b": {
+        "x": 100,
+        "y": 270
+      },
+      "attach": {
+        "a": {
+          "component": "c-V1-1",
+          "pin": "-"
+        },
+        "b": {
+          "component": "c-PWR6-6",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwk25jrx1c",
+      "a": {
+        "x": 300,
+        "y": 250
+      },
+      "b": {
+        "x": 300,
+        "y": 270
+      },
+      "attach": {
+        "a": {
+          "component": "c-R3-3",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-PWR7-7",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwkka3er1e",
+      "a": {
+        "x": 500,
+        "y": 250
+      },
+      "b": {
+        "x": 500,
+        "y": 270
+      },
+      "attach": {
+        "a": {
+          "component": "c-V2-5",
+          "pin": "-"
+        },
+        "b": {
+          "component": "c-PWR8-8",
+          "pin": "1"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [
+    {
+      "id": "t1",
+      "kind": "label",
+      "x": 300,
+      "y": 100,
+      "text": "A",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t2",
+      "kind": "text",
+      "x": 600,
+      "y": 90,
+      "text": "Kirchhoff's laws",
+      "size": 13,
+      "rotation": 0,
+      "bold": true
+    },
+    {
+      "id": "t3",
+      "kind": "text",
+      "x": 600,
+      "y": 105,
+      "text": "Two sources feed node A. Node equation: (10 − VA)/1k + (5 − VA)/2k = VA/3k → VA = 6.818 V.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t4",
+      "kind": "text",
+      "x": 600,
+      "y": 120,
+      "text": "KCL at A: the current R1 brings in leaves through R3 and R2 (I1 = I2 + I3). Because VA > 5 V,",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t5",
+      "kind": "text",
+      "x": 600,
+      "y": 135,
+      "text": "R2 carries current from A INTO the + terminal of V2. KVL around V1, R1, R3: 10 − I1·1k − VA = 0.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t6",
+      "kind": "text",
+      "x": 600,
+      "y": 150,
+      "text": "Change V2 to 10V and watch every reading update.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    }
+  ],
+  "shapes": [],
+  "probes": [
+    {
+      "id": "probe-1",
+      "kind": "voltage",
+      "component": "c-R3-3",
+      "pin": "1",
+      "label": "V(A)",
+      "color": "#2563eb"
+    },
+    {
+      "id": "probe-2",
+      "kind": "current",
+      "component": "c-R1-2",
+      "label": "I1",
+      "color": "#dc2626"
+    },
+    {
+      "id": "probe-3",
+      "kind": "current",
+      "component": "c-R2-4",
+      "label": "I2",
+      "color": "#16a34a"
+    },
+    {
+      "id": "probe-4",
+      "kind": "current",
+      "component": "c-R3-3",
+      "label": "I3",
+      "color": "#9333ea"
+    }
+  ]
+}

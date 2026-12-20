@@ -1,0 +1,784 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-18T20:41:56.934Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "c-BT1-1",
+      "symbolId": "battery",
+      "name": "Battery",
+      "ref": "BT1",
+      "value": "9V",
+      "x": 100,
+      "y": 200,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-R1-2",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R1",
+      "value": "1k",
+      "x": 200,
+      "y": 200,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-V2-3",
+      "symbolId": "vsource_dc",
+      "name": "DC Voltage Source",
+      "ref": "V2",
+      "value": "5V",
+      "x": 340,
+      "y": 200,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-D1-4",
+      "symbolId": "led",
+      "name": "LED",
+      "ref": "D1",
+      "value": "Red",
+      "x": 440,
+      "y": 200,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-V3-5",
+      "symbolId": "vsource_dc",
+      "name": "DC Voltage Source",
+      "ref": "V3",
+      "value": "5V",
+      "x": 580,
+      "y": 200,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-SW1-6",
+      "symbolId": "switch_spst",
+      "name": "SPST Switch",
+      "ref": "SW1",
+      "value": "",
+      "x": 680,
+      "y": 100,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-R3-7",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R3",
+      "value": "10k",
+      "x": 780,
+      "y": 200,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-R5-8",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R5",
+      "value": "10k",
+      "x": 860,
+      "y": 200,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-V4-9",
+      "symbolId": "vsource_dc",
+      "name": "DC Voltage Source",
+      "ref": "V4",
+      "value": "5V",
+      "x": 980,
+      "y": 200,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-R4-10",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R4",
+      "value": "10k",
+      "x": 1080,
+      "y": 100,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-TH1-11",
+      "symbolId": "thermistor",
+      "name": "Thermistor",
+      "ref": "TH1",
+      "value": "NTC 10k",
+      "x": 1180,
+      "y": 200,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-PWR12-12",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR12",
+      "value": "GND",
+      "x": 340,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR13-13",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR13",
+      "value": "GND",
+      "x": 440,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR14-14",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR14",
+      "value": "GND",
+      "x": 580,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR15-15",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR15",
+      "value": "GND",
+      "x": 980,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR16-16",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR16",
+      "value": "GND",
+      "x": 1180,
+      "y": 260,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    }
+  ],
+  "wires": [
+    {
+      "id": "w_mxtgexmpmcs315p",
+      "a": {
+        "x": 100,
+        "y": 170
+      },
+      "b": {
+        "x": 100,
+        "y": 130
+      },
+      "attach": {
+        "a": {
+          "component": "c-BT1-1",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "w_mxtgexmp4fr795q",
+      "a": {
+        "x": 100,
+        "y": 130
+      },
+      "b": {
+        "x": 200,
+        "y": 130
+      }
+    },
+    {
+      "id": "w_mxtgexmpr5n275r",
+      "a": {
+        "x": 200,
+        "y": 130
+      },
+      "b": {
+        "x": 200,
+        "y": 170
+      },
+      "attach": {
+        "b": {
+          "component": "c-R1-2",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtgexmployy95s",
+      "a": {
+        "x": 200,
+        "y": 230
+      },
+      "b": {
+        "x": 200,
+        "y": 260
+      },
+      "attach": {
+        "a": {
+          "component": "c-R1-2",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w_mxtgexmpx8wdw5t",
+      "a": {
+        "x": 200,
+        "y": 260
+      },
+      "b": {
+        "x": 100,
+        "y": 260
+      }
+    },
+    {
+      "id": "w_mxtgexmpyycah5u",
+      "a": {
+        "x": 100,
+        "y": 260
+      },
+      "b": {
+        "x": 100,
+        "y": 230
+      },
+      "attach": {
+        "b": {
+          "component": "c-BT1-1",
+          "pin": "-"
+        }
+      }
+    },
+    {
+      "id": "w_mxtgexmp3cgjv5v",
+      "a": {
+        "x": 100,
+        "y": 130
+      },
+      "b": {
+        "x": 60,
+        "y": 130
+      }
+    },
+    {
+      "id": "w_mxtgexmpeq53d5w",
+      "a": {
+        "x": 60,
+        "y": 130
+      },
+      "b": {
+        "x": 60,
+        "y": 260
+      }
+    },
+    {
+      "id": "w_mxtgexmpbhf0i5x",
+      "a": {
+        "x": 60,
+        "y": 260
+      },
+      "b": {
+        "x": 100,
+        "y": 260
+      }
+    },
+    {
+      "id": "w_mxtgexmpoc87y5y",
+      "a": {
+        "x": 340,
+        "y": 170
+      },
+      "b": {
+        "x": 340,
+        "y": 120
+      },
+      "attach": {
+        "a": {
+          "component": "c-V2-3",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "w_mxtgexmp7c90q5z",
+      "a": {
+        "x": 340,
+        "y": 120
+      },
+      "b": {
+        "x": 440,
+        "y": 120
+      }
+    },
+    {
+      "id": "w_mxtgexmpzd86i60",
+      "a": {
+        "x": 440,
+        "y": 120
+      },
+      "b": {
+        "x": 440,
+        "y": 170
+      },
+      "attach": {
+        "b": {
+          "component": "c-D1-4",
+          "pin": "A"
+        }
+      }
+    },
+    {
+      "id": "w_mxtgexmp3z9bg61",
+      "a": {
+        "x": 340,
+        "y": 230
+      },
+      "b": {
+        "x": 340,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-V2-3",
+          "pin": "-"
+        },
+        "b": {
+          "component": "c-PWR12-12",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtgexmpe8mnb63",
+      "a": {
+        "x": 440,
+        "y": 230
+      },
+      "b": {
+        "x": 440,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-D1-4",
+          "pin": "K"
+        },
+        "b": {
+          "component": "c-PWR13-13",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtgexmp8vngd65",
+      "a": {
+        "x": 580,
+        "y": 170
+      },
+      "b": {
+        "x": 580,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "c-V3-5",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "w_mxtgexmpfald066",
+      "a": {
+        "x": 580,
+        "y": 100
+      },
+      "b": {
+        "x": 650,
+        "y": 100
+      },
+      "attach": {
+        "b": {
+          "component": "c-SW1-6",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtgexmpby2g967",
+      "a": {
+        "x": 710,
+        "y": 100
+      },
+      "b": {
+        "x": 780,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "c-SW1-6",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w_mxtgexmp00bxk68",
+      "a": {
+        "x": 780,
+        "y": 100
+      },
+      "b": {
+        "x": 780,
+        "y": 140
+      }
+    },
+    {
+      "id": "w_mxtgexmpu5v5u6e",
+      "a": {
+        "x": 780,
+        "y": 140
+      },
+      "b": {
+        "x": 780,
+        "y": 170
+      },
+      "attach": {
+        "b": {
+          "component": "c-R3-7",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtgexmpszv6t69",
+      "a": {
+        "x": 780,
+        "y": 230
+      },
+      "b": {
+        "x": 780,
+        "y": 260
+      },
+      "attach": {
+        "a": {
+          "component": "c-R3-7",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w_mxtgexmppp5ql6a",
+      "a": {
+        "x": 780,
+        "y": 260
+      },
+      "b": {
+        "x": 860,
+        "y": 260
+      }
+    },
+    {
+      "id": "w_mxtgexmpp6y4p6b",
+      "a": {
+        "x": 860,
+        "y": 260
+      },
+      "b": {
+        "x": 860,
+        "y": 230
+      },
+      "attach": {
+        "b": {
+          "component": "c-R5-8",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w_mxtgexmp7fo6w6c",
+      "a": {
+        "x": 860,
+        "y": 170
+      },
+      "b": {
+        "x": 860,
+        "y": 140
+      },
+      "attach": {
+        "a": {
+          "component": "c-R5-8",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtgexmp84ey66d",
+      "a": {
+        "x": 860,
+        "y": 140
+      },
+      "b": {
+        "x": 780,
+        "y": 140
+      }
+    },
+    {
+      "id": "w_mxtgexmp4o3z86f",
+      "a": {
+        "x": 580,
+        "y": 230
+      },
+      "b": {
+        "x": 580,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-V3-5",
+          "pin": "-"
+        },
+        "b": {
+          "component": "c-PWR14-14",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtgexmpx1mh56h",
+      "a": {
+        "x": 980,
+        "y": 170
+      },
+      "b": {
+        "x": 980,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "c-V4-9",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "w_mxtgexmpo1cyb6i",
+      "a": {
+        "x": 980,
+        "y": 100
+      },
+      "b": {
+        "x": 1050,
+        "y": 100
+      },
+      "attach": {
+        "b": {
+          "component": "c-R4-10",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtgexmphdxeh6j",
+      "a": {
+        "x": 1110,
+        "y": 100
+      },
+      "b": {
+        "x": 1180,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "c-R4-10",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w_mxtgexmpyc49m6k",
+      "a": {
+        "x": 1180,
+        "y": 100
+      },
+      "b": {
+        "x": 1180,
+        "y": 170
+      },
+      "attach": {
+        "b": {
+          "component": "c-TH1-11",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtgexmpin7np6l",
+      "a": {
+        "x": 980,
+        "y": 230
+      },
+      "b": {
+        "x": 980,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-V4-9",
+          "pin": "-"
+        },
+        "b": {
+          "component": "c-PWR15-15",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtgexmpgdfdl6n",
+      "a": {
+        "x": 1180,
+        "y": 230
+      },
+      "b": {
+        "x": 1180,
+        "y": 260
+      },
+      "attach": {
+        "a": {
+          "component": "c-TH1-11",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-PWR16-16",
+          "pin": "1"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [
+    {
+      "id": "t1",
+      "kind": "text",
+      "x": 100,
+      "y": 360,
+      "text": "Common mistakes (each circuit is checked on its own)",
+      "size": 13,
+      "rotation": 0,
+      "bold": true
+    },
+    {
+      "id": "t2",
+      "kind": "text",
+      "x": 100,
+      "y": 375,
+      "text": "a) A wire straight across the battery: error, that circuit is not simulated.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t3",
+      "kind": "text",
+      "x": 100,
+      "y": 390,
+      "text": "b) An LED with no series resistor: it draws far more than 30 mA (warning).",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t4",
+      "kind": "text",
+      "x": 100,
+      "y": 405,
+      "text": "c) With SW1 open, R3 and R5 are connected to nothing that sets their voltage: floating (warning). Close SW1.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t5",
+      "kind": "text",
+      "x": 100,
+      "y": 420,
+      "text": "d) The thermistor has no simulation model: its circuit is not simulated (error).",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t6",
+      "kind": "text",
+      "x": 100,
+      "y": 435,
+      "text": "Fix them one by one and watch the messages in the simulation panel disappear.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    }
+  ],
+  "shapes": []
+}

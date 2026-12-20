@@ -14,9 +14,10 @@ import { deleteCustomSymbol } from '../../library/custom/storage';
 import type { SymbolDef } from '../../types';
 import { IMAGE_ACCEPT } from '../../editor/images/loadImage';
 import { insertImageFile } from '../../editor/images/imageActions';
+import { storageKey } from '../../persistence/storageKeys';
 
 // v0.9.7 resizable sidebar: width in CSS px, remembered per browser (never in projects).
-const WIDTH_KEY = 'schematic-lite:sidebar-width';
+const WIDTH_KEY = storageKey('sidebar-width');
 export const SIDEBAR_DEFAULT_W = 300;
 export const SIDEBAR_MIN_W = 200;
 export const SIDEBAR_MAX_W = 520;
@@ -43,7 +44,7 @@ function saveWidth(w: number) {
 }
 
 // v0.9.8 Library Display Size: tile icon / name size, remembered per browser (never in projects).
-const SIZE_KEY = 'schematic-lite:library-size';
+const SIZE_KEY = storageKey('library-size');
 export type LibrarySize = 'compact' | 'standard' | 'large';
 /** icon px, name px, grid column minimum px (Standard and Large give 3 columns at 300 px). */
 export const LIBRARY_SIZES: Record<LibrarySize, { label: string; icon: number; name: number; col: number }> = {

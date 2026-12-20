@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { playbackAllows, playbackLocked } from '../sim/playback/lock';
 import type {
   Clipboard,
   Point,
@@ -15,6 +16,7 @@ import type { Hit } from '../editor/geometry/hitTest';
 import type { ShapeHandle, ShapePreset } from '../editor/geometry/shapes';
 import type { JumperRoute } from '../editor/geometry/jumperPath';
 import type { SnapGuide } from '../editor/geometry/smartSnap';
+import type { NetAnchor } from '../sim/netlist/query';
 
 export type JumperMode = 'quick' | 'continuous';
 export type { WireType } from '../editor/tools/wireType';
@@ -22,6 +24,7 @@ import type { WireType } from '../editor/tools/wireType';
 import { resolveSymbol } from '../library/registry';
 import { GRID } from '../editor/geometry/snap';
 import { pruneNoConnects } from '../editor/tools/noConnect';
+import { pruneProbes } from '../sim/probes';
 import { pruneMounts } from '../editor/tools/breadboard';
 import { pruneImages } from '../editor/images/images';
 
@@ -67,7 +70,9 @@ export type ToolState =
    * Editing the stretchable leads of part `id` (v0.9.4): its lead tips show handles. `drag`: a
    * tip is being dragged (mouse only; commits on release, `orig` = the document before).
    */
-  | { kind: 'leads'; id: string; drag?: { pin: string; orig: SchematicDoc } };
+  | { kind: 'leads'; id: string; drag?: { pin: string; orig: SchematicDoc } }
+  /** V2: pin / unpin simulation probes with each click (Esc ends). Probes are document data. */
+  | { kind: 'probe' };
 
 export type Dialog =
   | null
@@ -99,6 +104,10 @@ export type Dialog =
   | { type: 'bom-refresh'; id: string; conflicts: number }
   /** LTspice import summary: the chosen file's bytes, or why it could not be read. */
   | { type: 'import-ltspice'; fileName: string; bytes?: Uint8Array; error?: string }
+  /** V2 M7: experiment templates (read-only; starting one opens a copy). */
+  | { type: 'experiments' }
+  | { type: 'examples' }
+  | { type: 'share' }
   | { type: 'help' };
 
 /** Right-click menu for annotation shapes (screen coordinates inside the canvas). */
@@ -182,6 +191,13 @@ export interface EditorState {
   angleSnap: boolean;
   /** Last region chosen for Selected Region export (world units; session only, not saved). */
   exportRegion: Rect | null;
+  /**
+   * V2: the highlighted electrical net, anchored to a stable object id (session only, never saved;
+   * re-resolved after every edit, drawn in the overlay only).
+   */
+  netHighlight: NetAnchor | null;
+  /** V2: the Connections panel (connectivity diagnostics) is open. Session only. */
+  connectionsOpen: boolean;
 
   // ── actions ──
   getSym: GetSym;
@@ -228,6 +244,8 @@ export interface EditorState {
   setAngleSnap: (on: boolean) => void;
   setJumperMode: (m: JumperMode) => void;
   setExportRegion: (r: Rect | null) => void;
+  setNetHighlight: (a: NetAnchor | null) => void;
+  setConnectionsOpen: (open: boolean) => void;
 }
 
 let toastId = 0;
@@ -240,6 +258,16 @@ export const DEFAULT_SETTINGS: Settings = {
   gridStyle: 'dots',
   gridOpacity: 1,
 };
+
+/**
+ * V2 embeds: a guard that can refuse a commit (read-only embed modes, `share/embed.ts`). Absent in
+ * the normal application, so editing is unchanged there.
+ */
+let commitGuard: ((next: SchematicDoc, prev: SchematicDoc) => boolean) | null = null;
+// V2 Simulation Playback: while a run is replayed the drawing is locked (sim/playback/lock.ts).
+export function setCommitGuard(g: typeof commitGuard) {
+  commitGuard = g;
+}
 
 export const useEditor = create<EditorState>((set, get) => ({
   doc: emptyDoc(),
@@ -278,6 +306,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   jumperMode: 'quick',
   angleSnap: true,
   exportRegion: null,
+  netHighlight: null,
+  connectionsOpen: false,
 
   getSym: (id) => resolveSymbol(id, get().doc.symbols, get().officialLibrary, get().customLibrary),
   placeSym: (id) => resolveSymbol(id, get().officialLibrary, get().doc.symbols, get().customLibrary),
@@ -285,20 +315,25 @@ export const useEditor = create<EditorState>((set, get) => ({
   commit: (next, base) =>
     set((s) => {
       const prev = base ?? s.doc;
+      // A refused edit also undoes its live preview (the document before the operation).
+      if ((commitGuard && !commitGuard(next, prev)) || !playbackAllows(next, prev)) return prev === s.doc ? {} : { doc: prev };
       // No Connect markers stay consistent in the same undo step: a marker whose pin got a wire
       // (or whose component was deleted) is removed here, whatever operation caused it.
       // Breadboard attachments likewise: a part stays mounted only while all its pins sit in holes
       // of its board; annotation attachments end with their board.
       const sym = (id: string) => resolveSymbol(id, next.symbols, s.officialLibrary, s.customLibrary);
       // Image data no image uses any more is dropped (undo restores it with the older snapshot).
-      const doc = pruneImages(pruneMounts(pruneNoConnects(next, sym), sym));
+      // V2 pinned probes on deleted parts / pins go in the same step.
+      const doc = pruneProbes(pruneImages(pruneMounts(pruneNoConnects(next, sym), sym)), sym);
       if (prev === doc) return {};
       return { doc, past: [...s.past, prev].slice(-HISTORY_LIMIT), future: [], dirty: true };
     }),
-  setDocTransient: (doc) => set({ doc }),
+  setDocTransient: (doc) => {
+    if (playbackAllows(doc, get().doc)) set({ doc });
+  },
   undo: () =>
     set((s) => {
-      if (!s.past.length || s.tool.kind === 'move') return {};
+      if (!s.past.length || s.tool.kind === 'move' || playbackLocked()) return {};
       const prev = s.past[s.past.length - 1];
       return {
         doc: prev,
@@ -310,7 +345,7 @@ export const useEditor = create<EditorState>((set, get) => ({
     }),
   redo: () =>
     set((s) => {
-      if (!s.future.length || s.tool.kind === 'move') return {};
+      if (!s.future.length || s.tool.kind === 'move' || playbackLocked()) return {};
       const next = s.future[0];
       return {
         doc: next,
@@ -329,6 +364,7 @@ export const useEditor = create<EditorState>((set, get) => ({
       selection: [],
       hover: null,
       tool: { kind: 'select' },
+      netHighlight: null,
       dirty: opts?.dirty ?? false,
       fileName: opts?.fileName ?? null,
     }),
@@ -378,6 +414,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   setAngleSnap: (angleSnap) => set({ angleSnap }),
   setJumperMode: (jumperMode) => set({ jumperMode }),
   setExportRegion: (exportRegion) => set({ exportRegion }),
+  setNetHighlight: (netHighlight) => set({ netHighlight }),
+  setConnectionsOpen: (connectionsOpen) => set({ connectionsOpen }),
 }));
 
 function existsIn(doc: SchematicDoc, id: string): boolean {

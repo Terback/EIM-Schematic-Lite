@@ -1,0 +1,370 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-19T09:03:38.382Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "s:c-V1-1",
+      "symbolId": "vsource_sine",
+      "name": "Sine Voltage Source",
+      "ref": "V1",
+      "value": "SINE 10 V 50 Hz",
+      "x": 100,
+      "y": 220,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true,
+      "config": {
+        "wave": {
+          "amplitude": 10,
+          "frequency": 50
+        }
+      }
+    },
+    {
+      "id": "s:c-D1-2",
+      "symbolId": "diode",
+      "name": "Diode",
+      "ref": "D1",
+      "value": "1N4001",
+      "x": 220,
+      "y": 100,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-C1-3",
+      "symbolId": "capacitor_pol",
+      "name": "Polarized Capacitor",
+      "ref": "C1",
+      "value": "100u",
+      "x": 340,
+      "y": 220,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-RL-4",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "RL",
+      "value": "1k",
+      "x": 440,
+      "y": 220,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-PWR5-5",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR5",
+      "value": "GND",
+      "x": 100,
+      "y": 270,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "s:c-PWR6-6",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR6",
+      "value": "GND",
+      "x": 340,
+      "y": 270,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "s:c-PWR7-7",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR7",
+      "value": "GND",
+      "x": 440,
+      "y": 270,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    }
+  ],
+  "wires": [
+    {
+      "id": "s:w_mxu6wr4h2p96j3f",
+      "a": {
+        "x": 100,
+        "y": 190
+      },
+      "b": {
+        "x": 100,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-V1-1",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu6wr4hb4rf33g",
+      "a": {
+        "x": 100,
+        "y": 100
+      },
+      "b": {
+        "x": 190,
+        "y": 100
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-D1-2",
+          "pin": "A"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu6wr4hn7quw3h",
+      "a": {
+        "x": 250,
+        "y": 100
+      },
+      "b": {
+        "x": 340,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-D1-2",
+          "pin": "K"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu6wr4hfohic3k",
+      "a": {
+        "x": 340,
+        "y": 100
+      },
+      "b": {
+        "x": 440,
+        "y": 100
+      }
+    },
+    {
+      "id": "s:w_mxu6wr4h8pmd13i",
+      "a": {
+        "x": 440,
+        "y": 100
+      },
+      "b": {
+        "x": 440,
+        "y": 190
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-RL-4",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu6wr4hqxvxk3j",
+      "a": {
+        "x": 340,
+        "y": 100
+      },
+      "b": {
+        "x": 340,
+        "y": 190
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-C1-3",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu6wr4h3yn6e3l",
+      "a": {
+        "x": 100,
+        "y": 250
+      },
+      "b": {
+        "x": 100,
+        "y": 270
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-V1-1",
+          "pin": "-"
+        },
+        "b": {
+          "component": "s:c-PWR5-5",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu6wr4h63een3n",
+      "a": {
+        "x": 340,
+        "y": 250
+      },
+      "b": {
+        "x": 340,
+        "y": 270
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-C1-3",
+          "pin": "2"
+        },
+        "b": {
+          "component": "s:c-PWR6-6",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu6wr4hud3623p",
+      "a": {
+        "x": 440,
+        "y": 250
+      },
+      "b": {
+        "x": 440,
+        "y": 270
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-RL-4",
+          "pin": "2"
+        },
+        "b": {
+          "component": "s:c-PWR7-7",
+          "pin": "1"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [],
+  "shapes": [],
+  "probes": [
+    {
+      "id": "s:probe-1",
+      "kind": "voltage",
+      "component": "s:c-V1-1",
+      "pin": "+",
+      "label": "Vin",
+      "color": "#2563eb"
+    },
+    {
+      "id": "s:probe-2",
+      "kind": "voltage",
+      "component": "s:c-RL-4",
+      "pin": "1",
+      "label": "Vout",
+      "color": "#dc2626"
+    },
+    {
+      "id": "s:probe-3",
+      "kind": "current",
+      "component": "s:c-D1-2",
+      "label": "I(D1)",
+      "color": "#16a34a"
+    }
+  ],
+  "simSetup": {
+    "analysis": "tran",
+    "stop": 0.1
+  },
+  "explanation": {
+    "title": "Half-Wave Rectifier",
+    "body": "## Objective\nTurn an AC voltage into DC with one diode and a smoothing capacitor.\n\n## Principle\nThe diode conducts only when the input is higher than the capacitor voltage plus its forward drop. Near each positive peak it recharges $C_1$ in a short current pulse; between peaks $C_1$ supplies the load alone and its voltage falls. The ripple is about\n\n$$V_{ripple} \\approx \\frac{I_{load}}{f\\,C}$$\n\n## Substitution\nPeak input 10 V, so $V_{out,max} \\approx 10\\ \\mathrm{V} - V_D$. With $I_{load} \\approx 8.5\\ \\mathrm{V} / 1\\ \\mathrm{k\\Omega} = 8.5\\ \\mathrm{mA}$, $f = 50\\ \\mathrm{Hz}$, $C = 100\\ \\mathrm{\\mu F}$:\n\n$$V_{ripple} \\approx \\frac{8.5\\ \\mathrm{mA}}{50\\ \\mathrm{Hz} \\cdot 100\\ \\mathrm{\\mu F}} = 1.7\\ \\mathrm{V}$$\n\n## Theory and simulation\n- $V_{out,max}$: simulated **9.280 V**, so the diode drops about 0.72 V at the peak\n- Ripple: estimate 1.7 V, simulated **1.509 Vpp**\n- Diode current peak: simulated **157.5 mA**, much more than the 8.5 mA load\n\nThe estimate assumes the capacitor discharges for the whole period; in fact the diode recharges it before the period ends, so the real ripple is smaller.",
+    "guide": [
+      {
+        "text": "Press {run} to simulate. This example is set to **Transient**: the waveforms of the probes open in the waveform viewer.",
+        "target": "sim-run",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "The analysis selector next to Run switches between **DC** and **Transient**. {setup} sets the run time.",
+        "target": "sim-analysis",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "While the simulation runs, hover any pin or wire to read its voltage. Press {stop} to return to editing.",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "To measure somewhere else, choose {probe} and click a pin (voltage) or a part (current). Click the probe again to remove it.",
+        "target": "probe-tool",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "On the breadboard, each column of five holes (A–E, F–J) is one metal strip, and each rail row is one strip. Drag a part to another column and run again to see what changes.",
+        "needs": [
+          "breadboard"
+        ]
+      },
+      {
+        "text": "With both drawings open, **More → Compare schematic ↔ breadboard** checks that the build matches the schematic.",
+        "target": "more-menu",
+        "needs": [
+          "schematic",
+          "breadboard"
+        ]
+      },
+      {
+        "text": "{export} saves a PNG or SVG image, optionally with the simulation results.",
+        "target": "export",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "This is your own copy: edit anything. **Reset** at the top of this panel restores the example as it was opened.",
+        "target": "content-reset"
+      }
+    ],
+    "tryIt": [
+      "Change C1 to 470u: the ripple shrinks and the diode current pulses become taller and shorter.",
+      "Delete C1: the output is a pure half-wave.",
+      "Change RL to 470: more load current, more ripple."
+    ]
+  }
+}

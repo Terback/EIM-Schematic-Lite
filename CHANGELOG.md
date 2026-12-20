@@ -3,6 +3,406 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [2.0.0] - 2026-12-19 — EEDraw V2.0 Public Beta
+
+**EEDraw by EIM Technology** — *Draw. Build. Simulate. Learn.* The public beta of V2 (the app is
+labelled Beta; the tag is `v2.0.0` because the website workflow deploys only `vX.Y.Z` tags).
+
+### Release
+- New product name **EEDraw**, with the attribution **by EIM Technology** under it in the toolbar
+  (EIM logo and the Beta badge kept), page title "EEDraw – Circuit Design & Simulation | EIM
+  Technology", tagline "Draw. Build. Simulate. Learn." in Help / About, the embed bar and the
+  Share dialog. Exports stay clean (no watermark). File format id, saved `app` field, storage keys,
+  component ids and the website addresses are unchanged, so V1 projects, autosave, preferences
+  and My Library carry over.
+- Toolbar fits 1000–1280 px windows: below 1280 px Share / Export / Run show their icons only
+  (titles and labels for assistive technology kept); tool buttons are 34 px wide from 1000 to
+  1180 px (38 px from 1180 px).
+- Everything below (V2 milestones 1–7, examples, Share / Embed, IC library, Playback, MEGO Dual,
+  physical inductors) is part of this release.
+
+### V2 development history
+
+### V2: MEGO Dual, physical inductors, Zoolark common ground (local, not deployed)
+- **MEGO Dual mounts directly on the breadboard power rails,** like MEGO (seating, snapping and
+  rail connections automatic). The TL072 breadboard examples now seat it at the right end of the
+  board (+12 V on TN, COM on TP / BN, −12 V on BP) instead of four external power wires; readings
+  unchanged. External wiring remains fully supported with identical results.
+- **MEGO Dual simulation:** +VCC 0 … +12 V and −VCC −12 … 0 V (EIM documentation) around one
+  common COM (both GND terminals), each output with its own On / Off; voltages set in the
+  simulation panel (undoable), readings per output, DC and transient, playback, compare, results
+  export. Ideal outputs: no current limit is documented, so none is simulated (info note). Found
+  by "dual / bipolar / split supply" and similar searches.
+- **Axial and radial inductors** in the Breadboard Library (µH / mH / H, stretchable leads), using
+  the schematic inductor's model; RL / RLC circuits on a breadboard match the schematic.
+- **TL072 examples on ±12 V** (inverting −4.7, non-inverting 5.7) now have a breadboard build with
+  MEGO Dual, the TL072 DIP-8 and Zoolark.
+- **Zoolark ground:** generated examples and experiments use one black GND lead per Zoolark (its
+  GND pins are common inside); redundant ground wires removed, results unchanged. Projects with
+  several GND wires keep working.
+
+### V2: IC library, Simulation Playback, polish (local, not deployed)
+- **IC library:** LM358, MCP6002, TL072, LM311 and NE555 each as schematic symbol, functional block
+  and DIP-8 package from one device definition (Properties → Representation keeps wires). New
+  models: MCP6002 (rail-to-rail), TL072 (TL07xC), LM311 open-collector comparator with separate
+  emitter, pull-up warning and balance / strobe not simulated. Dedicated NE555 DIP-8.
+- **Simulation Playback:** replay a finished transient run in the Waveforms panel (Play, Pause,
+  Stop, Restart, Loop, 0.1–2×, timeline) with LEDs, instruments, Zoolark screen and the waveform
+  playhead in step; editing is locked while it plays and restored on Stop or at the end.
+- **Fixes:** the run auto-fit never interrupts a drag or a user action; Compare explains a missing
+  view and offers canvas / file / practice experiment instead of listing every part as unmatched;
+  instrument rows with the same reference in both views are labelled; probe tags no longer cover
+  each other; the NE555 state badge no longer covers its pin names.
+
+### V2: LM358 dual op-amp (local, not deployed)
+- **LM358** in the Standard Library (one symbol per amplifier; Properties → Amplifier A / B,
+  shared supply pins 8 / 4) and in the Breadboard Library as a DIP-8 that seats like every DIP-8
+  (a Generic DIP-8 valued LM358 is the same part). TI datasheet pinout.
+- Simulation (DC and transient) of both amplifiers at once on single or dual supplies, with probes
+  and MEGO / VEGO / Zoolark: output swing up to VCC − 1.5 V (not rail-to-rail), input common-mode
+  range 0 … VCC − 1.5 V (limited, with a warning outside), supply 3–32 V, current limits,
+  quiescent current also for an unused amplifier. Offset, bias currents, noise and phase reversal
+  are not modelled.
+- Compare schematic ↔ breadboard: units A / B are matched to the amplifiers of one package by
+  their connections; swapped inputs, missing supply connections (reported once) and wrong
+  connections are found; simulation comparison works for LM358 builds.
+- Four new examples with schematic, breadboard build, explanation and guide: LM358 Voltage
+  Follower, Inverting Amplifier, Non-Inverting Amplifier and Voltage Comparator.
+
+### V2: Examples, explanations, Share and Embed (local release candidate, not deployed)
+- **Examples…** (More menu, next to Experiments, which are unchanged): 25 practice examples, 8 of
+  them flagship (Voltage Divider, Potentiometer LED Dimmer, RC Charging and Discharging, RC
+  Low-Pass Filter, Half-Wave Rectifier, BJT LED Switch, Op-Amp Inverting Amplifier, NE555
+  Astable). Compact list with search, category filter, DC / Transient badges and per-row
+  **Schematic / Breadboard / Explanation** checkboxes (any non-empty combination). Opens an
+  untitled, editable copy (schematic left, breadboard right, fitted); **Reset** restores it;
+  unsaved work: Save and Open / Discard and Open / Cancel. Examples without a breadboard build say
+  why (rectifier: input beyond Zoolark's ±4 V; op-amps: no DIP op-amp model; RL / RLC: no
+  breadboard inductor; others: no build made yet). Every example is
+  checked in all view combinations, for no connection between its two drawings, and for M7
+  equivalence (`docs/v2/EXAMPLE_LIBRARY.md`).
+- **Explanation panel** beside the canvas (never over it; collapsible): objective, principle,
+  formulas (MathJax), substitution, theory vs simulation; **Quick guide** with the application's
+  own icons, Previous / Next and the control highlighted, adapted to the opened views; **Try it
+  yourself**. Explanations travel with projects (`doc.explanation`, text only, sanitised).
+- **Share** (toolbar): a link that carries the project in the URL fragment (nothing uploaded, no
+  account). Recipients get an editable copy (run, operate instruments, edit, Save a copy, Reset);
+  their own autosaved work is never replaced. Size and decompression limits with readable
+  messages; content sanitised like opened files; official library artwork is left out of the link
+  and restored only when identical (`docs/v2/SHARE_EMBED.md`).
+- **Embed** (Share → Embed): `?embed=1&mode=viewer|interactive|editor&show=…` iframe snippet with
+  live preview, size, Copy HTML / Direct Link; compact bar with Run, Explanation, Reset, Full
+  screen and Open in Circuit Studio; read-only modes enforced; no session restore or autosave.
+  Frame permissions on a public site still need an edge rule for the embed route only (not done).
+- **Battery Pack** (Breadboard Library → Power): 1 × AA 1.5 V, 2 × AA 3.0 V, 3 × AA 4.5 V,
+  4 × AA 6.0 V and 9 V, original artwork, red / black flexible leads that seat in rail holes, an
+  ideal DC source in simulation with the voltage of the chosen pack (no custom voltage).
+  Properties: type, read-only voltage and "Need an adjustable voltage? Use EIM MEGO Portable
+  Power Supply." with **Add MEGO**. The schematic battery symbol is unchanged.
+- **Search aliases** for MEGO, VEGO, Zoolark and the battery pack (e.g. "power supply", "multimeter",
+  "oscilloscope", "function generator"); schematic results are unchanged.
+- **Automatic 0 V reference** is an info message naming the supply ("Using the negative (−)
+  terminal of MEGO U1 as the 0 V reference."); genuine floating nets remain warnings.
+- **Simulation start** fits the drawing above the waveform viewer and simulation panel when they
+  would cover it.
+- When the full application is shown inside another page's frame, a notice offers its own tab.
+- Documentation: `docs/v2/EXAMPLE_LIBRARY.md`, `docs/v2/SHARE_EMBED.md`,
+  `docs/v2/RELEASE_AND_ROLLBACK.md` (local start-up, single-website deployment, rollback to
+  v1.0.0, V1 / V2 project compatibility).
+- Tests: `src/sim/examples/library.test.ts`, `src/share/shareLink.test.ts`, `src/share/embed.test.ts`,
+  `src/sim/battery.test.ts`, `src/sim/reference.test.ts`; browser checks `e2e/example-library.mjs`,
+  `e2e/share-embed.mjs`.
+
+### V2 release candidate
+- **Name:** the interface is **EIM Circuit Studio** with a small **Beta** badge (opens Help, which
+  shows the name, stage, tagline "Design. Simulate. Verify. Learn." and the build). Name and stage
+  are build settings (`VITE_PRODUCT_NAME`, `VITE_PRODUCT_STAGE`; `src/brand.ts`, index.html through
+  `vite.config.ts`). Saved files, the file-format id, export comments and storage keys keep the
+  "Schematic Lite" names, so V1 projects and V1 exports are unchanged.
+- **Browser storage namespace** (`src/persistence/storageKeys.ts`): every key goes through
+  `storageKey`; the default stays `schematic-lite`, so V2 at V1's address finds the existing
+  autosave, preferences and My Library. `VITE_STORAGE_NS` gives a build its own namespace.
+- **Compare:** a switch set differently in the two views (SPST closed / open, SPDT throw, slide
+  knob) is a non-blocking notice; the simulation comparison then says the readings differ because
+  of the switch.
+- **Fixes:** starting an experiment drops the previous file handle (Save could overwrite the
+  project opened before) and fits the view (the circuit could open off screen); the Compare panel
+  stays above the simulation panel while a simulation runs.
+- Tests: `e2e/rc.mjs` (release-candidate checks for any base path / namespace).
+
+### V2 Milestone 7: educational verification
+- **Compare schematic ↔ breadboard** (More menu): checks that a breadboard build is wired as its
+  schematic. It compares how parts are connected (net topology through each part's simulation
+  terminals), never positions or routing, so any electrically equivalent layout passes.
+- **Matching parts** does not rely on equal references: your own pairings first, then the same
+  reference with a compatible kind, then kind and value; parts that are still interchangeable are
+  told apart by how they are connected. When that cannot decide, the panel asks (a choice per
+  part, **Forget my pairings** to undo); equivalent choices (two equal resistors in parallel) are
+  only a note. Pairings are session data and never change the drawing.
+- **Findings**, in plain words with the breadboard strips named ("column 14, rows A–E",
+  "rail TN (top)") and a hint: missing connections, unconnected pins ("not connected to any other
+  part"), unintended connections and shorted parts ("That shorts out C1"), parts in only one view,
+  different values (2k = 2000 = 2 kΩ), instrument settings and kinds, and polarity: LEDs, diodes,
+  electrolytic capacitors and transistors turned round are one "wrong way round" error. Resistors
+  and other non-polar parts may sit either way; a reversed potentiometer is a note; a slide switch
+  may stand for an SPST.
+- **On the canvas** (overlay only): every compared part is outlined as matching (green), wrong
+  (red) or only in one view (amber); clicking a finding selects its parts, frames them, rings the
+  pins and holes involved, highlights the wires and the strip.
+- **Compare simulations**: runs both circuits (DC or transient as the reference is set up, or
+  chosen) and compares node voltages, branch currents and waveforms (min / max / average,
+  frequency when periodic) within stated tolerances (1 mV / 1 µA + 0.5 %, frequency 1 %).
+  Results are labelled same / different / not compared (a part has no model) / simulation failed,
+  so an unsupported model or a failed run is never reported as a wiring mistake. Transient runs in
+  a worker and can be cancelled; editing marks the result as out of date.
+- **Regions**: the reference and the build can each be chosen from the selection ("Use
+  selection") inside one drawing, without changing it; Automatic tells the views apart by
+  geometry (parts on a breadboard, and breadboard parts, are the build).
+- Both views can be in one drawing, or the drawing can be compared with a file (**Compare with a
+  file…**). A part that appears once in each view is no longer a duplicate-reference warning.
+- **Experiments…** (More menu): read-only practice templates for the voltage divider, LED with
+  switch, potentiometer, RC charging, RC low-pass, BJT LED switch, NE555 astable and the new RC
+  charge / discharge pair (examples/v2/36, Zoolark square wave on 1 kΩ / 1 µF). **Build it** opens
+  an untitled copy of the schematic, **Finished build** a copy of the solution, and nine further
+  builds (`examples/v2/verify/`) are equivalent layouts or deliberate mistakes to find (wrong
+  column, reversed LED / capacitor / transistor, shorted capacitor, missing jumper, missing
+  ground). All are labelled as not official EIM experiments: official experiments need EIM's own
+  material.
+- The comparison, its reference, regions, pairings and simulation results are session only:
+  never in the document, history, autosave or exports. Opening another drawing drops them.
+- Tests: `src/sim/verify/compare.test.ts` (66), `e2e/compare.mjs` (45 checks).
+
+### V2: owner decisions after M6
+- Library search: exact component names and model / product names outrank descriptive keyword
+  matches; a description that states the whole phrase breaks keyword ties. "Zoolark" and
+  "function generator" list Zoolark before the AD9833 module (sidebar and the A dialog).
+- Zoolark amplitude is labelled **Vpk** (peak; Vpp = 2 × Vpk) in Properties, the simulation panel
+  and error messages. It is a simulation convention, not verified against a physical Zoolark.
+- Breadboard internal connections are defined per board model (`sim/netlist/boardTopology.ts`):
+  both boards keep continuous rails (provisional assumption for the EIM breadboard); split rails
+  can be added as data. A board model without a definition joins nothing and is reported
+  (`board-topology-unknown`).
+- NE555 projects affected by the old "Edit pins…" Apply can be recovered: a custom IC that is
+  still exactly the built-in NE555 (name, pins, positions, drawing) is reported with a
+  **Restore NE555 Timer** button (one undoable step, wires unchanged). Nothing is restored
+  automatically, and a genuinely edited IC never gets a model.
+- Tests: `src/sim/decisions.test.ts`, `src/sim/ne555.test.ts`, `src/library/library.test.ts`,
+  `e2e/decisions.mjs` (fixture `e2e/v2-fixtures/ne555-old-edit-pins.schematic.json`).
+
+### V2: Simulation Results Export (before M7)
+- The Export dialog has a **Simulation results** section with six independent options: probe
+  readings, instrument readings, component states, waveforms, measurement table and simulation
+  summary; presets Clean Diagram, Annotated Circuit, Waveform Analysis and Full Lab Report; result
+  panels below or beside the circuit.
+- Clean Diagram is the default every time the dialog opens and gives exactly the V1 export
+  (same bytes). Entire drawing and Selected region work as before (the region is still clipped
+  exactly); PNG keeps 1–4× resolution, SVG stays vector; the preview is the exported file.
+- Only actual results are used: probe tags show the values on the canvas, instruments show their
+  simulated displays, the waveform panel is drawn from the run with the viewer's time window,
+  scales, colours, legend and cursors, and the table repeats the viewer's measurements. Failed,
+  incomplete (still running) or outdated results are labelled on the export; without a
+  simulation the options are disabled. Nothing in the document, history or view changes.
+- When instrument readings are not included, Zoolark's screen says "NO DATA" and VEGO shows dashes:
+  an export with simulation results never shows illustrative instrument values.
+- The waveform viewer has an **Export** menu: PNG or SVG of the plot as shown, and CSV with time
+  and every visible voltage / current trace (exact simulated values, one row per time point).
+- Tests: `src/sim/exportResults.test.ts` and `e2e/results-export.mjs` (DC, RC transient, NE555,
+  MEGO + VEGO and breadboard / Zoolark experiments).
+
+### V2: fixes from M5 / M6 testing
+- NE555 "has no simulation model": the Standard Library NE555 always had its model. Properties →
+  **Edit pins…** → Apply replaced it with an identical custom IC that has no model. Apply without a
+  change now does nothing, and a really edited IC (a drawing only) gets a clear message pointing to
+  the NE555 Timer (or a Generic DIP-8 with the value NE555).
+- LED colour: when the drawn colour and a colour word in the value disagree, the drawn colour is
+  simulated and a warning (`sim-led-colour`) names the difference.
+- Zoolark never shows its illustrative waveform while simulating: without a valid result its
+  oscilloscope screen says NO DATA and why.
+
+### V2 Milestone 6: breadboard electrical simulation
+- Breadboard circuits simulate with the same engine and models as schematics (design §25).
+  - Each five-hole strip (A–E, F–J) and each power rail is one node: rails run the whole board,
+    as in the Fritzing bus data of the boards our layout follows.
+  - Boards connect to each other only through what is plugged in or wired between them.
+  - Part pins, stretched lead tips, jumper ends and instrument contacts connect wherever they
+    sit in a hole. A pin alone in an empty strip counts as unconnected.
+- Breadboard parts use the schematic models: resistor, capacitors, LED (red by default), diode,
+  tactile button (the legs across the channel are always joined), slide switch (click it while
+  running; undoable) and the new Trimmer Potentiometer (`bb-potentiometer`).
+- TO-92, TO-220 and DIP-8 parts take their pinout from the part number in the value
+  (datasheets): 2N3904, 2N3906, BC547B, BC557B, 2N7000, IRF510, IRF530, IRFZ44N, and the 555
+  timers. Other part numbers, other DIPs, the buzzer and the microphone are reported as
+  unsupported, never guessed.
+- MEGO in its official rail installation, VEGO and Zoolark (with jumper wires) work on the board as
+  in schematics. Tiny solver residue no longer shows as a MEGO current (below 1 nA = 0).
+- Example pairs `examples/v2/29`–`35` (schematic and breadboard versions of the divider, LED +
+  switch, potentiometer + VEGO, RC charging, Zoolark RC low-pass, BJT switch and NE555 astable).
+- The ideal waveform sources no longer carry the keyword "function generator" (they are not instruments):
+  searching it lists Zoolark and the AD9833 module as in V1.
+- Tests: `src/sim/breadboard.test.ts` (numerical equivalence within the documented tolerances,
+  strips and rails, part mapping, editing) and `e2e/breadboard-sim.mjs`.
+
+### V2 Milestone 5: Virtual Lab on the Go (EIM instruments)
+- MEGO, VEGO and Zoolark are simulated as idealized functional models (design §24). Ranges and
+  terminals come from the official documentation only: MEGO [PPS-1024] user documentation,
+  Zoolark TG491 Technical Documentation Rev 1.0, and VEGO's printed jack labels.
+- MEGO: ideal adjustable DC source, 3–24 V (out-of-range values are errors, never clamped), with
+  the same output on both breadboard pin pairs. Its ON/OFF button works on the canvas (runtime
+  only, not saved). The voltage can be changed live in the panel (− / +, typed value) as an
+  undoable edit. Its display goes dark when it is off, and a warning appears above the rated 6 W.
+- VEGO: V, mA, A and Ω, using the correct jacks: VΩ / mA for V, mA and Ω, 10A for A, COM common.
+  - It shows the simulated reading on its own LCD, auto-ranged to four digits (Ω / kΩ / MΩ).
+  - OL appears beyond 600 V, 500 mA, 10 A or 9999 MΩ.
+  - Ammeters are ideal shorts; the ohmmeter uses a 0.2 V test source.
+  - Educational warnings: mA across a supply (OL, fuse, short circuit), lead in the wrong jack,
+    Ω on a powered circuit (no reading). °C has no reading.
+  - Click its dial on the canvas, or use the panel, to change the measurement (undoable).
+- Zoolark: function generator on WAV with triangle / square / sine.
+  - Ranges: 0.1 Hz–1 MHz, amplitude and offset ±4 V; the amplitude is a signed peak, see
+    design §24.
+  - The waveform can be chosen in Properties too; the Function Generator screen highlights it.
+  - Two 1 MΩ oscilloscope inputs (CH1, CH2 to their GND pins).
+  - Fixed supplies: +5 V, −5 V (50 mA), +3.3 V (200 mA), with current-limit warnings.
+  - Common ground; DC / PWM pins are reported as not simulated.
+  - The generator keeps running in Oscilloscope mode. The instrument's screen then shows the
+    simulated CH1 / CH2 waveforms, with automatic V/div and time/div, a CH1 rising-edge trigger,
+    and Max / Min / Freq.
+  - "Expand" in the panel opens the maximized waveform viewer with Z1 CH1 / Z1 CH2 rows (session
+    only, never saved as probes).
+  - Click its screen to switch pages.
+- Fixes from M1–M3 testing:
+  - SPST, SPDT and push-button artwork shows the simulated state (closed, contact 3, pressed).
+    This is editor-only: Design Mode and exports draw the definitions unchanged.
+  - Grounded passive networks without a source now read 0 V / 0 A (info) instead of nothing.
+    Networks without GND are still not simulated, and floating diagnostics are unchanged.
+  - Duration, Max step and Start can be set before a transient run with the new settings button
+    next to the analysis selector.
+- Example projects `examples/v2/25`–`28`: MEGO + VEGO Ohm's law, VEGO ohmmeter, Zoolark RC
+  low-pass with both channels, and meter mistakes. Each is checked by a test.
+- Tests: `src/sim/instruments.test.ts` (models, analytical values), `src/sim/instrumentsUi.test.ts`
+  (displays, scope view, artwork, exports unchanged), and `e2e/instruments-sim.mjs` (65 browser
+  checks).
+
+### V2 Milestone 4: analog electronics
+- Bipolar transistors (NPN / PNP): Gummel–Poon DC subset (Is, Bf, Br, Vaf, Ikf, Rb / Rc / Re) with
+  the published SPICE parameters of 2N3904, 2N3906, 2N2222, BC547B and BC557B. No junction
+  capacitances: the models are for switching and audio-frequency amplifiers.
+- MOSFETs (N / P): square-law model with threshold, transconductance, channel-length modulation,
+  series resistances and the body diode, from the manufacturers' VDMOS models (2N7002, BSS123,
+  IRF510, IRF530, IRFZ44N, IRLML6344, BSS84, IRF7204, IRLML6402) or, for the 2N7000, from the
+  onsemi datasheet typical values.
+- Op-amps with explicit supply pins (new symbol "Op-Amp (with supply pins)", V+ and V− must be
+  connected; the 3-pin op-amp is reported as unsupported with that hint): open-loop gain, one
+  dominant pole from the gain-bandwidth product, slew rate, output swing limits from each rail,
+  source / sink current limits, output resistance and quiescent supply current. LM358, TL072,
+  LM741 (TI datasheets) and MCP6002 (Microchip datasheet, rail-to-rail); outside the supply range
+  or at the current limit there is a warning.
+- NE555 / LM555 / SA555 / NA555 functional timer: 5 k divider (CV pin usable), trigger and
+  threshold comparators, SR latch with reset, output stage with the datasheet drops, discharge
+  transistor. In a transient run every comparator switching time is located exactly (the step is
+  retaken onto it); a DC analysis of an oscillating 555 says so (info) and shows one state. A
+  transient run with a 555 starts discharged unless set otherwise.
+- Device states on the canvas (cut-off / active / saturated, off / linear / saturation, output
+  limits, output high / low) and rating warnings over the whole run: Vce, Ic, Vds, Id, op-amp
+  supply range and current limit, 555 supply and output current.
+- Example projects `examples/v2/16`–`24`: BJT switch, common-emitter amplifier, MOSFET switch
+  (PWM), inverting and non-inverting amplifiers, voltage follower (loaded divider vs buffer),
+  Sallen–Key low-pass, 555 astable LED blinker and 555 monostable timer; each checked by a test.
+- Validation (`src/sim/analog.test.ts`): analytical results (gains, follower, saturation levels,
+  current limit, slew rate, closed-loop bandwidth, 555 period and pulse width from the model
+  equations) and an independent reference: LTspice 26.2.1 run locally by
+  `scripts/ltspice-reference.mjs` on our own netlists with the same parameters. Only the resulting
+  numbers are stored (`src/sim/fixtures/ltspice-reference.json`); no LTspice model or library
+  file is copied. DC operating points agree within 0.01 %, the CE amplifier within 2 mV, the
+  Sallen–Key filter within 0.5 %, the 555 period within 1.5 % and the pulse width within 1 %.
+- M3 follow-ups: circuits joined to ground only through capacitors (series capacitors, capacitive
+  dividers, a source behind a coupling capacitor) are solved by charge conservation instead of
+  being called floating; a current source may charge a capacitor in a transient run; probe tags
+  can be dragged out of the way (saved, undoable; double-click resets); the waveform viewer has a
+  maximize / restore button.
+
+### V2 Milestone 3: transient simulation and waveform viewer
+- Analysis selector next to Run: DC or Transient. The choice, the duration, the maximum time step
+  and the initial state (DC operating point, or everything discharged) are saved with the project
+  and undoable; empty duration / step = automatic (5 periods of the slowest source, else 10 ms;
+  step ≤ duration / 1000 and ≤ period / 200).
+- Ideal waveform voltage sources (Standard Library → Power): sine (amplitude, offset, frequency,
+  phase, delay), square and triangle (amplitude, offset, frequency, duty cycle, delay) and pulse
+  (low / high level, frequency, duty cycle, delay, rise / fall time). Set in the Properties dialog
+  (SI prefixes: 1k, 10m, 500u …); invalid settings are errors, never clamped; the value text follows
+  the waveform. In DC analysis a waveform source uses its value at t = 0 (a note says so).
+- Capacitors and inductors store energy: trapezoidal integration (backward Euler at t = 0 and
+  after every waveform corner), automatic time step from the local truncation error, steps onto
+  every corner exactly, Newton step reduction on difficult steps. A run that cannot finish says
+  where it stopped and why, and keeps the waveforms up to there; more than 200 000 points is
+  reported with a hint.
+- Runs in a background worker with a progress bar; every edit reruns it (an older run is
+  cancelled); edits that do not change the circuit (probes, labels, moving parts) keep the result.
+- Waveform viewer (docked below the canvas, resizable, collapsible): every pinned probe as a
+  trace (voltages left axis, currents right axis), 10 × 8 grid, Time/div, V/div, A/div (1-2-5 or
+  automatic), wheel zoom, drag pan, Fit; cursors A and B (click / Shift+click, draggable, snapped
+  to computed points) with Δt and 1/Δt; per trace: value at A and B, B − A, peak-peak, min, max,
+  average, RMS and frequency (over A–B, else the visible time; only for signals that really
+  repeat). Traces can be hidden (saved with the probe). The schematic's probe tags, hover readings
+  and the results panel show the values at cursor A, else at the end of the run.
+- Short circuits and LED ratings are checked over the whole run (with the time of the worst case).
+- Example projects `examples/v2/09`–`15`: RC charging / discharging, RL, RC low-pass and
+  high-pass, series RLC (underdamped and critically damped), the four waveform sources, and a
+  half-wave rectifier with a smoothing capacitor; each checked by a test.
+- Accuracy tests against analytical solutions: RC charge (within 2 mV of 5 V), RC discharge, RL
+  current rise, RC low-pass and high-pass driven by a sine including the start-up transient
+  (within 3 mV), series RLC under / critically / over-damped (within 3 mV of 1 V), a nearly lossless
+  LC (no numerical damping), and a rectifier against the ripple formula.
+- Design Mode is unchanged: the V1 golden test still requires byte-identical exports; waveforms,
+  cursors and readings are never in the document, history, autosave or exports.
+
+### V2 Milestone 2: DC schematic simulation
+- Run DC (toolbar): a DC operating point of the schematic, recomputed live on every edit (values,
+  wiring, switch positions, undo / redo) in a Web Worker. Stop clears every reading.
+- Ideal educational models (fidelity 'ideal'): resistors, potentiometers (wiper position),
+  SPST / SPDT switches, push buttons, capacitors (open at DC), inductors (short at DC), diodes
+  1N4148 / 1N914 / 1N4001–1N4007 / 1N5819, Zener diodes by voltage (5V1, 3.3V …), LEDs by colour
+  (red, orange, yellow, green, blue, white, purple; typical forward voltage at 20 mA), batteries,
+  DC voltage and current sources. Values such as 4k7, 2R2, 1meg, 10kΩ, 0.5mA are understood; a
+  value that cannot be read, an unknown part number or a part without a model is an error naming
+  the part, never replaced by a default.
+- Solver: Modified Nodal Analysis with Newton–Raphson, junction limiting, gmin and source
+  stepping, and warm starts. If it cannot converge it says so and shows no numbers.
+- Readings: hover a wire, pin or label for the net voltage, a part for its voltage and current.
+  Pinned probes (Probe tool): voltage at a pin / wire, current through a part, with a name and a
+  colour. Probe locations and display settings are saved with the project; values never are.
+- Interaction while running: click a switch to toggle it (an undoable document setting), hold a
+  push button with the mouse (runtime only), potentiometer sliders in the simulation panel. LEDs
+  glow in proportion to their current.
+- Messages: short circuits (a wire across a source, or > 10 A), loops of voltage sources, current
+  sources without a path, floating nodes, missing GND (the − terminal of a source is used and
+  reported), power symbols that name a net but supply nothing, LED over-current (> 30 mA) and
+  reverse voltage (> 5 V), unsupported parts and solver failures. Circuits that share only GND are
+  checked separately, so a mistake in one does not stop the others.
+- Example projects in `examples/v2/` (divider, series / parallel, Kirchhoff, potentiometer,
+  diodes, LEDs, switches, common mistakes), each checked by a test.
+- Numerical tests: hand-calculated circuits, random resistor networks checked against KCL, KVL
+  and power balance, diode / LED / Zener circuits against independent bisection solutions.
+- Design Mode is unchanged: the V1 golden test still requires byte-identical exports.
+
+### V2 Milestone 1: electrical connectivity
+- Electrical netlist extraction (`src/sim/netlist`): one connectivity core with schematic rules
+  that follow the editor's complete connection rules (wire ends, wires passing through an end,
+  pins, pin-to-pin contact, junctions, labels by exact name, power symbols by value, GND).
+  Stable terminal identities (component id + pin id) and deterministic net keys.
+- Net highlighting: point at a wire, pin or net label and press ` (Esc clears). The status bar
+  shows the net, its pin count and whether it is ground.
+- Connections panel (More → Check connections): live, plain-language diagnostics with markers on
+  the canvas: pins inside a wire without a connection, near misses, open wire ends, wires that
+  reach no part, unconnected pins and parts, labels attached to nothing, names differing only in
+  capital letters, nets with two names, pin-to-pin contacts, No Connect pins that are connected,
+  duplicate references or pin ids, unavailable symbols. Clicking an item selects and shows it.
+- Simulation engine and model interfaces (types only) for Milestone 2, with model fidelity
+  'ideal' or 'eim-instrument'.
+- V1 regression guard: exports of the example, review and LTspice fixture drawings must stay
+  byte-identical to v1.0.0. Highlighting and diagnostics never change the document, history,
+  autosave or exports.
+
 ## [1.0.0] - 2026-12-18
 
 First official stable release (V1). The application is identical to 0.9.12: no functional change.

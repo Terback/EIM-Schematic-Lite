@@ -1,0 +1,734 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-19T09:34:52.255Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "s:c-V1-1",
+      "symbolId": "vsource_dc",
+      "name": "DC Voltage Source",
+      "ref": "V1",
+      "value": "9V",
+      "x": 100,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-R1-2",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R1",
+      "value": "10k",
+      "x": 220,
+      "y": 160,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-R2-3",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R2",
+      "value": "10k",
+      "x": 220,
+      "y": 280,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-RL1-4",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "RL1",
+      "value": "1k",
+      "x": 300,
+      "y": 280,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-R3-5",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R3",
+      "value": "10k",
+      "x": 440,
+      "y": 160,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-R4-6",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R4",
+      "value": "10k",
+      "x": 440,
+      "y": 280,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-U1-7",
+      "symbolId": "opamp_supply",
+      "name": "Op-Amp (with supply pins)",
+      "ref": "U1",
+      "value": "LM358",
+      "x": 560,
+      "y": 230,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-RL2-8",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "RL2",
+      "value": "1k",
+      "x": 680,
+      "y": 280,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-PWR9-9",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR9",
+      "value": "GND",
+      "x": 100,
+      "y": 300,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "s:c-PWR10-10",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR10",
+      "value": "GND",
+      "x": 220,
+      "y": 330,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "s:c-PWR11-11",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR11",
+      "value": "GND",
+      "x": 300,
+      "y": 330,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "s:c-PWR12-12",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR12",
+      "value": "GND",
+      "x": 440,
+      "y": 330,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "s:c-PWR13-13",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR13",
+      "value": "GND",
+      "x": 680,
+      "y": 330,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "s:c-PWR14-14",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR14",
+      "value": "GND",
+      "x": 560,
+      "y": 280,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    }
+  ],
+  "wires": [
+    {
+      "id": "s:w_mxu80x1p7fbi7e0",
+      "a": {
+        "x": 100,
+        "y": 220
+      },
+      "b": {
+        "x": 100,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-V1-1",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1po8svue1",
+      "a": {
+        "x": 100,
+        "y": 100
+      },
+      "b": {
+        "x": 220,
+        "y": 100
+      }
+    },
+    {
+      "id": "s:w_mxu80x1pv4976e4",
+      "a": {
+        "x": 220,
+        "y": 100
+      },
+      "b": {
+        "x": 440,
+        "y": 100
+      }
+    },
+    {
+      "id": "s:w_mxu80x1pf87aoe2",
+      "a": {
+        "x": 440,
+        "y": 100
+      },
+      "b": {
+        "x": 440,
+        "y": 130
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-R3-5",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1pthoehe3",
+      "a": {
+        "x": 220,
+        "y": 130
+      },
+      "b": {
+        "x": 220,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-R1-2",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1p81rjre5",
+      "a": {
+        "x": 220,
+        "y": 190
+      },
+      "b": {
+        "x": 220,
+        "y": 220
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-R1-2",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1piho63e8",
+      "a": {
+        "x": 220,
+        "y": 220
+      },
+      "b": {
+        "x": 220,
+        "y": 250
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-R2-3",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1pt2ulme6",
+      "a": {
+        "x": 220,
+        "y": 220
+      },
+      "b": {
+        "x": 300,
+        "y": 220
+      }
+    },
+    {
+      "id": "s:w_mxu80x1pk2qwge7",
+      "a": {
+        "x": 300,
+        "y": 220
+      },
+      "b": {
+        "x": 300,
+        "y": 250
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-RL1-4",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1pnjxy5e9",
+      "a": {
+        "x": 440,
+        "y": 190
+      },
+      "b": {
+        "x": 440,
+        "y": 240
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-R3-5",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1pctmjbeb",
+      "a": {
+        "x": 440,
+        "y": 240
+      },
+      "b": {
+        "x": 440,
+        "y": 250
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-R4-6",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1pfe494ea",
+      "a": {
+        "x": 440,
+        "y": 240
+      },
+      "b": {
+        "x": 520,
+        "y": 240
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-U1-7",
+          "pin": "3"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1p8arydec",
+      "a": {
+        "x": 600,
+        "y": 230
+      },
+      "b": {
+        "x": 620,
+        "y": 230
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-U1-7",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1q7u0hqei",
+      "a": {
+        "x": 620,
+        "y": 230
+      },
+      "b": {
+        "x": 680,
+        "y": 230
+      }
+    },
+    {
+      "id": "s:w_mxu80x1p8rho6ed",
+      "a": {
+        "x": 680,
+        "y": 230
+      },
+      "b": {
+        "x": 680,
+        "y": 250
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-RL2-8",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1p9fj3ree",
+      "a": {
+        "x": 520,
+        "y": 220
+      },
+      "b": {
+        "x": 500,
+        "y": 220
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-U1-7",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1paivc8ef",
+      "a": {
+        "x": 500,
+        "y": 220
+      },
+      "b": {
+        "x": 500,
+        "y": 170
+      }
+    },
+    {
+      "id": "s:w_mxu80x1pae0oaeg",
+      "a": {
+        "x": 500,
+        "y": 170
+      },
+      "b": {
+        "x": 620,
+        "y": 170
+      }
+    },
+    {
+      "id": "s:w_mxu80x1pxelrbeh",
+      "a": {
+        "x": 620,
+        "y": 170
+      },
+      "b": {
+        "x": 620,
+        "y": 230
+      }
+    },
+    {
+      "id": "s:w_mxu80x1q7429iej",
+      "a": {
+        "x": 560,
+        "y": 200
+      },
+      "b": {
+        "x": 560,
+        "y": 190
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-U1-7",
+          "pin": "8"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1q854y4ek",
+      "a": {
+        "x": 100,
+        "y": 280
+      },
+      "b": {
+        "x": 100,
+        "y": 300
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-V1-1",
+          "pin": "-"
+        },
+        "b": {
+          "component": "s:c-PWR9-9",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1q0tauoem",
+      "a": {
+        "x": 220,
+        "y": 310
+      },
+      "b": {
+        "x": 220,
+        "y": 330
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-R2-3",
+          "pin": "2"
+        },
+        "b": {
+          "component": "s:c-PWR10-10",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1qaoc6reo",
+      "a": {
+        "x": 300,
+        "y": 310
+      },
+      "b": {
+        "x": 300,
+        "y": 330
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-RL1-4",
+          "pin": "2"
+        },
+        "b": {
+          "component": "s:c-PWR11-11",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1q66ks2eq",
+      "a": {
+        "x": 440,
+        "y": 310
+      },
+      "b": {
+        "x": 440,
+        "y": 330
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-R4-6",
+          "pin": "2"
+        },
+        "b": {
+          "component": "s:c-PWR12-12",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1qspymbes",
+      "a": {
+        "x": 680,
+        "y": 310
+      },
+      "b": {
+        "x": 680,
+        "y": 330
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-RL2-8",
+          "pin": "2"
+        },
+        "b": {
+          "component": "s:c-PWR13-13",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1qhck6teu",
+      "a": {
+        "x": 560,
+        "y": 260
+      },
+      "b": {
+        "x": 560,
+        "y": 280
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-U1-7",
+          "pin": "4"
+        },
+        "b": {
+          "component": "s:c-PWR14-14",
+          "pin": "1"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [
+    {
+      "id": "s:t1",
+      "kind": "label",
+      "x": 100,
+      "y": 100,
+      "text": "+9V",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "s:t2",
+      "kind": "label",
+      "x": 560,
+      "y": 190,
+      "text": "+9V",
+      "size": 10,
+      "rotation": 0
+    }
+  ],
+  "shapes": [],
+  "probes": [
+    {
+      "id": "s:probe-1",
+      "kind": "voltage",
+      "component": "s:c-R2-3",
+      "pin": "1",
+      "label": "V direct",
+      "color": "#dc2626"
+    },
+    {
+      "id": "s:probe-2",
+      "kind": "voltage",
+      "component": "s:c-U1-7",
+      "pin": "1",
+      "label": "V buffered",
+      "color": "#2563eb"
+    },
+    {
+      "id": "s:probe-3",
+      "kind": "current",
+      "component": "s:c-RL2-8",
+      "label": "I(RL2)",
+      "color": "#16a34a"
+    }
+  ],
+  "explanation": {
+    "title": "Voltage Follower",
+    "body": "## Objective\nSee why a buffer is needed to drive a load from a voltage divider.\n\n## Principle\nA loaded divider drops because the load is in parallel with the lower resistor. A voltage follower ($V_{out} = V_{in}$) takes no input current and drives the load itself.\n\n$$V_{direct} = V_S\\,\\frac{R_2 \\parallel R_L}{R_1 + R_2 \\parallel R_L}$$\n\n## Substitution\n$V_S = 9\\ \\mathrm{V}$, $R_1 = R_2 = 10\\ \\mathrm{k\\Omega}$, $R_L = 1\\ \\mathrm{k\\Omega}$: $R_2 \\parallel R_L = 909.1\\ \\Omega$.\n\n$$V_{direct} = 9\\ \\mathrm{V} \\cdot \\frac{909.1}{10909.1} = 0.750\\ \\mathrm{V}$$\n\n$$V_{buffered} = 4.500\\ \\mathrm{V}$$\n\n$$I(R_{L2}) = \\frac{4.5\\ \\mathrm{V}}{1\\ \\mathrm{k\\Omega}} = 4.500\\ \\mathrm{mA}$$\n\n## Theory and simulation\n- Divider with load: theory 750.0 mV, simulated **750.0 mV**\n- Follower output: theory 4.500 V, simulated **4.500 V**\n- $I(R_{L2})$: theory 4.500 mA, simulated **4.500 mA**",
+    "guide": [
+      {
+        "text": "Press {run} to simulate. The DC operating point is solved and every probe tag shows its reading.",
+        "target": "sim-run",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "The analysis selector next to Run switches between **DC** and **Transient**. {setup} sets the run time.",
+        "target": "sim-analysis",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "While the simulation runs, hover any pin or wire to read its voltage. Press {stop} to return to editing.",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "To measure somewhere else, choose {probe} and click a pin (voltage) or a part (current). Click the probe again to remove it.",
+        "target": "probe-tool",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "On the breadboard, each column of five holes (A–E, F–J) is one metal strip, and each rail row is one strip. Drag a part to another column and run again to see what changes.",
+        "needs": [
+          "breadboard"
+        ]
+      },
+      {
+        "text": "With both drawings open, **More → Compare schematic ↔ breadboard** checks that the build matches the schematic.",
+        "target": "more-menu",
+        "needs": [
+          "schematic",
+          "breadboard"
+        ]
+      },
+      {
+        "text": "{export} saves a PNG or SVG image, optionally with the simulation results.",
+        "target": "export",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "This is your own copy: edit anything. **Reset** at the top of this panel restores the example as it was opened.",
+        "target": "content-reset"
+      }
+    ],
+    "tryIt": [
+      "Delete RL1: the direct divider returns to 4.5 V.",
+      "Change R4 to 100k: the input is 8.2 V, above what the LM358 output can reach on 9 V, and the output stops near 7.4 V."
+    ]
+  }
+}

@@ -1,8 +1,10 @@
-import type { PinDef, Point, Rect, SymbolDef, SymbolText } from '../../types';
+import type { PinDef, Point, Rect, SimBinding, SymbolDef, SymbolText } from '../../types';
 import { arrow, arrowHead, circle, line, minus, path, plus, poly, rect } from '../../symbols/draw';
 import { generateIcSymbol } from '../custom/icGenerator';
 import { BREADBOARD_SYMBOLS, DIP_VARIANTS } from '../breadboard/parts';
+import { BATTERY_VARIANTS } from '../breadboard/battery';
 import { HEADER_DEFAULT_ID, HEADER_VARIANTS } from './pinHeader';
+import { IC_LISTED_SYMBOLS, IC_UNLISTED_SYMBOLS } from '../ics/symbols';
 
 /**
  * Standard Library categories, in display order. Built-in and official (repository) symbols
@@ -265,12 +267,22 @@ const BEFORE_CONNECTORS: SymbolDef[] = [
     refPos: { x: 12, y: -22 }, valuePos: { x: 12, y: 22 }, keywords: ['opamp', 'operational amplifier', 'amplifier'],
   }),
   def({
+    id: 'opamp_supply', name: 'Op-Amp (with supply pins)', category: 'Integrated Circuits', refPrefix: 'U', defaultValue: 'LM358',
+    body: opampLeads + opampTri + opampSigns + line(0, -30, 0, -14) + line(0, 14, 0, 30),
+    pins: [...opampPins, { id: '8', x: 0, y: -30, name: 'V+' }, { id: '4', x: 0, y: 30, name: 'V-' }],
+    bounds: { x: -40, y: -30, w: 80, h: 60 },
+    refPos: { x: 16, y: -22 }, valuePos: { x: 16, y: 22 }, keywords: ['opamp', 'operational amplifier', 'amplifier', 'supply', 'lm358', 'tl072', 'lm741', 'mcp6002'],
+  }),
+  def({
     id: 'comparator', name: 'Comparator', category: 'Integrated Circuits', refPrefix: 'U', defaultValue: 'LM393',
     body: opampLeads + opampTri + opampSigns + poly([[-4, 5], [4, 5], [4, -5]]) + poly([[0, 5], [0, -5], [8, -5]]),
     pins: opampPins, bounds: { x: -40, y: -25, w: 80, h: 50 },
     refPos: { x: 12, y: -22 }, valuePos: { x: 12, y: 22 }, keywords: ['comparator', 'schmitt'],
   }),
-  { ...ne555, category: 'Integrated Circuits', kind: 'builtin', keywords: ['555', 'timer', 'ne555', 'oscillator'] },
+  // Dedicated ICs (src/library/ics): per device its schematic symbol (dual op-amps: amplifier A;
+  // amplifier B is chosen in Properties) and its functional block. Packages: Breadboard Library.
+  ...IC_LISTED_SYMBOLS,
+  { ...ne555, category: 'Integrated Circuits', kind: 'builtin', keywords: ['555', 'timer', 'ne555', 'oscillator', 'block', 'functional block'] },
   { ...genericIc, category: 'Integrated Circuits', kind: 'builtin', keywords: ['ic', 'chip', 'generic', 'dip'] },
 
   // ───────────── Switches & Connectors ─────────────
@@ -302,7 +314,7 @@ const BEFORE_CONNECTORS: SymbolDef[] = [
  * v0.9.9: Connector (2-pin) and Pin Header (1x4) are replaced in the library by the configurable
  * Pin Header / Connector; they stay resolvable for saved projects (never listed).
  */
-export const LEGACY_SYMBOLS: SymbolDef[] = [
+export const LEGACY_SYMBOLS: SymbolDef[] = ([
   def({
     id: 'conn_2', name: 'Connector (2-pin)', category: 'Switches & Connectors', refPrefix: 'J', defaultValue: 'Conn_01x02',
     body: rect(-10, -18, 14, 36) + line(-30, -10, -10, -10) + line(-30, 10, -10, 10) + circle(-3, -10, 2.5) + circle(-3, 10, 2.5),
@@ -318,7 +330,7 @@ export const LEGACY_SYMBOLS: SymbolDef[] = [
     bounds: { x: -30, y: -38, w: 34, h: 76 }, refPos: { x: -3, y: -45 }, valuePos: { x: -3, y: 45 },
     keywords: ['header', 'pin header', 'connector', 'jumper'],
   }),
-];
+] as SymbolDef[]).map((s) => ({ ...s, sim: { model: 'connector', pins: {} } }));
 
 const AFTER_CONNECTORS: SymbolDef[] = [
 
@@ -358,6 +370,21 @@ const AFTER_CONNECTORS: SymbolDef[] = [
     pins: V2, bounds: { x: -12, y: -30, w: 24, h: 60 }, refPos: { x: 18, y: -6 }, valuePos: { x: 18, y: 6 },
     keywords: ['current source', 'source'],
   }),
+  // V2: ideal waveform voltage sources (parameters in config.wave; value = a summary).
+  ...([
+    ['vsource_sine', 'Sine Voltage Source', 'SINE 1 V 1 kHz', 'M -8 0 C -6 -8 -2 -8 0 0 S 6 8 8 0', ['sine', 'ac', 'sinusoidal', 'signal']],
+    ['vsource_square', 'Square Wave Source', 'SQUARE 1 V 1 kHz', 'M -8 4 L -5 4 L -5 -4 L 1 -4 L 1 4 L 6 4 L 6 -4 L 8 -4', ['square', 'clock', 'signal']],
+    ['vsource_triangle', 'Triangle Wave Source', 'TRIANGLE 1 V 1 kHz', 'M -8 2 L -5 -4 L 1 4 L 7 -4 L 8 -2', ['triangle', 'ramp', 'signal']],
+    ['vsource_pulse', 'Pulse Voltage Source', 'PULSE 0–5 V 1 kHz 50 %', 'M -8 4 L -4 4 L -3 -4 L 3 -4 L 4 4 L 8 4', ['pulse', 'step', 'signal']],
+  ] as const).map(([id, name, value, glyph, kw]) =>
+    def({
+      id, name, category: 'Power', refPrefix: 'V', defaultValue: value,
+      body: vleads(12) + circle(0, 0, 12) + path(glyph) + plus(6, -19, 2.5),
+      pins: [{ id: '+', x: 0, y: -30, name: '+' }, { id: '-', x: 0, y: 30, name: '-' }],
+      bounds: { x: -12, y: -30, w: 24, h: 60 }, refPos: { x: 18, y: -6 }, valuePos: { x: 18, y: 6 },
+      keywords: ['voltage source', 'waveform', 'source', ...kw],
+    }),
+  ),
   def({
     id: 'buzzer', name: 'Buzzer', category: 'Other Components', refPrefix: 'BZ', defaultValue: 'Buzzer',
     body: path('M -14 4 L 14 4 A 14 14 0 0 0 -14 4 Z') + line(-10, 4, -10, 20) + line(10, 4, 10, 20) + plus(-17, 12, 2.5),
@@ -382,9 +409,59 @@ const AFTER_CONNECTORS: SymbolDef[] = [
   }),
 ];
 
-export const BUILTIN_SYMBOLS: SymbolDef[] = [...BEFORE_CONNECTORS, ...AFTER_CONNECTORS];
+/**
+ * V2 electrical models of built-in symbols (data, read only by src/sim): model id and
+ * model terminal → pin id. Symbols not listed are not simulated (reported, never guessed).
+ * Current source: its arrow points to pin 1, so current flows from pin 2 through it to pin 1.
+ */
+/**
+ * V2: artwork of interactive parts in their other state, drawn only while a simulation runs
+ * (`sim/ui/simArtwork.ts`). The definitions above show the default state (open, throw to pin 2,
+ * released); Design Mode and exports always draw those.
+ */
+export const SIM_STATE_BODIES = {
+  /** SPST closed: the lever lies on both contacts. */
+  spstClosed: line(-30, 0, -14, 0) + line(14, 0, 30, 0) + circle(-12, 0, 2) + circle(12, 0, 2) + line(-10.5, -1.6, 10.5, -1.6),
+  /** SPDT common → pin 3: the lever turns down to the lower contact. */
+  spdtThrow3: line(-30, 0, -14, 0) + line(14, -10, 30, -10) + line(14, 10, 30, 10) +
+    circle(-12, 0, 2) + circle(12, -10, 2) + circle(12, 10, 2) + line(-10.5, 1, 10, 8),
+  /** Push button pressed: the bar rests on the contacts. */
+  buttonPressed: line(-30, 0, -14, 0) + line(14, 0, 30, 0) + circle(-12, 0, 2) + circle(12, 0, 2) +
+    line(-14, -2.6, 14, -2.6) + line(0, -2.6, 0, -10.6) + line(-6, -10.6, 6, -10.6),
+};
+
+const SIM_BINDINGS: Record<string, SimBinding> = {
+  resistor_us: { model: 'resistor', pins: { p: '1', n: '2' } },
+  resistor_iec: { model: 'resistor', pins: { p: '1', n: '2' } },
+  potentiometer: { model: 'potentiometer', pins: { a: '1', b: '2', w: '3' } },
+  capacitor: { model: 'capacitor', pins: { p: '1', n: '2' } },
+  capacitor_pol: { model: 'capacitor', pins: { p: '1', n: '2' } },
+  inductor: { model: 'inductor', pins: { p: '1', n: '2' } },
+  diode: { model: 'diode', pins: { a: 'A', k: 'K' } },
+  diode_schottky: { model: 'diode', pins: { a: 'A', k: 'K' } },
+  diode_zener: { model: 'zener', pins: { a: 'A', k: 'K' } },
+  led: { model: 'led', pins: { a: 'A', k: 'K' } },
+  switch_spst: { model: 'switch', pins: { p: '1', n: '2' } },
+  pushbutton: { model: 'pushbutton', pins: { p: '1', n: '2' } },
+  switch_spdt: { model: 'spdt', pins: { c: '1', t2: '2', t3: '3' } },
+  battery: { model: 'vdc', pins: { p: '+', n: '-' } },
+  vsource_dc: { model: 'vdc', pins: { p: '+', n: '-' } },
+  isource: { model: 'idc', pins: { from: '2', to: '1' } },
+  vsource_sine: { model: 'vsine', pins: { p: '+', n: '-' } },
+  vsource_square: { model: 'vsquare', pins: { p: '+', n: '-' } },
+  vsource_triangle: { model: 'vtriangle', pins: { p: '+', n: '-' } },
+  vsource_pulse: { model: 'vpulse', pins: { p: '+', n: '-' } },
+  npn: { model: 'npn', pins: { c: 'C', b: 'B', e: 'E' } },
+  pnp: { model: 'pnp', pins: { c: 'C', b: 'B', e: 'E' } },
+  nmos: { model: 'nmos', pins: { d: 'D', g: 'G', s: 'S' } },
+  pmos: { model: 'pmos', pins: { d: 'D', g: 'G', s: 'S' } },
+  opamp_supply: { model: 'opamp', pins: { inp: '3', inn: '2', out: '1', vp: '8', vn: '4' } },
+  ne555: { model: 'timer', pins: { vcc: '8', gnd: '1', trig: '2', thr: '6', cv: '5', rst: '4', out: '3', dis: '7' } },
+};
+
+export const BUILTIN_SYMBOLS: SymbolDef[] = [...BEFORE_CONNECTORS, ...AFTER_CONNECTORS].map((s) => (SIM_BINDINGS[s.id] ? { ...s, sim: SIM_BINDINGS[s.id] } : s));
 
 /** Built-in lookup: Standard Library built-ins plus the Breadboard Library (listed separately). */
 export const BUILTIN_BY_ID: Record<string, SymbolDef> = Object.fromEntries(
-  [...BUILTIN_SYMBOLS, ...LEGACY_SYMBOLS, ...HEADER_VARIANTS.filter((s) => s.id !== HEADER_DEFAULT_ID), ...BREADBOARD_SYMBOLS, ...DIP_VARIANTS].map((s) => [s.id, s]),
+  [...BUILTIN_SYMBOLS, ...IC_UNLISTED_SYMBOLS, ...LEGACY_SYMBOLS, ...HEADER_VARIANTS.filter((s) => s.id !== HEADER_DEFAULT_ID), ...BREADBOARD_SYMBOLS, ...DIP_VARIANTS, ...BATTERY_VARIANTS].map((s) => [s.id, s]),
 );

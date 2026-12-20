@@ -1,0 +1,518 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-18T23:06:19.311Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "c-VG-1",
+      "symbolId": "vsource_pulse",
+      "name": "Pulse Voltage Source",
+      "ref": "VG",
+      "value": "PULSE 0–5 V 500 Hz",
+      "x": 100,
+      "y": 300,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true,
+      "config": {
+        "wave": {
+          "low": 0,
+          "high": 5,
+          "frequency": 500
+        }
+      }
+    },
+    {
+      "id": "c-RG-2",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "RG",
+      "value": "100",
+      "x": 190,
+      "y": 240,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-RPD-3",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "RPD",
+      "value": "100k",
+      "x": 250,
+      "y": 300,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-M1-4",
+      "symbolId": "nmos",
+      "name": "N-MOSFET",
+      "ref": "M1",
+      "value": "2N7000",
+      "x": 300,
+      "y": 240,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-RD-5",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "RD",
+      "value": "470",
+      "x": 310,
+      "y": 100,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-D1-6",
+      "symbolId": "led",
+      "name": "LED",
+      "ref": "D1",
+      "value": "Green",
+      "x": 310,
+      "y": 170,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-V1-7",
+      "symbolId": "vsource_dc",
+      "name": "DC Voltage Source",
+      "ref": "V1",
+      "value": "12V",
+      "x": 460,
+      "y": 200,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-PWR8-8",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR8",
+      "value": "GND",
+      "x": 100,
+      "y": 350,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR9-9",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR9",
+      "value": "GND",
+      "x": 250,
+      "y": 350,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR10-10",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR10",
+      "value": "GND",
+      "x": 310,
+      "y": 290,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR11-11",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR11",
+      "value": "GND",
+      "x": 460,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    }
+  ],
+  "wires": [
+    {
+      "id": "w_mxtlklk7ojk45bz",
+      "a": {
+        "x": 100,
+        "y": 270
+      },
+      "b": {
+        "x": 100,
+        "y": 240
+      },
+      "attach": {
+        "a": {
+          "component": "c-VG-1",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk7furloc0",
+      "a": {
+        "x": 100,
+        "y": 240
+      },
+      "b": {
+        "x": 160,
+        "y": 240
+      },
+      "attach": {
+        "b": {
+          "component": "c-RG-2",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk7ks2qwc1",
+      "a": {
+        "x": 220,
+        "y": 240
+      },
+      "b": {
+        "x": 250,
+        "y": 240
+      },
+      "attach": {
+        "a": {
+          "component": "c-RG-2",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk73ub0gc3",
+      "a": {
+        "x": 250,
+        "y": 240
+      },
+      "b": {
+        "x": 270,
+        "y": 240
+      },
+      "attach": {
+        "b": {
+          "component": "c-M1-4",
+          "pin": "G"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk77jnmec2",
+      "a": {
+        "x": 250,
+        "y": 240
+      },
+      "b": {
+        "x": 250,
+        "y": 270
+      },
+      "attach": {
+        "b": {
+          "component": "c-RPD-3",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk740ztzc4",
+      "a": {
+        "x": 460,
+        "y": 170
+      },
+      "b": {
+        "x": 460,
+        "y": 40
+      },
+      "attach": {
+        "a": {
+          "component": "c-V1-7",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk7zwo7xc5",
+      "a": {
+        "x": 460,
+        "y": 40
+      },
+      "b": {
+        "x": 310,
+        "y": 40
+      }
+    },
+    {
+      "id": "w_mxtlklk7uw6hpc6",
+      "a": {
+        "x": 310,
+        "y": 40
+      },
+      "b": {
+        "x": 310,
+        "y": 70
+      },
+      "attach": {
+        "b": {
+          "component": "c-RD-5",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk7w7suic7",
+      "a": {
+        "x": 310,
+        "y": 130
+      },
+      "b": {
+        "x": 310,
+        "y": 140
+      },
+      "attach": {
+        "a": {
+          "component": "c-RD-5",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-D1-6",
+          "pin": "A"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk7ggid6c8",
+      "a": {
+        "x": 310,
+        "y": 200
+      },
+      "b": {
+        "x": 310,
+        "y": 210
+      },
+      "attach": {
+        "a": {
+          "component": "c-D1-6",
+          "pin": "K"
+        },
+        "b": {
+          "component": "c-M1-4",
+          "pin": "D"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk7orcb4c9",
+      "a": {
+        "x": 100,
+        "y": 330
+      },
+      "b": {
+        "x": 100,
+        "y": 350
+      },
+      "attach": {
+        "a": {
+          "component": "c-VG-1",
+          "pin": "-"
+        },
+        "b": {
+          "component": "c-PWR8-8",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk7ks3ujcb",
+      "a": {
+        "x": 250,
+        "y": 330
+      },
+      "b": {
+        "x": 250,
+        "y": 350
+      },
+      "attach": {
+        "a": {
+          "component": "c-RPD-3",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-PWR9-9",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk78l247cd",
+      "a": {
+        "x": 310,
+        "y": 270
+      },
+      "b": {
+        "x": 310,
+        "y": 290
+      },
+      "attach": {
+        "a": {
+          "component": "c-M1-4",
+          "pin": "S"
+        },
+        "b": {
+          "component": "c-PWR10-10",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk7uhk5bcf",
+      "a": {
+        "x": 460,
+        "y": 230
+      },
+      "b": {
+        "x": 460,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-V1-7",
+          "pin": "-"
+        },
+        "b": {
+          "component": "c-PWR11-11",
+          "pin": "1"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [
+    {
+      "id": "t1",
+      "kind": "text",
+      "x": 540,
+      "y": 90,
+      "text": "MOSFET switch (2N7000 N-channel)",
+      "size": 13,
+      "rotation": 0,
+      "bold": true
+    },
+    {
+      "id": "t2",
+      "kind": "text",
+      "x": 540,
+      "y": 105,
+      "text": "The gate is driven by a 0–5 V square wave (500 Hz). Above the threshold (about 2.1 V) the MOSFET turns on:",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t3",
+      "kind": "text",
+      "x": 540,
+      "y": 120,
+      "text": "Vds drops to a few tens of millivolts and the LED carries (12 V − 2.2 V) / 470 Ω ≈ 20 mA.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t4",
+      "kind": "text",
+      "x": 540,
+      "y": 135,
+      "text": "No gate current flows at DC: RG (100 Ω) and the 100k pull-down only define the gate voltage.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t5",
+      "kind": "text",
+      "x": 540,
+      "y": 150,
+      "text": "Try a 3 V gate drive (double-click VG): the MOSFET only partly turns on and Vds rises.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t6",
+      "kind": "text",
+      "x": 540,
+      "y": 165,
+      "text": "Model: square law fitted to the onsemi 2N7000 datasheet (VGS(th) 2.1 V, RDS(on) 1.2 Ω at 10 V).",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    }
+  ],
+  "shapes": [],
+  "probes": [
+    {
+      "id": "probe-1",
+      "kind": "voltage",
+      "component": "c-M1-4",
+      "pin": "G",
+      "label": "Vgs",
+      "color": "#2563eb"
+    },
+    {
+      "id": "probe-2",
+      "kind": "voltage",
+      "component": "c-M1-4",
+      "pin": "D",
+      "label": "Vds",
+      "color": "#dc2626"
+    },
+    {
+      "id": "probe-3",
+      "kind": "current",
+      "component": "c-D1-6",
+      "label": "I(D1)",
+      "color": "#16a34a"
+    }
+  ],
+  "simSetup": {
+    "analysis": "tran",
+    "stop": 0.006
+  }
+}

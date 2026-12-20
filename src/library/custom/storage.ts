@@ -2,13 +2,14 @@ import type { SymbolDef } from '../../types';
 import { useEditor } from '../../store/editorStore';
 import { isProtectedId } from '../official';
 import { portableSymbol } from '../../persistence/serialize';
+import { STORAGE_NS, storageKey } from '../../persistence/storageKeys';
 
 // Persistent custom symbol library. IndexedDB (no size worries for imported SVGs),
 // with a localStorage fallback for browsers/contexts where IndexedDB is unavailable.
 
-const DB_NAME = 'schematic-lite';
+const DB_NAME = STORAGE_NS;
 const STORE = 'symbols';
-const LS_KEY = 'schematic-lite:custom-symbols';
+const LS_KEY = storageKey('custom-symbols');
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {

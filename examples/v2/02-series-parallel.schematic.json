@@ -1,0 +1,404 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-18T19:03:01.608Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "c-V1-1",
+      "symbolId": "vsource_dc",
+      "name": "DC Voltage Source",
+      "ref": "V1",
+      "value": "12V",
+      "x": 100,
+      "y": 220,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-R1-2",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R1",
+      "value": "1k",
+      "x": 200,
+      "y": 100,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-R2-3",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R2",
+      "value": "2k",
+      "x": 300,
+      "y": 200,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-R3-4",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R3",
+      "value": "6k",
+      "x": 400,
+      "y": 200,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-R4-5",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R4",
+      "value": "500",
+      "x": 350,
+      "y": 320,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-PWR6-6",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR6",
+      "value": "GND",
+      "x": 100,
+      "y": 270,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR7-7",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR7",
+      "value": "GND",
+      "x": 350,
+      "y": 370,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    }
+  ],
+  "wires": [
+    {
+      "id": "w_mxtcvpwkjhipxj",
+      "a": {
+        "x": 100,
+        "y": 190
+      },
+      "b": {
+        "x": 100,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "c-V1-1",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwk5u5gnk",
+      "a": {
+        "x": 100,
+        "y": 100
+      },
+      "b": {
+        "x": 170,
+        "y": 100
+      },
+      "attach": {
+        "b": {
+          "component": "c-R1-2",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwkyp1gml",
+      "a": {
+        "x": 230,
+        "y": 100
+      },
+      "b": {
+        "x": 300,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "c-R1-2",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwkcilxgo",
+      "a": {
+        "x": 300,
+        "y": 100
+      },
+      "b": {
+        "x": 400,
+        "y": 100
+      }
+    },
+    {
+      "id": "w_mxtcvpwkxlt16m",
+      "a": {
+        "x": 400,
+        "y": 100
+      },
+      "b": {
+        "x": 400,
+        "y": 170
+      },
+      "attach": {
+        "b": {
+          "component": "c-R3-4",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwkogfy0n",
+      "a": {
+        "x": 300,
+        "y": 100
+      },
+      "b": {
+        "x": 300,
+        "y": 170
+      },
+      "attach": {
+        "b": {
+          "component": "c-R2-3",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwkf3otrp",
+      "a": {
+        "x": 300,
+        "y": 230
+      },
+      "b": {
+        "x": 300,
+        "y": 260
+      },
+      "attach": {
+        "a": {
+          "component": "c-R2-3",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwkganutq",
+      "a": {
+        "x": 300,
+        "y": 260
+      },
+      "b": {
+        "x": 350,
+        "y": 260
+      }
+    },
+    {
+      "id": "w_mxtcvpwkx6df1t",
+      "a": {
+        "x": 350,
+        "y": 260
+      },
+      "b": {
+        "x": 400,
+        "y": 260
+      }
+    },
+    {
+      "id": "w_mxtcvpwkm3xeqr",
+      "a": {
+        "x": 400,
+        "y": 260
+      },
+      "b": {
+        "x": 400,
+        "y": 230
+      },
+      "attach": {
+        "b": {
+          "component": "c-R3-4",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwkhnf2ws",
+      "a": {
+        "x": 350,
+        "y": 260
+      },
+      "b": {
+        "x": 350,
+        "y": 290
+      },
+      "attach": {
+        "b": {
+          "component": "c-R4-5",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwkfeiiru",
+      "a": {
+        "x": 100,
+        "y": 250
+      },
+      "b": {
+        "x": 100,
+        "y": 270
+      },
+      "attach": {
+        "a": {
+          "component": "c-V1-1",
+          "pin": "-"
+        },
+        "b": {
+          "component": "c-PWR6-6",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwkmmvpow",
+      "a": {
+        "x": 350,
+        "y": 350
+      },
+      "b": {
+        "x": 350,
+        "y": 370
+      },
+      "attach": {
+        "a": {
+          "component": "c-R4-5",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-PWR7-7",
+          "pin": "1"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [
+    {
+      "id": "t1",
+      "kind": "text",
+      "x": 480,
+      "y": 90,
+      "text": "Series and parallel resistors",
+      "size": 13,
+      "rotation": 0,
+      "bold": true
+    },
+    {
+      "id": "t2",
+      "kind": "text",
+      "x": 480,
+      "y": 105,
+      "text": "R2 ∥ R3 = 2k × 6k / 8k = 1.5 kΩ; total = 1k + 1.5k + 500 = 3 kΩ → I = 4.000 mA.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t3",
+      "kind": "text",
+      "x": 480,
+      "y": 120,
+      "text": "V(B) = 12 − 4 mA × 1k = 8 V; V(C) = 4 mA × 500 Ω = 2 V.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t4",
+      "kind": "text",
+      "x": 480,
+      "y": 135,
+      "text": "The parallel branch splits 3 : 1: I(R2) = 3 mA, I(R3) = 1 mA.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    }
+  ],
+  "shapes": [],
+  "probes": [
+    {
+      "id": "probe-1",
+      "kind": "current",
+      "component": "c-V1-1",
+      "label": "I total",
+      "color": "#dc2626"
+    },
+    {
+      "id": "probe-2",
+      "kind": "voltage",
+      "component": "c-R2-3",
+      "pin": "1",
+      "label": "V(B)",
+      "color": "#2563eb"
+    },
+    {
+      "id": "probe-3",
+      "kind": "voltage",
+      "component": "c-R4-5",
+      "pin": "1",
+      "label": "V(C)",
+      "color": "#16a34a"
+    },
+    {
+      "id": "probe-4",
+      "kind": "current",
+      "component": "c-R2-3",
+      "label": "I(R2)",
+      "color": "#9333ea"
+    },
+    {
+      "id": "probe-5",
+      "kind": "current",
+      "component": "c-R3-4",
+      "label": "I(R3)",
+      "color": "#ea580c"
+    }
+  ]
+}

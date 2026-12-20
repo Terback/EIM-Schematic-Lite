@@ -22,10 +22,12 @@
 // nearly circular top face, a small visible sidewall, and both leads showing below the can down
 // to their tips at the pins. Bodies are never stretched to fit.
 
+import { BATTERY_LISTED } from './battery';
 import type { LeadDef, PinDef, PhysicalDef, Point, Rect, SymbolDef } from '../../types';
 import { breadboardArtwork, breadboardLayout, breadboardPins, UNITS_PER_MM, type BreadboardKind } from './geometry';
+import { IC_DEVICES, icSymbolIds, type IcDevice } from '../ics/devices';
 
-export const BREADBOARD_CATEGORIES = ['Breadboards', 'Passive Components', 'Semiconductors', 'Integrated Circuits', 'Switches & Controls', 'Audio'];
+export const BREADBOARD_CATEGORIES = ['Breadboards', 'Power', 'Passive Components', 'Semiconductors', 'Integrated Circuits', 'Switches & Controls', 'Audio'];
 
 const n = (v: number) => String(Math.round(v * 100) / 100);
 const mm = (v: number) => v * UNITS_PER_MM;
@@ -127,6 +129,46 @@ const diodeBody =
   `<rect x="${n(diodeW / 2 - 4.6)}" y="${n(-diodeH / 2)}" width="2.4" height="${n(diodeH)}" fill="#c9ccd1" stroke="none"/>` +
   `<line x1="${n(-diodeW / 2 + 2)}" y1="${n(-diodeH / 2 + 1.3)}" x2="${n(diodeW / 2 - 6)}" y2="${n(-diodeH / 2 + 1.3)}" stroke="#555" stroke-width="0.8" stroke-linecap="round"/>`;
 
+/**
+ * Axial inductor (V2): a moulded, green epoxy-coated body with rounded ends (the common
+ * through-hole "colour-coded" style, drawn without bands: the value is not encoded). Original
+ * artwork. Leads bent at 10.16 mm (4 holes) like the axial resistor.
+ */
+const indW = mm(7.6);
+const indH = mm(3.3);
+const axialInductorLeads = leads([{ x: -indW / 2 + 0.5, y: 0 }, { x: -20, y: 0 }], [{ x: indW / 2 - 0.5, y: 0 }, { x: 20, y: 0 }]);
+const axialInductorBody = (() => {
+  const w = indW / 2;
+  const h = indH / 2;
+  return (
+    `<rect x="${n(-w)}" y="${n(-h)}" width="${n(indW)}" height="${n(indH)}" rx="${n(h * 0.85)}" fill="#3e8e5c" stroke="#245a39" stroke-width="0.6"/>` +
+    [-1, 1].map((s) => `<line x1="${n(s * (w - 4.2))}" y1="${n(-h + 0.9)}" x2="${n(s * (w - 4.2))}" y2="${n(h - 0.9)}" stroke="#2f7049" stroke-width="0.8"/>`).join('') +
+    `<line x1="${n(-w + 3)}" y1="${n(-h + 1.5)}" x2="${n(w - 3)}" y2="${n(-h + 1.5)}" stroke="#a6dbb8" stroke-width="0.9" stroke-linecap="round" opacity="0.7"/>`
+  );
+})();
+
+/**
+ * Radial inductor (V2): a ferrite drum core standing on its two leads (5.08 mm spacing, 2 holes),
+ * seen from the front: dark flanges top and bottom, copper winding between them. Original artwork.
+ */
+const RIND = { w: mm(8), h: mm(9.5), bottom: -5, flange: 2.6 };
+const radialInductorLeads = leads([{ x: -10, y: RIND.bottom }, { x: -10, y: 0 }], [{ x: 10, y: RIND.bottom }, { x: 10, y: 0 }]);
+const radialInductorBody = (() => {
+  const { w, h, bottom, flange } = RIND;
+  const top = bottom - h;
+  const coreW = w - 5;
+  const turns: string[] = [];
+  for (let y = top + flange + 1.4; y < bottom - flange - 0.6; y += 1.7) turns.push(`M${n(-coreW / 2 + 0.4)} ${n(y)}H${n(coreW / 2 - 0.4)}`);
+  return (
+    `<defs><linearGradient id="indcopper" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a4a1c"/>` +
+    `<stop offset="0.35" stop-color="#e09a5a"/><stop offset="0.6" stop-color="#b8692e"/><stop offset="1" stop-color="#6f3a14"/></linearGradient></defs>` +
+    `<rect x="${n(-coreW / 2)}" y="${n(top + flange)}" width="${n(coreW)}" height="${n(h - 2 * flange)}" fill="url(#indcopper)" stroke="#6f3a14" stroke-width="0.5"/>` +
+    `<path d="${turns.join('')}" stroke="#5e3010" stroke-width="0.45" opacity="0.65" fill="none"/>` +
+    [top, bottom - flange].map((y) => `<rect x="${n(-w / 2)}" y="${n(y)}" width="${n(w)}" height="${flange}" rx="0.8" fill="#38383c" stroke="#18181a" stroke-width="0.6"/>`).join('') +
+    `<line x1="${n(-w / 2 + 1.5)}" y1="${n(top + 0.8)}" x2="${n(w / 2 - 1.5)}" y2="${n(top + 0.8)}" stroke="#6a6a70" stroke-width="0.6" stroke-linecap="round"/>`
+  );
+})();
+
 // ── Radial parts (front view, standing on their leads; pins at y = 0) ──
 
 const CER_R = mm(2.3);
@@ -223,6 +265,22 @@ const slideSwitchBody = (() => {
   );
 })();
 const slideKnobX = (SLIDE.slot - SLIDE.knob) / 2;
+
+/**
+ * Trimmer potentiometer seen from above (V2): square body, round adjuster with a slot, three pins
+ * in one row along the lower edge (pin 2, the middle one, is the wiper). Original artwork.
+ */
+const TRIM = { s: mm(9.5), knob: mm(3.4), bottom: 4 };
+const trimpotBody = (() => {
+  const { s, knob, bottom } = TRIM;
+  const cy = bottom - s / 2;
+  return (
+    `<rect x="${n(-s / 2)}" y="${n(bottom - s)}" width="${n(s)}" height="${n(s)}" rx="1.2" fill="#2f6fd0" stroke="#1d4f9e" stroke-width="0.7"/>` +
+    `<circle cx="0" cy="${n(cy)}" r="${n(knob)}" fill="#e8e3d3" stroke="#b9b29c" stroke-width="0.6"/>` +
+    `<path d="M${n(-knob * 0.7)} ${n(cy)}H${n(knob * 0.7)}M0 ${n(cy - knob * 0.7)}V${n(cy + knob * 0.7)}" stroke="#8d866f" stroke-width="1.1" stroke-linecap="round"/>` +
+    [-10, 0, 10].map((x) => `<circle cx="${x}" cy="0" r="1.2" fill="#c7c9cd" stroke="#8e9198" stroke-width="0.4"/>`).join('')
+  );
+})();
 
 /** TO-220 MOSFET, front view standing on its leads (pins at y = 0), metal tab with hole on top. */
 const TO220 = { w: mm(10), body: mm(9), tab: mm(6.3), hole: mm(3.7) / 2, leads: 8 };
@@ -367,6 +425,27 @@ function dip(pins: number): SymbolDef {
   });
 }
 
+/**
+ * C. A dedicated IC's DIP-8 package (src/library/ics/devices.ts): the Generic DIP-8 artwork,
+ * seating and pin positions, with the device's datasheet pin names and its part number printed on
+ * top. Pin 1 is next to the notch and the pin-1 dot.
+ */
+function icPackage(d: IcDevice): SymbolDef {
+  const base = dip(8);
+  const pinList = Object.entries(d.pins).map(([n, nm]) => `${n} ${nm}`).join(', ');
+  return {
+    ...base,
+    id: icSymbolIds(d).package,
+    name: `${d.title} (DIP-8, physical)`,
+    defaultValue: d.part,
+    pins: base.pins.map((p) => ({ ...p, name: d.pins[p.id] })),
+    // The part number is already in the name: repeating it as a keyword would rank the package
+    // above the schematic symbol when searching for the part number (the symbol comes first).
+    keywords: [...d.keywords.filter((k) => k.toLowerCase() !== d.part.toLowerCase()), 'dip-8', 'dip8', 'ic', 'chip', 'package', 'physical', 'breadboard'],
+    description: `${d.title} in a DIP-8 package (2.54 mm pitch, 7.62 mm rows): ${pinList}. Straddles the breadboard channel, pin 1 next to the notch. ${d.summary}`,
+  };
+}
+
 const RES_H = resH / 2;
 
 export const BREADBOARD_SYMBOLS: SymbolDef[] = [
@@ -448,6 +527,14 @@ export const BREADBOARD_SYMBOLS: SymbolDef[] = [
     hideValue: true,
   }),
   part({
+    id: 'bb-potentiometer', name: 'Trimmer Potentiometer (3-pin)', category: 'Switches & Controls', refPrefix: 'RV', defaultValue: '10k',
+    body: trimpotBody,
+    pins: [{ id: '1', x: -10, y: 0, name: 'Pin 1 (end)' }, { id: '2', x: 0, y: 0, name: 'Pin 2 (middle, wiper)' }, { id: '3', x: 10, y: 0, name: 'Pin 3 (end)' }],
+    bounds: { x: -TRIM.s / 2 - 0.5, y: TRIM.bottom - TRIM.s - 0.5, w: TRIM.s + 1, h: TRIM.s + 1 }, refPos: { x: 0, y: TRIM.bottom - TRIM.s - 6 }, valuePos: { x: 0, y: 11 },
+    keywords: ['potentiometer', 'pot', 'trimmer', 'trimpot', 'variable resistor', 'preset', 'physical', 'breadboard'],
+    description: 'Trimmer potentiometer seen from above, three pins 2.54 mm apart in one row; the middle pin (2) is the wiper. The value is the end-to-end resistance (e.g. 10k). While simulating, the wiper is set in the panel.',
+  }),
+  part({
     id: 'bb-mosfet-to220', name: 'MOSFET (TO-220, 3-pin)', category: 'Semiconductors', refPrefix: 'Q', defaultValue: 'MOSFET',
     body: to220Body,
     pins: [{ id: '1', x: -10, y: 0, name: 'Pin 1 (left)' }, { id: '2', x: 0, y: 0, name: 'Pin 2 (middle, tab)' }, { id: '3', x: 10, y: 0, name: 'Pin 3 (right)' }],
@@ -479,6 +566,28 @@ export const BREADBOARD_SYMBOLS: SymbolDef[] = [
     keywords: ['microphone', 'mic', 'electret', 'capsule', 'sound', 'audio', 'physical', 'breadboard'],
     description: '9.7 mm electret microphone capsule seen from slightly above, pins 2.54 mm apart. On real capsules the pin joined to the case is GND; check the part. Illustration only.',
     hideValue: true,
+  }),
+  // V2: the battery pack (2 × AA listed; the other configurations through Properties).
+  BATTERY_LISTED,
+  // V2: dedicated ICs in their DIP-8 packages (LM358 first, as before; then MCP6002, TL072,
+  // LM311, NE555), simulated with the same models as their schematic symbols.
+  ...IC_DEVICES.map(icPackage),
+  // V2: physical inductors (after the v0.9 parts, so their order is unchanged).
+  part({
+    id: 'bb-inductor-axial', name: 'Axial Inductor (physical)', category: 'Passive Components', refPrefix: 'L', defaultValue: '100µH',
+    body: axialInductorBody, pins: [{ id: '1', x: -20, y: 0 }, { id: '2', x: 20, y: 0 }],
+    bounds: { x: -21, y: -indH / 2 - 1, w: 42, h: indH + 2 }, refPos: { x: 0, y: -12 }, valuePos: { x: 0, y: 12 },
+    keywords: ['inductor', 'axial', 'choke', 'coil', 'physical', 'breadboard'],
+    description: 'Through-hole axial inductor (moulded body), leads bent at 10.16 mm (4 holes). Not polarised. Set the inductance (µH, mH or H) as its value.',
+    physical: { leads: axialInductorLeads },
+  }),
+  part({
+    id: 'bb-inductor-radial', name: 'Radial Inductor (physical)', category: 'Passive Components', refPrefix: 'L', defaultValue: '1mH',
+    body: radialInductorBody, pins: [{ id: '1', x: -10, y: 0 }, { id: '2', x: 10, y: 0 }],
+    bounds: { x: -RIND.w / 2 - 0.5, y: RIND.bottom - RIND.h - 0.5, w: RIND.w + 1, h: RIND.h - RIND.bottom + 1.5 }, refPos: { x: 0, y: RIND.bottom - RIND.h - 6 }, valuePos: { x: 0, y: 8 },
+    keywords: ['inductor', 'radial', 'drum core', 'choke', 'coil', 'physical', 'breadboard'],
+    description: 'Through-hole radial (drum core) inductor, 5.08 mm lead spacing (2 holes), seen from the front. Not polarised. Set the inductance (µH, mH or H) as its value.',
+    physical: { leads: radialInductorLeads },
   }),
 ];
 

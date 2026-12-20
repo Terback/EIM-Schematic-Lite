@@ -1,0 +1,566 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-18T23:06:19.311Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "c-VS-1",
+      "symbolId": "vsource_sine",
+      "name": "Sine Voltage Source",
+      "ref": "VS",
+      "value": "SINE 0.1 V 1 kHz",
+      "x": 100,
+      "y": 300,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true,
+      "config": {
+        "wave": {
+          "amplitude": 0.1,
+          "frequency": 1000
+        }
+      }
+    },
+    {
+      "id": "c-CIN-2",
+      "symbolId": "capacitor",
+      "name": "Capacitor",
+      "ref": "CIN",
+      "value": "10u",
+      "x": 190,
+      "y": 240,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-R1-3",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R1",
+      "value": "47k",
+      "x": 260,
+      "y": 150,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-R2-4",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R2",
+      "value": "10k",
+      "x": 260,
+      "y": 330,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-Q1-5",
+      "symbolId": "npn",
+      "name": "NPN Transistor",
+      "ref": "Q1",
+      "value": "2N3904",
+      "x": 330,
+      "y": 240,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-RC-6",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "RC",
+      "value": "2.2k",
+      "x": 340,
+      "y": 150,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-RE-7",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "RE",
+      "value": "1k",
+      "x": 340,
+      "y": 330,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-V1-8",
+      "symbolId": "vsource_dc",
+      "name": "DC Voltage Source",
+      "ref": "V1",
+      "value": "12V",
+      "x": 480,
+      "y": 200,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-PWR9-9",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR9",
+      "value": "GND",
+      "x": 100,
+      "y": 350,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR10-10",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR10",
+      "value": "GND",
+      "x": 260,
+      "y": 380,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR11-11",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR11",
+      "value": "GND",
+      "x": 340,
+      "y": 380,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR12-12",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR12",
+      "value": "GND",
+      "x": 480,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    }
+  ],
+  "wires": [
+    {
+      "id": "w_mxtlklk6ol8ttb7",
+      "a": {
+        "x": 100,
+        "y": 270
+      },
+      "b": {
+        "x": 100,
+        "y": 240
+      },
+      "attach": {
+        "a": {
+          "component": "c-VS-1",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk6xfpc3b8",
+      "a": {
+        "x": 100,
+        "y": 240
+      },
+      "b": {
+        "x": 160,
+        "y": 240
+      },
+      "attach": {
+        "b": {
+          "component": "c-CIN-2",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk602bg1b9",
+      "a": {
+        "x": 260,
+        "y": 180
+      },
+      "b": {
+        "x": 260,
+        "y": 240
+      },
+      "attach": {
+        "a": {
+          "component": "c-R1-3",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk67txl4bb",
+      "a": {
+        "x": 260,
+        "y": 240
+      },
+      "b": {
+        "x": 260,
+        "y": 300
+      },
+      "attach": {
+        "b": {
+          "component": "c-R2-4",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk698lwqba",
+      "a": {
+        "x": 220,
+        "y": 240
+      },
+      "b": {
+        "x": 260,
+        "y": 240
+      },
+      "attach": {
+        "a": {
+          "component": "c-CIN-2",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk7czzgxbc",
+      "a": {
+        "x": 260,
+        "y": 240
+      },
+      "b": {
+        "x": 300,
+        "y": 240
+      },
+      "attach": {
+        "b": {
+          "component": "c-Q1-5",
+          "pin": "B"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk74dj42bd",
+      "a": {
+        "x": 260,
+        "y": 120
+      },
+      "b": {
+        "x": 260,
+        "y": 90
+      },
+      "attach": {
+        "a": {
+          "component": "c-R1-3",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk7al1xobe",
+      "a": {
+        "x": 260,
+        "y": 90
+      },
+      "b": {
+        "x": 340,
+        "y": 90
+      }
+    },
+    {
+      "id": "w_mxtlklk7nowaxbh",
+      "a": {
+        "x": 340,
+        "y": 90
+      },
+      "b": {
+        "x": 480,
+        "y": 90
+      }
+    },
+    {
+      "id": "w_mxtlklk7674zdbf",
+      "a": {
+        "x": 480,
+        "y": 90
+      },
+      "b": {
+        "x": 480,
+        "y": 170
+      },
+      "attach": {
+        "b": {
+          "component": "c-V1-8",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk7n33jybg",
+      "a": {
+        "x": 340,
+        "y": 120
+      },
+      "b": {
+        "x": 340,
+        "y": 90
+      },
+      "attach": {
+        "a": {
+          "component": "c-RC-6",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk7k5zdqbi",
+      "a": {
+        "x": 340,
+        "y": 180
+      },
+      "b": {
+        "x": 340,
+        "y": 210
+      },
+      "attach": {
+        "a": {
+          "component": "c-RC-6",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-Q1-5",
+          "pin": "C"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk7cosg6bj",
+      "a": {
+        "x": 340,
+        "y": 270
+      },
+      "b": {
+        "x": 340,
+        "y": 300
+      },
+      "attach": {
+        "a": {
+          "component": "c-Q1-5",
+          "pin": "E"
+        },
+        "b": {
+          "component": "c-RE-7",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk7kwwyjbk",
+      "a": {
+        "x": 100,
+        "y": 330
+      },
+      "b": {
+        "x": 100,
+        "y": 350
+      },
+      "attach": {
+        "a": {
+          "component": "c-VS-1",
+          "pin": "-"
+        },
+        "b": {
+          "component": "c-PWR9-9",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk7bpmsfbm",
+      "a": {
+        "x": 260,
+        "y": 360
+      },
+      "b": {
+        "x": 260,
+        "y": 380
+      },
+      "attach": {
+        "a": {
+          "component": "c-R2-4",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-PWR10-10",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk7qz9fubo",
+      "a": {
+        "x": 340,
+        "y": 360
+      },
+      "b": {
+        "x": 340,
+        "y": 380
+      },
+      "attach": {
+        "a": {
+          "component": "c-RE-7",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-PWR11-11",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk7xyl1rbq",
+      "a": {
+        "x": 480,
+        "y": 230
+      },
+      "b": {
+        "x": 480,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-V1-8",
+          "pin": "-"
+        },
+        "b": {
+          "component": "c-PWR12-12",
+          "pin": "1"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [
+    {
+      "id": "t1",
+      "kind": "text",
+      "x": 560,
+      "y": 90,
+      "text": "Common-emitter amplifier (2N3904)",
+      "size": 13,
+      "rotation": 0,
+      "bold": true
+    },
+    {
+      "id": "t2",
+      "kind": "text",
+      "x": 560,
+      "y": 105,
+      "text": "R1 / R2 bias the base at about 2.07 V, so Ve ≈ 1.4 V and Ic ≈ 1.4 mA; the collector sits near 8.9 V.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t3",
+      "kind": "text",
+      "x": 560,
+      "y": 120,
+      "text": "CIN passes the 100 mV, 1 kHz signal to the base. The gain is about −RC / RE = −2.2: the output swings",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t4",
+      "kind": "text",
+      "x": 560,
+      "y": 135,
+      "text": "about 0.43 Vpp around 8.9 V, inverted (compare the peaks of Vin and Vout with cursors A and B).",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t5",
+      "kind": "text",
+      "x": 560,
+      "y": 150,
+      "text": "Try RE = 470: more gain (≈ −4.4). Try a 1 V input: the output clips when Q1 saturates or cuts off.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    }
+  ],
+  "shapes": [],
+  "probes": [
+    {
+      "id": "probe-1",
+      "kind": "voltage",
+      "component": "c-VS-1",
+      "pin": "+",
+      "label": "Vin",
+      "color": "#2563eb"
+    },
+    {
+      "id": "probe-2",
+      "kind": "voltage",
+      "component": "c-Q1-5",
+      "pin": "C",
+      "label": "Vout",
+      "color": "#dc2626"
+    },
+    {
+      "id": "probe-3",
+      "kind": "voltage",
+      "component": "c-Q1-5",
+      "pin": "E",
+      "label": "Ve",
+      "color": "#16a34a"
+    }
+  ],
+  "simSetup": {
+    "analysis": "tran",
+    "stop": 0.005
+  }
+}

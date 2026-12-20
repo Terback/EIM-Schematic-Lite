@@ -1,0 +1,425 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-19T09:34:52.253Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "s:c-V1-1",
+      "symbolId": "vsource_dc",
+      "name": "DC Voltage Source",
+      "ref": "V1",
+      "value": "12V",
+      "x": 100,
+      "y": 220,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-R1-2",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R1",
+      "value": "1k",
+      "x": 200,
+      "y": 100,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-R2-3",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R2",
+      "value": "2k",
+      "x": 300,
+      "y": 200,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-R3-4",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R3",
+      "value": "6k",
+      "x": 400,
+      "y": 200,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-R4-5",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R4",
+      "value": "500",
+      "x": 350,
+      "y": 320,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-PWR6-6",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR6",
+      "value": "GND",
+      "x": 100,
+      "y": 270,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "s:c-PWR7-7",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR7",
+      "value": "GND",
+      "x": 350,
+      "y": 370,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    }
+  ],
+  "wires": [
+    {
+      "id": "s:w_mxu80x1oae89u8y",
+      "a": {
+        "x": 100,
+        "y": 190
+      },
+      "b": {
+        "x": 100,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-V1-1",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1odns1p8z",
+      "a": {
+        "x": 100,
+        "y": 100
+      },
+      "b": {
+        "x": 170,
+        "y": 100
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-R1-2",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1o611j190",
+      "a": {
+        "x": 230,
+        "y": 100
+      },
+      "b": {
+        "x": 300,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-R1-2",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1ocpll793",
+      "a": {
+        "x": 300,
+        "y": 100
+      },
+      "b": {
+        "x": 400,
+        "y": 100
+      }
+    },
+    {
+      "id": "s:w_mxu80x1osme8y91",
+      "a": {
+        "x": 400,
+        "y": 100
+      },
+      "b": {
+        "x": 400,
+        "y": 170
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-R3-4",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1od07wr92",
+      "a": {
+        "x": 300,
+        "y": 100
+      },
+      "b": {
+        "x": 300,
+        "y": 170
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-R2-3",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1orgxje94",
+      "a": {
+        "x": 300,
+        "y": 230
+      },
+      "b": {
+        "x": 300,
+        "y": 260
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-R2-3",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1oal7k495",
+      "a": {
+        "x": 300,
+        "y": 260
+      },
+      "b": {
+        "x": 350,
+        "y": 260
+      }
+    },
+    {
+      "id": "s:w_mxu80x1o7a31298",
+      "a": {
+        "x": 350,
+        "y": 260
+      },
+      "b": {
+        "x": 400,
+        "y": 260
+      }
+    },
+    {
+      "id": "s:w_mxu80x1o3xjcz96",
+      "a": {
+        "x": 400,
+        "y": 260
+      },
+      "b": {
+        "x": 400,
+        "y": 230
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-R3-4",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1os2adr97",
+      "a": {
+        "x": 350,
+        "y": 260
+      },
+      "b": {
+        "x": 350,
+        "y": 290
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-R4-5",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1obz7mj99",
+      "a": {
+        "x": 100,
+        "y": 250
+      },
+      "b": {
+        "x": 100,
+        "y": 270
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-V1-1",
+          "pin": "-"
+        },
+        "b": {
+          "component": "s:c-PWR6-6",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1okp8h19b",
+      "a": {
+        "x": 350,
+        "y": 350
+      },
+      "b": {
+        "x": 350,
+        "y": 370
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-R4-5",
+          "pin": "2"
+        },
+        "b": {
+          "component": "s:c-PWR7-7",
+          "pin": "1"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [],
+  "shapes": [],
+  "probes": [
+    {
+      "id": "s:probe-1",
+      "kind": "current",
+      "component": "s:c-V1-1",
+      "label": "I total",
+      "color": "#dc2626"
+    },
+    {
+      "id": "s:probe-2",
+      "kind": "voltage",
+      "component": "s:c-R2-3",
+      "pin": "1",
+      "label": "V(B)",
+      "color": "#2563eb"
+    },
+    {
+      "id": "s:probe-3",
+      "kind": "voltage",
+      "component": "s:c-R4-5",
+      "pin": "1",
+      "label": "V(C)",
+      "color": "#16a34a"
+    },
+    {
+      "id": "s:probe-4",
+      "kind": "current",
+      "component": "s:c-R2-3",
+      "label": "I(R2)",
+      "color": "#9333ea"
+    },
+    {
+      "id": "s:probe-5",
+      "kind": "current",
+      "component": "s:c-R3-4",
+      "label": "I(R3)",
+      "color": "#ea580c"
+    }
+  ],
+  "explanation": {
+    "title": "Series and Parallel Resistors",
+    "body": "## Objective\nReduce a series-parallel network to one resistance and find every current.\n\n## Principle\nParallel resistors combine as $R_2 \\parallel R_3 = \\dfrac{R_2 R_3}{R_2 + R_3}$; series resistors add. In the parallel branch the current splits in inverse proportion to the resistances.\n\n## Substitution\n$R_2 \\parallel R_3 = \\dfrac{2\\ \\mathrm{k\\Omega} \\cdot 6\\ \\mathrm{k\\Omega}}{8\\ \\mathrm{k\\Omega}} = 1.5\\ \\mathrm{k\\Omega}$, so $R_{total} = 1\\ \\mathrm{k\\Omega} + 1.5\\ \\mathrm{k\\Omega} + 500\\ \\Omega = 3\\ \\mathrm{k\\Omega}$:\n\n$$I = \\frac{12\\ \\mathrm{V}}{3\\ \\mathrm{k\\Omega}} = 4.000\\ \\mathrm{mA}$$\n\n$$V_B = 12\\ \\mathrm{V} - 4\\ \\mathrm{mA} \\cdot 1\\ \\mathrm{k\\Omega} = 8.000\\ \\mathrm{V}$$\n\n$$V_C = 4\\ \\mathrm{mA} \\cdot 500\\ \\Omega = 2.000\\ \\mathrm{V}$$\n\nThe parallel branch has $6\\ \\mathrm{V}$ across it: $I(R_2) = 6\\ \\mathrm{V} / 2\\ \\mathrm{k\\Omega} = 3\\ \\mathrm{mA}$, $I(R_3) = 6\\ \\mathrm{V} / 6\\ \\mathrm{k\\Omega} = 1\\ \\mathrm{mA}$.\n\n## Theory and simulation\n- $I$: theory 4.000 mA, simulated **4.000 mA**\n- $V_B$ / $V_C$: theory 8.000 V / 2.000 V, simulated **8.000 V** / **2.000 V**\n- $I(R_2)$ / $I(R_3)$: theory 3.000 mA / 1.000 mA, simulated **3.000 mA** / **1.000 mA**",
+    "guide": [
+      {
+        "text": "Press {run} to simulate. The DC operating point is solved and every probe tag shows its reading.",
+        "target": "sim-run",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "The analysis selector next to Run switches between **DC** and **Transient**. {setup} sets the run time.",
+        "target": "sim-analysis",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "While the simulation runs, hover any pin or wire to read its voltage. Press {stop} to return to editing.",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "To measure somewhere else, choose {probe} and click a pin (voltage) or a part (current). Click the probe again to remove it.",
+        "target": "probe-tool",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "On the breadboard, each column of five holes (A–E, F–J) is one metal strip, and each rail row is one strip. Drag a part to another column and run again to see what changes.",
+        "needs": [
+          "breadboard"
+        ]
+      },
+      {
+        "text": "With both drawings open, **More → Compare schematic ↔ breadboard** checks that the build matches the schematic.",
+        "target": "more-menu",
+        "needs": [
+          "schematic",
+          "breadboard"
+        ]
+      },
+      {
+        "text": "{export} saves a PNG or SVG image, optionally with the simulation results.",
+        "target": "export",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "This is your own copy: edit anything. **Reset** at the top of this panel restores the example as it was opened.",
+        "target": "content-reset"
+      }
+    ],
+    "tryIt": [
+      "Change R3 to 2k: the branch becomes 1 kΩ and the total current 4.8 mA.",
+      "Delete R3: only R2 is left in the branch, and the current falls to 3.43 mA."
+    ]
+  }
+}

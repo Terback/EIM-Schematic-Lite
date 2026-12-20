@@ -27,6 +27,11 @@ export function resolveSymbol(id: string, ...sources: (SymbolMap | undefined)[])
   return { ...MISSING, id };
 }
 
+/** Is this the placeholder returned for an id no library provides (V2 diagnostics)? */
+export function isMissingSymbol(sym: SymbolDef): boolean {
+  return sym.name === MISSING.name && sym.body === MISSING.body && !sym.pins.length;
+}
+
 export function isBuiltin(id: string): boolean {
   return !!BUILTIN_BY_ID[id];
 }

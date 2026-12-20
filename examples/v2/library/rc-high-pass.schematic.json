@@ -1,0 +1,470 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-19T09:34:52.253Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "s:c-V1-1",
+      "symbolId": "vsource_sine",
+      "name": "Sine Voltage Source",
+      "ref": "V1",
+      "value": "SINE 1 V 1 kHz",
+      "x": 100,
+      "y": 200,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-C1-2",
+      "symbolId": "capacitor",
+      "name": "Capacitor",
+      "ref": "C1",
+      "value": "100n",
+      "x": 220,
+      "y": 100,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-R1-3",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R1",
+      "value": "1k",
+      "x": 320,
+      "y": 200,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-V2-4",
+      "symbolId": "vsource_square",
+      "name": "Square Wave Source",
+      "ref": "V2",
+      "value": "SQUARE 1 V 200 Hz",
+      "x": 560,
+      "y": 200,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true,
+      "config": {
+        "wave": {
+          "frequency": 200
+        }
+      }
+    },
+    {
+      "id": "s:c-C2-5",
+      "symbolId": "capacitor",
+      "name": "Capacitor",
+      "ref": "C2",
+      "value": "100n",
+      "x": 680,
+      "y": 100,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-R2-6",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R2",
+      "value": "1k",
+      "x": 780,
+      "y": 200,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-PWR7-7",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR7",
+      "value": "GND",
+      "x": 100,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "s:c-PWR8-8",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR8",
+      "value": "GND",
+      "x": 320,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "s:c-PWR9-9",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR9",
+      "value": "GND",
+      "x": 560,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "s:c-PWR10-10",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR10",
+      "value": "GND",
+      "x": 780,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    }
+  ],
+  "wires": [
+    {
+      "id": "s:w_mxu80x1obpam6a1",
+      "a": {
+        "x": 100,
+        "y": 170
+      },
+      "b": {
+        "x": 100,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-V1-1",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1onj9yoa2",
+      "a": {
+        "x": 100,
+        "y": 100
+      },
+      "b": {
+        "x": 190,
+        "y": 100
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-C1-2",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1o2ig4ga3",
+      "a": {
+        "x": 250,
+        "y": 100
+      },
+      "b": {
+        "x": 320,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-C1-2",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1o5781wa4",
+      "a": {
+        "x": 320,
+        "y": 100
+      },
+      "b": {
+        "x": 320,
+        "y": 170
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-R1-3",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1otlds8a5",
+      "a": {
+        "x": 100,
+        "y": 230
+      },
+      "b": {
+        "x": 100,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-V1-1",
+          "pin": "-"
+        },
+        "b": {
+          "component": "s:c-PWR7-7",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1o4ds7qa7",
+      "a": {
+        "x": 320,
+        "y": 230
+      },
+      "b": {
+        "x": 320,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-R1-3",
+          "pin": "2"
+        },
+        "b": {
+          "component": "s:c-PWR8-8",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1o3d9nfa9",
+      "a": {
+        "x": 560,
+        "y": 170
+      },
+      "b": {
+        "x": 560,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-V2-4",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1ow41k1aa",
+      "a": {
+        "x": 560,
+        "y": 100
+      },
+      "b": {
+        "x": 650,
+        "y": 100
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-C2-5",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1oytaueab",
+      "a": {
+        "x": 710,
+        "y": 100
+      },
+      "b": {
+        "x": 780,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-C2-5",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1ozvps6ac",
+      "a": {
+        "x": 780,
+        "y": 100
+      },
+      "b": {
+        "x": 780,
+        "y": 170
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-R2-6",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1ocq5k8ad",
+      "a": {
+        "x": 560,
+        "y": 230
+      },
+      "b": {
+        "x": 560,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-V2-4",
+          "pin": "-"
+        },
+        "b": {
+          "component": "s:c-PWR9-9",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1o06n44af",
+      "a": {
+        "x": 780,
+        "y": 230
+      },
+      "b": {
+        "x": 780,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-R2-6",
+          "pin": "2"
+        },
+        "b": {
+          "component": "s:c-PWR10-10",
+          "pin": "1"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [],
+  "shapes": [],
+  "probes": [
+    {
+      "id": "s:probe-1",
+      "kind": "voltage",
+      "component": "s:c-C1-2",
+      "pin": "2",
+      "label": "Vout sine",
+      "color": "#dc2626"
+    },
+    {
+      "id": "s:probe-2",
+      "kind": "voltage",
+      "component": "s:c-V2-4",
+      "pin": "+",
+      "label": "Vin square",
+      "color": "#2563eb"
+    },
+    {
+      "id": "s:probe-3",
+      "kind": "voltage",
+      "component": "s:c-C2-5",
+      "pin": "2",
+      "label": "Vout square",
+      "color": "#16a34a"
+    }
+  ],
+  "simSetup": {
+    "analysis": "tran",
+    "stop": 0.01
+  },
+  "explanation": {
+    "title": "RC High-Pass Filter",
+    "body": "## Objective\nSee what a high-pass filter does to a sine wave and to a square wave.\n\n## Principle\nThe capacitor blocks slow changes and passes fast ones. The cutoff frequency and the gain of the RC high-pass are\n\n$$f_c = \\frac{1}{2\\pi R C}$$\n\n$$\\left|\\frac{V_{out}}{V_{in}}\\right| = \\frac{1}{\\sqrt{1 + (f_c/f)^2}}$$\n\n## Substitution\n$R = 1\\ \\mathrm{k\\Omega}$, $C = 100\\ \\mathrm{nF}$: $f_c = 1.592\\ \\mathrm{kHz}$. At $f = 1\\ \\mathrm{kHz}$:\n\n$$\\left|\\frac{V_{out}}{V_{in}}\\right| = \\frac{1}{\\sqrt{1 + 1.592^2}} = 0.532$$\n\n$$V_{out} = 0.532 \\cdot 2\\ \\mathrm{Vpp} = 1.064\\ \\mathrm{Vpp}$$\n\nOn the right, a ±1 V square wave at 200 Hz: $\\tau = RC = 0.1\\ \\mathrm{ms}$ is much shorter than the 2.5 ms half period, so only the edges pass. Each 2 V step appears as a 2 V spike that decays to 0.\n\n## Theory and simulation\n- Sine output: theory 1.064 Vpp, simulated **1.064 Vpp**\n- Square output: theory spikes of ±2 V, simulated **+2.000 V** / **−2.000 V**",
+    "guide": [
+      {
+        "text": "Press {run} to simulate. This example is set to **Transient**: the waveforms of the probes open in the waveform viewer.",
+        "target": "sim-run",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "The analysis selector next to Run switches between **DC** and **Transient**. {setup} sets the run time.",
+        "target": "sim-analysis",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "While the simulation runs, hover any pin or wire to read its voltage. Press {stop} to return to editing.",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "To measure somewhere else, choose {probe} and click a pin (voltage) or a part (current). Click the probe again to remove it.",
+        "target": "probe-tool",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "On the breadboard, each column of five holes (A–E, F–J) is one metal strip, and each rail row is one strip. Drag a part to another column and run again to see what changes.",
+        "needs": [
+          "breadboard"
+        ]
+      },
+      {
+        "text": "With both drawings open, **More → Compare schematic ↔ breadboard** checks that the build matches the schematic.",
+        "target": "more-menu",
+        "needs": [
+          "schematic",
+          "breadboard"
+        ]
+      },
+      {
+        "text": "{export} saves a PNG or SVG image, optionally with the simulation results.",
+        "target": "export",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "This is your own copy: edit anything. **Reset** at the top of this panel restores the example as it was opened.",
+        "target": "content-reset"
+      }
+    ],
+    "tryIt": [
+      "Set the sine to 10 kHz: the output is almost the whole input.",
+      "Change C2 to 10u: $\\tau$ = 10 ms and the square wave passes with only a slight tilt.",
+      "Zoom into one edge of the square wave with the mouse wheel."
+    ]
+  }
+}

@@ -12,11 +12,18 @@ import type {
   SwitchPosition,
   SymbolDef,
   ZoolarkMode,
+  ZoolarkWave,
 } from '../types';
 
 export const ZOOLARK_MODES: { id: ZoolarkMode; label: string }[] = [
   { id: 'function-generator', label: 'Function Generator' },
   { id: 'oscilloscope', label: 'Oscilloscope' },
+];
+/** Zoolark waveforms in the order of the artwork's selector (absent = triangle). */
+export const ZOOLARK_WAVES: { id: ZoolarkWave; label: string }[] = [
+  { id: 'triangle', label: 'Triangle' },
+  { id: 'square', label: 'Square' },
+  { id: 'sine', label: 'Sine' },
 ];
 export const MEASUREMENT_MODES: MeasurementMode[] = ['A', 'mA', 'V', 'Ω', '°C'];
 /** VEGO artwork layer (selector position, DC indicator) of each measurement mode. */
@@ -33,6 +40,12 @@ export const megoVoltageInRange = (v: unknown): v is number =>
   typeof v === 'number' && Number.isFinite(v) && v >= MEGO_MIN_V && v <= MEGO_MAX_V;
 
 /** Settings with every default filled in. */
+/**
+ * Zoolark's amplitude is a PEAK value (Vpk): the waveform swings offset ± amplitude, so
+ * Vpp = 2 × Vpk. This is the simulation's convention, read from the TG491 documentation (a signed
+ * range labelled in V); it has not been verified against a physical Zoolark yet.
+ */
+export const ZOOLARK_AMPLITUDE_NOTE = 'Peak amplitude in Vpk (not peak-to-peak): the output swings offset ± amplitude, so Vpp = 2 × Vpk. Simulation convention, not yet verified against a physical Zoolark.';
 export interface ResolvedConfig {
   outputVoltage: number;
   instrumentMode: ZoolarkMode;
@@ -40,6 +53,7 @@ export interface ResolvedConfig {
   frequency: string;
   frequencyUnit: FrequencyUnit;
   dcOffset: string;
+  waveform: ZoolarkWave;
   showValues: boolean;
   measurementMode: MeasurementMode;
   showReading: boolean;
@@ -63,6 +77,7 @@ export const DEFAULT_CONFIG: ResolvedConfig = {
   frequency: '10.00',
   frequencyUnit: 'kHz',
   dcOffset: '0',
+  waveform: 'triangle',
   showValues: true,
   measurementMode: 'V',
   showReading: false,
@@ -133,6 +148,18 @@ export function formatDualVoltage(v: number, side: 'positive' | 'negative'): str
   return one <= DUAL_MAX ? one.toFixed(1) : null;
 }
 
+/**
+ * MEGO Dual's adjustable range per side, from EIM's MEGO Dual documentation
+ * (support.eimtechnology.com/documentation/mego-dual-module, specification image: "Positive Rail
+ * (up to +12V)", "Negative Rail (up to -12V)"; the display starts at 0.0, one decimal).
+ */
+export const MEGO_DUAL_MAX_V = 12;
+
+/** One side within MEGO Dual's documented range (0 … +12 V, −12 … 0 V). */
+export function dualVoltageInRange(v: number, side: 'positive' | 'negative'): boolean {
+  return formatDualVoltage(v, side) !== null && Math.abs(v) <= MEGO_DUAL_MAX_V + 1e-9;
+}
+
 /** Display text of one side: "+ 4.5" / "− 4.5" (U+2212 minus). */
 export function dualDisplayText(v: number, side: 'positive' | 'negative'): string {
   const m = formatDualVoltage(v, side);
@@ -169,8 +196,12 @@ export function configErrors(type: InstrumentType, cfg: ResolvedConfig, original
     if (!kept && !megoVoltageInRange(cfg.outputVoltage)) e.push(MEGO_RANGE_ERROR);
   }
   if (type === 'mego-dual') {
-    if (formatDualVoltage(cfg.positiveVoltage, 'positive') === null) e.push(`Positive voltage must be a number from 0 to ${DUAL_MAX} V.`);
-    if (formatDualVoltage(cfg.negativeVoltage, 'negative') === null) e.push(`Negative voltage must be a number from −${DUAL_MAX} to 0 V (enter it with its minus sign).`);
+    // Documented range 0 … ±12 V. A value saved before the range was enforced stays valid while
+    // it is not edited (old projects open unchanged), as for MEGO.
+    const keptP = original !== undefined && cfg.positiveVoltage === original.positiveVoltage && formatDualVoltage(cfg.positiveVoltage, 'positive') !== null;
+    const keptN = original !== undefined && cfg.negativeVoltage === original.negativeVoltage && formatDualVoltage(cfg.negativeVoltage, 'negative') !== null;
+    if (!keptP && !dualVoltageInRange(cfg.positiveVoltage, 'positive')) e.push(`Positive voltage must be a number from 0 to ${MEGO_DUAL_MAX_V} V.`);
+    if (!keptN && !dualVoltageInRange(cfg.negativeVoltage, 'negative')) e.push(`Negative voltage must be a number from −${MEGO_DUAL_MAX_V} to 0 V (enter it with its minus sign).`);
   }
   if (type === 'zoolark') {
     if (!validNumberText(cfg.amplitude)) e.push('Amplitude must be a positive number (up to 6 digits).');
@@ -220,6 +251,7 @@ function typeConfig(type: InstrumentType, cfg: ResolvedConfig): InstrumentConfig
         frequency: t(cfg.frequency),
         frequencyUnit: cfg.frequencyUnit,
         dcOffset: t(cfg.dcOffset),
+        ...(cfg.waveform !== 'triangle' ? { waveform: cfg.waveform } : {}),
         showValues: cfg.showValues,
       };
     case 'vego': {
@@ -247,6 +279,7 @@ export function parseInstrumentConfig(v: unknown): InstrumentConfig | undefined 
   if (typeof v.dcOffset === 'string' && validNumberText(v.dcOffset, { negative: true })) out.dcOffset = v.dcOffset.trim();
   if ((FREQUENCY_UNITS as unknown[]).includes(v.frequencyUnit)) out.frequencyUnit = v.frequencyUnit as FrequencyUnit;
   if (typeof v.showValues === 'boolean') out.showValues = v.showValues;
+  if (v.waveform === 'square' || v.waveform === 'sine' || v.waveform === 'triangle') out.waveform = v.waveform;
   if ((MEASUREMENT_MODES as unknown[]).includes(v.measurementMode)) out.measurementMode = v.measurementMode as MeasurementMode;
   if (typeof v.showReading === 'boolean') out.showReading = v.showReading;
   if (typeof v.displayReading === 'string' && validReadingText(v.displayReading)) out.displayReading = v.displayReading.trim();
@@ -258,6 +291,19 @@ export function parseInstrumentConfig(v: unknown): InstrumentConfig | undefined 
   if (names) out.pinNames = names;
   if (validOpacity(v.opacity)) out.opacity = v.opacity;
   if (v.switchPosition === 'left' || v.switchPosition === 'right') out.switchPosition = v.switchPosition;
+  // V2 switch / potentiometer settings (simulation inputs, normal document data).
+  if (v.switchClosed === true) out.switchClosed = true;
+  if (v.switchThrow === '2' || v.switchThrow === '3') out.switchThrow = v.switchThrow;
+  if (typeof v.wiper === 'number' && Number.isFinite(v.wiper) && v.wiper >= 0 && v.wiper <= 100) out.wiper = v.wiper;
+  // V2 waveform source parameters: finite numbers only (ranges are checked by the simulator).
+  if (v.wave && typeof v.wave === 'object' && !Array.isArray(v.wave)) {
+    const src = v.wave as Record<string, unknown>;
+    const wave: Record<string, number> = {};
+    for (const k of ['amplitude', 'offset', 'frequency', 'duty', 'phase', 'delay', 'low', 'high', 'rise', 'fall']) {
+      if (typeof src[k] === 'number' && Number.isFinite(src[k])) wave[k] = src[k] as number;
+    }
+    if (Object.keys(wave).length) out.wave = wave;
+  }
   return Object.keys(out).length ? out : undefined;
 }
 

@@ -2,9 +2,10 @@ import { useEditor } from '../store/editorStore';
 import { isEmptyDoc } from '../editor/tools/docOps';
 import { parseProject, parseSettings, serializeProject } from './serialize';
 import type { Settings } from '../types';
+import { storageKey } from './storageKeys';
 
-const AUTOSAVE_KEY = 'schematic-lite:autosave';
-const PREFS_KEY = 'schematic-lite:prefs';
+const AUTOSAVE_KEY = storageKey('autosave');
+const PREFS_KEY = storageKey('prefs');
 
 interface Prefs {
   sidebarOpen: boolean;
@@ -21,8 +22,20 @@ interface Prefs {
   wireType?: string;
 }
 
-/** Restore UI preferences and the last autosaved document. Returns true if work was recovered. */
-export function restoreSession(): boolean {
+/**
+ * V2: while this returns true nothing is written to browser storage (a shared copy is opened
+ * without replacing the recipient's own autosaved work; embeds never write).
+ */
+let autosaveGuard: () => boolean = () => false;
+export function setAutosaveGuard(g: () => boolean) {
+  autosaveGuard = g;
+}
+
+/**
+ * Restore UI preferences and the last autosaved document. Returns true if work was recovered.
+ * `document: false` restores only the preferences (a shared link is being opened instead).
+ */
+export function restoreSession(opts: { document?: boolean } = {}): boolean {
   const s = useEditor.getState();
   try {
     const prefs = JSON.parse(localStorage.getItem(PREFS_KEY) ?? 'null') as Partial<Prefs> | null;
@@ -41,6 +54,7 @@ export function restoreSession(): boolean {
   } catch {
     /* ignore corrupt prefs */
   }
+  if (opts.document === false) return false;
   try {
     const raw = localStorage.getItem(AUTOSAVE_KEY);
     if (!raw) return false;
@@ -60,6 +74,7 @@ export function startAutosave(): () => void {
   let timer: ReturnType<typeof setTimeout> | null = null;
   let warned = false;
   const save = () => {
+    if (autosaveGuard()) return;
     const s = useEditor.getState();
     // Never persist a half-finished drag or crop (the crop tool shows the whole picture transiently).
     if (s.tool.kind === 'move' || s.tool.kind === 'crop') return;

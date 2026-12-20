@@ -4,6 +4,10 @@ import * as A from '../actions';
 import * as IA from '../images/imageActions';
 import { POWER_CATEGORY } from '../../library/builtin/symbols';
 import { newProject, openProject, saveProject } from '../../persistence/projectFiles';
+import { readOnly } from '../../share/embed';
+import { toggleNetHighlight } from '../../sim/ui/netUi';
+import { playbackLocked } from '../../sim/playback/lock';
+import { stop as stopPlayback, togglePlay } from '../../sim/playback/playback';
 
 function isTyping(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
@@ -23,6 +27,25 @@ export function useShortcuts() {
       if (isTyping(e.target) || s.dialog) return;
       const key = e.key.toLowerCase();
       const ctrl = e.ctrlKey || e.metaKey;
+      // V2 read-only embed: only view keys (fit, zoom); nothing edits the drawing.
+      if (readOnly()) {
+        if (ctrl || e.altKey) return;
+        // Simulation Playback: Space plays / pauses, Esc stops (and restores editing).
+        if (playbackLocked() && (key === ' ' || key === 'escape')) {
+          e.preventDefault();
+          if (key === ' ') togglePlay();
+          else stopPlayback();
+          return;
+        }
+        if (key === 'home') {
+          e.preventDefault();
+          A.fitAll();
+        } else if (key === '+' || key === '=' || key === '-') {
+          e.preventDefault();
+          A.zoomBy(key === '-' ? 0.8 : 1.25);
+        }
+        return;
+      }
       // Choosing an export region: only confirm / cancel / view keys; nothing edits the drawing.
       if (s.tool.kind === 'region') {
         if (ctrl || e.altKey) return;
@@ -121,7 +144,12 @@ export function useShortcuts() {
       };
       switch (key) {
         case 'escape':
+          // V2: Escape also clears a net highlight (session only).
+          if (s.netHighlight) s.setNetHighlight(null);
           return run(A.escape);
+        case '`':
+          // V2 (KiCad "highlight net"): the net under the cursor; again on the same net clears it.
+          return run(toggleNetHighlight);
         case 'a':
           return run(() => s.setDialog({ type: 'add' }));
         case 'p':

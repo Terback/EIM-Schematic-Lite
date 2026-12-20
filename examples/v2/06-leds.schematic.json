@@ -1,0 +1,611 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-18T19:03:01.609Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "c-V1-1",
+      "symbolId": "vsource_dc",
+      "name": "DC Voltage Source",
+      "ref": "V1",
+      "value": "5V",
+      "x": 100,
+      "y": 220,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-R1-2",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R1",
+      "value": "150",
+      "x": 220,
+      "y": 160,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-D1-3",
+      "symbolId": "led",
+      "name": "LED",
+      "ref": "D1",
+      "value": "Red",
+      "x": 220,
+      "y": 260,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-PWR4-4",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR4",
+      "value": "GND",
+      "x": 220,
+      "y": 310,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-R2-5",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R2",
+      "value": "150",
+      "x": 340,
+      "y": 160,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-D2-6",
+      "symbolId": "led",
+      "name": "LED",
+      "ref": "D2",
+      "value": "Green",
+      "x": 340,
+      "y": 260,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-PWR7-7",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR7",
+      "value": "GND",
+      "x": 340,
+      "y": 310,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-R3-8",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R3",
+      "value": "100",
+      "x": 460,
+      "y": 160,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-D3-9",
+      "symbolId": "led",
+      "name": "LED",
+      "ref": "D3",
+      "value": "Blue",
+      "x": 460,
+      "y": 260,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-PWR10-10",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR10",
+      "value": "GND",
+      "x": 460,
+      "y": 310,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-R4-11",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R4",
+      "value": "1k",
+      "x": 580,
+      "y": 160,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-D4-12",
+      "symbolId": "led",
+      "name": "LED",
+      "ref": "D4",
+      "value": "Yellow",
+      "x": 580,
+      "y": 260,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-PWR13-13",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR13",
+      "value": "GND",
+      "x": 580,
+      "y": 310,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR14-14",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR14",
+      "value": "GND",
+      "x": 100,
+      "y": 270,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    }
+  ],
+  "wires": [
+    {
+      "id": "w_mxtcvpwllarj43b",
+      "a": {
+        "x": 100,
+        "y": 190
+      },
+      "b": {
+        "x": 100,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "c-V1-1",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwl4ctgz3c",
+      "a": {
+        "x": 100,
+        "y": 100
+      },
+      "b": {
+        "x": 220,
+        "y": 100
+      }
+    },
+    {
+      "id": "w_mxtcvpwmi10oa3g",
+      "a": {
+        "x": 220,
+        "y": 100
+      },
+      "b": {
+        "x": 340,
+        "y": 100
+      }
+    },
+    {
+      "id": "w_mxtcvpwmdviv23n",
+      "a": {
+        "x": 340,
+        "y": 100
+      },
+      "b": {
+        "x": 460,
+        "y": 100
+      }
+    },
+    {
+      "id": "w_mxtcvpwmqerja3u",
+      "a": {
+        "x": 460,
+        "y": 100
+      },
+      "b": {
+        "x": 580,
+        "y": 100
+      }
+    },
+    {
+      "id": "w_mxtcvpwmzmgk83f",
+      "a": {
+        "x": 220,
+        "y": 100
+      },
+      "b": {
+        "x": 220,
+        "y": 130
+      },
+      "attach": {
+        "b": {
+          "component": "c-R1-2",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwmmn3503h",
+      "a": {
+        "x": 220,
+        "y": 190
+      },
+      "b": {
+        "x": 220,
+        "y": 230
+      },
+      "attach": {
+        "a": {
+          "component": "c-R1-2",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-D1-3",
+          "pin": "A"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwm52wny3i",
+      "a": {
+        "x": 220,
+        "y": 290
+      },
+      "b": {
+        "x": 220,
+        "y": 310
+      },
+      "attach": {
+        "a": {
+          "component": "c-D1-3",
+          "pin": "K"
+        },
+        "b": {
+          "component": "c-PWR4-4",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwmhafnb3m",
+      "a": {
+        "x": 340,
+        "y": 100
+      },
+      "b": {
+        "x": 340,
+        "y": 130
+      },
+      "attach": {
+        "b": {
+          "component": "c-R2-5",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwmaup9v3o",
+      "a": {
+        "x": 340,
+        "y": 190
+      },
+      "b": {
+        "x": 340,
+        "y": 230
+      },
+      "attach": {
+        "a": {
+          "component": "c-R2-5",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-D2-6",
+          "pin": "A"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwmne7wf3p",
+      "a": {
+        "x": 340,
+        "y": 290
+      },
+      "b": {
+        "x": 340,
+        "y": 310
+      },
+      "attach": {
+        "a": {
+          "component": "c-D2-6",
+          "pin": "K"
+        },
+        "b": {
+          "component": "c-PWR7-7",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwm9u0nq3t",
+      "a": {
+        "x": 460,
+        "y": 100
+      },
+      "b": {
+        "x": 460,
+        "y": 130
+      },
+      "attach": {
+        "b": {
+          "component": "c-R3-8",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwmy6m8g3v",
+      "a": {
+        "x": 460,
+        "y": 190
+      },
+      "b": {
+        "x": 460,
+        "y": 230
+      },
+      "attach": {
+        "a": {
+          "component": "c-R3-8",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-D3-9",
+          "pin": "A"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwmh7lfj3w",
+      "a": {
+        "x": 460,
+        "y": 290
+      },
+      "b": {
+        "x": 460,
+        "y": 310
+      },
+      "attach": {
+        "a": {
+          "component": "c-D3-9",
+          "pin": "K"
+        },
+        "b": {
+          "component": "c-PWR10-10",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwmotzlh40",
+      "a": {
+        "x": 580,
+        "y": 100
+      },
+      "b": {
+        "x": 580,
+        "y": 130
+      },
+      "attach": {
+        "b": {
+          "component": "c-R4-11",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwmh2ep341",
+      "a": {
+        "x": 580,
+        "y": 190
+      },
+      "b": {
+        "x": 580,
+        "y": 230
+      },
+      "attach": {
+        "a": {
+          "component": "c-R4-11",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-D4-12",
+          "pin": "A"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwmxxe8s42",
+      "a": {
+        "x": 580,
+        "y": 290
+      },
+      "b": {
+        "x": 580,
+        "y": 310
+      },
+      "attach": {
+        "a": {
+          "component": "c-D4-12",
+          "pin": "K"
+        },
+        "b": {
+          "component": "c-PWR13-13",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtcvpwma9y9i44",
+      "a": {
+        "x": 100,
+        "y": 250
+      },
+      "b": {
+        "x": 100,
+        "y": 270
+      },
+      "attach": {
+        "a": {
+          "component": "c-V1-1",
+          "pin": "-"
+        },
+        "b": {
+          "component": "c-PWR14-14",
+          "pin": "1"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [
+    {
+      "id": "t1",
+      "kind": "text",
+      "x": 100,
+      "y": 360,
+      "text": "LEDs",
+      "size": 13,
+      "rotation": 0,
+      "bold": true
+    },
+    {
+      "id": "t2",
+      "kind": "text",
+      "x": 100,
+      "y": 375,
+      "text": "Each LED has a series resistor: I = (5 V − LED voltage) / R. Typical LED voltages at 20 mA:",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t3",
+      "kind": "text",
+      "x": 100,
+      "y": 390,
+      "text": "red / orange 2.0 V, yellow 2.1 V, green 2.2 V, blue / white 3.1 V. Brightness follows the current.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t4",
+      "kind": "text",
+      "x": 100,
+      "y": 405,
+      "text": "The yellow LED with 1k gets only ≈ 3.2 mA, so it glows dimly. Try 150 instead.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t5",
+      "kind": "text",
+      "x": 100,
+      "y": 420,
+      "text": "Delete R1 and wire the red LED straight to 5 V: the simulation warns about too much current.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    }
+  ],
+  "shapes": [],
+  "probes": [
+    {
+      "id": "probe-1",
+      "kind": "current",
+      "component": "c-D1-3",
+      "label": "I red",
+      "color": "#dc2626"
+    },
+    {
+      "id": "probe-2",
+      "kind": "current",
+      "component": "c-D2-6",
+      "label": "I green",
+      "color": "#16a34a"
+    },
+    {
+      "id": "probe-3",
+      "kind": "current",
+      "component": "c-D3-9",
+      "label": "I blue",
+      "color": "#2563eb"
+    },
+    {
+      "id": "probe-4",
+      "kind": "current",
+      "component": "c-D4-12",
+      "label": "I yellow",
+      "color": "#ea580c"
+    },
+    {
+      "id": "probe-5",
+      "kind": "voltage",
+      "component": "c-D3-9",
+      "pin": "A",
+      "label": "V blue",
+      "color": "#9333ea"
+    }
+  ]
+}

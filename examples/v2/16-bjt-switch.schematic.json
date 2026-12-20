@@ -1,0 +1,413 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-18T23:06:19.310Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "c-V1-1",
+      "symbolId": "vsource_dc",
+      "name": "DC Voltage Source",
+      "ref": "V1",
+      "value": "5V",
+      "x": 100,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-SW1-2",
+      "symbolId": "switch_spst",
+      "name": "SPST Switch",
+      "ref": "SW1",
+      "value": "",
+      "x": 190,
+      "y": 310,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true,
+      "config": {
+        "switchClosed": true
+      }
+    },
+    {
+      "id": "c-RB-3",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "RB",
+      "value": "4.7k",
+      "x": 290,
+      "y": 310,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-Q1-4",
+      "symbolId": "npn",
+      "name": "NPN Transistor",
+      "ref": "Q1",
+      "value": "2N3904",
+      "x": 380,
+      "y": 310,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-RC-5",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "RC",
+      "value": "150",
+      "x": 390,
+      "y": 140,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-D1-6",
+      "symbolId": "led",
+      "name": "LED",
+      "ref": "D1",
+      "value": "Red",
+      "x": 390,
+      "y": 220,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-PWR7-7",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR7",
+      "value": "GND",
+      "x": 100,
+      "y": 300,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR8-8",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR8",
+      "value": "GND",
+      "x": 390,
+      "y": 360,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    }
+  ],
+  "wires": [
+    {
+      "id": "w_mxtlklk628g3yam",
+      "a": {
+        "x": 100,
+        "y": 220
+      },
+      "b": {
+        "x": 100,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "c-V1-1",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk6h7gu2an",
+      "a": {
+        "x": 100,
+        "y": 100
+      },
+      "b": {
+        "x": 160,
+        "y": 100
+      }
+    },
+    {
+      "id": "w_mxtlklk6kfe07as",
+      "a": {
+        "x": 160,
+        "y": 100
+      },
+      "b": {
+        "x": 390,
+        "y": 100
+      }
+    },
+    {
+      "id": "w_mxtlklk6gxrh3ao",
+      "a": {
+        "x": 390,
+        "y": 100
+      },
+      "b": {
+        "x": 390,
+        "y": 110
+      },
+      "attach": {
+        "b": {
+          "component": "c-RC-5",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk69ogu4ap",
+      "a": {
+        "x": 390,
+        "y": 170
+      },
+      "b": {
+        "x": 390,
+        "y": 190
+      },
+      "attach": {
+        "a": {
+          "component": "c-RC-5",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-D1-6",
+          "pin": "A"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk66504raq",
+      "a": {
+        "x": 390,
+        "y": 250
+      },
+      "b": {
+        "x": 390,
+        "y": 280
+      },
+      "attach": {
+        "a": {
+          "component": "c-D1-6",
+          "pin": "K"
+        },
+        "b": {
+          "component": "c-Q1-4",
+          "pin": "C"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk6xq0wzar",
+      "a": {
+        "x": 160,
+        "y": 310
+      },
+      "b": {
+        "x": 160,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "c-SW1-2",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk6179dkat",
+      "a": {
+        "x": 220,
+        "y": 310
+      },
+      "b": {
+        "x": 260,
+        "y": 310
+      },
+      "attach": {
+        "a": {
+          "component": "c-SW1-2",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-RB-3",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk641qbwau",
+      "a": {
+        "x": 320,
+        "y": 310
+      },
+      "b": {
+        "x": 350,
+        "y": 310
+      },
+      "attach": {
+        "a": {
+          "component": "c-RB-3",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-Q1-4",
+          "pin": "B"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk6cxiuwav",
+      "a": {
+        "x": 100,
+        "y": 280
+      },
+      "b": {
+        "x": 100,
+        "y": 300
+      },
+      "attach": {
+        "a": {
+          "component": "c-V1-1",
+          "pin": "-"
+        },
+        "b": {
+          "component": "c-PWR7-7",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_mxtlklk6cfbd3ax",
+      "a": {
+        "x": 390,
+        "y": 340
+      },
+      "b": {
+        "x": 390,
+        "y": 360
+      },
+      "attach": {
+        "a": {
+          "component": "c-Q1-4",
+          "pin": "E"
+        },
+        "b": {
+          "component": "c-PWR8-8",
+          "pin": "1"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [
+    {
+      "id": "t1",
+      "kind": "text",
+      "x": 500,
+      "y": 90,
+      "text": "Transistor switch (2N3904 NPN)",
+      "size": 13,
+      "rotation": 0,
+      "bold": true
+    },
+    {
+      "id": "t2",
+      "kind": "text",
+      "x": 500,
+      "y": 105,
+      "text": "Press Run DC. With SW1 closed, the base current Ib = (5 V − 0.75 V) / 4.7k ≈ 0.9 mA turns Q1 fully on:",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t3",
+      "kind": "text",
+      "x": 500,
+      "y": 120,
+      "text": "it is saturated (Vce ≈ 0.06 V), so the LED current is set by RC: (5 V − 2 V − Vce) / 150 Ω ≈ 19 mA.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t4",
+      "kind": "text",
+      "x": 500,
+      "y": 135,
+      "text": "Click SW1 to open it: no base current, Q1 is cut off and the LED goes dark.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t5",
+      "kind": "text",
+      "x": 500,
+      "y": 150,
+      "text": "Ic / Ib ≈ 21 here, far below the transistor’s gain (β ≈ 300): that margin is what keeps a switch saturated.",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    },
+    {
+      "id": "t6",
+      "kind": "text",
+      "x": 500,
+      "y": 165,
+      "text": "Hover Q1 to see its state (cut-off / active / saturated). Model: NXP 2N3904 SPICE parameters (DC).",
+      "size": 10,
+      "rotation": 0,
+      "color": "#334155"
+    }
+  ],
+  "shapes": [],
+  "probes": [
+    {
+      "id": "probe-1",
+      "kind": "current",
+      "component": "c-D1-6",
+      "label": "I(D1)",
+      "color": "#dc2626"
+    },
+    {
+      "id": "probe-2",
+      "kind": "current",
+      "component": "c-RB-3",
+      "label": "Ib",
+      "color": "#2563eb"
+    },
+    {
+      "id": "probe-3",
+      "kind": "voltage",
+      "component": "c-Q1-4",
+      "pin": "C",
+      "label": "Vce",
+      "color": "#16a34a"
+    }
+  ]
+}

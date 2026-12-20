@@ -66,6 +66,8 @@ export type PinSide = 'left' | 'right' | 'top' | 'bottom';
  */
 export type InstrumentType = 'mego' | 'vego' | 'zoolark' | 'mego-dual' | 'board' | 'module';
 export type ZoolarkMode = 'function-generator' | 'oscilloscope';
+/** Zoolark function generator waveform (V2; absent = triangle, as the artwork shows). */
+export type ZoolarkWave = 'triangle' | 'square' | 'sine';
 export type MeasurementMode = 'A' | 'mA' | 'V' | 'Ω' | '°C';
 /** Breadboard slide switch: where the slider knob is drawn. */
 export type SwitchPosition = 'left' | 'right';
@@ -117,6 +119,8 @@ export interface InstrumentConfig {
   frequency?: string;
   frequencyUnit?: FrequencyUnit;
   dcOffset?: string;
+  /** V2: Zoolark waveform (absent = triangle). */
+  waveform?: ZoolarkWave;
   showValues?: boolean;
   /** VEGO */
   measurementMode?: MeasurementMode;
@@ -132,6 +136,14 @@ export interface InstrumentConfig {
   pinNames?: string[];
   /** Breadboard slide switch: knob position (illustration only). */
   switchPosition?: SwitchPosition;
+  /** V2 SPST switch: closed (absent = open). Used by the simulator; a normal document setting. */
+  switchClosed?: boolean;
+  /** V2 SPDT switch: the throw pin the common contact connects to ('2' or '3'; absent = '2'). */
+  switchThrow?: '2' | '3';
+  /** V2 potentiometer wiper position, 0–100 % from pin 1 to pin 2 (absent = 50). */
+  wiper?: number;
+  /** V2 waveform voltage source parameters (absent fields = defaults of the source shape). */
+  wave?: WaveConfig;
   /** All instruments: opacity of the product illustration, 0–100 % (terminals stay opaque). */
   opacity?: number;
 }
@@ -215,10 +227,26 @@ export interface SymbolDef {
    */
   library?: 'eim';
   /**
+   * V2 electrical model (simulation). Absent = not simulated (reported, never guessed). Built-in
+   * symbols only for now; runtime data from code, never read from files.
+   */
+  sim?: SimBinding;
+  /**
    * Breadboard Library (physical illustrations, built-in only): breadboards and parts drawn
    * at the common 2.54 mm pitch. Runtime data from code; never read from files.
    */
   physical?: PhysicalDef;
+}
+
+/** V2: how a symbol maps to a simulation model: model id and model terminal → symbol pin id. */
+export interface SimBinding {
+  model: string;
+  pins: Record<string, string>;
+  /**
+   * Dedicated IC symbols (src/library/ics): the part number the model is fixed to (the device of
+   * the symbol). Absent = the part number comes from the instance value (generic symbols).
+   */
+  part?: string;
 }
 
 /** Text printed on a physical part's body (the instance value), in symbol-local coordinates. */
@@ -268,6 +296,8 @@ export interface LeadDef {
   path: Point[];
   /** Stroke width (default 1.3). */
   width?: number;
+  /** Insulated wire colour (#rrggbb, e.g. a battery's red / black lead); absent = bare metal lead. */
+  color?: string;
 }
 
 export interface ComponentInstance {
@@ -597,6 +627,23 @@ export interface Shape {
   mount?: string;
 }
 
+/** One step of an explanation's software guide. */
+export interface GuideStep {
+  text: string;
+  /** data-testid of the application control to highlight (content/explanation.ts GUIDE_TARGETS). */
+  target?: string;
+  /** Shown only when the opened content has these (e.g. a breadboard for MEGO steps). */
+  needs?: ('schematic' | 'breadboard' | 'circuit')[];
+}
+
+/** Explanation of a project (V2): Markdown subset with TeX formulas, guide, suggestions. */
+export interface Explanation {
+  title: string;
+  body: string;
+  guide?: GuideStep[];
+  tryIt?: string[];
+}
+
 export interface SchematicDoc {
   components: ComponentInstance[];
   wires: Wire[];
@@ -608,8 +655,67 @@ export interface SchematicDoc {
   noConnects?: NoConnect[];
   /** Inserted image data by content key (v0.9.3; absent when there are none: use `?? {}`). */
   images?: Record<string, ImageAsset>;
+  /** V2 pinned simulation probes (absent when there are none: use `?? []`). Never results. */
+  probes?: Probe[];
+  /** V2 simulation setup (analysis and transient settings; absent = DC, default transient). */
+  simSetup?: SimSetup;
+  /** V2 explanation (theory + software guide) shown in the Explanation panel; text only. */
+  explanation?: Explanation;
   /** Custom symbol definitions used by this document (built-ins are not embedded). */
   symbols: Record<string, SymbolDef>;
+}
+
+/**
+ * V2 pinned probe: a saved measurement location and its display preferences. Its value is always
+ * computed while simulating and never stored.
+ *  - voltage: the net of `component`.`pin`, relative to ground (or to `ref` when given);
+ *  - current: through two-terminal-style part `component`, into its first pin.
+ */
+export interface Probe {
+  id: string;
+  kind: 'voltage' | 'current';
+  component: string;
+  /** Voltage probes: the pin whose net is measured. */
+  pin?: string;
+  /** Voltage probes: optional reference terminal (differential measurement). */
+  ref?: { component: string; pin: string };
+  /** Display name (absent = automatic, e.g. V(R1.2) / I(R1)). */
+  label?: string;
+  /** Tag colour #rrggbb (absent = default). */
+  color?: string;
+  /** Not drawn in the waveform viewer (absent = drawn). */
+  hidden?: boolean;
+  /** Tag moved by the user: offset from its default place in world units (absent = default). */
+  tagOffset?: { x: number; y: number };
+}
+
+/**
+ * V2 waveform source parameters (SI units: V, Hz, %, degrees, s). Which ones apply depends on the
+ * source shape (src/sim/models/waves.ts).
+ */
+export interface WaveConfig {
+  amplitude?: number;
+  offset?: number;
+  frequency?: number;
+  duty?: number;
+  phase?: number;
+  delay?: number;
+  low?: number;
+  high?: number;
+  rise?: number;
+  fall?: number;
+}
+
+/** V2 simulation setup saved with the project (like an LTspice analysis directive). */
+export interface SimSetup {
+  /** Analysis run by Run (absent = 'dc'). */
+  analysis?: 'dc' | 'tran';
+  /** Transient stop time in seconds (absent = automatic: 5 periods of the slowest source, else 10 ms). */
+  stop?: number;
+  /** Largest time step in seconds (absent = automatic). */
+  maxStep?: number;
+  /** Initial state: DC operating point (absent) or every capacitor discharged / inductor current zero. */
+  start?: 'op' | 'zero';
 }
 
 export type ItemType = 'component' | 'wire' | 'junction' | 'text' | 'shape' | 'noconnect';

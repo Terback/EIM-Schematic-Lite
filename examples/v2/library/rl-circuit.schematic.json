@@ -1,0 +1,288 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-19T09:34:52.254Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "s:c-V1-1",
+      "symbolId": "vsource_pulse",
+      "name": "Pulse Voltage Source",
+      "ref": "V1",
+      "value": "PULSE 0–5 V 1 kHz 50 %",
+      "x": 100,
+      "y": 200,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-R1-2",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R1",
+      "value": "100",
+      "x": 220,
+      "y": 100,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-L1-3",
+      "symbolId": "inductor",
+      "name": "Inductor",
+      "ref": "L1",
+      "value": "10m",
+      "x": 320,
+      "y": 200,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "s:c-PWR4-4",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR4",
+      "value": "GND",
+      "x": 100,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "s:c-PWR5-5",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR5",
+      "value": "GND",
+      "x": 320,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    }
+  ],
+  "wires": [
+    {
+      "id": "s:w_mxu80x1oufoiyak",
+      "a": {
+        "x": 100,
+        "y": 170
+      },
+      "b": {
+        "x": 100,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-V1-1",
+          "pin": "+"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1o2zbgnal",
+      "a": {
+        "x": 100,
+        "y": 100
+      },
+      "b": {
+        "x": 190,
+        "y": 100
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-R1-2",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1oxq2hiam",
+      "a": {
+        "x": 250,
+        "y": 100
+      },
+      "b": {
+        "x": 320,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-R1-2",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1o65bl9an",
+      "a": {
+        "x": 320,
+        "y": 100
+      },
+      "b": {
+        "x": 320,
+        "y": 170
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-L1-3",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1o5c9wuao",
+      "a": {
+        "x": 100,
+        "y": 230
+      },
+      "b": {
+        "x": 100,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-V1-1",
+          "pin": "-"
+        },
+        "b": {
+          "component": "s:c-PWR4-4",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w_mxu80x1ohlkamaq",
+      "a": {
+        "x": 320,
+        "y": 230
+      },
+      "b": {
+        "x": 320,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-L1-3",
+          "pin": "2"
+        },
+        "b": {
+          "component": "s:c-PWR5-5",
+          "pin": "1"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [],
+  "shapes": [],
+  "probes": [
+    {
+      "id": "s:probe-1",
+      "kind": "voltage",
+      "component": "s:c-V1-1",
+      "pin": "+",
+      "label": "Vin",
+      "color": "#2563eb"
+    },
+    {
+      "id": "s:probe-2",
+      "kind": "current",
+      "component": "s:c-L1-3",
+      "label": "I(L1)",
+      "color": "#dc2626"
+    },
+    {
+      "id": "s:probe-3",
+      "kind": "voltage",
+      "component": "s:c-L1-3",
+      "pin": "1",
+      "label": "V(L1)",
+      "color": "#16a34a"
+    }
+  ],
+  "simSetup": {
+    "analysis": "tran",
+    "stop": 0.003
+  },
+  "explanation": {
+    "title": "RL Circuit",
+    "body": "## Objective\nWatch the current in an inductor rise and fall gradually.\n\n## Principle\nAn inductor opposes changes in current ($v_L = L\\,di/dt$). After a step of $V$ the current rises with time constant $\\tau = L/R$:\n\n$$i(t) = \\frac{V}{R}\\left(1 - e^{-t/\\tau}\\right)$$\n\n$$v_L(t) = V\\,e^{-t/\\tau}$$\n\n## Substitution\n$V = 5\\ \\mathrm{V}$ (0–5 V pulse, 1 kHz), $R = 100\\ \\Omega$, $L = 10\\ \\mathrm{mH}$: $\\tau = 0.1\\ \\mathrm{ms}$, final current $50\\ \\mathrm{mA}$.\n\n$$i(\\tau) = 50\\ \\mathrm{mA}\\,(1 - e^{-1}) = 31.61\\ \\mathrm{mA}$$\n\n$$i(0.5\\ \\mathrm{ms}) = 50\\ \\mathrm{mA}\\,(1 - e^{-5}) = 49.66\\ \\mathrm{mA}$$\n\n$$v_L(\\tau) = 5\\ \\mathrm{V} \\cdot e^{-1} = 1.839\\ \\mathrm{V}$$\n\nWhen the source falls back to 0 V, the inductor keeps the 49.66 mA flowing: $v_L$ jumps to $-49.66\\ \\mathrm{mA} \\cdot 100\\ \\Omega \\approx -4.97\\ \\mathrm{V}$.\n\n## Theory and simulation\n- $I(L_1)$ at 0.1 ms / 0.5 ms: theory 31.61 mA / 49.66 mA, simulated **31.61 mA** / **49.66 mA**\n- $V(L_1)$ at 0.1 ms: theory 1.839 V, simulated **1.839 V**\n- $V(L_1)$ minimum: theory about −4.97 V, simulated **−4.967 V**",
+    "guide": [
+      {
+        "text": "Press {run} to simulate. This example is set to **Transient**: the waveforms of the probes open in the waveform viewer.",
+        "target": "sim-run",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "The analysis selector next to Run switches between **DC** and **Transient**. {setup} sets the run time.",
+        "target": "sim-analysis",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "While the simulation runs, hover any pin or wire to read its voltage. Press {stop} to return to editing.",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "To measure somewhere else, choose {probe} and click a pin (voltage) or a part (current). Click the probe again to remove it.",
+        "target": "probe-tool",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "On the breadboard, each column of five holes (A–E, F–J) is one metal strip, and each rail row is one strip. Drag a part to another column and run again to see what changes.",
+        "needs": [
+          "breadboard"
+        ]
+      },
+      {
+        "text": "With both drawings open, **More → Compare schematic ↔ breadboard** checks that the build matches the schematic.",
+        "target": "more-menu",
+        "needs": [
+          "schematic",
+          "breadboard"
+        ]
+      },
+      {
+        "text": "{export} saves a PNG or SVG image, optionally with the simulation results.",
+        "target": "export",
+        "needs": [
+          "circuit"
+        ]
+      },
+      {
+        "text": "This is your own copy: edit anything. **Reset** at the top of this panel restores the example as it was opened.",
+        "target": "content-reset"
+      }
+    ],
+    "tryIt": [
+      "Change L1 to 47m: $\\tau$ = 0.47 ms and the current no longer reaches 50 mA in each half period.",
+      "Put cursor A at 0.1 ms and read the current."
+    ]
+  }
+}

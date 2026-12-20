@@ -1,5 +1,9 @@
 import { useEditor } from '../../store/editorStore';
 import { Modal } from './Modal';
+import { BRAND_BY, PRODUCT_NAME, PRODUCT_STAGE, TAGLINE } from '../../brand';
+
+/** Build id set by the Beta deployment (commit), shown so testers can say which build they used. */
+const BUILD: unknown = import.meta.env.VITE_BUILD;
 
 const ROWS: [string, string][] = [
   ['A', 'Add component (search)'],
@@ -12,6 +16,11 @@ const ROWS: [string, string][] = [
   ['X / Y', 'Mirror across X / Y axis'],
   ['X on a pin', 'No Connect marker on / off (nothing selected; mouse on the pin)'],
   ['J', 'Connect wires at cursor (junction)'],
+  ['`', 'Highlight the net of the wire, pin or label under the cursor (again / Esc clears)'],
+  ['Run DC / Transient', 'Toolbar: simulation on / off; the box next to it picks DC or Transient (saved with the project). While running, hover to read, click switches, hold push buttons'],
+  ['Waveform viewer', 'Transient: click = cursor A (the schematic shows values there), Shift+click = cursor B, drag a cursor, wheel = zoom time, drag = pan, double-click = fit'],
+  ['Probe', 'Toolbar: click a wire / pin (voltage) or a part (current) to pin a probe; again removes; Esc ends'],
+  ['Probe tag', 'Drag a pinned probe’s tag out of the way (saved, undoable); double-click puts it back'],
   ['B', 'Edit the leads of one resistor, diode, capacitor, LED or TO-92 (drag a tip; snaps to holes; Alt = free; B / Esc to finish)'],
   ['T / L', 'Text / net label'],
   ['Delete', 'Delete hovered or selected'],
@@ -57,6 +66,10 @@ export function HelpDialog() {
           ))}
         </tbody>
       </table>
+      <p className="mt-4 border-t border-slate-100 pt-2 text-[11px] text-slate-400" data-testid="help-about">
+        {PRODUCT_NAME} {BRAND_BY}{PRODUCT_STAGE ? ` · ${PRODUCT_STAGE}` : ''} · {TAGLINE}
+        {typeof BUILD === 'string' && /^[0-9a-f]{7,40}$/.test(BUILD) ? ` · build ${BUILD.slice(0, 7)}` : ''}
+      </p>
     </Modal>
   );
 }
