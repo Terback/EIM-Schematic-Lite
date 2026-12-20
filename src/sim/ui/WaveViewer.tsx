@@ -26,10 +26,11 @@ import { waveformCsv } from './waveData';
 import { PlaybackBar, Playhead } from '../playback/PlaybackBar';
 import { usePlayback } from '../playback/lock';
 import { shows } from '../../share/embed';
+import { useArea, usePanelSize, useSimLayout } from '../../ui/workspace';
+import { Divider } from '../../ui/Divider';
 
-const PANEL_RIGHT = 344; // the results panel (320 px) and margins
-const MIN_H = 200;
-const DEFAULT_H = 330;
+// The viewer ends left of the results panel (its width from the workspace layout, + margins).
+const PANEL_GAP = 24;
 const MAX_SETUP = 1e4; // s (parseSimSetup accepts up to this)
 
 export function WaveViewer() {
@@ -57,7 +58,24 @@ function Viewer() {
   const simResult = useSim((s) => s.result);
   // Zoolark oscilloscope channels shown in the viewer (session only: never document probes).
   const [scopeHidden, setScopeHidden] = useState<ReadonlySet<string>>(new Set());
-  const [height, setHeight] = useState(DEFAULT_H);
+  // V2.0.1: the height is a workspace preference (remembered per browser; double-click resets).
+  const height = usePanelSize('waves');
+  const simW = usePanelSize('sim');
+  // Narrow canvas area: the viewer spans the full width, the results panel stacks above it.
+  const layout = useSimLayout();
+  const shownH = layout.stacked && layout.h > 0 ? Math.max(160, Math.min(height, layout.h * 0.62, layout.h - 200)) : height;
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => useArea.setState({ waves: el.offsetHeight }));
+    ro.observe(el);
+    useArea.setState({ waves: el.offsetHeight });
+    return () => {
+      ro.disconnect();
+      useArea.setState({ waves: 0 });
+    };
+  }, []);
   const [view, setView] = useState<{ t0: number; tdiv: number } | null>(null);
   const [vdiv, setVdiv] = useState<number | null>(null);
   const [adiv, setAdiv] = useState<number | null>(null);
@@ -117,11 +135,13 @@ function Viewer() {
   return (
     <div
       className="absolute bottom-3 left-3 z-20 flex flex-col rounded-lg border border-slate-200 bg-white text-[12px] text-slate-700 shadow-lg"
-      style={{ right: PANEL_RIGHT, top: maximized && !collapsed ? 12 : undefined, height: collapsed || maximized ? undefined : height }}
+      ref={rootRef}
+      style={{ right: layout.stacked ? 12 : simW + PANEL_GAP, top: maximized && !collapsed ? 12 : undefined, height: collapsed || maximized ? undefined : shownH }}
       data-testid="wave-viewer"
+      data-layout={layout.stacked ? 'stacked' : 'side'}
       data-maximized={maximized && !collapsed ? 'true' : 'false'}
     >
-      {!collapsed && !maximized && <ResizeHandle height={height} onHeight={setHeight} />}
+      {!collapsed && !maximized && <Divider id="waves" edge="top" label="Resize the waveform viewer" size={height} />}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-slate-200 px-3 py-1.5">
         <span className="font-semibold text-slate-800">Waveforms</span>
         <span className={`tabular-nums ${failed ? 'text-red-600' : 'text-slate-500'}`} data-testid="wave-status" data-state={progress !== null ? 'running' : failed ? 'failed' : tr ? 'done' : 'idle'}>
@@ -156,9 +176,10 @@ function Viewer() {
         </span>
       </div>
       {/* Embeds show playback only when the link asks for it (show=playback); it never autoplays. */}
-      {!collapsed && tr && shows('playback') && <PlaybackBar />}
+      {/* V2.0.1: the body scrolls inside the viewer when the viewer is lower than its content. */}
       {!collapsed && (
-        <>
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto" data-testid="wave-body">
+          {tr && shows('playback') && <PlaybackBar />}
           {rows.length === 0 ? (
             <div className="flex flex-1 items-center justify-center p-4 text-center text-slate-500" data-testid="wave-empty">
               <p>
@@ -194,35 +215,20 @@ function Viewer() {
                 }} />
             </>
           )}
-        </>
+        </div>
       )}
     </div>
   );
 }
 
-const clampT0 = (t0: number, tdiv: number, stop: number) => Math.max(0, Math.min(t0, Math.max(0, stop - tdiv * DIV_X)));
-
-function ResizeHandle({ height, onHeight }: { height: number; onHeight: (h: number) => void }) {
-  return (
-    <div
-      className="absolute -top-1 left-0 right-0 h-2 cursor-ns-resize"
-      title="Drag to resize"
-      onPointerDown={(e) => {
-        const y0 = e.clientY;
-        const h0 = height;
-        const el = e.currentTarget;
-        el.setPointerCapture(e.pointerId);
-        const move = (ev: PointerEvent) => onHeight(Math.max(MIN_H, Math.min(window.innerHeight * 0.8, h0 + (y0 - ev.clientY))));
-        const up = () => {
-          el.removeEventListener('pointermove', move);
-          el.removeEventListener('pointerup', up);
-        };
-        el.addEventListener('pointermove', move);
-        el.addEventListener('pointerup', up);
-      }}
-    />
-  );
+/** Plot units per visual px: the svg's own width over its drawn width (1 without a scale). */
+function plotUnits(el: SVGSVGElement): number {
+  const w = el.getBoundingClientRect().width;
+  const u = el.width.baseVal.value;
+  return w > 0 && u > 0 ? u / w : 1;
 }
+
+const clampT0 = (t0: number, tdiv: number, stop: number) => Math.max(0, Math.min(t0, Math.max(0, stop - tdiv * DIV_X)));
 
 /**
  * Duration, maximum time step and initial state: document data (simSetup), undoable. Shown in the
@@ -242,10 +248,10 @@ export function SetupFields({ prefix = 'wave', stacked = false }: { prefix?: str
   const locked = usePlayback((s) => s.mode !== 'idle');
   return (
     <fieldset disabled={locked} className="contents" data-testid={`${prefix}-setup-fields`}>
-    <span className={stacked ? 'grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-2' : 'flex items-center gap-2'}>
+    <span className={stacked ? 'grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-2' : 'flex flex-wrap items-center gap-x-2 gap-y-1'}>
       <TimeField label="Duration" value={setup?.stop} auto={autoStop} onSet={(v) => set({ stop: v })} testid={`${prefix}-duration`} stacked={stacked} />
       <TimeField label="Max step" value={setup?.maxStep} auto={autoStep} onSet={(v) => set({ maxStep: v })} testid={`${prefix}-maxstep`} stacked={stacked} />
-      <label className={stacked ? 'contents text-slate-500' : 'flex items-center gap-1 text-slate-500'} title="Initial state at t = 0">
+      <label className={stacked ? 'contents text-slate-500' : 'flex items-center gap-1 whitespace-nowrap text-slate-500'} title="Initial state at t = 0">
         <span className="text-slate-500">Start</span>
         <select
           className="rounded border border-slate-200 px-1 py-0.5 text-[12px] text-slate-700"
@@ -292,7 +298,7 @@ function TimeField({ label, value, auto, onSet, testid, stacked }: { label: stri
     onSet(v);
   };
   return (
-    <label className={stacked ? 'contents text-slate-500' : 'flex items-center gap-1 text-slate-500'}>
+    <label className={stacked ? 'contents text-slate-500' : 'flex items-center gap-1 whitespace-nowrap text-slate-500'}>
       <span className="text-slate-500">{label}</span>
       <input
         className={`${stacked ? 'w-[96px]' : 'w-[72px]'} rounded border px-1 py-0.5 text-[12px] text-slate-800 focus:outline-none ${bad ? 'border-red-400 bg-red-50' : 'border-slate-200 focus:border-blue-400'}`}
@@ -416,7 +422,8 @@ function Plot(props: {
       const v = viewRef.current;
       if (!(v.stop > 0)) return;
       const rect = el.getBoundingClientRect();
-      const frac = Math.max(0, Math.min(1, (e.clientX - rect.left - ml) / pw));
+      // Pointer px → plot units (the viewer may be drawn at an Interface Scale).
+      const frac = Math.max(0, Math.min(1, ((e.clientX - rect.left) * plotUnits(el) - ml) / pw));
       const at = v.t0 + frac * v.span;
       const nextSpan = Math.max(v.stop / 1e5, Math.min(v.stop, v.span * (e.deltaY > 0 ? 1.25 : 0.8)));
       if (nextSpan >= v.stop * 0.9999) {
@@ -430,7 +437,8 @@ function Plot(props: {
   }, [ml, pw, onView]);
 
   const drag = useRef<{ kind: 'a' | 'b' | 'pan' | 'pending'; x0: number; t0: number; shift: boolean } | null>(null);
-  const localX = (e: React.PointerEvent) => e.clientX - svg.current!.getBoundingClientRect().left;
+  // Pointer x in plot units (visual px divided by the viewer's Interface Scale zoom).
+  const localX = (e: React.PointerEvent) => (e.clientX - svg.current!.getBoundingClientRect().left) * plotUnits(svg.current!);
   const clampT = (time: number) => Math.max(0, Math.min(end, time));
   const onDown = (e: React.PointerEvent) => {
     if (e.button !== 0 || !t) return;
@@ -500,7 +508,7 @@ function Plot(props: {
     );
 
   return (
-    <div ref={box} className="relative min-h-0 flex-1 px-1">
+    <div ref={box} className="relative min-h-[120px] flex-1 px-1">
       <svg
         ref={svg}
         width={size.w}
@@ -556,7 +564,7 @@ function Readouts(props: {
   const cell = 'px-1.5 py-0.5 text-right font-mono tabular-nums';
   const f = (v: number, unit: string) => (Number.isFinite(v) ? formatSi(v, unit, 4) : '—');
   return (
-    <div className="max-h-[42%] min-h-[64px] overflow-auto border-t border-slate-100 px-2 pb-1.5 pt-1" data-testid="wave-readouts">
+    <div className="max-h-[min(36%,220px)] min-h-[64px] overflow-auto border-t border-slate-100 px-2 pb-1.5 pt-1" data-testid="wave-readouts">
       <div className="flex flex-wrap gap-x-4 px-1 pb-1 text-[11.5px] text-slate-500" data-testid="wave-cursor-readout">
         <span>
           A <b className="font-mono text-slate-800">{cursorA !== null ? fmtT(cursorA) : '—'}</b>
@@ -584,7 +592,7 @@ function Readouts(props: {
           </button>
         )}
       </div>
-      <table className="w-full border-collapse text-[11.5px]">
+      <table className="w-full border-collapse whitespace-nowrap text-[11.5px]">
         <thead>
           <tr className="text-slate-400">
             <th className="px-1 text-left font-medium">Probe</th>

@@ -8,7 +8,7 @@ import { SetupFields } from './WaveViewer';
 import { usePlayback } from '../playback/lock';
 
 const btn = (active: boolean, tone: 'run' | 'stop' | 'tool') =>
-  `flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-[12.5px] font-medium transition-colors min-[1000px]:h-[38px] ${
+  `flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-[12.5px] font-medium transition-colors @min-[1000px]:h-[38px] ${
     tone === 'stop'
       ? 'bg-red-50 text-red-700 hover:bg-red-100'
       : tone === 'run'
@@ -49,7 +49,7 @@ export function SimToolbar() {
             <path d="M3.5 2.2v9.6L11.6 7z" fill="currentColor" />
           </svg>
         )}
-        <span className="hidden min-[1280px]:inline">{running ? 'Stop' : `Run ${label}`}</span>
+        <span className="hidden @min-[1280px]:inline">{running ? 'Stop' : `Run ${label}`}</span>
       </button>
       <select
         className="h-7 shrink-0 rounded-md border border-slate-200 bg-white px-1 text-[12px] text-slate-700 hover:border-slate-300 focus:border-blue-400 focus:outline-none"
@@ -79,7 +79,7 @@ export function SimToolbar() {
           <path d="M2.5 13.5 6 10" />
           <path d="M6 10l1.2 1.2 6.3-6.3a1.7 1.7 0 0 0-2.4-2.4L4.8 8.8z" />
         </svg>
-        <span className="hidden min-[1100px]:inline">Probe</span>
+        <span className="hidden @min-[1100px]:inline">Probe</span>
       </button>
     </div>
   );

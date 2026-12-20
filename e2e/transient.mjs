@@ -78,8 +78,11 @@ const tag = (label) =>
 const plotAt = async (t, fy = 0.5) => {
   const el = page.locator('[data-testid=wave-plot]');
   const b = await el.boundingBox();
-  const a = await el.evaluate((e) => ({ t0: +e.dataset.t0, t1: +e.dataset.t1, l: +e.dataset.plotLeft, w: +e.dataset.plotWidth }));
-  return { x: b.x + a.l + ((t - a.t0) / (a.t1 - a.t0)) * a.w, y: b.y + b.height * fy };
+  // Plot attributes are in plot units; since V2.0.1 the viewer may be drawn at an Interface
+  // Scale, so convert them to screen px with the drawn width over the plot's own width.
+  const a = await el.evaluate((e) => ({ t0: +e.dataset.t0, t1: +e.dataset.t1, l: +e.dataset.plotLeft, w: +e.dataset.plotWidth, u: e.width?.baseVal?.value || e.clientWidth }));
+  const k = a.u > 0 ? b.width / a.u : 1;
+  return { x: b.x + (a.l + ((t - a.t0) / (a.t1 - a.t0)) * a.w) * k, y: b.y + b.height * fy };
 };
 const num = (s) => parseFloat(String(s).replace('−', '-'));
 

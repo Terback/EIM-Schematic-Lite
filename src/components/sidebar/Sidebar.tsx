@@ -15,33 +15,15 @@ import type { SymbolDef } from '../../types';
 import { IMAGE_ACCEPT } from '../../editor/images/loadImage';
 import { insertImageFile } from '../../editor/images/imageActions';
 import { storageKey } from '../../persistence/storageKeys';
+import { clampPanel, PANEL_LIMITS, startResize, usePanelSize, useWorkspace } from '../../ui/workspace';
+import { useUiScale } from '../../ui/scale';
 
-// v0.9.7 resizable sidebar: width in CSS px, remembered per browser (never in projects).
-const WIDTH_KEY = storageKey('sidebar-width');
-export const SIDEBAR_DEFAULT_W = 300;
-export const SIDEBAR_MIN_W = 200;
-export const SIDEBAR_MAX_W = 520;
-/** Clamp a width; the canvas always keeps at least 360 px (and half the window). */
-function clampWidth(w: number): number {
-  const room = typeof window === 'undefined' ? SIDEBAR_MAX_W : Math.max(SIDEBAR_MIN_W, Math.min(window.innerWidth / 2, window.innerWidth - 360));
-  return Math.round(Math.max(SIDEBAR_MIN_W, Math.min(SIDEBAR_MAX_W, room, w)));
-}
-function readWidth(): number {
-  try {
-    const v = Number(localStorage.getItem(WIDTH_KEY));
-    return Number.isFinite(v) && v > 0 ? clampWidth(v) : SIDEBAR_DEFAULT_W;
-  } catch {
-    return SIDEBAR_DEFAULT_W;
-  }
-}
-function saveWidth(w: number) {
-  try {
-    if (w === SIDEBAR_DEFAULT_W) localStorage.removeItem(WIDTH_KEY);
-    else localStorage.setItem(WIDTH_KEY, String(w));
-  } catch {
-    /* storage unavailable: the width just isn't remembered */
-  }
-}
+// v0.9.7 resizable sidebar; since V2.0.1 the width is part of the workspace layout
+// (`ui/workspace.ts`, same storage key, interface units), never stored in projects.
+export const SIDEBAR_DEFAULT_W = PANEL_LIMITS.library.def;
+export const SIDEBAR_MIN_W = PANEL_LIMITS.library.min;
+export const SIDEBAR_MAX_W = PANEL_LIMITS.library.max;
+const clampWidth = (w: number) => clampPanel('library', w);
 
 // v0.9.8 Library Display Size: tile icon / name size, remembered per browser (never in projects).
 const SIZE_KEY = storageKey('library-size');
@@ -128,9 +110,9 @@ function LibrarySizeControl({ size, onSize }: { size: LibrarySize; onSize: (s: L
  * reset, arrow keys when focused. The canvas follows through its ResizeObserver; drawing
  * coordinates and zoom are unchanged.
  */
-function SidebarResizer({ width, onWidth }: { width: number; onWidth: (w: number, save: boolean) => void }) {
-  const drag = useRef<{ x: number; w: number } | null>(null);
+function SidebarResizer({ width }: { width: number }) {
   const [active, setActive] = useState(false);
+  const onWidth = (w: number) => useWorkspace.getState().setSize('library', w);
   return (
     <div
       role="separator"
@@ -144,29 +126,24 @@ function SidebarResizer({ width, onWidth }: { width: number; onWidth: (w: number
       className="group absolute -right-[3px] top-0 z-20 h-full w-[7px] cursor-col-resize touch-none outline-none"
       onPointerDown={(e) => {
         if (e.button !== 0) return;
-        e.preventDefault();
-        e.currentTarget.setPointerCapture(e.pointerId);
-        drag.current = { x: e.clientX, w: width };
         setActive(true);
+        // Pointer distance is converted from visual px to interface units (Interface Scale).
+        startResize(e, 'library', 'x', 1);
+        const off = () => {
+          setActive(false);
+          window.removeEventListener('pointerup', off, true);
+          window.removeEventListener('pointercancel', off, true);
+        };
+        window.addEventListener('pointerup', off, true);
+        window.addEventListener('pointercancel', off, true);
       }}
-      onPointerMove={(e) => drag.current && onWidth(clampWidth(drag.current.w + e.clientX - drag.current.x), false)}
-      onPointerUp={(e) => {
-        if (!drag.current) return;
-        onWidth(clampWidth(drag.current.w + e.clientX - drag.current.x), true);
-        drag.current = null;
-        setActive(false);
-      }}
-      onPointerCancel={() => {
-        drag.current = null;
-        setActive(false);
-      }}
-      onDoubleClick={() => onWidth(clampWidth(SIDEBAR_DEFAULT_W), true)}
+      onDoubleClick={() => onWidth(clampWidth(SIDEBAR_DEFAULT_W))}
       onKeyDown={(e) => {
         const d = e.key === 'ArrowLeft' ? -16 : e.key === 'ArrowRight' ? 16 : 0;
         if (!d) return;
         e.preventDefault();
         e.stopPropagation();
-        onWidth(clampWidth(width + d), true);
+        onWidth(clampWidth(width + d));
       }}
       data-testid="sidebar-resizer"
     >
@@ -203,8 +180,11 @@ function TileMenu({ sym, anchor, owner, onClose }: { sym: SymbolDef; anchor: Men
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const w = el.offsetWidth;
-    const h = el.offsetHeight;
+    // The menu is drawn at the Interface Scale: measure and place it in visual px, then
+    // convert the insets back to interface units (insets of a zoomed element are zoomed too).
+    const z = useUiScale.getState().effective || 1;
+    const w = el.offsetWidth * z;
+    const h = el.offsetHeight * z;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     let top = anchor.bottom + 2;
@@ -215,7 +195,7 @@ function TileMenu({ sym, anchor, owner, onClose }: { sym: SymbolDef; anchor: Men
     if (top + h > vh - EDGE || (top + h > bottom && anchor.top - h - 2 >= EDGE)) top = anchor.top - h - 2;
     top = Math.max(EDGE, Math.min(top, vh - h - EDGE));
     const left = Math.max(EDGE, Math.min(anchor.right - w, vw - w - EDGE));
-    setPos({ left, top });
+    setPos({ left: left / z, top: top / z });
   }, [anchor, owner]);
   useEffect(() => {
     const close = (e: PointerEvent) => {
@@ -257,7 +237,7 @@ function TileMenu({ sym, anchor, owner, onClose }: { sym: SymbolDef; anchor: Men
     <div
       ref={ref}
       role="menu"
-      className="fixed z-50 w-44 rounded-md border border-slate-200 bg-white p-1 shadow-lg"
+      className="ui-zoom fixed z-50 w-44 rounded-md border border-slate-200 bg-white p-1 shadow-lg"
       style={pos ? { left: pos.left, top: pos.top } : { left: -9999, top: -9999 }}
       data-testid="tile-menu"
     >
@@ -425,24 +405,13 @@ export function Sidebar() {
   const [q, setQ] = useState('');
   const [showWarnings, setShowWarnings] = useState(false);
   const { standard, breadboard, eim, mine, all } = useLibraryLists();
-  const [width, setWidth] = useState(readWidth);
+  const width = usePanelSize('library');
   const [size, setSize] = useState(readSize);
   const onSize = useCallback((s: LibrarySize) => {
     setSize(s);
     saveSize(s);
   }, []);
   const tg = LIBRARY_SIZES[size];
-  const onWidth = useCallback((w: number, save: boolean) => {
-    setWidth(w);
-    if (save) saveWidth(w);
-  }, []);
-  // Keep the width valid when the window shrinks.
-  useEffect(() => {
-    const fit = () => setWidth((w) => clampWidth(w));
-    window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
-  }, []);
-
   const results = useMemo(() => (q.trim() ? searchSymbols(q, all) : null), [q, all]);
   const recentSyms = recent.map((id) => all.find((s) => s.id === id)).filter((s): s is SymbolDef => !!s);
   const standardGroups = useMemo(() => groupByCategory(standard, standardCategory), [standard]);
@@ -452,7 +421,7 @@ export function Sidebar() {
 
   if (!open) {
     return (
-      <div className="flex w-9 shrink-0 flex-col items-center border-r border-slate-200 bg-white pt-2">
+      <div className="ui-zoom flex w-9 shrink-0 flex-col items-center border-r border-slate-200 bg-white pt-2">
         <button className="rounded p-1.5 text-slate-500 hover:bg-slate-100" onClick={toggle} title="Show library">
           <Icon.ChevronRight />
         </button>
@@ -464,8 +433,8 @@ export function Sidebar() {
 
   return (
     <SizeContext.Provider value={size}>
-      <aside className="relative flex shrink-0 flex-col border-r border-slate-200 bg-white" style={{ width }} data-testid="sidebar" data-library-size={size}>
-        <SidebarResizer width={width} onWidth={onWidth} />
+      <aside className="ui-zoom relative flex shrink-0 flex-col border-r border-slate-200 bg-white" style={{ width }} data-testid="sidebar" data-library-size={size}>
+        <SidebarResizer width={width} />
         <div className="flex items-center gap-1 border-b border-slate-200 p-2">
           <div className="relative flex-1">
             <span className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-slate-400">

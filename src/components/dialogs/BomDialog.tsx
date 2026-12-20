@@ -124,7 +124,7 @@ export function BomDialog({ scope: initial }: { scope: 'selection' | 'drawing' }
           ))}
         </div>
       </div>
-      <div className="mt-3 max-h-[38vh] overflow-auto rounded border border-slate-200" data-testid="bom-preview">
+      <div className="mt-3 max-h-[calc(38vh/var(--ui,1))] overflow-auto rounded border border-slate-200" data-testid="bom-preview">
         {none ? (
           <p className="p-4 text-center text-[12.5px] text-slate-500">No components to list with these settings.</p>
         ) : (

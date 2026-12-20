@@ -12,6 +12,8 @@ import { initCustomLibrary } from './library/custom/storage';
 import { initOfficialLibrary } from './library/official';
 import { fitAll } from './editor/actions';
 import { installCanvasMeasurer } from './editor/text/textLayout';
+import { initUiScale, useUiScale } from './ui/scale';
+import { initWorkspace, useWorkspace } from './ui/workspace';
 
 // Text boxes wrap with real font metrics (the canvas and every export share them).
 installCanvasMeasurer();
@@ -23,6 +25,10 @@ async function boot() {
   // V2: an embed (?embed=1) or a shared link (#share=…). Neither replaces the user's own
   // autosaved work; an embed does not touch browser storage or My Library at all.
   const embed = parseEmbed(window.location.search);
+  // V2.0.1: Interface Scale and workspace layout are browser preferences; an embed uses the
+  // defaults and never reads or writes browser storage.
+  initUiScale(!embed);
+  initWorkspace(!embed);
   const payload = payloadFromHash(window.location.hash);
   let recovered = false;
   if (embed) {
@@ -80,3 +86,4 @@ void boot();
 
 // Expose the store for debugging and automated tests.
 (window as unknown as { __schematic: typeof useEditor }).__schematic = useEditor;
+(window as unknown as { __ui: unknown }).__ui = { scale: useUiScale, workspace: useWorkspace };

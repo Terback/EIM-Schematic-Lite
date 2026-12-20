@@ -104,7 +104,7 @@ export function StatusBar() {
     tool.kind === 'select' ? 'bg-slate-100 text-slate-700' : tool.kind === 'move' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800';
 
   return (
-    <footer className="flex h-8 shrink-0 items-center gap-4 border-t border-slate-200 bg-white px-3 text-[12.5px] text-slate-600 [&_.kbd]:px-1.5 [&_.kbd]:text-[11.5px] [&_.kbd]:leading-[18px]">
+    <footer className="flex h-8 shrink-0 items-center gap-4 overflow-hidden whitespace-nowrap [&>*:not(:last-child)]:shrink-0 border-t border-slate-200 bg-white px-3 text-[12.5px] text-slate-600 [&_.kbd]:px-1.5 [&_.kbd]:text-[11.5px] [&_.kbd]:leading-[18px]">
       <span className={`rounded px-2 py-0.5 font-semibold ${toolColor}`} data-testid="tool-indicator">
         {tool.kind === 'wire' ? wireLabel() : toolLabel(tool)}
       </span>

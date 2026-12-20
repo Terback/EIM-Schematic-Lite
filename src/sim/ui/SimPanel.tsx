@@ -24,6 +24,8 @@ import { fmtT } from './plot';
 import { usePlayback } from '../playback/lock';
 import { viewsOf } from '../verify/compare';
 import type { ComponentInstance, SymbolDef } from '../../types';
+import { useArea, usePanelSize, useSimLayout } from '../../ui/workspace';
+import { Divider } from '../../ui/Divider';
 
 const viewCache = new WeakMap<SchematicDoc, ReturnType<typeof viewsOf>>();
 
@@ -63,6 +65,12 @@ export function SimPanel() {
   const setTool = useEditor((s) => s.setTool);
   const probing = useEditor((s) => s.tool.kind === 'probe');
   const [collapsed, setCollapsed] = useState(false);
+  // V2.0.1: width from the workspace layout (drag the left edge; double-click resets).
+  const width = usePanelSize('sim');
+  // Stacked above the waveform viewer when the canvas area is narrow (see useSimLayout).
+  const layout = useSimLayout();
+  const wavesH = useArea((s) => s.waves);
+  const above = layout.stacked && wavesH > 0 ? wavesH + 24 : 0;
   const sliderBase = useRef<SchematicDoc | null>(null);
   if (!running) return null;
 
@@ -112,9 +120,12 @@ export function SimPanel() {
   if (embedConfig() && !shows('results') && !shows('instruments')) return null;
   return (
     <div
-      className="absolute bottom-3 right-3 z-20 flex max-h-[55%] w-[320px] flex-col rounded-lg border border-slate-200 bg-white text-[12.5px] text-slate-700 shadow-lg"
+      className={`absolute right-3 z-20 flex flex-col rounded-lg border border-slate-200 bg-white text-[12.5px] text-slate-700 shadow-lg ${above ? '' : 'bottom-3 max-h-[60%]'}`}
+      style={above ? { width, bottom: above, maxHeight: Math.max(44, layout.h - above - 12) } : { width }}
+      data-layout={above ? 'stacked' : 'side'}
       data-testid="sim-panel"
     >
+      <Divider id="sim" edge="left" label="Resize the simulation panel" size={width} />
       <div className="flex items-center gap-2 border-b border-slate-200 px-3 py-2">
         <span className={`h-2 w-2 rounded-full ${errors || (res && !res.ok) ? 'bg-red-500' : 'bg-emerald-500'}`} />
         <span className="font-semibold text-slate-800">{analysis === 'tran' ? 'Transient' : 'DC simulation'}</span>

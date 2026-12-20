@@ -21,12 +21,17 @@ export function fitClearOfPanels(): boolean {
     .filter((r): r is DOMRect => !!r && r.height > 0);
   const b = docBounds(s.doc, s.getSym);
   if (!main || !panels.length || !b || isEmptyDoc(s.doc)) return false;
-  const free = Math.min(...panels.map((r) => r.top)) - main.top;
+  // V2.0.1 stacked layout (narrow canvas area): the results panel sits above the waveform
+  // viewer on the right, so the free area is above the viewer and left of the results panel.
+  const [wave, sim] = ['wave-viewer', 'sim-panel'].map((id) => document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect());
+  const stacked = !!wave && !!sim && wave.height > 0 && sim.height > 0 && sim.bottom <= wave.top + 1;
+  const free = (stacked ? wave!.top : Math.min(...panels.map((r) => r.top))) - main.top;
+  const width = stacked ? sim!.left - main.left : s.viewport.width;
   // Too little room above the panels: keep the view (the panels can be collapsed instead).
-  if (free < 160) return false;
-  const { zoom, offsetY } = s.view;
-  if ((b.y + b.h) * zoom + offsetY <= free - 8) return false;
-  s.setView(fitRect(b, s.viewport.width, free, 30, 3));
+  if (free < 160 || width < 160) return false;
+  const { zoom, offsetX, offsetY } = s.view;
+  if ((b.y + b.h) * zoom + offsetY <= free - 8 && (!stacked || (b.x + b.w) * zoom + offsetX <= width - 8)) return false;
+  s.setView(fitRect(b, width, free, 30, 3));
   return true;
 }
 

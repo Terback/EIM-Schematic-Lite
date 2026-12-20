@@ -2,6 +2,7 @@
 // open drawing (`doc.explanation`). A flex sibling of the canvas on the right: it never covers the
 // circuit (the canvas gets narrower, its ResizeObserver keeps the view). Collapsed to a slim tab.
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useEditor } from '../store/editorStore';
 import { useSim } from '../sim/ui/simStore';
 import { useContent, resetToOrigin } from './contentStore';
@@ -9,6 +10,8 @@ import { guideFor, GUIDE_TARGETS } from './explanation';
 import { Markdown, Inline } from './Markdown';
 import type { SchematicDoc } from '../types';
 import { useEmbed } from '../share/embed';
+import { usePanelSize } from '../ui/workspace';
+import { Divider } from '../ui/Divider';
 
 /** What the open drawing contains, for guide steps with `needs`. */
 function hasContent(doc: SchematicDoc) {
@@ -23,7 +26,10 @@ function hasContent(doc: SchematicDoc) {
   return { schematic, breadboard, circuit: doc.components.length > 0 };
 }
 
-/** A ring around the control a guide step points at (fixed position, follows layout changes). */
+/**
+ * A ring around the control a guide step points at (fixed position, follows layout changes).
+ * Rendered on <body>, outside the panel's Interface Scale zoom: the rectangle is in visual px.
+ */
 function Highlight({ target }: { target: string }) {
   const [r, setR] = useState<DOMRect | null>(null);
   useLayoutEffect(() => {
@@ -38,13 +44,14 @@ function Highlight({ target }: { target: string }) {
     return () => clearTimeout(raf);
   }, [target]);
   if (!r) return null;
-  return (
+  return createPortal(
     <div
       className="pointer-events-none fixed z-40 rounded-md ring-2 ring-amber-400 ring-offset-1 transition-all"
       style={{ left: r.x - 3, top: r.y - 3, width: r.width + 6, height: r.height + 6, boxShadow: '0 0 0 4px rgba(251,191,36,0.25)' }}
       data-testid="guide-highlight"
       data-target={target}
-    />
+    />,
+    document.body,
   );
 }
 
@@ -58,13 +65,15 @@ export function ExplanationPanel() {
   const has = useMemo(() => hasContent(doc), [doc]);
   const steps = useMemo(() => (ex ? guideFor(ex, has) : []), [ex, has]);
   const cur = Math.min(step, Math.max(0, steps.length - 1));
+  // V2.0.1: width from the workspace layout (drag the left edge; double-click resets).
+  const width = usePanelSize('explanation');
   useEffect(() => setTab('theory'), [ex]);
   if (!ex) return null;
 
   if (!panelOpen) {
     return (
       <button
-        className="flex w-7 shrink-0 flex-col items-center gap-2 border-l border-slate-200 bg-white pt-3 text-[11.5px] font-medium text-slate-600 hover:bg-slate-50"
+        className="ui-zoom flex w-7 shrink-0 flex-col items-center gap-2 border-l border-slate-200 bg-white pt-3 text-[11.5px] font-medium text-slate-600 hover:bg-slate-50"
         onClick={() => setPanelOpen(true)}
         title="Show the explanation"
         data-testid="explanation-open"
@@ -75,7 +84,8 @@ export function ExplanationPanel() {
   }
   const target = tab === 'guide' ? steps[cur]?.target : undefined;
   return (
-    <aside className="flex w-[340px] min-w-[260px] max-w-[40%] shrink-0 flex-col border-l border-slate-200 bg-white" data-testid="explanation-panel">
+    <aside className="ui-zoom relative flex shrink-0 flex-col border-l border-slate-200 bg-white" style={{ width }} data-testid="explanation-panel">
+      <Divider id="explanation" edge="left" label="Resize the explanation panel" size={width} />
       <div className="flex items-center gap-1 border-b border-slate-200 px-3 py-2">
         <div className="min-w-0 flex-1">
           <div className="truncate text-[13px] font-semibold text-slate-800" data-testid="explanation-title">

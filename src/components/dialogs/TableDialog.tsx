@@ -196,7 +196,7 @@ export function TableDialog({ id }: { id: string }) {
           + Column
         </button>
       </div>
-      <div className="max-h-[34vh] overflow-auto rounded border border-slate-200" data-testid="table-cells">
+      <div className="max-h-[calc(34vh/var(--ui,1))] overflow-auto rounded border border-slate-200" data-testid="table-cells">
         <table className="border-collapse">
           <thead className="sticky top-0 z-[1] bg-slate-50">
             <tr>

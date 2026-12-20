@@ -69,11 +69,11 @@ export function ExamplesDialog() {
   };
 
   return (
-    <Modal title="Examples" onClose={close} width={720}>
-      <div className="-m-4 flex max-h-[64vh] flex-col text-[12.5px] text-slate-700" data-testid="examples-dialog">
+    <Modal title="Examples" onClose={close} width={880} maxHeight={88}>
+      <div className="-m-4 flex max-h-[calc(88vh/var(--ui,1)_-_64px)] flex-col text-[13px] text-slate-700" data-testid="examples-dialog">
         <div className="flex items-center gap-2 border-b border-slate-200 px-4 py-2">
           <input
-            className="min-w-0 flex-1 rounded border border-slate-300 px-2 py-1 text-[12.5px]"
+            className="min-w-0 flex-1 rounded border border-slate-300 px-2 py-1 text-[13px]"
             placeholder="Search examples"
             value={query}
             onChange={(ev) => setQuery(ev.target.value)}
@@ -97,15 +97,15 @@ export function ExamplesDialog() {
               <li key={e.id} className="flex items-center gap-3 py-2" data-testid="example" data-id={e.id}>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
-                    <span className="font-medium text-slate-800">{e.title}</span>
+                    <span className="text-[13.5px] font-medium text-slate-800">{e.title}</span>
                     <span className={`rounded px-1 py-px text-[10px] font-medium ${e.analysis === 'dc' ? 'bg-sky-50 text-sky-700' : 'bg-violet-50 text-violet-700'}`} data-testid="example-analysis">
                       {e.analysis === 'dc' ? 'DC' : 'Transient'}
                     </span>
-                    <span className="text-[10.5px] text-slate-400">{e.category}</span>
+                    <span className="text-[11.5px] text-slate-400">{e.category}</span>
                   </div>
-                  <div className="text-[11.5px] text-slate-500">{e.summary}</div>
+                  <div className="text-[12.5px] text-slate-500">{e.summary}</div>
                   {e.limitation && (
-                    <div className="text-[11px] text-amber-700" data-testid="example-limitation">
+                    <div className="text-[12px] text-amber-700" data-testid="example-limitation">
                       {e.limitation}
                     </div>
                   )}
@@ -140,7 +140,7 @@ export function ExamplesDialog() {
             </li>
           )}
         </ul>
-        <div className="border-t border-slate-200 px-4 py-2 text-[11px] text-slate-400" data-testid="examples-note">
+        <div className="border-t border-slate-200 px-4 py-2 text-[12px] text-slate-500" data-testid="examples-note">
           {EXAMPLE_NOTE} Each example opens as an editable copy; Reset in the Explanation panel restores it.
         </div>
       </div>
