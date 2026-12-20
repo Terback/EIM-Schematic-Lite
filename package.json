@@ -1,7 +1,7 @@
 {
   "name": "eim-schematic-lite",
   "private": true,
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "EEDraw by EIM Technology (formerly EIM Schematic Lite): draw schematics and breadboard circuits and simulate them in the browser. Draw. Build. Simulate. Learn.",
   "repository": {
     "type": "git",

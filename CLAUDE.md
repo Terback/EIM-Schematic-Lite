@@ -384,6 +384,22 @@ Key separations:
   `PANEL_LIMITS`, room left for the canvas, proportional caps when the window is under 1200
   interface units. `useSimLayout`: the waveform viewer beside the results panel, or stacked (full
   width, results panel above) when the canvas area is narrow; `FitOnRun` fits into the free area.
+- Lesson Recorder (V2.1, `src/recorder/`, docs/v2/LESSON_RECORDER.md): records THIS tab only
+  (`displaySurface` 'browser' + Region Capture `cropTo` self-check, Capture Handle fallback;
+  anything else is refused and its tracks stopped). Never locks editing and never touches the
+  document, history, simulation or exports; its dialogs ('recorder' / 'recording') exist only
+  before / after a recording. Video goes through `frameWorker.ts` (one size fixed by the first
+  frame, every frame drawn through the canvas: H.264 breaks on size or format changes). Format
+  order in `capabilities.ts`: MP4 `avc3` first, then `avc1`, then WebM; the extension follows the
+  actual container (never rename WebM). `mp4.ts` writes the duration into the fragmented MP4
+  header in place. Chunks go to OPFS through `storageWorker.ts` (sync access handle); one stored
+  recording, recovery after reload, Web Lock while recording. Mic only while switched on; every
+  track stopped at the end. Microphone alone at 100 % recorded directly; tab sound always goes
+  through the Web Audio mix (recorded directly its start was sometimes late, making the whole sound
+  track 0.1–0.24 s early); the mix is about 0.1 s late, measured, and cannot be compensated
+  (MediaRecorder stamps frames itself). Not offered in embeds or frames. Settings key
+  `recorder` (local only). Browser checks: `e2e/recorder.mjs` (suites basic, resize, sync,
+  sync-mix, othertab, lessons, long:<min>; headed Edge, `REC_BROWSER=chrome`).
 - Keep dependencies minimal: React, Zustand, Tailwind, and MathJax (loaded lazily, equations only). No backend.
 
 ## V2: simulation and Virtual Lab (branch `develop/v2` only, not released)

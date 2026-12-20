@@ -1,10 +1,12 @@
 # V2 local release candidate, single-website deployment and rollback
 
-Status (2026-12-19): **V2.0 public beta (EEDraw) released** by the procedure in section 2, with the
-owner's authorization: `develop/v2` merged into `main`, tag `v2.0.0`. Recovery: tag `v1.0.0` and
-branch `stable/v1.0.0` (8d56ab9, V1), `checkpoint-v2-pre-release` (V2 before the release commits).
-Tags must be plain `vX.Y.Z`: `deploy-eim.yml` rejects `v2.0.0-beta.1` and similar; the Beta stage is
-shown in the app (badge) and in the release notes.
+Status (2026-12-20): **V2.1.0 public beta (EEDraw, Lesson Recorder)** released by the procedure in
+section 2 with the owner's authorization (`develop/v2.1` merged into `main`, tag `v2.1.0`).
+Earlier releases: `v2.0.1`, `v2.0.0`, `v1.0.0`. Recovery tags: `checkpoint-v2.0.1-production`
+(V2.0.1 as deployed, before V2.1), `checkpoint-v2.0.0-production`, `checkpoint-v2-pre-release`, and
+`v1.0.0` / branch `stable/v1.0.0` (8d56ab9, V1). Tags must be plain `vX.Y.Z`: `deploy-eim.yml`
+rejects `v2.0.0-beta.1` and similar; the Beta stage is shown in the app (badge) and in the release
+notes.
 
 ## 1. Run the release candidate locally (no session needed)
 
@@ -64,7 +66,20 @@ environment `eim-website`, which allows `main` and `v*` tags only. Deploying V2 
 requires the merge and release decision above; there is no authorised way to deploy V2 from
 `develop/v2`, and none was attempted.
 
-## 3. Rollback to v1.0.0
+## 3. Rollback
+
+### To the previous V2 release (e.g. V2.1.0 → V2.0.1)
+
+- **EIM website:** Actions → *Deploy to EIM website* → Run workflow (branch `main`) → tag
+  `v2.0.1`. It redeploys that release's build.
+- **GitHub Pages:** create a new commit on `main` that restores the previous release
+  (`git revert -m 1 <merge commit>` of the release merge) and push; never force-push `main`.
+  `checkpoint-v2.0.1-production` marks the V2.0.1 content.
+- The Lesson Recorder keeps a finished recording in the site's private browser storage
+  (`schematic-lite-recordings`); an older version ignores it. Projects, links and embeds do not
+  change between V2.0.1 and V2.1.0.
+
+### To v1.0.0
 
 - **EIM website:** Actions → *Deploy to EIM website* → Run workflow (branch `main`) → tag `v1.0.0`.
   The workflow redeploys that release (the same mechanism as the tested v0.9.5 rollback).

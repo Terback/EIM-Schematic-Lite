@@ -20,6 +20,7 @@ const ROWS: [string, string][] = [
   ['Run DC / Transient', 'Toolbar: simulation on / off; the box next to it picks DC or Transient (saved with the project). While running, hover to read, click switches, hold push buttons'],
   ['Waveform viewer', 'Transient: click = cursor A (the schematic shows values there), Shift+click = cursor B, drag a cursor, wheel = zoom time, drag = pan, double-click = fit'],
   ['Probe', 'Toolbar: click a wire / pin (voltage) or a part (current) to pin a probe; again removes; Esc ends'],
+  ['Record', 'Toolbar: Lesson Recorder. Records this tab (choose “This tab” when the browser asks) with your narration; keep working while recording; pause, mute and stop in the toolbar; download the video at the end'],
   ['Probe tag', 'Drag a pinned probe’s tag out of the way (saved, undoable); double-click puts it back'],
   ['B', 'Edit the leads of one resistor, diode, capacitor, LED or TO-92 (drag a tip; snaps to holes; Alt = free; B / Esc to finish)'],
   ['T / L', 'Text / net label'],

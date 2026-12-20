@@ -16,6 +16,7 @@ import { openCompare, useCompare } from '../../sim/ui/compareUi';
 import { BRAND_BY, PRODUCT_NAME, PRODUCT_STAGE, TAGLINE } from '../../brand';
 import { UI_SCALE_LABELS, UI_SCALES, useUiScale } from '../../ui/scale';
 import { useWorkspace } from '../../ui/workspace';
+import { RecordControl } from '../../recorder/RecorderUi';
 
 /** v0.9.6: a small list / table glyph for Component List (BOM). */
 /** v0.9.6: a 3 × 3 grid glyph for Insert Table. */
@@ -579,6 +580,7 @@ export function Toolbar() {
       </div>
 
       <MoreMenu />
+      <RecordControl />
       <button
         className="ml-1 flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[12.5px] font-medium text-blue-700 hover:bg-blue-50 @min-[1000px]:h-[38px]"
         onClick={() => setDialog({ type: 'share' })}
