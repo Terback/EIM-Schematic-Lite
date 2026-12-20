@@ -14,6 +14,8 @@ import { openBom } from '../../editor/bom/bomActions';
 import { SimToolbar } from '../../sim/ui/SimToolbar';
 import { openCompare, useCompare } from '../../sim/ui/compareUi';
 import { BRAND_BY, PRODUCT_NAME, PRODUCT_STAGE, TAGLINE } from '../../brand';
+import { UI_SCALE_LABELS, UI_SCALES, useUiScale } from '../../ui/scale';
+import { useWorkspace } from '../../ui/workspace';
 
 /** v0.9.6: a small list / table glyph for Component List (BOM). */
 /** v0.9.6: a 3 × 3 grid glyph for Insert Table. */
@@ -56,7 +58,7 @@ function ToolButton({
       data-testid={testId}
       disabled={disabled}
       onClick={onClick}
-      className={`flex h-8 w-[30px] shrink-0 items-center justify-center rounded-md transition-colors disabled:opacity-35 min-[1000px]:h-[38px] min-[1000px]:w-[34px] min-[1180px]:w-[38px] min-[1000px]:[&>svg]:scale-[1.18] ${
+      className={`flex h-8 w-[30px] shrink-0 items-center justify-center rounded-md transition-colors disabled:opacity-35 @min-[1000px]:h-[38px] @min-[1000px]:w-[34px] @min-[1180px]:w-[38px] @min-[1000px]:[&>svg]:scale-[1.18] ${
         active ? 'bg-blue-100 text-blue-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
       }`}
     >
@@ -65,7 +67,7 @@ function ToolButton({
   );
 }
 
-const Sep = () => <div className="mx-0.5 h-5 w-px shrink-0 min-[1180px]:mx-1 bg-slate-200 min-[1000px]:mx-1.5 min-[1000px]:h-6" />;
+const Sep = () => <div className="mx-0.5 h-5 w-px shrink-0 @min-[1180px]:mx-1 bg-slate-200 @min-[1000px]:mx-1.5 @min-[1000px]:h-6" />;
 
 /** Active colour for newly drawn wires (W is unchanged; the preview uses this colour). */
 function WireColorControl() {
@@ -104,10 +106,10 @@ function WireColorControl() {
         aria-label="New wire colour"
         data-testid="wire-color-btn"
         onClick={() => setOpen((o) => !o)}
-        className={`flex h-8 w-5 shrink-0 items-center justify-center rounded-md min-[1000px]:h-[38px] min-[1000px]:w-6 ${open ? 'bg-blue-100' : 'hover:bg-slate-100'}`}
+        className={`flex h-8 w-5 shrink-0 items-center justify-center rounded-md @min-[1000px]:h-[38px] @min-[1000px]:w-6 ${open ? 'bg-blue-100' : 'hover:bg-slate-100'}`}
       >
         <span
-          className={`block h-3.5 w-3.5 rounded-full min-[1000px]:h-4 min-[1000px]:w-4 ${jumper ? 'border-[3px] border-slate-700' : 'border border-slate-400'}`}
+          className={`block h-3.5 w-3.5 rounded-full @min-[1000px]:h-4 @min-[1000px]:w-4 ${jumper ? 'border-[3px] border-slate-700' : 'border border-slate-400'}`}
           data-jumper={jumper ? '1' : ''}
           style={{ background: wireColor ?? themeWire }}
           data-testid="wire-color-swatch"
@@ -332,6 +334,48 @@ function ShapesMenu() {
   );
 }
 
+/**
+ * V2.0.1 Interface Scale: the size of the whole interface (never the drawing: Canvas Zoom stays
+ * separate). A browser preference, never stored in projects.
+ */
+function InterfaceScaleSection() {
+  const user = useUiScale((s) => s.user);
+  const setUser = useUiScale((s) => s.setUser);
+  return (
+    <div className="px-2 pb-1.5 pt-1" data-testid="ui-scale">
+      <div className="flex items-baseline justify-between pb-1">
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Interface Scale</span>
+        <span className="text-[12px] text-slate-500" data-testid="ui-scale-current">
+          {Math.round(user * 100)}%{UI_SCALE_LABELS[user] ? ` ${UI_SCALE_LABELS[user]}` : ''}
+        </span>
+      </div>
+      <div className="grid grid-cols-4 gap-1" role="radiogroup" aria-label="Interface Scale">
+        {UI_SCALES.map((s) => (
+          <button
+            key={s}
+            role="radio"
+            aria-checked={user === s}
+            title={`${Math.round(s * 100)}%${UI_SCALE_LABELS[s] ? ` (${UI_SCALE_LABELS[s]})` : ''}`}
+            className={`rounded border px-1 py-1 text-[12px] tabular-nums ${user === s ? 'border-blue-500 bg-blue-50 font-semibold text-blue-700' : 'border-slate-200 text-slate-700 hover:bg-slate-100'}`}
+            onClick={() => setUser(s)}
+            data-testid={`ui-scale-${Math.round(s * 100)}`}
+          >
+            {Math.round(s * 100)}%
+          </button>
+        ))}
+      </div>
+      <button
+        className="mt-1 w-full rounded px-1 py-1 text-left text-[12.5px] text-slate-600 hover:bg-slate-100 disabled:opacity-40"
+        disabled={user === 1}
+        onClick={() => setUser(1)}
+        data-testid="ui-scale-reset"
+      >
+        Reset to Default (100%)
+      </button>
+    </div>
+  );
+}
+
 function MoreMenu() {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -368,7 +412,7 @@ function MoreMenu() {
         <Icon.More />
       </ToolButton>
       {open && (
-        <div className="absolute right-0 top-[calc(100%+6px)] z-40 w-60 rounded-lg border border-slate-200 bg-white p-1.5 shadow-xl">
+        <div className="absolute right-0 top-[calc(100%+6px)] z-40 max-h-[calc(100vh/var(--ui,1)_-_72px)] w-64 overflow-y-auto rounded-lg border border-slate-200 bg-white p-1.5 shadow-xl" data-testid="more-panel">
           <div className="px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Theme</div>
           {(Object.keys(THEMES) as ThemeId[]).map((id) => (
             <button
@@ -401,6 +445,12 @@ function MoreMenu() {
           {item('Save as…', <Icon.Save />, () => void saveProject(true))}
           {item('Import LTspice (.asc)…', <Icon.Open />, () => void openLtspiceImport(), 'import-ltspice')}
           {item('Keyboard shortcuts', <Icon.Keyboard />, () => setDialog({ type: 'help' }))}
+          <div className="my-1 h-px bg-slate-200" />
+          <InterfaceScaleSection />
+          {item('Reset Workspace Layout', <Icon.Grid />, () => {
+            useWorkspace.getState().resetAll();
+            useEditor.getState().showToast('Workspace layout reset (panel sizes)');
+          }, 'reset-workspace')}
         </div>
       )}
     </div>
@@ -421,22 +471,24 @@ export function Toolbar() {
   const redo = useEditor((s) => s.redo);
 
   return (
-    <header className="flex h-11 shrink-0 items-center border-b border-slate-200 bg-white px-2 min-[1000px]:h-[52px]">
+    // V2.0.1: when the toolbar does not fit (large Interface Scale on a smaller window) it wraps
+    // onto a second row instead of hiding controls; the file name takes only the room left over.
+    <header className="flex min-h-11 shrink-0 flex-wrap items-center border-b border-slate-200 bg-white px-2 @min-[1000px]:min-h-12" data-testid="toolbar">
       <div
-        className="mr-2 flex shrink-0 items-center gap-2 pl-1 min-[1000px]:mr-3"
+        className="mr-2 flex shrink-0 items-center gap-2 pl-1 @min-[1000px]:mr-3"
         title={`${PRODUCT_NAME} ${BRAND_BY}${PRODUCT_STAGE ? ` (${PRODUCT_STAGE})` : ''}: ${TAGLINE}`}
         data-testid="brand"
       >
-        <img src={`${import.meta.env.BASE_URL}logoOnly.svg`} alt="EIM Technology" className="h-6 w-6 object-contain min-[1000px]:h-7 min-[1000px]:w-7" />
+        <img src={`${import.meta.env.BASE_URL}logoOnly.svg`} alt="EIM Technology" className="h-6 w-6 object-contain @min-[1000px]:h-7 @min-[1000px]:w-7" />
         {/* Name over the attribution; it stays on narrow screens (it is short), only the badge text shrinks. */}
         <div className="flex flex-col justify-center leading-none">
           <div className="flex items-center gap-1.5">
-            <span className="whitespace-nowrap text-[14px] font-bold tracking-tight text-slate-800 min-[1180px]:text-[16px]" data-testid="brand-name">
+            <span className="whitespace-nowrap text-[14px] font-bold tracking-tight text-slate-800 @min-[1180px]:text-[16px]" data-testid="brand-name">
               {PRODUCT_NAME}
             </span>
             {PRODUCT_STAGE && (
               <button
-                className="rounded border border-amber-300 bg-amber-50 px-1 py-px text-[9px] font-semibold uppercase leading-none tracking-wide text-amber-700 hover:bg-amber-100 min-[1180px]:text-[10px]"
+                className="rounded border border-amber-300 bg-amber-50 px-1 py-px text-[9px] font-semibold uppercase leading-none tracking-wide text-amber-700 hover:bg-amber-100 @min-[1180px]:text-[10px]"
                 data-testid="beta-badge"
                 title={`About this ${PRODUCT_STAGE.toLowerCase()} version`}
                 onClick={() => setDialog({ type: 'help' })}
@@ -445,7 +497,7 @@ export function Toolbar() {
               </button>
             )}
           </div>
-          <span className="mt-[3px] whitespace-nowrap text-[10px] font-medium text-slate-500 min-[1180px]:text-[11px]" data-testid="brand-by">
+          <span className="mt-[3px] whitespace-nowrap text-[10px] font-medium text-slate-500 @min-[1180px]:text-[11px]" data-testid="brand-by">
             {BRAND_BY}
           </span>
         </div>
@@ -521,14 +573,14 @@ export function Toolbar() {
       <Sep />
       <SimToolbar />
 
-      <div className="mx-auto min-w-0 truncate px-2 text-[12.5px] text-slate-500 min-[1180px]:px-4" title={fileName ?? 'Untitled'}>
+      <div className="min-w-0 flex-1 basis-0 truncate px-2 text-center text-[12.5px] text-slate-500 @min-[1180px]:px-4" title={fileName ?? 'Untitled'}>
         {fileName ?? 'Untitled'}
         {dirty && <span className="ml-1 text-slate-400">•</span>}
       </div>
 
       <MoreMenu />
       <button
-        className="ml-1 flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[12.5px] font-medium text-blue-700 hover:bg-blue-50 min-[1000px]:h-[38px]"
+        className="ml-1 flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[12.5px] font-medium text-blue-700 hover:bg-blue-50 @min-[1000px]:h-[38px]"
         onClick={() => setDialog({ type: 'share' })}
         data-testid="share"
         title="Share a link to this project, or embed it in a page"
@@ -541,11 +593,11 @@ export function Toolbar() {
           <path d="M5.8 7l4.4-2.5M5.8 9l4.4 2.5" />
         </svg>
         {/* Labels give way below 1280 px so the whole toolbar fits small laptop screens. */}
-        <span className="hidden min-[1280px]:inline">Share</span>
+        <span className="hidden @min-[1280px]:inline">Share</span>
       </button>
-      <button className="btn-primary ml-2 shrink-0 min-[1000px]:px-3.5 min-[1000px]:py-2" onClick={() => setDialog({ type: 'export' })} data-testid="export" title="Export (Ctrl+E)" aria-label="Export">
+      <button className="btn-primary ml-2 shrink-0 @min-[1000px]:px-3.5 @min-[1000px]:py-2" onClick={() => setDialog({ type: 'export' })} data-testid="export" title="Export (Ctrl+E)" aria-label="Export">
         <Icon.Export />
-        <span className="hidden min-[1280px]:inline">Export</span>
+        <span className="hidden @min-[1280px]:inline">Export</span>
       </button>
     </header>
   );

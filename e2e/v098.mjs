@@ -10,7 +10,9 @@ const BASE = process.argv[2] ?? 'http://localhost:4317/';
 const OUT = process.argv[3] ?? 'output-v098';
 fs.mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
-const ctx = await browser.newContext({ viewport: { width: 1500, height: 950 } });
+// V2.0.1: 1400 px keeps the automatic Interface Scale base at 1 (below 1440 px), so these
+// v0.9.7 / v0.9.8 sizes are checked exactly as designed; scaled sizes are covered by ui-scale.mjs.
+const ctx = await browser.newContext({ viewport: { width: 1400, height: 950 } });
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));

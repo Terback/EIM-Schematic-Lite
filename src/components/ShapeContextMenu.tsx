@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useEditor } from '../store/editorStore';
+import { useUiScale } from '../ui/scale';
 import * as A from '../editor/actions';
 import { cropOf, isFullCrop } from '../editor/images/images';
 import { imageShape, resetCrop, startCrop } from '../editor/images/imageActions';
@@ -60,6 +61,21 @@ export function ShapeContextMenu() {
   const [layerOpen, setLayerOpen] = useState(false);
   const [alignOpen, setAlignOpen] = useState(false);
   const [tableOpen, setTableOpen] = useState(false);
+  // V2.0.1: the menu is drawn at the Interface Scale; its position (main-relative px) is kept
+  // and nudged so the menu stays inside the canvas area.
+  const z = useUiScale((s) => s.effective) || 1;
+  const [nudge, setNudge] = useState({ x: 0, y: 0 });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const box = el?.parentElement?.getBoundingClientRect();
+    if (!el || !box) return;
+    const r = el.getBoundingClientRect();
+    const x = Math.min(0, box.right - 4 - (r.right - nudge.x));
+    const y = Math.min(0, box.bottom - 4 - (r.bottom - nudge.y));
+    const nx = Math.max(x, box.left + 4 - (r.left - nudge.x));
+    const ny = Math.max(y, box.top + 4 - (r.top - nudge.y));
+    if (nx !== nudge.x || ny !== nudge.y) setNudge({ x: nx, y: ny });
+  });
 
   useEffect(() => {
     if (!menu) return;
@@ -103,8 +119,8 @@ export function ShapeContextMenu() {
     <div
       ref={ref}
       role="menu"
-      className="absolute z-20 min-w-[11rem] rounded border border-slate-300 bg-white py-1 text-xs text-slate-700 shadow-lg"
-      style={{ left: menu.x, top: menu.y }}
+      className="ui-zoom absolute z-20 min-w-[11rem] rounded border border-slate-300 bg-white py-1 text-[12.5px] text-slate-700 shadow-lg"
+      style={{ left: (menu.x + nudge.x) / z, top: (menu.y + nudge.y) / z }}
       onContextMenu={(e) => e.preventDefault()}
       data-testid="shape-menu"
     >

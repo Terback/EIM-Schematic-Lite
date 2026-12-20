@@ -20,6 +20,7 @@ import { simBindingOf } from '../models/compile';
 
 import { LED_GLOW } from '../export/results';
 import { placeTags, tagRect } from './tagLayout';
+import { useUiScale } from '../../ui/scale';
 
 function pinPoint(c: ComponentInstance, sym: SymbolDef, pin: string): Point | null {
   const p = instancePins(c, sym).find((x) => x.id === pin);
@@ -58,7 +59,11 @@ function Tag({ at, text, color, z, testId, dim, off, onGrab, onReset }: { at: Po
 export function SimOverlay() {
   const doc = useEditor((s) => s.doc);
   const getSym = useEditor((s) => s.getSym);
-  const z = useEditor((s) => s.view.zoom);
+  const zoom = useEditor((s) => s.view.zoom);
+  // Tags and badges are screen-sized: they follow the Interface Scale (V2.0.1), never the
+  // drawing. `z` = Canvas Zoom / Interface Scale; pointer drags use the Canvas Zoom alone.
+  const ui = useUiScale((s) => s.effective) || 1;
+  const z = zoom / ui;
   const hover = useEditor((s) => s.hover);
   const pointer = useEditor((s) => s.pointer);
   const tool = useEditor((s) => s.tool.kind);
@@ -141,14 +146,14 @@ export function SimOverlay() {
         ) : (
           <path d={`M${at.x - 4 / z} ${at.y + 4 / z}L${at.x + 4 / z} ${at.y - 4 / z}`} stroke={color} strokeWidth={2.4 / z} strokeLinecap="round" />
         )}
-        <Tag at={at} text={value === null ? label : `${label} = ${value}`} color={color} z={z} dim={value === null} off={offs[i]} onGrab={(e) => grabTag(e, p, z, offs[i])} onReset={(e) => resetTag(e, p)} />
+        <Tag at={at} text={value === null ? label : `${label} = ${value}`} color={color} z={z} dim={value === null} off={offs[i]} onGrab={(e) => grabTag(e, p, zoom, offs[i])} onReset={(e) => resetTag(e, p)} />
       </g>,
     );
   });
 
   // Temporary probe: what is under the mouse (running only, select / probe tools).
   if (running && res && hover && (tool === 'select' || tool === 'probe')) {
-    const text = hoverText(res, hover, pointer, z, doc.components, getSym);
+    const text = hoverText(res, hover, pointer, zoom, doc.components, getSym);
     if (text) {
       out.push(
         <g key="hover" data-testid="hover-probe">

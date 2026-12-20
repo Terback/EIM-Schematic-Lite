@@ -356,13 +356,34 @@ Key separations:
   its generated value is unchanged, else it is a conflict the UI confirms (`bom-refresh`). Never
   regenerate automatically. Paste remaps `bom.ids` / row `src`. Untrusted table JSON goes through
   `parseTable`.
-- Layout (v0.9.7): toolbar 52 px / buttons 38 px from 1000 px window width (compact below), status
+- Layout (v0.9.7; V2.0.1 sizes are interface units): toolbar 48 (52 px before V2.0.1) / buttons 38 from 1000 units (compact below), status
   bar 32 px. The library width is a browser preference (`schematic-lite:sidebar-width`, 200–520 px,
   default 300 since v0.9.8), never stored in projects; the canvas size comes only from its
   ResizeObserver, so resizing the library never changes the view or the drawing. Library Display
   Size (v0.9.8, `LIBRARY_SIZES` in `Sidebar.tsx`, key `schematic-lite:library-size`, absent =
   standard): icon / name px and grid column minimum; Standard and Large give 3 columns at 300 px.
   Tile size is sidebar-only: never touch canvas, symbol or export geometry for it.
+- Interface Scale (V2.0.1, `src/ui/scale.ts`): ONE CSS variable `--ui` = automatic base (CSS
+  viewport width, which already includes OS scaling and browser zoom: < 1440 → 1, < 1800 → 1.075,
+  else 1.15; never DPR or screen resolution) × the user's choice (`UI_SCALES` 80 … 200 %, More
+  menu, key `schematic-lite:ui-scale`, absent = 100 %). Applied with CSS `zoom` through the classes
+  `ui-zoom` / `ui-layer` (panels over the canvas) to every interface region: toolbar (an
+  `@container`, so its breakpoints are `@min-[…]` container queries in interface units), library,
+  status bar, explanation, simulation / waveform / compare panels, dialogs (`Modal`), menus,
+  toasts, embed bar. NEVER zoom the canvas or anything drawn in world coordinates: Canvas Zoom
+  stays the only drawing scale. Inside a zoomed region: lengths are interface units; pointer
+  deltas are visual px (divide by the zoom: `startResize`, `plotUnits`); viewport units need
+  `calc(Nvh / var(--ui))`; a portal on `<body>` is unzoomed (add `ui-zoom` and convert insets, as
+  `TileMenu`), and a visual-px overlay (guide `Highlight`) must be portalled out of a zoomed panel.
+  Screen-sized canvas decoration that is UI (probe tags) uses `zoom / --ui`. Embeds use the base
+  only and never touch storage. Native `title` tooltips are drawn by the browser and do not scale.
+- Workspace layout (V2.0.1, `src/ui/workspace.ts`): panel sizes in interface units, local
+  preferences only (library keeps `schematic-lite:sidebar-width`; explanation / sim / waves in
+  `schematic-lite:workspace`), never in projects, share links, embeds or history. `Divider`
+  (drag, double-click = default, arrow keys); More → Reset Workspace Layout. `clampPanel`: limits
+  `PANEL_LIMITS`, room left for the canvas, proportional caps when the window is under 1200
+  interface units. `useSimLayout`: the waveform viewer beside the results panel, or stacked (full
+  width, results panel above) when the canvas area is narrow; `FitOnRun` fits into the free area.
 - Keep dependencies minimal: React, Zustand, Tailwind, and MathJax (loaded lazily, equations only). No backend.
 
 ## V2: simulation and Virtual Lab (branch `develop/v2` only, not released)

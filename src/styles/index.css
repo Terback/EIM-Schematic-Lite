@@ -39,3 +39,29 @@ body {
     @apply mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500;
   }
 }
+
+/*
+ * V2.0.1 Interface Scale (src/ui/scale.ts). --ui = automatic base × the user's choice; every
+ * interface region is drawn with CSS zoom. The drawing canvas is never zoomed. Inside a zoomed
+ * region, viewport units must be divided by --ui (CSS zoom does not adjust them).
+ */
+:root {
+  --ui: 1;
+}
+.ui-zoom {
+  zoom: var(--ui, 1);
+}
+/* A zoomed layer over the canvas: transparent to the pointer except for its panels. */
+.ui-layer {
+  position: absolute;
+  inset: 0;
+  zoom: var(--ui, 1);
+  pointer-events: none;
+}
+.ui-layer > * {
+  pointer-events: auto;
+}
+/* While a panel divider is dragged: no text selection, resize cursor everywhere. */
+body.ui-resizing {
+  user-select: none;
+}

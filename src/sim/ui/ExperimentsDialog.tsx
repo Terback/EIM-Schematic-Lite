@@ -18,10 +18,10 @@ export function ExperimentsDialog() {
     setBusy(false);
     if (ok) close();
   };
-  const small = 'rounded border border-slate-200 px-2 py-0.5 text-[11.5px] text-slate-700 hover:bg-slate-50 disabled:opacity-50';
+  const small = 'rounded border border-slate-200 px-2 py-0.5 text-[12px] text-slate-700 hover:bg-slate-50 disabled:opacity-50';
   return (
-    <Modal title="Experiments" onClose={close} width={600}>
-      <div className="px-4 py-3 text-[12.5px] text-slate-700" data-testid="experiments-dialog">
+    <Modal title="Experiments" onClose={close} width={780} maxHeight={88}>
+      <div className="text-[13px] text-slate-700" data-testid="experiments-dialog">
         <p className="mb-2 rounded border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[12px] text-amber-900" data-testid="experiments-note">
           {TEMPLATE_NOTE}
         </p>
@@ -38,7 +38,7 @@ export function ExperimentsDialog() {
                     {t.title}
                     {!t.official && <span className="ml-1.5 rounded bg-slate-100 px-1 py-px text-[10.5px] font-normal text-slate-500" data-testid="experiment-practice">practice</span>}
                   </div>
-                  <div className="text-[11.5px] text-slate-500">{t.summary}</div>
+                  <div className="text-[12.5px] text-slate-500">{t.summary}</div>
                 </div>
                 <button
                   disabled={busy}

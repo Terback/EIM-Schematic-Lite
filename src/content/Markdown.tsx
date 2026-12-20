@@ -42,7 +42,7 @@ function Formula({ src, display }: { src: string; display: boolean }) {
       viewBox={`${r.vb.x} ${r.vb.y} ${r.vb.w} ${r.vb.h}`}
       style={
         display
-          ? { display: 'block', margin: '0 auto', width: `${r.vb.w / 1000}em`, maxWidth: '100%', height: 'auto', aspectRatio: `${r.vb.w} / ${r.vb.h}`, overflow: 'visible' }
+          ? { display: 'block', margin: '0 auto', width: `${r.vb.w / 1000}em`, maxWidth: 'none', height: 'auto', aspectRatio: `${r.vb.w} / ${r.vb.h}`, overflow: 'visible' }
           : { display: 'inline-block', width: `${r.vb.w / 1000}em`, height: `${r.vb.h / 1000}em`, verticalAlign: `${-(r.vb.h + r.vb.y) / 1000}em`, overflow: 'visible' }
       }
       fill="currentColor"

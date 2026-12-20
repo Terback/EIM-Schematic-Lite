@@ -78,7 +78,9 @@ const buttonToBottom = (symId) =>
   page.evaluate((symId) => {
     const t = document.querySelector(`[data-testid="sym-${symId}"]`);
     const sc = t.closest('.overflow-y-auto');
-    sc.scrollTop += t.getBoundingClientRect().top + 22 - sc.getBoundingClientRect().bottom;
+    // scrollTop is in interface units (V2.0.1 Interface Scale); rects are screen px.
+    const k = sc.getBoundingClientRect().height / sc.clientHeight || 1;
+    sc.scrollTop += (t.getBoundingClientRect().top + 22 * k - sc.getBoundingClientRect().bottom) / k;
     return Math.round(t.getBoundingClientRect().top);
   }, symId);
 /** Scroll the sidebar so that the tile sits at the very bottom of the scroll area. */
@@ -88,7 +90,8 @@ const tileToBottom = (symId) =>
     const sc = t.closest('.overflow-y-auto');
     const tr = t.getBoundingClientRect();
     const sr = sc.getBoundingClientRect();
-    sc.scrollTop += tr.bottom - sr.bottom + 2;
+    const k = sr.height / sc.clientHeight || 1;
+    sc.scrollTop += (tr.bottom - sr.bottom + 2) / k;
     return Math.round(t.getBoundingClientRect().bottom);
   }, symId);
 /** Symbol ids of a library group's tiles: tiles after its header and before the next group header. */

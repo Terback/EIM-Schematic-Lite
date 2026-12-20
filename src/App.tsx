@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useEditor } from './store/editorStore';
+import { useArea } from './ui/workspace';
 import { Toolbar } from './components/toolbar/Toolbar';
 import { Sidebar, DRAG_MIME } from './components/sidebar/Sidebar';
 import { StatusBar } from './components/statusbar/StatusBar';
@@ -104,7 +105,7 @@ function Toast() {
   }, [toast]);
   if (!toast || !visible) return null;
   return (
-    <div className="pointer-events-none fixed bottom-10 left-1/2 z-50 -translate-x-1/2 rounded-md bg-slate-800 px-3 py-1.5 text-[12.5px] text-white shadow-lg" role="status">
+    <div className="ui-zoom pointer-events-none fixed bottom-10 left-1/2 z-50 -translate-x-1/2 rounded-md bg-slate-800 px-3 py-1.5 text-[13px] text-white shadow-lg" role="status">
       {toast.text}
     </div>
   );
@@ -148,14 +149,36 @@ export default function App() {
   // V2 embed: a compact bar instead of the editor chrome (editor mode keeps the full tools).
   const embed = useEmbed((s) => s.cfg);
   const full = !embed || embed.mode === 'editor';
+  // The canvas area, for panel layout over the canvas (visual px).
+  const mainRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = mainRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => useArea.setState({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  // V2.0.1 Interface Scale: every interface region is drawn with CSS zoom (`ui-zoom`, --ui);
+  // the canvas never is (Canvas Zoom alone sizes the drawing). See src/ui/scale.ts.
   return (
     <div className="flex h-full flex-col">
-      <FramedNotice />
-      {embed && <EmbedBar />}
-      {full && <Toolbar />}
+      <div className="ui-zoom shrink-0">
+        <FramedNotice />
+      </div>
+      {embed && (
+        <div className="ui-zoom @container shrink-0">
+          <EmbedBar />
+        </div>
+      )}
+      {full && (
+        <div className="ui-zoom @container relative z-30 shrink-0">
+          <Toolbar />
+        </div>
+      )}
       <div className="flex min-h-0 flex-1">
         {full && <Sidebar />}
         <main
+          ref={mainRef}
           className="relative min-w-0 flex-1"
           onDragOver={(e) => {
             if (e.dataTransfer.types.includes(DRAG_MIME) || e.dataTransfer.types.includes('Files')) {
@@ -166,21 +189,29 @@ export default function App() {
           onDrop={onDrop}
         >
           <SchematicCanvas />
-          <ShapeContextMenu />
           <TableCellEditor />
-          <RegionBar />
-          <CropBar />
-          <ConnectionsPanel />
-          <ComparePanel />
-          {shows('waves') && <WaveViewer />}
-          <SimPanel />
-          <SharedBar />
+          {/* Panels over the canvas, drawn at the Interface Scale (the layer itself lets the
+              pointer through to the canvas; its children take it). */}
+          <div className="ui-layer">
+            <RegionBar />
+            <CropBar />
+            <ConnectionsPanel />
+            <ComparePanel />
+            {shows('waves') && <WaveViewer />}
+            <SimPanel />
+            <SharedBar />
+            <EmbedError />
+          </div>
+          <ShapeContextMenu />
           <FitOnRun />
-          <EmbedError />
         </main>
         {shows('explanation') && <ExplanationPanel />}
       </div>
-      {full && <StatusBar />}
+      {full && (
+        <div className="ui-zoom shrink-0">
+          <StatusBar />
+        </div>
+      )}
       <DialogHost />
       <Toast />
     </div>

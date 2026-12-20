@@ -51,7 +51,7 @@ export function EmbedBar() {
       <span className="min-w-0 truncate px-1 text-[13px] font-semibold text-slate-800" data-testid="embed-title">
         {error ? PRODUCT_NAME : title}
       </span>
-      <span className="hidden shrink-0 whitespace-nowrap text-[11px] text-slate-400 min-[720px]:inline" data-testid="embed-brand">
+      <span className="hidden shrink-0 whitespace-nowrap text-[11px] text-slate-400 @min-[720px]:inline" data-testid="embed-brand">
         {PRODUCT_NAME} {BRAND_BY}
       </span>
       <span className="flex-1" />

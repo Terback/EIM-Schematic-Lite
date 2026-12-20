@@ -3,6 +3,43 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [2.0.1] - 2026-12-20 — EEDraw V2.0.1 Public Beta: Workspace & Usability Update
+
+Interface readability and workspace customisation. No change to simulation, models, file format,
+share / embed format, exports or the drawing.
+
+### Added
+- **Interface Scale** (More menu): 80 % Compact, 90 %, 100 % Default, 110 %, 125 % Large, 150 %,
+  175 %, 200 % Presentation, and Reset to Default. It sizes the whole interface (toolbar and
+  branding, library, menus, dialogs, Explanation, simulation and waveform panels, probe tags,
+  instrument controls, status bar) and never the drawing: Canvas Zoom, coordinates, snapping,
+  exports and share links are unchanged. Remembered in this browser only.
+- **Resizable panels:** Explanation (drag its left edge), Simulation Results (left edge) and
+  Waveforms (top edge; the chart grows with it), as well as the Component Library. Sizes are
+  remembered in this browser; double-click a divider for its default size; More → **Reset
+  Workspace Layout** restores all of them. Never stored in projects or links.
+
+### Changed
+- **Larger default interface on desktop screens:** the interface is drawn about 7.5 % larger
+  when the window is at least 1440 CSS px wide and 15 % larger from 1800 CSS px (for example a
+  2560 × 1440 monitor at Windows 125 %, a 1920 × 1080 or a 4K monitor). The size follows the
+  CSS viewport, which already includes the operating system's display scaling and the browser
+  zoom, so nothing is scaled twice; laptops below 1440 CSS px keep the V2.0 size. Toolbar 48 CSS px
+  units (55 px on large screens), dialog titles 15 units.
+- **Examples** (880 units wide) and **Experiments** (780) dialogs are wider; every dialog stays
+  inside the window at any Interface Scale, scrolls inside, and keeps its close button visible.
+- Display formulas in the Explanation keep their size and scroll sideways when wider than the
+  panel (they were shrunk before).
+- When the canvas area is narrow, the waveform viewer spans the full width and the simulation
+  panel sits above it; the view fits into the free area when a simulation starts.
+- When the toolbar does not fit (large Interface Scale on a smaller window) it wraps onto a
+  second row instead of cutting off controls.
+- Waveform readout table: no wrapped cells (scrolls sideways); the chart keeps at least 120 units.
+
+### Notes
+- Native tooltips (`title`) are drawn by the browser and do not follow the Interface Scale.
+- Embeds use the automatic size only and still never read or write browser storage.
+
 ## [2.0.0] - 2026-12-19 — EEDraw V2.0 Public Beta
 
 **EEDraw by EIM Technology** — *Draw. Build. Simulate. Learn.* The public beta of V2 (the app is
