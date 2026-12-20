@@ -1,12 +1,14 @@
-# EIM Schematic Lite
+# EEDraw by EIM Technology
+
+*Draw. Build. Simulate. Learn.* — formerly **EIM Schematic Lite**. V2.0 is a public beta.
 
 <img src="public/logoOnly.svg" alt="EIM logo" width="64" height="64" />
 
-### 🚀 [Launch EIM Schematic Lite Online](https://terback.github.io/EIM-Schematic-Lite/)
+### 🚀 [Launch EEDraw Online](https://terback.github.io/EIM-Schematic-Lite/)
 
 **https://terback.github.io/EIM-Schematic-Lite/** — runs entirely in your browser; nothing to install.
 
-**Version 0.8.2** · [Changelog](CHANGELOG.md)
+**Version 2.0.0 (Public Beta)** · [Changelog](CHANGELOG.md) · also at https://eimtechnology.com/schematiclite/
 
 A lightweight, browser-based schematic drawing application for educators, engineers, students and
 technical writers who need clean, professional electronic schematic diagrams — fast.

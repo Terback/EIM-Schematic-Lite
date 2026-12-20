@@ -14,12 +14,13 @@ const PAGES_BASE = '/EIM-Schematic-Lite/';
 /** Product name in index.html, from the same settings as src/brand.ts (VITE_PRODUCT_NAME / _STAGE). */
 function brandHtml(mode: string): Plugin {
   const env = { ...loadEnv(mode, process.cwd(), 'VITE_'), ...process.env };
-  const name = env.VITE_PRODUCT_NAME?.trim() || 'EIM Circuit Studio';
-  const stage = env.VITE_PRODUCT_STAGE === undefined ? 'Beta' : env.VITE_PRODUCT_STAGE.trim();
+  const name = env.VITE_PRODUCT_NAME?.trim() || 'EEDraw';
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  // Same text as PAGE_TITLE in src/brand.ts.
+  const title = `${name} – Circuit Design & Simulation | EIM Technology`;
   return {
     name: 'brand-html',
-    transformIndexHtml: (html) => html.replaceAll('%VITE_APP_TITLE%', esc(stage ? `${name} (${stage})` : name)).replaceAll('%VITE_APP_NAME%', esc(name)),
+    transformIndexHtml: (html) => html.replaceAll('%VITE_APP_TITLE%', esc(title)).replaceAll('%VITE_APP_NAME%', esc(name)),
   };
 }
 

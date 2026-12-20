@@ -3,7 +3,25 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased] - V2 development (branch develop/v2, not deployed)
+## [2.0.0] - 2026-12-19 — EEDraw V2.0 Public Beta
+
+**EEDraw by EIM Technology** — *Draw. Build. Simulate. Learn.* The public beta of V2 (the app is
+labelled Beta; the tag is `v2.0.0` because the website workflow deploys only `vX.Y.Z` tags).
+
+### Release
+- New product name **EEDraw**, with the attribution **by EIM Technology** under it in the toolbar
+  (EIM logo and the Beta badge kept), page title "EEDraw – Circuit Design & Simulation | EIM
+  Technology", tagline "Draw. Build. Simulate. Learn." in Help / About, the embed bar and the
+  Share dialog. Exports stay clean (no watermark). File format id, saved `app` field, storage keys,
+  component ids and the website addresses are unchanged, so V1 projects, autosave, preferences
+  and My Library carry over.
+- Toolbar fits 1000–1280 px windows: below 1280 px Share / Export / Run show their icons only
+  (titles and labels for assistive technology kept); tool buttons are 34 px wide from 1000 to
+  1180 px (38 px from 1180 px).
+- Everything below (V2 milestones 1–7, examples, Share / Embed, IC library, Playback, MEGO Dual,
+  physical inductors) is part of this release.
+
+### V2 development history
 
 ### V2: MEGO Dual, physical inductors, Zoolark common ground (local, not deployed)
 - **MEGO Dual mounts directly on the breadboard power rails,** like MEGO (seating, snapping and

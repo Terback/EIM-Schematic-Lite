@@ -1,4 +1,4 @@
-// EIM Circuit Studio release-candidate checks (Microsoft Edge via playwright-core). Read-only: it
+// EEDraw release-candidate checks (Microsoft Edge via playwright-core). Read-only: it
 // changes nothing on the server and uses a fresh browser profile. Run it against any build / base
 // path, e.g. the local production preview or, after an approved deployment, the live site.
 // usage: node rc.mjs <baseUrl> <outputDir> [storage namespace, default schematic-lite]
@@ -64,10 +64,14 @@ await page.waitForTimeout(800);
 const state = () => page.evaluate(() => { const s = window.__schematic.getState(); return { doc: s.doc, fileName: s.fileName, dirty: s.dirty }; });
 
 // ── 1. Branding ──
-check('page title', (await page.title()) === 'EIM Circuit Studio (Beta)', await page.title());
-const brand = await page.evaluate(() => ({ title: document.querySelector('[data-testid=brand]')?.getAttribute('title'), text: document.querySelector('[data-testid=brand]')?.textContent }));
-check('toolbar shows EIM Circuit Studio with a Beta badge', brand.text === 'EIM Circuit StudioBeta', brand.text);
-check('the tagline is on the brand', brand.title === 'EIM Circuit Studio Beta: Design. Simulate. Verify. Learn.', brand.title);
+check('page title', (await page.title()) === 'EEDraw – Circuit Design & Simulation | EIM Technology', await page.title());
+const brand = await page.evaluate(() => {
+  const vis = (sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' ? { text: e.textContent, px: parseFloat(cs.fontSize) } : null; };
+  return { title: document.querySelector('[data-testid=brand]')?.getAttribute('title'), name: vis('[data-testid=brand-name]'), by: vis('[data-testid=brand-by]'), badge: vis('[data-testid=beta-badge]') };
+});
+check('toolbar shows EEDraw with a Beta badge', brand.name?.text === 'EEDraw' && brand.badge?.text === 'Beta', JSON.stringify(brand));
+check('"by EIM Technology" is visible under the name (readable size)', brand.by?.text === 'by EIM Technology' && brand.by.px >= 10, JSON.stringify(brand.by));
+check('the tagline is on the brand', brand.title === 'EEDraw by EIM Technology (Beta): Draw. Build. Simulate. Learn.', brand.title);
 check('the EIM logo loads from the base path', await page.evaluate(() => { const i = document.querySelector('[data-testid=brand] img'); return !!i && i.complete && i.naturalWidth > 0; }));
 const lib = await page.evaluate(() => Object.keys(window.__schematic.getState().officialLibrary).length);
 check('Standard / EIM Library loaded from the base path', lib >= 40, `${lib} symbols in ${loadMs} ms`);
@@ -158,7 +162,7 @@ await page.waitForTimeout(300);
 await page.evaluate(() => window.__schematic.getState().setDialog({ type: 'help' }));
 await page.waitForTimeout(300);
 const about = await page.locator('[data-testid=help-about]').textContent();
-check('Help shows the product, the Beta and the tagline', /^EIM Circuit Studio Beta · Design\. Simulate\. Verify\. Learn\./.test(about), about);
+check('Help shows the product, the attribution, the Beta and the tagline', /^EEDraw by EIM Technology · Beta · Draw\. Build\. Simulate\. Learn\./.test(about), about);
 await page.keyboard.press('Escape');
 
 // ── 9. Requests ──

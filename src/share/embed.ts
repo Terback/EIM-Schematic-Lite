@@ -7,13 +7,14 @@
 //  - viewer:      look, pan, zoom, run the simulation and read the results; nothing can change;
 //  - interactive: viewer + operate the circuit while simulating (switches, buttons,
 //                 potentiometers, instrument controls); nothing else can change;
-//  - editor:      full editing tools; nothing is saved (Open in Circuit Studio keeps a copy).
+//  - editor:      full editing tools; nothing is saved (Open in EEDraw keeps a copy).
 // An embed never reads or writes browser storage (no session restore, no autosave), and Reset
 // returns to the embedded snapshot. The iframe permissions belong to the embed route only: the
 // hosting server keeps its frame protections for every other page (docs/v2/SHARE_EMBED.md).
 import { create } from 'zustand';
 import type { SchematicDoc } from '../types';
 import { appUrl } from './shareLink';
+import { PRODUCT_NAME } from '../brand';
 import { playbackLocked } from '../sim/playback/lock';
 
 export type EmbedMode = 'viewer' | 'interactive' | 'editor';
@@ -30,7 +31,7 @@ export const SHOW_LABELS: Record<EmbedShow, string> = {
   waves: 'Waveforms',
   playback: 'Simulation playback',
   results: 'Measurement results',
-  open: 'Open in Circuit Studio',
+  open: `Open in ${PRODUCT_NAME}`,
 };
 
 export interface EmbedConfig {
@@ -71,7 +72,7 @@ export function iframeHtml(url: string, o: { width: number; height: number; resp
 interface EmbedState {
   cfg: EmbedConfig | null;
   title: string;
-  /** The link payload (Open in Circuit Studio). */
+  /** The link payload (Open in EEDraw). */
   payload: string | null;
   /** The snapshot as embedded, for Reset. */
   snapshot: SchematicDoc | null;

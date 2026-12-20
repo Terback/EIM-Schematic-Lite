@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useEditor } from '../store/editorStore';
 import { Modal } from '../components/dialogs/Modal';
 import { encodeShare, LONG_LINK_CHARS, shareUrl, ShareError } from './shareLink';
+import { PRODUCT_NAME } from '../brand';
 import { DEFAULT_EMBED, EMBED_MODES, EMBED_SHOW, SHOW_LABELS, embedUrl, iframeHtml, type EmbedConfig, type EmbedMode, type EmbedShow } from './embed';
 
 async function copyText(text: string): Promise<boolean> {
@@ -26,7 +27,7 @@ async function copyText(text: string): Promise<boolean> {
 const MODE_TEXT: Record<EmbedMode, string> = {
   viewer: 'Viewer: look, zoom and run the simulation. Nothing can be changed.',
   interactive: 'Interactive: also operate switches, potentiometers and instruments while simulating.',
-  editor: 'Editor: full editing tools. Nothing is saved; “Open in Circuit Studio” keeps a copy.',
+  editor: `Editor: full editing tools. Nothing is saved; “Open in ${PRODUCT_NAME}” keeps a copy.`,
 };
 
 export function ShareDialog() {

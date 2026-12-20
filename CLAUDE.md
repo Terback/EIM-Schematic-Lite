@@ -665,8 +665,13 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
 
 ## Branding & compatibility
 
-- Product name: **EIM Schematic Lite** (package `eim-schematic-lite`). Logo/favicon: `public/logoOnly.svg`
-  (PNG fallback `public/logoOnly.png`). Versions are recorded in `CHANGELOG.md`.
+- Product name (V2.0, public beta): **EEDraw**, attribution **by EIM Technology** always shown with it
+  (`src/brand.ts`: `PRODUCT_NAME`, `BRAND_BY`, `TAGLINE` "Draw. Build. Simulate. Learn.", `PAGE_TITLE`
+  "EEDraw – Circuit Design & Simulation | EIM Technology", same text in `vite.config.ts` for index.html).
+  Formerly EIM Schematic Lite / EIM Circuit Studio; package `eim-schematic-lite`, repository and site
+  addresses unchanged. Never watermark exports. Logo/favicon: `public/logoOnly.svg`
+  (PNG fallback `public/logoOnly.png`). Versions are recorded in `CHANGELOG.md`. Release tags must be
+  plain `vX.Y.Z` (`deploy-eim.yml` rejects anything else); the Beta stage is the in-app badge.
 - Do **not** rename the file-format id `schematic-lite` (`FORMAT` in `persistence/serialize.ts`) or the
   `schematic-lite:*` localStorage keys / `schematic-lite` IndexedDB name: existing projects and saved
   user data depend on them.

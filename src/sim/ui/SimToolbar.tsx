@@ -49,7 +49,7 @@ export function SimToolbar() {
             <path d="M3.5 2.2v9.6L11.6 7z" fill="currentColor" />
           </svg>
         )}
-        <span className="hidden min-[1100px]:inline">{running ? 'Stop' : `Run ${label}`}</span>
+        <span className="hidden min-[1280px]:inline">{running ? 'Stop' : `Run ${label}`}</span>
       </button>
       <select
         className="h-7 shrink-0 rounded-md border border-slate-200 bg-white px-1 text-[12px] text-slate-700 hover:border-slate-300 focus:border-blue-400 focus:outline-none"

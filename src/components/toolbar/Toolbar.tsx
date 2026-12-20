@@ -13,7 +13,7 @@ import { InsertTable } from './InsertTable';
 import { openBom } from '../../editor/bom/bomActions';
 import { SimToolbar } from '../../sim/ui/SimToolbar';
 import { openCompare, useCompare } from '../../sim/ui/compareUi';
-import { PRODUCT_NAME, PRODUCT_STAGE, TAGLINE } from '../../brand';
+import { BRAND_BY, PRODUCT_NAME, PRODUCT_STAGE, TAGLINE } from '../../brand';
 
 /** v0.9.6: a small list / table glyph for Component List (BOM). */
 /** v0.9.6: a 3 × 3 grid glyph for Insert Table. */
@@ -56,7 +56,7 @@ function ToolButton({
       data-testid={testId}
       disabled={disabled}
       onClick={onClick}
-      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors disabled:opacity-35 min-[1000px]:h-[38px] min-[1000px]:w-[38px] min-[1000px]:[&>svg]:scale-[1.18] ${
+      className={`flex h-8 w-[30px] shrink-0 items-center justify-center rounded-md transition-colors disabled:opacity-35 min-[1000px]:h-[38px] min-[1000px]:w-[34px] min-[1180px]:w-[38px] min-[1000px]:[&>svg]:scale-[1.18] ${
         active ? 'bg-blue-100 text-blue-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
       }`}
     >
@@ -65,7 +65,7 @@ function ToolButton({
   );
 }
 
-const Sep = () => <div className="mx-1 h-5 w-px shrink-0 bg-slate-200 min-[1000px]:mx-1.5 min-[1000px]:h-6" />;
+const Sep = () => <div className="mx-0.5 h-5 w-px shrink-0 min-[1180px]:mx-1 bg-slate-200 min-[1000px]:mx-1.5 min-[1000px]:h-6" />;
 
 /** Active colour for newly drawn wires (W is unchanged; the preview uses this colour). */
 function WireColorControl() {
@@ -422,20 +422,33 @@ export function Toolbar() {
 
   return (
     <header className="flex h-11 shrink-0 items-center border-b border-slate-200 bg-white px-2 min-[1000px]:h-[52px]">
-      <div className="mr-2 flex shrink-0 items-center gap-2 pl-1 min-[1000px]:mr-3" title={`${PRODUCT_NAME}${PRODUCT_STAGE ? ` ${PRODUCT_STAGE}` : ''}: ${TAGLINE}`} data-testid="brand">
-        <img src={`${import.meta.env.BASE_URL}logoOnly.svg`} alt="EIM" className="h-6 w-6 object-contain min-[1000px]:h-7 min-[1000px]:w-7" />
-        {/* The product name gives way first on narrow screens, so the tools never clip. */}
-        <span className="hidden whitespace-nowrap text-[15px] font-semibold tracking-tight text-slate-800 min-[1180px]:inline">{PRODUCT_NAME}</span>
-        {PRODUCT_STAGE && (
-          <button
-            className="rounded border border-amber-300 bg-amber-50 px-1 py-px text-[10px] font-semibold uppercase leading-none tracking-wide text-amber-700 hover:bg-amber-100"
-            data-testid="beta-badge"
-            title={`About this ${PRODUCT_STAGE.toLowerCase()} version`}
-            onClick={() => setDialog({ type: 'help' })}
-          >
-            {PRODUCT_STAGE}
-          </button>
-        )}
+      <div
+        className="mr-2 flex shrink-0 items-center gap-2 pl-1 min-[1000px]:mr-3"
+        title={`${PRODUCT_NAME} ${BRAND_BY}${PRODUCT_STAGE ? ` (${PRODUCT_STAGE})` : ''}: ${TAGLINE}`}
+        data-testid="brand"
+      >
+        <img src={`${import.meta.env.BASE_URL}logoOnly.svg`} alt="EIM Technology" className="h-6 w-6 object-contain min-[1000px]:h-7 min-[1000px]:w-7" />
+        {/* Name over the attribution; it stays on narrow screens (it is short), only the badge text shrinks. */}
+        <div className="flex flex-col justify-center leading-none">
+          <div className="flex items-center gap-1.5">
+            <span className="whitespace-nowrap text-[14px] font-bold tracking-tight text-slate-800 min-[1180px]:text-[16px]" data-testid="brand-name">
+              {PRODUCT_NAME}
+            </span>
+            {PRODUCT_STAGE && (
+              <button
+                className="rounded border border-amber-300 bg-amber-50 px-1 py-px text-[9px] font-semibold uppercase leading-none tracking-wide text-amber-700 hover:bg-amber-100 min-[1180px]:text-[10px]"
+                data-testid="beta-badge"
+                title={`About this ${PRODUCT_STAGE.toLowerCase()} version`}
+                onClick={() => setDialog({ type: 'help' })}
+              >
+                {PRODUCT_STAGE}
+              </button>
+            )}
+          </div>
+          <span className="mt-[3px] whitespace-nowrap text-[10px] font-medium text-slate-500 min-[1180px]:text-[11px]" data-testid="brand-by">
+            {BRAND_BY}
+          </span>
+        </div>
       </div>
       <ToolButton title="New project" shortcut="Ctrl+N" onClick={newProject}>
         <Icon.New />
@@ -508,7 +521,7 @@ export function Toolbar() {
       <Sep />
       <SimToolbar />
 
-      <div className="mx-auto min-w-0 truncate px-4 text-[12.5px] text-slate-500" title={fileName ?? 'Untitled'}>
+      <div className="mx-auto min-w-0 truncate px-2 text-[12.5px] text-slate-500 min-[1180px]:px-4" title={fileName ?? 'Untitled'}>
         {fileName ?? 'Untitled'}
         {dirty && <span className="ml-1 text-slate-400">•</span>}
       </div>
@@ -519,6 +532,7 @@ export function Toolbar() {
         onClick={() => setDialog({ type: 'share' })}
         data-testid="share"
         title="Share a link to this project, or embed it in a page"
+        aria-label="Share"
       >
         <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <circle cx="12" cy="3.5" r="2" />
@@ -526,11 +540,12 @@ export function Toolbar() {
           <circle cx="12" cy="12.5" r="2" />
           <path d="M5.8 7l4.4-2.5M5.8 9l4.4 2.5" />
         </svg>
-        Share
+        {/* Labels give way below 1280 px so the whole toolbar fits small laptop screens. */}
+        <span className="hidden min-[1280px]:inline">Share</span>
       </button>
-      <button className="btn-primary ml-2 shrink-0 min-[1000px]:px-3.5 min-[1000px]:py-2" onClick={() => setDialog({ type: 'export' })} data-testid="export" title="Export (Ctrl+E)">
+      <button className="btn-primary ml-2 shrink-0 min-[1000px]:px-3.5 min-[1000px]:py-2" onClick={() => setDialog({ type: 'export' })} data-testid="export" title="Export (Ctrl+E)" aria-label="Export">
         <Icon.Export />
-        Export
+        <span className="hidden min-[1280px]:inline">Export</span>
       </button>
     </header>
   );

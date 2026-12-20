@@ -1,5 +1,5 @@
 // Bars of V2 shared content: the compact bar of an embed (title, Run, Explanation, Reset,
-// Fullscreen, Open in Circuit Studio), the notice of a shared copy in the full application, and
+// Fullscreen, Open in EEDraw), the notice of a shared copy in the full application, and
 // the notice shown when the full application is itself framed by another page.
 import { useEffect, useState } from 'react';
 import { useEditor } from '../store/editorStore';
@@ -7,7 +7,7 @@ import { useSim, toggleSim } from '../sim/ui/simStore';
 import { analysisOf } from '../sim/setup';
 import { useContent, resetToOrigin } from '../content/contentStore';
 import { saveProject } from '../persistence/projectFiles';
-import { PRODUCT_NAME } from '../brand';
+import { BRAND_BY, PRODUCT_NAME } from '../brand';
 import { useEmbed, shows } from './embed';
 import { appUrl, encodeShare, shareUrl } from './shareLink';
 
@@ -47,9 +47,12 @@ export function EmbedBar() {
   const b = 'flex h-7 shrink-0 items-center gap-1 rounded px-2 text-[12px] font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-40';
   return (
     <div className="flex h-10 shrink-0 items-center gap-1 border-b border-slate-200 bg-white px-2" data-testid="embed-bar" data-mode={cfg.mode}>
-      <img src={`${import.meta.env.BASE_URL}logoOnly.svg`} alt="" className="h-5 w-5" />
+      <img src={`${import.meta.env.BASE_URL}logoOnly.svg`} alt="EIM Technology" title={`${PRODUCT_NAME} ${BRAND_BY}`} className="h-5 w-5" />
       <span className="min-w-0 truncate px-1 text-[13px] font-semibold text-slate-800" data-testid="embed-title">
         {error ? PRODUCT_NAME : title}
+      </span>
+      <span className="hidden shrink-0 whitespace-nowrap text-[11px] text-slate-400 min-[720px]:inline" data-testid="embed-brand">
+        {PRODUCT_NAME} {BRAND_BY}
       </span>
       <span className="flex-1" />
       {!error && shows('sim') && cfg.mode !== 'editor' && (

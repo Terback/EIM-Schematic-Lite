@@ -6,8 +6,12 @@
 
 const env = (v: unknown, fallback: string) => (typeof v === 'string' ? v.trim() : fallback);
 
-export const PRODUCT_NAME = env(import.meta.env.VITE_PRODUCT_NAME, '') || 'EIM Circuit Studio';
+export const PRODUCT_NAME = env(import.meta.env.VITE_PRODUCT_NAME, '') || 'EEDraw';
 export const PRODUCT_STAGE = env(import.meta.env.VITE_PRODUCT_STAGE, 'Beta');
-export const TAGLINE = 'Design. Simulate. Verify. Learn.';
-/** Name with its stage, e.g. "EIM Circuit Studio (Beta)". */
+/** Brand attribution, shown with the product name wherever the product is named. */
+export const BRAND_BY = 'by EIM Technology';
+export const TAGLINE = 'Draw. Build. Simulate. Learn.';
+/** Browser page title (index.html gets the same text from vite.config.ts). */
+export const PAGE_TITLE = `${PRODUCT_NAME} – Circuit Design & Simulation | EIM Technology`;
+/** Name with its stage, e.g. "EEDraw (Beta)". */
 export const PRODUCT_TITLE = PRODUCT_STAGE ? `${PRODUCT_NAME} (${PRODUCT_STAGE})` : PRODUCT_NAME;

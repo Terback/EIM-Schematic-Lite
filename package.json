@@ -1,8 +1,8 @@
 {
   "name": "eim-schematic-lite",
   "private": true,
-  "version": "1.0.0",
-  "description": "EIM Schematic Lite: a lightweight, browser-based schematic drawing tool with KiCad-style controls and PNG/SVG export.",
+  "version": "2.0.0",
+  "description": "EEDraw by EIM Technology (formerly EIM Schematic Lite): draw schematics and breadboard circuits and simulate them in the browser. Draw. Build. Simulate. Learn.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Terback/EIM-Schematic-Lite.git"

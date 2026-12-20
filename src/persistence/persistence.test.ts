@@ -44,7 +44,7 @@ describe('project serialization', () => {
     expect(raw.wires[0].attach.a.pin).toBeDefined();
   });
   it('rejects foreign or future files', () => {
-    expect(() => parseProject('{"hello":1}')).toThrow(/not an EIM Circuit Studio project file/);
+    expect(() => parseProject('{"hello":1}')).toThrow(/not an EEDraw project file/);
     expect(() => parseProject('{"format":"schematic-lite","version":99}')).toThrow(/newer version/);
     expect(() => parseProject('nope')).toThrow(/JSON/);
   });

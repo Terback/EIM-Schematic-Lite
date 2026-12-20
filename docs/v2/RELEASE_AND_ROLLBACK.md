@@ -1,7 +1,10 @@
 # V2 local release candidate, single-website deployment and rollback
 
-Status: **local release candidate only.** Nothing in this document has been carried out against a
-live website. `main`, `v1.0.0`, `stable/v1.0.0` and both live sites are unchanged.
+Status (2026-12-19): **V2.0 public beta (EEDraw) released** by the procedure in section 2, with the
+owner's authorization: `develop/v2` merged into `main`, tag `v2.0.0`. Recovery: tag `v1.0.0` and
+branch `stable/v1.0.0` (8d56ab9, V1), `checkpoint-v2-pre-release` (V2 before the release commits).
+Tags must be plain `vX.Y.Z`: `deploy-eim.yml` rejects `v2.0.0-beta.1` and similar; the Beta stage is
+shown in the app (badge) and in the release notes.
 
 ## 1. Run the release candidate locally (no session needed)
 
