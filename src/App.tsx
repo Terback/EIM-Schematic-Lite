@@ -44,6 +44,7 @@ import { isImageFile } from './editor/images/loadImage';
 import { screenToWorld } from './editor/geometry/view';
 import { snapPoint } from './editor/geometry/snap';
 import { addComponent, createComponent } from './editor/tools/docOps';
+import { initRecorder, RecordCountdown, RecorderDialog, recordingAllowed, RecordingDoneDialog } from './recorder/RecorderUi';
 
 function DialogHost() {
   const d = useEditor((s) => s.dialog);
@@ -91,6 +92,10 @@ function DialogHost() {
       return <ExperimentsDialog />;
     case 'help':
       return <HelpDialog />;
+    case 'recorder':
+      return <RecorderDialog />;
+    case 'recording':
+      return <RecordingDoneDialog />;
   }
 }
 
@@ -149,6 +154,10 @@ export default function App() {
   // V2 embed: a compact bar instead of the editor chrome (editor mode keeps the full tools).
   const embed = useEmbed((s) => s.cfg);
   const full = !embed || embed.mode === 'editor';
+  // V2.1 Lesson Recorder: settings and a recording left from an earlier visit (own tab only).
+  useEffect(() => {
+    if (recordingAllowed(embed)) initRecorder();
+  }, [embed]);
   // The canvas area, for panel layout over the canvas (visual px).
   const mainRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -213,6 +222,7 @@ export default function App() {
         </div>
       )}
       <DialogHost />
+      <RecordCountdown />
       <Toast />
     </div>
   );

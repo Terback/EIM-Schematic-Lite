@@ -108,6 +108,9 @@ export type Dialog =
   | { type: 'experiments' }
   | { type: 'examples' }
   | { type: 'share' }
+  /** V2.1 Lesson Recorder: settings before, result after a recording (never during one). */
+  | { type: 'recorder' }
+  | { type: 'recording' }
   | { type: 'help' };
 
 /** Right-click menu for annotation shapes (screen coordinates inside the canvas). */

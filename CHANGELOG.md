@@ -3,6 +3,46 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [2.1.0] - 2026-12-20 — EEDraw V2.1.0 Public Beta: Lesson Recorder — Built-in Screen and Audio Recording
+
+Record a lesson in EEDraw itself: the whole EEDraw tab with your narration, saved as a video on
+your computer. No extension, no desktop software, no upload. No change to simulation, models,
+file format, share / embed format or exports.
+
+### Added
+- **Record** button next to Share: records the EEDraw tab (toolbar, library, canvas,
+  Explanation, simulation and waveform panels, dialogs) — never other tabs, windows, the
+  desktop, the address bar or the taskbar. If another tab, a window or the screen is chosen in
+  the browser's dialog, the recording is refused and the dialog explains how to choose this tab.
+- **Settings:** resolution 720p, 1080p (default), 1440p or Original (aspect ratio kept, never
+  enlarged); 30 FPS (default) or 60 FPS; countdown Off, 3 s (default) or 5 s; microphone on /
+  off with device choice, level meter and volume; the tab's own sound; the expected video size,
+  format and free space are shown before starting. Remembered in this browser only.
+- **Recording controls** in the toolbar: red indicator, elapsed time, Pause / Resume, microphone
+  mute, Stop. Editing stays fully available while recording: draw, simulate, use Playback,
+  Examples and Experiments, zoom and resize panels.
+- **Completion dialog:** preview, duration, actual resolution, frame rate, format, file size and
+  audio; Download, Discard, Close. File name `EEDraw-Lesson-YYYY-MM-DD-HHMMSS-<project>.mp4`.
+- **MP4 (H.264 + AAC)** in current Chrome and Edge, detected at run time; WebM only where MP4
+  recording is not available (never renamed to .mp4). The MP4 header carries the real duration,
+  so common players show the length and can seek.
+- **Long lessons:** the video is written to the browser's private storage while recording
+  (memory stays flat; real recordings of 5, 15, 30 and 60 minutes). If the page is reloaded or closed while recording,
+  the part saved so far is offered at the next start.
+
+### Notes
+- Recording needs Chrome or Edge on a desktop computer (tab capture). Firefox and Safari can
+  only share windows or screens, which EEDraw refuses.
+- Not available in embedded EEDraw (any embed mode) or when EEDraw runs inside another page.
+- Everything stays on the computer: no upload, account or cloud service.
+- Tested with real recordings in Edge 159 and Chrome 159 on Windows (Edge: 1, 5, 15, 30 and 60
+  minutes, the 60-minute run made before the final audio-routing change; microphone narration, pause / resume, mute, window resizing, Interface Scale 150 / 200 %,
+  reload recovery, the four acceptance lessons). Chrome on macOS, Firefox and Safari were not
+  tested.
+- Sync: with tab sound the audio is about 0.1 s behind the picture (measured 26–127 ms); the
+  microphone alone at 100 % is recorded directly and was not measured.
+- Details and measured results: `docs/v2/LESSON_RECORDER.md`.
+
 ## [2.0.1] - 2026-12-20 — EEDraw V2.0.1 Public Beta: Workspace & Usability Update
 
 Interface readability and workspace customisation. No change to simulation, models, file format,

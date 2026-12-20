@@ -14,6 +14,7 @@ import { fitAll } from './editor/actions';
 import { installCanvasMeasurer } from './editor/text/textLayout';
 import { initUiScale, useUiScale } from './ui/scale';
 import { initWorkspace, useWorkspace } from './ui/workspace';
+import { useRecorder } from './recorder/session';
 
 // Text boxes wrap with real font metrics (the canvas and every export share them).
 installCanvasMeasurer();
@@ -87,3 +88,4 @@ void boot();
 // Expose the store for debugging and automated tests.
 (window as unknown as { __schematic: typeof useEditor }).__schematic = useEditor;
 (window as unknown as { __ui: unknown }).__ui = { scale: useUiScale, workspace: useWorkspace };
+(window as unknown as { __recorder: unknown }).__recorder = useRecorder;
