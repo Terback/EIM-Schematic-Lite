@@ -323,6 +323,14 @@ Key separations:
   with an outline on the box edge set `edge` (drawn inset by half the outline via
   `drawTemplate`). Rotation handle (`tool.kind 'rotate'`, overlay only) exists for graphics
   only (`hasRotateHandle`); Shift = 15° steps.
+  V2.1.1 Educational Illustration Library (`graphics/eduIcons.ts`, pure data, type-only imports):
+  40 icons in Hand Gestures / Operation & Motion / Assembly & Tools / Physical Stimuli / Human &
+  Biomedical (after Science & Technology), drawn by the same `ic()` / `icon()` 24 grid. Ids are
+  saved in projects: never rename. Earlier templates must render byte-identically
+  (`OLD_IDS_HASH` in `eduIcons.test.ts`). Tabler-derived geometry (MIT) only for the ids in
+  `TABLER_DERIVED` (notice in THIRD_PARTY_ASSETS.md); hands and lab actions are original. No
+  `<text>`, `<image>`, links or scripts in icon bodies. Graphic artwork is never mirrored
+  (`mirrorShape` moves / re-angles the box only).
 - Sensors & Modules (v0.9.4): MicroSD Card Module (SPI, 6-pin row, `seat: true`) and ESP-01S
   (ESP8266, 2 × 4, attach only) are dev-board products in `devboards/pinmaps.ts` (`artDir`
   'sensors-modules'); source SVGs in `public/library/symbols/sensors-modules/` are never edited.

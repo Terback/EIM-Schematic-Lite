@@ -11,11 +11,11 @@ import { resolveSymbol } from '../../library/registry';
 import * as A from '../actions';
 
 describe('graphics library', () => {
-  it('68 original templates in six categories + 2 EIM logos, unique ids', () => {
-    expect(GRAPHIC_TEMPLATES).toHaveLength(70);
+  it('68 original templates in six categories + 2 EIM logos + 40 V2.1.1 icons, unique ids', () => {
+    expect(GRAPHIC_TEMPLATES).toHaveLength(110);
     const count = (c: string) => GRAPHIC_TEMPLATES.filter((t) => t.category === c).length;
-    expect(GRAPHIC_CATEGORIES.map(count)).toEqual([8, 14, 10, 8, 16, 12, 2]);
-    expect(new Set(GRAPHIC_TEMPLATES.map((t) => t.id)).size).toBe(70);
+    expect(GRAPHIC_CATEGORIES.map(count)).toEqual([8, 14, 10, 8, 16, 12, 8, 8, 8, 8, 8, 2]);
+    expect(new Set(GRAPHIC_TEMPLATES.map((t) => t.id)).size).toBe(110);
   });
   it('every template renders finite vector markup, also resized and rotated', () => {
     for (const t of GRAPHIC_TEMPLATES) {
