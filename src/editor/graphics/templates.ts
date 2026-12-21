@@ -1,14 +1,36 @@
-// v0.9.4 Graphics & Icons Library: original, parameterised SVG templates (no third-party
-// artwork). A graphic is an annotation box shape (`type: 'graphic'`) whose markup is generated
+// v0.9.4 Graphics & Icons Library: original, parameterised SVG templates (third-party geometry
+// only in some V2.1.1 icons of eduIcons.ts, credited there). A graphic is an annotation box shape (`type: 'graphic'`) whose markup is generated
 // from its template id and its own data (colours, size, number / text, arrow shaft and head),
 // so every placed graphic stays editable and vector in every export. Pure and DOM-free.
 
 import { arcSegs, cubicPath, fitArrow, lineSeg, quadSeg, type Cubic, type SpineBox } from './arrowPath';
+import { EDU_ICONS } from './eduIcons';
 import { EIM_MARK_PATH, EIM_MARK_VIEW, EIM_WORDMARK_PNG, EIM_WORDMARK_SIZE } from './eimLogos';
 
-export type GraphicCategory = 'Step Markers' | 'Arrows' | 'Highlights' | 'Callouts' | 'Instruction Icons' | 'Science & Technology' | 'EIM Logos';
+export type GraphicCategory = 'Step Markers' | 'Arrows' | 'Highlights' | 'Callouts' | 'Instruction Icons'
+  | 'Science & Technology'
+  | 'Hand Gestures'
+  | 'Operation & Motion'
+  | 'Assembly & Tools'
+  | 'Physical Stimuli'
+  | 'Human & Biomedical'
+  | 'EIM Logos';
 
-export const GRAPHIC_CATEGORIES: GraphicCategory[] = ['Step Markers', 'Arrows', 'Highlights', 'Callouts', 'Instruction Icons', 'Science & Technology', 'EIM Logos'];
+export const GRAPHIC_CATEGORIES: GraphicCategory[] = [
+  'Step Markers',
+  'Arrows',
+  'Highlights',
+  'Callouts',
+  'Instruction Icons',
+  'Science & Technology',
+  // V2.1.1 Educational Illustration Library (eduIcons.ts)
+  'Hand Gestures',
+  'Operation & Motion',
+  'Assembly & Tools',
+  'Physical Stimuli',
+  'Human & Biomedical',
+  'EIM Logos',
+];
 
 /** What a template draws with: resolved colours and parameters in box units (0…w, 0…h). */
 export interface GraphicCtx {
@@ -395,6 +417,10 @@ const SCIENCE: GraphicTemplate[] = [
   ic('sci-ruler', 'Ruler', 'Science & Technology', `<rect x="2.5" y="7.5" width="19" height="9" rx="1" $F/><path d="M6 7.5v3M9.5 7.5v4.5M13 7.5v3M16.5 7.5v4.5"/>`, { fill: '#fef3c7', fillOpacity: 1, tags: 'measure length' }),
 ];
 
+// V2.1.1: the Educational Illustration Library (hand gestures, operations, assembly & tools,
+// physical stimuli, human & biomedical), drawn exactly like the icons above.
+const EDUCATIONAL: GraphicTemplate[] = EDU_ICONS.map((e) => ic(e.id, e.name, e.category, e.body, e.o));
+
 // ───────────────────────── EIM logos (v0.9.10) ─────────────────────────
 // The company's own artwork (public/logoOnly.svg, public/logo-blue-01.png), aspect locked and
 // centred in the box. The mark is vector and takes the fill colour (EIM blue by default); the
@@ -437,7 +463,7 @@ const LOGOS: GraphicTemplate[] = [
   },
 ];
 
-export const GRAPHIC_TEMPLATES: GraphicTemplate[] = [...STEP, ...ARROWS, ...HIGHLIGHTS, ...CALLOUTS, ...INSTRUCTION, ...SCIENCE, ...LOGOS];
+export const GRAPHIC_TEMPLATES: GraphicTemplate[] = [...STEP, ...ARROWS, ...HIGHLIGHTS, ...CALLOUTS, ...INSTRUCTION, ...SCIENCE, ...EDUCATIONAL, ...LOGOS];
 export const GRAPHIC_BY_ID: Record<string, GraphicTemplate> = Object.fromEntries(GRAPHIC_TEMPLATES.map((t) => [t.id, t]));
 
 /** Marker text for sequence number n (letters: 1 → A … 26 → Z, 27 → AA). */

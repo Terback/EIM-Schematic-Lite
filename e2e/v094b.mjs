@@ -134,7 +134,7 @@ await setDoc([]);
 await look(150, 100, 1.5);
 const gallery = async () => { if (!(await page.locator('[data-testid=graphics-popup]').count())) await page.click('[data-testid=graphics-btn]'); await page.waitForSelector('[data-testid=gfx-gallery]'); };
 await gallery();
-check('toolbar gallery with all 68 templates; nothing in the sidebar', (await page.locator('[data-testid=gfx-gallery] [data-testid^=gfx-]').count()) === 68 && (await page.locator('[data-testid=sidebar] [data-testid^=gfx-]').count()) === 0);
+check('toolbar gallery with all 110 templates; nothing in the sidebar', (await page.locator('[data-testid=gfx-gallery] [data-testid^=gfx-]').count()) === 110 && (await page.locator('[data-testid=sidebar] [data-testid^=gfx-]').count()) === 0);
 await page.click('[data-testid=gfx-tab-Arrows]');
 check('category tab filters the gallery', (await page.locator('[data-testid=gfx-gallery] [data-testid^=gfx-]').count()) === 14);
 await page.click('[data-testid=gfx-tab-All]');

@@ -3,6 +3,35 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [2.1.1] - 2026-12-20 — EEDraw V2.1.1: Educational Illustration Library Expansion
+
+Forty new illustration icons for lessons, worksheets and experiment instructions, in the existing
+Graphics & Icons picker. Visual only: no change to simulation, models, Compare, the file format,
+share / embed format, the Lesson Recorder or existing icons.
+
+### Added
+- **Hand Gestures:** Press, Point Down, Point, Pinch, Grab, Touch, Clap, Wave.
+- **Operation & Motion:** Power On / Off, Start, Pause, Rotate Clockwise, Rotate
+  Counterclockwise, Slide, Adjust, Repeat.
+- **Assembly & Tools:** Insert Component, Remove Component (breadboard), Connect Wire,
+  Disconnect Wire (Dupont connectors), Screwdriver, Wire Cutter, Alligator Clip, Test Probe.
+- **Physical Stimuli:** Flashlight, Sound Waves, Microphone, Water Drop, Airflow, Heat Source,
+  Vibration, Signal Waves.
+- **Human & Biomedical:** Standing Person, Walking Person, Running Person, Ear, Speaking Person,
+  Heart, Muscle / Arm, Brain.
+- The new categories follow Instruction Icons and Science & Technology in the picker; every icon
+  is searchable by name and keywords (e.g. "breadboard", "multimeter", "PIR", "EMG").
+
+### Notes
+- The icons behave like the existing ones: outline and fill colour, opacity, size, rotation,
+  layer order, copy / paste, undo / redo, save / reopen, PNG / SVG / region / results export,
+  share links and embeds. They are never electrical (no connection points, nets, simulation
+  effect or Compare entries).
+- Mirroring an icon (X / Y) moves and re-angles it but does not flip its artwork, as for all
+  existing graphics.
+- 24 icons are original artwork; 16 use path geometry from Tabler Icons (MIT), credited in
+  THIRD_PARTY_ASSETS.md. All artwork is stored in the app; nothing is loaded from the internet.
+
 ## [2.1.0] - 2026-12-20 — EEDraw V2.1.0 Public Beta: Lesson Recorder — Built-in Screen and Audio Recording
 
 Record a lesson in EEDraw itself: the whole EEDraw tab with your narration, saved as a video on
