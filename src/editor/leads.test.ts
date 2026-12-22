@@ -33,7 +33,7 @@ describe('which parts have stretchable leads', () => {
     const ids = BREADBOARD_ALL.filter((s) => hasLeads(s)).map((s) => s.id).sort();
     // V2: battery packs have insulated red / black flexible leads (library/breadboard/battery.ts).
     // V2: through-hole inductors (axial, radial) have two plain leads like the resistor / ceramic capacitor.
-    expect(ids).toEqual(['bb-battery-1aa', 'bb-battery-2aa', 'bb-battery-3aa', 'bb-battery-4aa', 'bb-battery-9v', 'bb-cap-ceramic', 'bb-cap-electrolytic', 'bb-diode', 'bb-inductor-axial', 'bb-inductor-radial', 'bb-led', 'bb-resistor', 'bb-to92']);
+    expect(ids).toEqual(['bb-battery-1aa', 'bb-battery-2aa', 'bb-battery-3aa', 'bb-battery-4aa', 'bb-battery-9v', 'bb-cap-ceramic', 'bb-cap-electrolytic', 'bb-diode', 'bb-inductor-axial', 'bb-inductor-radial', 'bb-led', 'bb-resistor', 'bb-to92', 'bb-zener']);
     for (const id of ['eim-mego', 'bb-dip-8', 'bb-button', 'bb-buzzer', 'bb-half-400', 'resistor']) expect(hasLeads(resolveSymbol(id)), id).toBe(false);
   });
   it('every lead ends on its pin by default; drawn leads are not part of the body', () => {

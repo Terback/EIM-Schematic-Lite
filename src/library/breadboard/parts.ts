@@ -130,6 +130,27 @@ const diodeBody =
   `<line x1="${n(-diodeW / 2 + 2)}" y1="${n(-diodeH / 2 + 1.3)}" x2="${n(diodeW / 2 - 6)}" y2="${n(-diodeH / 2 + 1.3)}" stroke="#555" stroke-width="0.8" stroke-linecap="round"/>`;
 
 /**
+ * Zener diode (V2.1.5): DO-35 glass body (4.3 × 1.9 mm, typical), amber glass with the lead slugs
+ * and die visible inside and a black band at the cathode (pin 2). Original artwork. Leads bent at
+ * 10.16 mm (4 holes) like the axial diode.
+ */
+const zenW = mm(4.3);
+const zenH = mm(1.9);
+const zenerLeads = leads([{ x: -zenW / 2, y: 0 }, { x: -20, y: 0 }], [{ x: zenW / 2, y: 0 }, { x: 20, y: 0 }]);
+const zenerBody = (() => {
+  const w = zenW / 2;
+  const h = zenH / 2;
+  const slug = h * 0.55;
+  return (
+    `<rect x="${n(-w)}" y="${n(-h)}" width="${n(zenW)}" height="${n(zenH)}" rx="${n(h * 0.9)}" fill="#f2b552" stroke="#a86a1e" stroke-width="0.5"/>` +
+    [-1, 1].map((s) => `<rect x="${n(s < 0 ? -w + 0.9 : w - 4.1)}" y="${n(-slug)}" width="3.2" height="${n(2 * slug)}" rx="0.6" fill="#a7adb4" stroke="none"/>`).join('') +
+    `<rect x="-1.2" y="${n(-slug * 0.8)}" width="2.4" height="${n(1.6 * slug)}" fill="#7a4710" stroke="none"/>` +
+    `<rect x="${n(w - 5.2)}" y="${n(-h)}" width="2.6" height="${n(zenH)}" fill="#1d1d1f" stroke="none"/>` +
+    `<line x1="${n(-w + 2)}" y1="${n(-h + 1.1)}" x2="${n(w - 6)}" y2="${n(-h + 1.1)}" stroke="#fff1cf" stroke-width="0.8" stroke-linecap="round" opacity="0.8"/>`
+  );
+})();
+
+/**
  * Axial inductor (V2): a moulded, green epoxy-coated body with rounded ends (the common
  * through-hole "colour-coded" style, drawn without bands: the value is not encoded). Original
  * artwork. Leads bent at 10.16 mm (4 holes) like the axial resistor.
@@ -588,6 +609,15 @@ export const BREADBOARD_SYMBOLS: SymbolDef[] = [
     keywords: ['inductor', 'radial', 'drum core', 'choke', 'coil', 'physical', 'breadboard'],
     description: 'Through-hole radial (drum core) inductor, 5.08 mm lead spacing (2 holes), seen from the front. Not polarised. Set the inductance (µH, mH or H) as its value.',
     physical: { leads: radialInductorLeads },
+  }),
+  // V2.1.5: physical Zener diode (after the earlier parts, so their order is unchanged).
+  part({
+    id: 'bb-zener', name: 'Zener Diode (physical)', category: 'Semiconductors', refPrefix: 'D', defaultValue: '5V1',
+    body: zenerBody, pins: [{ id: '1', x: -20, y: 0, name: 'Anode' }, { id: '2', x: 20, y: 0, name: 'Cathode (band)' }],
+    bounds: { x: -21, y: -zenH / 2 - 1, w: 42, h: zenH + 2 }, refPos: { x: 0, y: -10 }, valuePos: { x: 0, y: 10 },
+    keywords: ['zener', 'zener diode', 'diode', 'regulator', 'voltage reference', 'do-35', 'glass', 'physical', 'breadboard'],
+    description: 'Glass (DO-35) Zener diode, leads bent at 10.16 mm (4 holes); the black band marks the cathode (pin 2). Set the Zener voltage as its value (e.g. 5V1, 3.3V, 12V). As a regulator the cathode goes to the positive side, through a series resistor.',
+    physical: { leads: zenerLeads },
   }),
 ];
 

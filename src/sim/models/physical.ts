@@ -61,6 +61,8 @@ const STATIC: Record<string, PhysicalModel> = {
   'bb-inductor-radial': { binding: two('inductor', 'p', 'n') },
   'bb-led': { binding: two('led', 'a', 'k'), ledDefault: 'Red' },
   'bb-diode': { binding: two('diode', 'a', 'k') },
+  // V2.1.5: the schematic Zener model (voltage from the value, e.g. 5V1).
+  'bb-zener': { binding: two('zener', 'a', 'k') },
   'bb-button': { binding: two('pushbutton', 'p', 'n'), ties: [['1', '3'], ['2', '4']] },
   'bb-slide-switch': { binding: { model: 'slide', pins: { c: '2', t2: '1', t3: '3' } } },
   'bb-potentiometer': { binding: { model: 'potentiometer', pins: { a: '1', b: '3', w: '2' } } },

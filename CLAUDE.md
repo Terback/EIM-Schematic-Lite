@@ -265,7 +265,7 @@ Key separations:
   Bend handles (tool `bend`) exist only in the overlay, for one selected flexible wire.
 - Stretchable leads (v0.9.4, `editor/geometry/leads.ts`, `editor/tools/leads.ts`): parts with
   `physical.leads` (resistor, diode, ceramic / electrolytic capacitor, LED, TO-92, axial / radial
-  inductor, battery pack only; never DIP,
+  inductor, battery pack, Zener only; never DIP,
   boards, headers, modules, instruments or schematic symbols) draw their leads from that data,
   not from `body`. `ComponentInstance.leads` = moved tips in symbol-local coordinates, stored only
   when not the default. Pin positions always go through `instancePins` / `pinWorldPositions`
@@ -675,6 +675,9 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
   Voltages are undoable document edits (`setInstrument`, `stepDual`), locked during playback.
   Compare: `MODEL_TIES['mego-dual'] = { g2: 'g' }`. Search aliases in `SEARCH_ALIASES`. Never
   edit the MEGO Dual symbol file for this (its description predates the model).
+- Physical Zener diode (V2.1.5, `bb-zener`, DO-35 glass, original artwork): pin 1 = anode, pin 2 =
+  cathode = the black band; model `zener` via `physicalModel` (the schematic `diode_zener` model,
+  voltage from the value text, 1–200 V, never a default). Checks in `src/sim/zener.test.ts`.
 - Physical inductors (`bb-inductor-axial` 10.16 mm, `bb-inductor-radial` 5.08 mm, original artwork):
   model `inductor` via `physicalModel` (the schematic inductor's model, never a second one), value
   in µH / mH / H, stretchable leads. RL / RLC checks in `src/sim/inductors.test.ts`.

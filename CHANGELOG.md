@@ -3,6 +3,18 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [2.1.5] - 2026-12-22 — EEDraw V2.1.5: Physical Zener diode
+
+### Added
+- **Zener Diode (physical)** in the Breadboard Library (Semiconductors): a glass DO-35 Zener with
+  stretchable leads, 10.16 mm (four holes) between leads. The black band marks the cathode (pin 2);
+  pin 1 is the anode. Set the Zener voltage as its value (e.g. 5V1, 3.3V, 12V; 1–200 V). It uses
+  the same simulation model as the schematic Zener symbol, so a breadboard shunt regulator gives
+  the schematic's readings. Compare reports a Zener seated the wrong way round. An unreadable
+  value is an error, never a default voltage. Component lists show the package as DO-35.
+
+No change to existing parts, examples, the file format, share / embed links or Design Mode exports.
+
 ## [2.1.4] - 2026-12-22 — EEDraw V2.1.4: Example schematic labels
 
 Labels in seven Example Library schematics no longer touch wires, parts or other text. Only
