@@ -101,7 +101,11 @@
       "rotation": 0,
       "mirror": false,
       "showRef": true,
-      "showValue": true
+      "showValue": true,
+      "valuePos": {
+        "x": 36,
+        "y": 58
+      }
     },
     {
       "id": "s:c-R1-2",
@@ -179,7 +183,15 @@
       "rotation": 270,
       "mirror": false,
       "showRef": true,
-      "showValue": true
+      "showValue": true,
+      "refPos": {
+        "x": 12,
+        "y": -17
+      },
+      "valuePos": {
+        "x": 24,
+        "y": -17
+      }
     },
     {
       "id": "s:c-U2-8",
@@ -567,7 +579,7 @@
         "y": 240
       },
       "b": {
-        "x": 480,
+        "x": 470,
         "y": 240
       },
       "attach": {
@@ -1223,7 +1235,7 @@
     {
       "id": "s:t3",
       "kind": "label",
-      "x": 480,
+      "x": 470,
       "y": 240,
       "text": "OUT",
       "size": 10,

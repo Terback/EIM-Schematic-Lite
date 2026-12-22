@@ -315,7 +315,11 @@
       "rotation": 0,
       "mirror": false,
       "showRef": true,
-      "showValue": true
+      "showValue": true,
+      "valuePos": {
+        "x": 36,
+        "y": 58
+      }
     },
     {
       "id": "c-C2-6",

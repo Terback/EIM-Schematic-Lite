@@ -428,7 +428,15 @@
       "rotation": 0,
       "mirror": false,
       "showRef": true,
-      "showValue": true
+      "showValue": true,
+      "refPos": {
+        "x": -14,
+        "y": -13
+      },
+      "valuePos": {
+        "x": 14,
+        "y": -13
+      }
     },
     {
       "id": "s:c-U1B-8",
@@ -1218,7 +1226,7 @@
       },
       "b": {
         "x": 890,
-        "y": 330
+        "y": 360
       },
       "attach": {
         "a": {
@@ -1910,7 +1918,7 @@
       "id": "s:t9",
       "kind": "label",
       "x": 890,
-      "y": 330,
+      "y": 360,
       "text": "VREF",
       "size": 10,
       "rotation": 0

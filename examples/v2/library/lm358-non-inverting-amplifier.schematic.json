@@ -296,7 +296,15 @@
       "rotation": 0,
       "mirror": false,
       "showRef": true,
-      "showValue": true
+      "showValue": true,
+      "refPos": {
+        "x": -14,
+        "y": -13
+      },
+      "valuePos": {
+        "x": 14,
+        "y": -13
+      }
     },
     {
       "id": "s:c-U1A-5",
