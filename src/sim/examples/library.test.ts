@@ -22,6 +22,7 @@ import { GUIDE_TARGETS, guideFor, parseExplanation } from '../../content/explana
 import { renderLatex } from '../../editor/math/mathjaxRender';
 import type { SchematicDoc, SymbolDef } from '../../types';
 import type { Example } from './build';
+import { LAB_HEADINGS } from './libraryLab';
 
 const fs: {
   readFileSync(p: string, enc: 'utf8'): string;
@@ -172,5 +173,18 @@ describe.each(library.map((l) => [l.entry.id, l] as const))('Example %s', (id, l
     expect(display.length).toBeGreaterThan(0);
     for (const line of display) expect(line.trim().endsWith('$$') && line.trim().length > 4, line).toBe(true);
     for (const t of tex) expect(renderLatex(t), t).toMatchObject({ ok: true });
+  });
+
+  it('explains the theory, the experiment, the EIM measurements and the model limits', () => {
+    const e = doc.explanation!;
+    const headings = e.body.split('\n').filter((line) => line.startsWith('## '));
+    const required = ['## Objective', '## Principle', '## Substitution', '## Theory and simulation', ...LAB_HEADINGS];
+    expect(headings.filter((h) => required.includes(h))).toEqual(required);
+    expect(headings.slice(-3)).toEqual([...LAB_HEADINGS]);
+    const steps = e.body.slice(e.body.indexOf(LAB_HEADINGS[0])).split('\n').filter((line) => /^\d+\. /.test(line));
+    expect(steps.length).toBeGreaterThan(1);
+    expect((e.tryIt ?? []).length).toBeGreaterThan(1);
+    // Simulated results are quoted in bold next to the theory.
+    expect(e.body.slice(e.body.indexOf('## Theory and simulation'))).toMatch(/\*\*[^*]+\*\*/);
   });
 });

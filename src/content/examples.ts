@@ -14,9 +14,6 @@ import { selectViews, type ViewSelection } from './exampleViews';
 export type ExampleCategory = 'Basics' | 'RC circuits' | 'RL and RLC' | 'Diodes' | 'Transistors' | 'Op-amps' | 'Timers' | 'EIM instruments';
 export const EXAMPLE_CATEGORIES: ExampleCategory[] = ['Basics', 'RC circuits', 'RL and RLC', 'Diodes', 'Transistors', 'Op-amps', 'Timers', 'EIM instruments'];
 
-const NO_BUILD = 'Schematic only: no breadboard build has been made for this example yet.';
-const NO_INDUCTOR = 'Schematic only: no breadboard build has been made for this example yet (the Breadboard Library has axial and radial inductors).';
-const NO_BUILD_LM358 = 'Schematic only: no breadboard build has been made for this example yet (the LM358 examples have builds).';
 
 export interface ExampleEntry {
   id: string;
@@ -43,7 +40,7 @@ export const EXAMPLES: ExampleEntry[] = [
     category: 'Diodes',
     analysis: 'tran',
     views: { schematic: true, breadboard: false },
-    limitation: 'Schematic only: the 10 V peak input is beyond the ±4 V of the Zoolark generator, so there is no breadboard build.',
+    limitation: 'Schematic only: the 10 V peak input is beyond the ±4 V of the Zoolark generator, and EEDraw has no transformer or mains AC source, so there is no breadboard build.',
     flagship: true,
   },
   { id: 'bjt-led-switch', title: 'BJT LED Switch', summary: 'A 2N3904 in saturation switches a red LED from a 5 V supply.', category: 'Transistors', analysis: 'dc', views: { schematic: true, breadboard: true }, flagship: true },
@@ -60,19 +57,19 @@ export const EXAMPLES: ExampleEntry[] = [
   { id: 'battery-led', title: 'Battery and LED', summary: 'A 9 V battery pack, 470 Ω and a red LED: about 15 mA.', category: 'Basics', analysis: 'dc', views: { schematic: true, breadboard: true } },
   { id: 'led-switch', title: 'LED and Switch', summary: 'MEGO 5 V, a switch, 330 Ω and a red LED: click the switch while running.', category: 'Basics', analysis: 'dc', views: { schematic: true, breadboard: true } },
   { id: 'rc-charging', title: 'RC Charging', summary: 'MEGO 5 V charges 100 µF through 10 kΩ from empty: τ = 1 s.', category: 'RC circuits', analysis: 'tran', views: { schematic: true, breadboard: true } },
-  { id: 'series-parallel', title: 'Series and Parallel Resistors', summary: '12 V across 1 kΩ, 2 kΩ ∥ 6 kΩ and 500 Ω: 4 mA total, split 3 : 1.', category: 'Basics', analysis: 'dc', views: { schematic: true, breadboard: false }, limitation: NO_BUILD },
-  { id: 'kirchhoff-laws', title: 'Kirchhoff’s Laws', summary: 'Two sources feed one node: node voltage and branch currents from KCL and KVL.', category: 'Basics', analysis: 'dc', views: { schematic: true, breadboard: false }, limitation: NO_BUILD },
-  { id: 'rc-high-pass', title: 'RC High-Pass Filter', summary: 'A sine and a square wave through 100 nF and 1 kΩ: attenuation and edge spikes.', category: 'RC circuits', analysis: 'tran', views: { schematic: true, breadboard: false }, limitation: NO_BUILD },
-  { id: 'rl-circuit', title: 'RL Circuit', summary: 'A 0–5 V pulse into 100 Ω and 10 mH: the current rises with τ = L / R = 0.1 ms.', category: 'RL and RLC', analysis: 'tran', views: { schematic: true, breadboard: false }, limitation: NO_INDUCTOR },
-  { id: 'rlc-step-response', title: 'RLC Step Response', summary: 'Series RLC with 20 Ω (ringing) and 200 Ω (critically damped).', category: 'RL and RLC', analysis: 'tran', views: { schematic: true, breadboard: false }, limitation: NO_INDUCTOR },
-  { id: 'ce-amplifier', title: 'Common-Emitter Amplifier', summary: 'A 2N3904 amplifier with divider bias: gain about −2.2.', category: 'Transistors', analysis: 'tran', views: { schematic: true, breadboard: false }, limitation: NO_BUILD },
-  { id: 'mosfet-switch', title: 'MOSFET LED Switch', summary: 'A 2N7000 driven by a 0–5 V square wave switches a green LED.', category: 'Transistors', analysis: 'tran', views: { schematic: true, breadboard: false }, limitation: NO_BUILD },
+  { id: 'series-parallel', title: 'Series and Parallel Resistors', summary: 'MEGO at 12 V across 1 kΩ, 2 kΩ ∥ 6 kΩ and 500 Ω: 4 mA total, split 3 : 1.', category: 'Basics', analysis: 'dc', views: { schematic: true, breadboard: true } },
+  { id: 'kirchhoff-laws', title: 'Kirchhoff’s Laws', summary: 'Two MEGOs (10 V and 5 V) feed one node through 1 kΩ, 2 kΩ and 2.2 kΩ: V(A) = 6.818 V, and the currents obey KCL.', category: 'Basics', analysis: 'dc', views: { schematic: true, breadboard: true } },
+  { id: 'rc-high-pass', title: 'RC High-Pass Filter', summary: 'Zoolark square wave (±1 V, 200 Hz) through 100 nF into 1 kΩ: each edge gives a ±2 V spike that decays with τ = 0.1 ms.', category: 'RC circuits', analysis: 'tran', views: { schematic: true, breadboard: true } },
+  { id: 'rl-circuit', title: 'RL Circuit', summary: 'A 0–4 V, 1 kHz square wave into 470 Ω and 47 mH: the current rises and falls with τ = L / R = 0.1 ms.', category: 'RL and RLC', analysis: 'tran', views: { schematic: true, breadboard: true } },
+  { id: 'rlc-step-response', title: 'RLC Step Response', summary: 'A 0–4 V step into 200 Ω, 100 mH and 100 nF (underdamped): the capacitor overshoots to 6.9 V and rings at about 1.6 kHz.', category: 'RL and RLC', analysis: 'tran', views: { schematic: true, breadboard: true } },
+  { id: 'ce-amplifier', title: 'Common-Emitter Amplifier', summary: 'A 2N3904 with divider bias on MEGO 12 V amplifies a 200 mVpp Zoolark sine to about 430 mVpp, inverted (gain ≈ −2.15).', category: 'Transistors', analysis: 'tran', views: { schematic: true, breadboard: true } },
+  { id: 'mosfet-switch', title: 'MOSFET LED Switch', summary: 'A Zoolark 0–4 V, 1 Hz square wave on the gate of a 2N7000 blinks a green LED from MEGO 12 V (about 20.6 mA).', category: 'Transistors', analysis: 'tran', views: { schematic: true, breadboard: true } },
   { id: 'op-amp-non-inverting-amplifier', title: 'Op-Amp Non-Inverting Amplifier', summary: 'A TL072 on MEGO Dual ±12 V with gain 1 + 47k / 10k = 5.7, in phase.', category: 'Op-amps', analysis: 'tran', views: { schematic: true, breadboard: true } },
-  { id: 'voltage-follower', title: 'Voltage Follower', summary: 'An LM358 buffer keeps a divider at 4.5 V under a 1 kΩ load.', category: 'Op-amps', analysis: 'dc', views: { schematic: true, breadboard: false }, limitation: NO_BUILD_LM358 },
-  { id: 'active-low-pass-filter', title: 'Active Low-Pass Filter', summary: 'A Sallen–Key filter with an LM358: f0 ≈ 1.07 kHz, 40 dB per decade.', category: 'Op-amps', analysis: 'tran', views: { schematic: true, breadboard: false }, limitation: NO_BUILD_LM358 },
-  { id: 'ne555-monostable', title: 'NE555 Monostable', summary: 'One 110 ms pulse per trigger: T = 1.1 R C.', category: 'Timers', analysis: 'tran', views: { schematic: true, breadboard: false }, limitation: NO_BUILD },
-  { id: 'mego-vego-ohms-law', title: 'MEGO and VEGO: Ohm’s Law', summary: 'MEGO 9 V on 1 kΩ + 2 kΩ, VEGO as ammeter and voltmeter.', category: 'EIM instruments', analysis: 'dc', views: { schematic: true, breadboard: false }, limitation: NO_BUILD },
-  { id: 'vego-ohmmeter', title: 'VEGO as an Ohmmeter', summary: 'VEGO in Ω mode reads 6.9 kΩ and 1 MΩ.', category: 'EIM instruments', analysis: 'dc', views: { schematic: true, breadboard: false }, limitation: NO_BUILD },
+  { id: 'voltage-follower', title: 'Voltage Follower', summary: 'MEGO 9 V: a divider loaded by 1 kΩ collapses to 0.75 V; through an LM358 follower it stays at 4.5 V.', category: 'Op-amps', analysis: 'dc', views: { schematic: true, breadboard: true } },
+  { id: 'active-low-pass-filter', title: 'Active Low-Pass Filter', summary: 'A Sallen–Key LM358 filter on MEGO Dual ±12 V: f0 ≈ 1.07 kHz; a 2 Vpp, 1 kHz Zoolark sine comes out at 1.58 Vpp.', category: 'Op-amps', analysis: 'tran', views: { schematic: true, breadboard: true } },
+  { id: 'ne555-monostable', title: 'NE555 Monostable', summary: 'Each falling edge of a Zoolark square wave triggers one 110 ms LED pulse: T = ln 3 · R C ≈ 1.1 R C.', category: 'Timers', analysis: 'tran', views: { schematic: true, breadboard: true } },
+  { id: 'mego-vego-ohms-law', title: 'MEGO and VEGO: Ohm’s Law', summary: 'MEGO 9 V on 1 kΩ + 2 kΩ, one VEGO as ammeter (3.000 mA) and one as voltmeter (6.000 V).', category: 'EIM instruments', analysis: 'dc', views: { schematic: true, breadboard: true } },
+  { id: 'vego-ohmmeter', title: 'VEGO as an Ohmmeter', summary: 'Two VEGOs in Ω mode read 4.7 kΩ + 2.2 kΩ = 6.9 kΩ and 1 MΩ on unpowered resistors.', category: 'EIM instruments', analysis: 'dc', views: { schematic: true, breadboard: true } },
   { id: 'loaded-potentiometer', title: 'Loaded Potentiometer', summary: 'A 10 kΩ potentiometer divider loaded by 10 kΩ, measured with VEGO.', category: 'Basics', analysis: 'dc', views: { schematic: true, breadboard: true } },
   { id: 'lm358-voltage-follower', title: 'LM358 Voltage Follower', summary: 'Both amplifiers of one LM358 buffer two dividers (4.5 V and 3.6 V) into 1 kΩ loads, from MEGO 9 V.', category: 'Op-amps', analysis: 'dc', views: { schematic: true, breadboard: true } },
   { id: 'lm358-inverting-amplifier', title: 'LM358 Inverting Amplifier', summary: 'Single 9 V supply, buffered 4.5 V reference: a Zoolark sine amplified by −4.7 around mid-supply.', category: 'Op-amps', analysis: 'tran', views: { schematic: true, breadboard: true } },

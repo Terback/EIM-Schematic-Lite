@@ -2,7 +2,7 @@
   "format": "schematic-lite",
   "version": 1,
   "app": "EIM Schematic Lite",
-  "savedAt": "2026-12-19T23:30:03.692Z",
+  "savedAt": "2026-12-22T03:31:40.499Z",
   "settings": {
     "theme": "monochrome",
     "gridSize": 10,
@@ -263,26 +263,26 @@
       }
     },
     {
-      "id": "s:c-PWR2-2",
-      "symbolId": "gnd",
-      "name": "GND",
-      "ref": "#PWR2",
-      "value": "GND",
-      "x": 160,
-      "y": 240,
+      "id": "s:c-U1A-2",
+      "symbolId": "tl072_a",
+      "name": "TL072 Dual JFET Op-Amp (amplifier A)",
+      "ref": "U1A",
+      "value": "TL072",
+      "x": 600,
+      "y": 300,
       "rotation": 0,
       "mirror": false,
-      "showRef": false,
-      "showValue": false
+      "showRef": true,
+      "showValue": true
     },
     {
-      "id": "s:c-RIN-3",
+      "id": "s:c-RG-3",
       "symbolId": "resistor_us",
       "name": "Resistor (US)",
-      "ref": "RIN",
+      "ref": "RG",
       "value": "10k",
       "x": 480,
-      "y": 290,
+      "y": 250,
       "rotation": 0,
       "mirror": false,
       "showRef": true,
@@ -302,33 +302,7 @@
       "showValue": true
     },
     {
-      "id": "s:c-U1A-5",
-      "symbolId": "tl072_a",
-      "name": "TL072 Dual JFET Op-Amp (amplifier A)",
-      "ref": "U1A",
-      "value": "TL072",
-      "x": 600,
-      "y": 300,
-      "rotation": 0,
-      "mirror": false,
-      "showRef": true,
-      "showValue": true
-    },
-    {
-      "id": "s:c-PWR6-6",
-      "symbolId": "gnd",
-      "name": "GND",
-      "ref": "#PWR6",
-      "value": "GND",
-      "x": 540,
-      "y": 340,
-      "rotation": 0,
-      "mirror": false,
-      "showRef": false,
-      "showValue": false
-    },
-    {
-      "id": "s:c-Z1-7",
+      "id": "s:c-Z1-5",
       "symbolId": "eim-zoolark",
       "name": "Zoolark",
       "ref": "Z1",
@@ -341,34 +315,21 @@
       "showValue": false,
       "config": {
         "instrumentMode": "oscilloscope",
-        "waveform": "sine",
         "amplitude": "0.5",
         "frequency": "1",
-        "frequencyUnit": "kHz",
         "dcOffset": "0",
-        "showValues": true
+        "frequencyUnit": "kHz",
+        "showValues": true,
+        "waveform": "sine"
       }
-    },
-    {
-      "id": "s:c-PWR8-8",
-      "symbolId": "gnd",
-      "name": "GND",
-      "ref": "#PWR8",
-      "value": "GND",
-      "x": 320,
-      "y": 560,
-      "rotation": 0,
-      "mirror": false,
-      "showRef": false,
-      "showValue": false
     },
     {
       "id": "bb:c-BB1-1",
       "symbolId": "bb-half-400",
       "name": "Half-size Breadboard (400 holes)",
       "ref": "BB1",
-      "value": "",
-      "x": 1190,
+      "value": "400 holes",
+      "x": 1060,
       "y": 130,
       "rotation": 0,
       "mirror": false,
@@ -376,12 +337,34 @@
       "showValue": false
     },
     {
-      "id": "bb:c-U2-2",
+      "id": "bb:c-Z1-2",
+      "symbolId": "eim-zoolark",
+      "name": "Zoolark",
+      "ref": "Z1",
+      "value": "Zoolark",
+      "x": 1010,
+      "y": 340,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": false,
+      "config": {
+        "instrumentMode": "oscilloscope",
+        "amplitude": "0.5",
+        "frequency": "1",
+        "dcOffset": "0",
+        "frequencyUnit": "kHz",
+        "showValues": true,
+        "waveform": "sine"
+      }
+    },
+    {
+      "id": "bb:c-U2-3",
       "symbolId": "eim-mego-dual",
       "name": "MEGO Dual",
       "ref": "U2",
       "value": "MEGO Dual",
-      "x": 1400,
+      "x": 1270,
       "y": 140,
       "rotation": 270,
       "mirror": false,
@@ -397,12 +380,12 @@
       }
     },
     {
-      "id": "bb:c-U1-3",
+      "id": "bb:c-U1-4",
       "symbolId": "bb-tl072",
       "name": "TL072 Dual JFET Op-Amp (DIP-8, physical)",
       "ref": "U1",
       "value": "TL072",
-      "x": 1140,
+      "x": 1010,
       "y": 150,
       "rotation": 0,
       "mirror": false,
@@ -414,12 +397,12 @@
       }
     },
     {
-      "id": "bb:c-RIN-4",
+      "id": "bb:c-RF-5",
       "symbolId": "bb-resistor",
       "name": "Axial Resistor (physical)",
-      "ref": "RIN",
-      "value": "10k",
-      "x": 1130,
+      "ref": "RF",
+      "value": "47k",
+      "x": 1000,
       "y": 160,
       "rotation": 180,
       "mirror": false,
@@ -431,48 +414,26 @@
       }
     },
     {
-      "id": "bb:c-RF-5",
+      "id": "bb:c-RG-6",
       "symbolId": "bb-resistor",
       "name": "Axial Resistor (physical)",
-      "ref": "RF",
-      "value": "47k",
-      "x": 1160,
-      "y": 170,
+      "ref": "RG",
+      "value": "10k",
+      "x": 1040,
+      "y": 180,
       "rotation": 0,
       "mirror": false,
       "showRef": false,
       "showValue": false,
       "mount": {
         "board": "bb:c-BB1-1",
-        "hole": "C10"
-      }
-    },
-    {
-      "id": "bb:c-Z1-6",
-      "symbolId": "eim-zoolark",
-      "name": "Zoolark",
-      "ref": "Z1",
-      "value": "Zoolark",
-      "x": 1010,
-      "y": 340,
-      "rotation": 0,
-      "mirror": false,
-      "showRef": true,
-      "showValue": false,
-      "config": {
-        "instrumentMode": "oscilloscope",
-        "waveform": "sine",
-        "amplitude": "0.5",
-        "frequency": "1",
-        "frequencyUnit": "kHz",
-        "dcOffset": "0",
-        "showValues": true
+        "hole": "B11"
       }
     }
   ],
   "wires": [
     {
-      "id": "s:w_mxv1uz8feuo8545",
+      "id": "s:w1",
       "a": {
         "x": 150,
         "y": 180
@@ -489,7 +450,7 @@
       }
     },
     {
-      "id": "s:w_mxv1uz8flfq6x46",
+      "id": "s:w2",
       "a": {
         "x": 150,
         "y": 210
@@ -500,7 +461,7 @@
       }
     },
     {
-      "id": "s:w_mxv1uz8fk7i6a47",
+      "id": "s:w3",
       "a": {
         "x": 340,
         "y": 180
@@ -517,7 +478,7 @@
       }
     },
     {
-      "id": "s:w_mxv1uz8fvhrcn48",
+      "id": "s:w4",
       "a": {
         "x": 340,
         "y": 210
@@ -528,7 +489,7 @@
       }
     },
     {
-      "id": "s:w_mxv1uz8fvp44h49",
+      "id": "s:w5",
       "a": {
         "x": 160,
         "y": 180
@@ -541,15 +502,11 @@
         "a": {
           "component": "s:c-U2-1",
           "pin": "gnd-left"
-        },
-        "b": {
-          "component": "s:c-PWR2-2",
-          "pin": "1"
         }
       }
     },
     {
-      "id": "s:w_mxv1uz8fcavfn4e",
+      "id": "s:w6",
       "a": {
         "x": 600,
         "y": 270
@@ -560,13 +517,13 @@
       },
       "attach": {
         "a": {
-          "component": "s:c-U1A-5",
+          "component": "s:c-U1A-2",
           "pin": "8"
         }
       }
     },
     {
-      "id": "s:w_mxv1uz8f8ft3x4f",
+      "id": "s:w7",
       "a": {
         "x": 600,
         "y": 330
@@ -577,77 +534,71 @@
       },
       "attach": {
         "a": {
-          "component": "s:c-U1A-5",
+          "component": "s:c-U1A-2",
           "pin": "4"
         }
       }
     },
     {
-      "id": "s:w_mxv1uz8frhbbj4g",
+      "id": "s:w8",
       "a": {
-        "x": 400,
-        "y": 290
+        "x": 560,
+        "y": 310
       },
       "b": {
-        "x": 450,
-        "y": 290
+        "x": 520,
+        "y": 310
       },
       "attach": {
-        "b": {
-          "component": "s:c-RIN-3",
-          "pin": "1"
+        "a": {
+          "component": "s:c-U1A-2",
+          "pin": "3"
         }
       }
     },
     {
-      "id": "s:w_mxv1uz8fmg0x64h",
+      "id": "s:w9",
       "a": {
-        "x": 510,
+        "x": 560,
         "y": 290
       },
       "b": {
-        "x": 530,
+        "x": 540,
         "y": 290
       },
       "attach": {
         "a": {
-          "component": "s:c-RIN-3",
+          "component": "s:c-U1A-2",
           "pin": "2"
         }
       }
     },
     {
-      "id": "s:w_mxv1uz8fj6mpj4k",
+      "id": "s:w10",
       "a": {
-        "x": 530,
+        "x": 540,
         "y": 290
       },
       "b": {
-        "x": 560,
-        "y": 290
-      },
-      "attach": {
-        "b": {
-          "component": "s:c-U1A-5",
-          "pin": "2"
-        }
+        "x": 540,
+        "y": 250
       }
     },
     {
-      "id": "s:w_mxv1uz8f9h0xr4i",
+      "id": "s:w11",
       "a": {
-        "x": 530,
-        "y": 290
+        "x": 540,
+        "y": 250
       },
       "b": {
-        "x": 530,
+        "x": 540,
         "y": 190
       }
     },
     {
-      "id": "s:w_mxv1uz8fqjfyo4j",
+      "id": "s:w12",
       "a": {
-        "x": 530,
+        "x": 540,
         "y": 190
       },
       "b": {
@@ -662,7 +613,7 @@
       }
     },
     {
-      "id": "s:w_mxv1uz8fawp244l",
+      "id": "s:w13",
       "a": {
         "x": 630,
         "y": 190
@@ -679,7 +630,7 @@
       }
     },
     {
-      "id": "s:w_mxv1uz8f2946t4m",
+      "id": "s:w14",
       "a": {
         "x": 660,
         "y": 190
@@ -690,41 +641,52 @@
       }
     },
     {
-      "id": "s:w_mxv1uz8f8836j4n",
+      "id": "s:w15",
       "a": {
-        "x": 560,
-        "y": 310
+        "x": 510,
+        "y": 250
       },
       "b": {
         "x": 540,
-        "y": 310
+        "y": 250
       },
       "attach": {
         "a": {
-          "component": "s:c-U1A-5",
-          "pin": "3"
+          "component": "s:c-RG-3",
+          "pin": "2"
         }
       }
     },
     {
-      "id": "s:w_mxv1uz8fgarc84o",
+      "id": "s:w16",
       "a": {
-        "x": 540,
-        "y": 310
+        "x": 450,
+        "y": 250
       },
       "b": {
-        "x": 540,
-        "y": 340
+        "x": 420,
+        "y": 250
       },
       "attach": {
-        "b": {
-          "component": "s:c-PWR6-6",
+        "a": {
+          "component": "s:c-RG-3",
           "pin": "1"
         }
       }
     },
     {
-      "id": "s:w_mxv1uz8f6waeq4q",
+      "id": "s:w17",
+      "a": {
+        "x": 420,
+        "y": 250
+      },
+      "b": {
+        "x": 420,
+        "y": 270
+      }
+    },
+    {
+      "id": "s:w18",
       "a": {
         "x": 640,
         "y": 300
@@ -735,13 +697,13 @@
       },
       "attach": {
         "a": {
-          "component": "s:c-U1A-5",
+          "component": "s:c-U1A-2",
           "pin": "1"
         }
       }
     },
     {
-      "id": "s:w_mxv1uz8fipxgf4r",
+      "id": "s:w19",
       "a": {
         "x": 660,
         "y": 300
@@ -752,7 +714,7 @@
       }
     },
     {
-      "id": "s:w_mxv1uz8fmhsyb4t",
+      "id": "s:w20",
       "a": {
         "x": 270,
         "y": 480
@@ -763,13 +725,13 @@
       },
       "attach": {
         "a": {
-          "component": "s:c-Z1-7",
+          "component": "s:c-Z1-5",
           "pin": "wav"
         }
       }
     },
     {
-      "id": "s:w_mxv1uz8f70yhl4u",
+      "id": "s:w21",
       "a": {
         "x": 260,
         "y": 480
@@ -780,7 +742,7 @@
       }
     },
     {
-      "id": "s:w_mxv1uz8fkgupv4v",
+      "id": "s:w22",
       "a": {
         "x": 260,
         "y": 630
@@ -791,7 +753,7 @@
       }
     },
     {
-      "id": "s:w_mxv1uz8fwb89e4w",
+      "id": "s:w23",
       "a": {
         "x": 270,
         "y": 500
@@ -802,13 +764,13 @@
       },
       "attach": {
         "a": {
-          "component": "s:c-Z1-7",
+          "component": "s:c-Z1-5",
           "pin": "ch1"
         }
       }
     },
     {
-      "id": "s:w_mxv1uz8fj2r6z4x",
+      "id": "s:w24",
       "a": {
         "x": 250,
         "y": 500
@@ -819,7 +781,7 @@
       }
     },
     {
-      "id": "s:w_mxv1uz8fet2to4y",
+      "id": "s:w25",
       "a": {
         "x": 250,
         "y": 610
@@ -830,7 +792,7 @@
       }
     },
     {
-      "id": "s:w_mxv1uz8fr5ecn4z",
+      "id": "s:w26",
       "a": {
         "x": 270,
         "y": 510
@@ -841,13 +803,13 @@
       },
       "attach": {
         "a": {
-          "component": "s:c-Z1-7",
+          "component": "s:c-Z1-5",
           "pin": "ch2"
         }
       }
     },
     {
-      "id": "s:w_mxv1uz8f8w08250",
+      "id": "s:w27",
       "a": {
         "x": 240,
         "y": 510
@@ -858,7 +820,7 @@
       }
     },
     {
-      "id": "s:w_mxv1uz8fomvfq51",
+      "id": "s:w28",
       "a": {
         "x": 240,
         "y": 590
@@ -869,7 +831,7 @@
       }
     },
     {
-      "id": "s:w_mxv1uz8foylcu52",
+      "id": "s:w29",
       "a": {
         "x": 280,
         "y": 480
@@ -880,13 +842,13 @@
       },
       "attach": {
         "a": {
-          "component": "s:c-Z1-7",
+          "component": "s:c-Z1-5",
           "pin": "gnd"
         }
       }
     },
     {
-      "id": "s:w_mxv1uz8fh8bu253",
+      "id": "s:w30",
       "a": {
         "x": 320,
         "y": 480
@@ -894,22 +856,16 @@
       "b": {
         "x": 320,
         "y": 560
-      },
-      "attach": {
-        "b": {
-          "component": "s:c-PWR8-8",
-          "pin": "1"
-        }
       }
     },
     {
-      "id": "bb:jw-1",
+      "id": "bb:w1",
       "a": {
-        "x": 1140,
+        "x": 1010,
         "y": 80
       },
       "b": {
-        "x": 1140,
+        "x": 1010,
         "y": 40
       },
       "color": "#dc2626",
@@ -917,7 +873,7 @@
       "route": "curve",
       "via": [
         {
-          "x": 1128,
+          "x": 998,
           "y": 60
         }
       ],
@@ -933,13 +889,13 @@
       }
     },
     {
-      "id": "bb:jw-2",
+      "id": "bb:w2",
       "a": {
-        "x": 1170,
+        "x": 1040,
         "y": 190
       },
       "b": {
-        "x": 1180,
+        "x": 1050,
         "y": 230
       },
       "color": "#2563eb",
@@ -947,7 +903,7 @@
       "route": "curve",
       "via": [
         {
-          "x": 1187,
+          "x": 1057,
           "y": 207
         }
       ],
@@ -963,43 +919,43 @@
       }
     },
     {
-      "id": "bb:jw-3",
+      "id": "bb:w3",
       "a": {
-        "x": 1180,
+        "x": 980,
         "y": 180
       },
       "b": {
-        "x": 1150,
+        "x": 1010,
         "y": 180
       },
-      "color": "#2563eb",
+      "color": "#9333ea",
       "style": "jumper",
       "route": "curve",
       "via": [
         {
-          "x": 1165,
-          "y": 188
+          "x": 995,
+          "y": 168
         }
       ],
       "attach": {
         "a": {
           "component": "bb:c-BB1-1",
-          "pin": "B14"
+          "pin": "B7"
         },
         "b": {
           "component": "bb:c-BB1-1",
-          "pin": "B11"
+          "pin": "B10"
         }
       }
     },
     {
-      "id": "bb:jw-4",
+      "id": "bb:w4",
       "a": {
-        "x": 1160,
+        "x": 1030,
         "y": 190
       },
       "b": {
-        "x": 1160,
+        "x": 1030,
         "y": 220
       },
       "color": "#111111",
@@ -1007,7 +963,7 @@
       "route": "curve",
       "via": [
         {
-          "x": 1172,
+          "x": 1042,
           "y": 205
         }
       ],
@@ -1023,93 +979,93 @@
       }
     },
     {
-      "id": "bb:jw-5",
+      "id": "bb:w5",
       "a": {
         "x": 1080,
         "y": 340
       },
       "b": {
-        "x": 1110,
-        "y": 190
+        "x": 1060,
+        "y": 170
       },
       "color": "#ca8a04",
       "style": "jumper",
+      "capA": "female",
+      "capB": "male",
       "route": "curve",
       "via": [
         {
-          "x": 1070,
-          "y": 260
+          "x": 1066,
+          "y": 255
         }
       ],
-      "capA": "female",
-      "capB": "male",
       "attach": {
         "a": {
-          "component": "bb:c-Z1-6",
+          "component": "bb:c-Z1-2",
           "pin": "wav"
         },
         "b": {
           "component": "bb:c-BB1-1",
-          "pin": "A7"
+          "pin": "C15"
         }
       }
     },
     {
-      "id": "bb:jw-6",
+      "id": "bb:w6",
       "a": {
         "x": 1080,
         "y": 360
       },
       "b": {
-        "x": 1110,
-        "y": 180
+        "x": 1060,
+        "y": 190
       },
       "color": "#f2c94c",
       "style": "jumper",
+      "capA": "female",
+      "capB": "male",
       "route": "curve",
       "via": [
         {
-          "x": 1070,
-          "y": 266
+          "x": 1058,
+          "y": 276
         }
       ],
-      "capA": "female",
-      "capB": "male",
       "attach": {
         "a": {
-          "component": "bb:c-Z1-6",
+          "component": "bb:c-Z1-2",
           "pin": "ch1"
         },
         "b": {
           "component": "bb:c-BB1-1",
-          "pin": "B7"
+          "pin": "A15"
         }
       }
     },
     {
-      "id": "bb:jw-7",
+      "id": "bb:w7",
       "a": {
         "x": 1080,
         "y": 370
       },
       "b": {
-        "x": 1140,
+        "x": 1010,
         "y": 190
       },
       "color": "#27c7d9",
       "style": "jumper",
+      "capA": "female",
+      "capB": "male",
       "route": "curve",
       "via": [
         {
-          "x": 1086,
-          "y": 272
+          "x": 1034,
+          "y": 284
         }
       ],
-      "capA": "female",
-      "capB": "male",
       "attach": {
         "a": {
-          "component": "bb:c-Z1-6",
+          "component": "bb:c-Z1-2",
           "pin": "ch2"
         },
         "b": {
@@ -1119,34 +1075,34 @@
       }
     },
     {
-      "id": "bb:jw-8",
+      "id": "bb:w8",
       "a": {
         "x": 1090,
         "y": 340
       },
       "b": {
-        "x": 1070,
+        "x": 1090,
         "y": 220
       },
       "color": "#111111",
       "style": "jumper",
+      "capA": "female",
+      "capB": "male",
       "route": "curve",
       "via": [
         {
-          "x": 1095,
-          "y": 278
+          "x": 1078,
+          "y": 280
         }
       ],
-      "capA": "female",
-      "capB": "male",
       "attach": {
         "a": {
-          "component": "bb:c-Z1-6",
+          "component": "bb:c-Z1-2",
           "pin": "gnd"
         },
         "b": {
           "component": "bb:c-BB1-1",
-          "pin": "BN3"
+          "pin": "BN18"
         }
       }
     }
@@ -1165,18 +1121,18 @@
     {
       "id": "s:t2",
       "kind": "label",
-      "x": 400,
-      "y": 210,
-      "text": "-12V",
+      "x": 600,
+      "y": 250,
+      "text": "+12V",
       "size": 10,
       "rotation": 0
     },
     {
       "id": "s:t3",
       "kind": "label",
-      "x": 600,
-      "y": 250,
-      "text": "+12V",
+      "x": 400,
+      "y": 210,
+      "text": "-12V",
       "size": 10,
       "rotation": 0
     },
@@ -1192,23 +1148,14 @@
     {
       "id": "s:t5",
       "kind": "label",
-      "x": 400,
-      "y": 290,
-      "text": "VIN",
+      "x": 520,
+      "y": 310,
+      "text": "GND",
       "size": 10,
       "rotation": 0
     },
     {
       "id": "s:t6",
-      "kind": "label",
-      "x": 720,
-      "y": 300,
-      "text": "VOUT",
-      "size": 10,
-      "rotation": 0
-    },
-    {
-      "id": "s:t7",
       "kind": "label",
       "x": 160,
       "y": 630,
@@ -1217,11 +1164,20 @@
       "rotation": 0
     },
     {
-      "id": "s:t8",
+      "id": "s:t7",
       "kind": "label",
       "x": 160,
       "y": 610,
       "text": "VIN",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "s:t8",
+      "kind": "label",
+      "x": 720,
+      "y": 300,
+      "text": "VOUT",
       "size": 10,
       "rotation": 0
     },
@@ -1233,6 +1189,33 @@
       "text": "VOUT",
       "size": 10,
       "rotation": 0
+    },
+    {
+      "id": "s:t10",
+      "kind": "label",
+      "x": 160,
+      "y": 240,
+      "text": "GND",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "s:t11",
+      "kind": "label",
+      "x": 420,
+      "y": 270,
+      "text": "VIN",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "s:t12",
+      "kind": "label",
+      "x": 320,
+      "y": 560,
+      "text": "GND",
+      "size": 10,
+      "rotation": 0
     }
   ],
   "shapes": [],
@@ -1240,31 +1223,43 @@
     {
       "id": "s:probe-1",
       "kind": "voltage",
-      "component": "s:c-RIN-3",
+      "component": "s:c-RG-3",
       "pin": "1",
       "label": "Vin",
-      "color": "#2563eb"
+      "color": "#2563eb",
+      "tagOffset": {
+        "x": 0,
+        "y": -20
+      }
     },
     {
       "id": "s:probe-2",
       "kind": "voltage",
-      "component": "s:c-U1A-5",
+      "component": "s:c-U1A-2",
       "pin": "2",
-      "label": "V−",
-      "color": "#ea580c"
+      "label": "V-",
+      "color": "#dc2626",
+      "tagOffset": {
+        "x": 0,
+        "y": -50
+      }
     },
     {
       "id": "s:probe-3",
       "kind": "voltage",
-      "component": "s:c-U1A-5",
+      "component": "s:c-U1A-2",
       "pin": "1",
       "label": "Vout",
-      "color": "#dc2626"
+      "color": "#16a34a",
+      "tagOffset": {
+        "x": 0,
+        "y": -10
+      }
     },
     {
       "id": "bb:probe-1",
       "kind": "voltage",
-      "component": "bb:c-RIN-4",
+      "component": "bb:c-RG-6",
       "pin": "2",
       "label": "Vin",
       "color": "#2563eb"
@@ -1272,18 +1267,26 @@
     {
       "id": "bb:probe-2",
       "kind": "voltage",
-      "component": "bb:c-U1-3",
+      "component": "bb:c-U1-4",
       "pin": "2",
-      "label": "V−",
-      "color": "#ea580c"
+      "label": "V-",
+      "color": "#dc2626",
+      "tagOffset": {
+        "x": 20,
+        "y": 0
+      }
     },
     {
       "id": "bb:probe-3",
       "kind": "voltage",
-      "component": "bb:c-U1-3",
+      "component": "bb:c-U1-4",
       "pin": "1",
       "label": "Vout",
-      "color": "#dc2626"
+      "color": "#16a34a",
+      "tagOffset": {
+        "x": 0,
+        "y": -30
+      }
     }
   ],
   "simSetup": {
@@ -1292,7 +1295,7 @@
   },
   "explanation": {
     "title": "Op-Amp Inverting Amplifier",
-    "body": "## Objective\nAmplify and invert a 1 kHz sine with a TL072 on a ±12 V dual supply (EIM MEGO Dual), and watch input and output on Zoolark.\n\n## Principle\nNegative feedback keeps the inverting input at the voltage of the non-inverting input. That input is on COM (0 V), so the inverting input is a virtual ground. The input current $v_{in}/R_{in}$ must flow on through $R_F$:\n\n$$V_{out} = -\\frac{R_F}{R_{in}}\\,V_{in}$$\n\nWith a dual supply the output can swing above and below 0 V, so no bias reference or coupling capacitor is needed (compare the LM358 example on a single 9 V supply).\n\n## Substitution\n$R_F = 47\\ \\mathrm{k\\Omega}$, $R_{in} = 10\\ \\mathrm{k\\Omega}$. Zoolark: 1 kHz sine, 0.5 Vpk (1 Vpp), no offset:\n\n$$A = -\\frac{47\\ \\mathrm{k\\Omega}}{10\\ \\mathrm{k\\Omega}} = -4.7 \\qquad V_{out,pp} = 4.7 \\cdot 1\\ \\mathrm{V} = 4.700\\ \\mathrm{V}$$\n\n$$V_{out} = \\pm 4.7 \\cdot 0.5\\ \\mathrm{V} = \\pm 2.350\\ \\mathrm{V}$$\n\nThe TL072's output swings to about ±10.5 V on ±12 V, so ±2.35 V is far from clipping. Its inputs must stay at least 3 V above V− (−9 V here): they sit at 0 V.\n\n## Theory and simulation\n- $V_{out}$ peak to peak: theory 4.700 V, simulated **4.700 V**\n- $V_{out}$ maximum / minimum: theory ±2.350 V, simulated **2.350 V / −2.350 V**\n- Phase: at the input peak (t = 2.25 ms, $V_{in}$ = **500.0 mV**) the output is at its minimum, **−2.350 V**: inverted (180°)\n- Virtual ground: the inverting input stays within **447.9 µV** of 0 V (the TL072's finite gain at 1 kHz)\n- Frequency: **1.000 kHz** (Zoolark CH1 input, CH2 output)\n- MEGO Dual: **+12.00 V / −12.00 V** (24 V between +VCC and −VCC), COM = circuit ground. At the end of the run the output crosses 0 V, so each output then supplies only the TL072's quiescent current: **1.40 mA** in the schematic (amplifier A only) and **2.80 mA** on the breadboard, where the DIP-8 package also powers the unused amplifier B\n\n## Simulation model\nTL072 (TL07xC, TI SLOS080W typical values) as a behavioural op-amp: gain, 3 MHz bandwidth, slew rate, output swing and input range. MEGO Dual is an ideal ±12 V supply; its documentation states no current limit, so none is simulated.",
+    "body": "## Objective\nAmplify and invert a 1 kHz sine with a TL072 on a ±12 V dual supply (EIM MEGO Dual), and watch input and output on Zoolark.\n\n## Principle\nNegative feedback keeps the inverting input at the voltage of the non-inverting input. That input is on COM (0 V), so the inverting input is a virtual ground. The input current $v_{in}/R_{in}$ must flow on through $R_F$:\n\n$$V_{out} = -\\frac{R_F}{R_{in}}\\,V_{in}$$\n\nWith a dual supply the output can swing above and below 0 V, so no bias reference or coupling capacitor is needed (compare the LM358 example on a single 9 V supply).\n\n## Substitution\n$R_F = 47\\ \\mathrm{k\\Omega}$, $R_{in} = 10\\ \\mathrm{k\\Omega}$. Zoolark: 1 kHz sine, 0.5 Vpk (1 Vpp), no offset:\n\n$$A = -\\frac{47\\ \\mathrm{k\\Omega}}{10\\ \\mathrm{k\\Omega}} = -4.7 \\qquad V_{out,pp} = 4.7 \\cdot 1\\ \\mathrm{V} = 4.700\\ \\mathrm{V}$$\n\n$$V_{out} = \\pm 4.7 \\cdot 0.5\\ \\mathrm{V} = \\pm 2.350\\ \\mathrm{V}$$\n\nThe TL072's output swings to about ±10.5 V on ±12 V, so ±2.35 V is far from clipping. Its inputs must stay at least 3 V above V− (−9 V here): they sit at 0 V.\n\n## Theory and simulation\n- $V_{out}$ peak to peak: theory 4.700 V, simulated **4.700 V**\n- $V_{out}$ maximum / minimum: theory ±2.350 V, simulated **2.350 V / −2.350 V**\n- Phase: at the input peak (t = 2.25 ms, $V_{in}$ = **500.0 mV**) the output is at its minimum, **−2.350 V**: inverted (180°)\n- Virtual ground: the inverting input stays within **447.9 µV** of 0 V (the TL072's finite gain at 1 kHz)\n- Frequency: **1.000 kHz** (Zoolark CH1 input, CH2 output)\n- MEGO Dual: **+12.00 V / −12.00 V** (24 V between +VCC and −VCC), COM = circuit ground. At the end of the run the output crosses 0 V, so each output then supplies only the TL072's quiescent current: **1.40 mA** in the schematic (amplifier A only) and **2.80 mA** on the breadboard, where the DIP-8 package also powers the unused amplifier B\n\n## Simulation model\nTL072 (TL07xC, TI SLOS080W typical values) as a behavioural op-amp: gain, 3 MHz bandwidth, slew rate, output swing and input range. MEGO Dual is an ideal ±12 V supply; its documentation states no current limit, so none is simulated.\n\n## Experiment\n1. Seat MEGO Dual on the rails (+12 V / −12 V) and build the TL072 inverting amplifier as drawn.\n2. Zoolark generates a 0.5 Vpk, 1 kHz sine; run the simulation and compare Vin and Vout.\n3. Note that Vout is 4.7 times larger and upside down (180° out of phase).\n4. Increase the Zoolark amplitude to 3 V and run again: the output would need ±14.1 V, more than the supply allows, so it clips.\n\n## Measuring with EIM instruments\n- Zoolark CH1 on the input and CH2 on the output (one GND lead): compare amplitude and phase.\n- VEGO in V mode on the inverting input: it stays near 0 V (virtual ground).\n\n## Model limitations\n- MEGO Dual is modelled as two ideal outputs with one common COM; no current limit is documented, so none is simulated.\n- Each Zoolark scope channel is a 1 MΩ load, as on the real instrument; the generator is an ideal source whose amplitude is the peak value (Vpk).\n- The TL072 is modelled from typical datasheet values (gain, bandwidth, slew rate, output swing); no offset or noise.",
     "guide": [
       {
         "text": "Press {run} to simulate. This example is set to **Transient**: the waveforms of the probes open in the waveform viewer.",
@@ -1341,7 +1344,7 @@
         ]
       },
       {
-        "text": "On the breadboard MEGO Dual plugs straight into the power rails at the right end (no power wires): TN = +12 V, TP and BN = COM, BP = −12 V. The TL072 (pin 1 in E10) takes +12 V from TN on pin 8 and −12 V from BP on pin 4. RIN feeds pin 2 from column 7; RF returns pin 1 (column 10) to pin 2 through the blue jumper; pin 3 goes to COM.",
+        "text": "On the breadboard MEGO Dual plugs straight into the power rails at the right end (no power wires): TN = +12 V, TP and BN = COM, BP = −12 V. The TL072 (pin 1 in E10) takes +12 V from TN on pin 8 and −12 V from BP on pin 4. The input resistor RG (R_in, 10k) runs from column 15, where the Zoolark WAV lead arrives, to pin 2 (column 11); RF (47k) runs from pin 2 to column 7, and the purple jumper takes column 7 to the output (pin 1, column 10); pin 3 goes to COM. The Zoolark stands right of the destinations, so its leads never cross.",
         "needs": [
           "breadboard"
         ]

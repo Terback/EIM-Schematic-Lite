@@ -2,7 +2,7 @@
   "format": "schematic-lite",
   "version": 1,
   "app": "EIM Schematic Lite",
-  "savedAt": "2026-12-19T09:34:52.257Z",
+  "savedAt": "2026-12-22T03:31:40.517Z",
   "settings": {
     "theme": "monochrome",
     "gridSize": 10,
@@ -129,9 +129,9 @@
       "name": "Resistor (US)",
       "ref": "R1",
       "value": "4.7k",
-      "x": 500,
-      "y": 100,
-      "rotation": 270,
+      "x": 400,
+      "y": 400,
+      "rotation": 0,
       "mirror": false,
       "showRef": true,
       "showValue": true
@@ -143,8 +143,8 @@
       "ref": "R2",
       "value": "2.2k",
       "x": 500,
-      "y": 200,
-      "rotation": 270,
+      "y": 400,
+      "rotation": 0,
       "mirror": false,
       "showRef": true,
       "showValue": true
@@ -155,7 +155,7 @@
       "name": "VEGO",
       "ref": "M2",
       "value": "VEGO",
-      "x": 700,
+      "x": 750,
       "y": 240,
       "rotation": 0,
       "mirror": false,
@@ -170,92 +170,155 @@
       "symbolId": "resistor_us",
       "name": "Resistor (US)",
       "ref": "R3",
-      "value": "1Meg",
-      "x": 900,
-      "y": 150,
-      "rotation": 270,
+      "value": "1M",
+      "x": 850,
+      "y": 400,
+      "rotation": 0,
       "mirror": false,
       "showRef": true,
       "showValue": true
+    },
+    {
+      "id": "bb:c-BB1-1",
+      "symbolId": "bb-half-400",
+      "name": "Half-size Breadboard (400 holes)",
+      "ref": "BB1",
+      "value": "400 holes",
+      "x": 1220,
+      "y": 490,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "bb:c-M1-2",
+      "symbolId": "eim-vego",
+      "name": "VEGO",
+      "ref": "M1",
+      "value": "VEGO",
+      "x": 1200,
+      "y": 240,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": false,
+      "config": {
+        "measurementMode": "Ω"
+      }
+    },
+    {
+      "id": "bb:c-M2-3",
+      "symbolId": "eim-vego",
+      "name": "VEGO",
+      "ref": "M2",
+      "value": "VEGO",
+      "x": 1350,
+      "y": 240,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": false,
+      "config": {
+        "measurementMode": "Ω"
+      }
+    },
+    {
+      "id": "bb:c-R1-4",
+      "symbolId": "bb-resistor",
+      "name": "Axial Resistor (physical)",
+      "ref": "R1",
+      "value": "4.7k",
+      "x": 1190,
+      "y": 450,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "bb:c-BB1-1",
+        "hole": "I10"
+      }
+    },
+    {
+      "id": "bb:c-R2-5",
+      "symbolId": "bb-resistor",
+      "name": "Axial Resistor (physical)",
+      "ref": "R2",
+      "value": "2.2k",
+      "x": 1230,
+      "y": 450,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "bb:c-BB1-1",
+        "hole": "I14"
+      }
+    },
+    {
+      "id": "bb:c-R3-6",
+      "symbolId": "bb-resistor",
+      "name": "Axial Resistor (physical)",
+      "ref": "R3",
+      "value": "1M",
+      "x": 1310,
+      "y": 450,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "bb:c-BB1-1",
+        "hole": "I22"
+      }
     }
   ],
   "wires": [
     {
-      "id": "s:w_mxu80x1rjj7jbi0",
+      "id": "s:w1",
       "a": {
-        "x": 500,
-        "y": 70
+        "x": 250,
+        "y": 300
       },
       "b": {
-        "x": 500,
-        "y": 40
+        "x": 250,
+        "y": 400
       },
       "attach": {
         "a": {
+          "component": "s:c-M1-1",
+          "pin": "center-terminal"
+        }
+      }
+    },
+    {
+      "id": "s:w2",
+      "a": {
+        "x": 250,
+        "y": 400
+      },
+      "b": {
+        "x": 370,
+        "y": 400
+      },
+      "attach": {
+        "b": {
           "component": "s:c-R1-2",
           "pin": "1"
         }
       }
     },
     {
-      "id": "s:w_mxu80x1rplz9zi1",
+      "id": "s:w3",
       "a": {
-        "x": 500,
-        "y": 40
+        "x": 430,
+        "y": 400
       },
       "b": {
-        "x": 560,
-        "y": 40
-      }
-    },
-    {
-      "id": "s:w_mxu80x1rojccbi2",
-      "a": {
-        "x": 560,
-        "y": 40
-      },
-      "b": {
-        "x": 560,
-        "y": 340
-      }
-    },
-    {
-      "id": "s:w_mxu80x1rmocsxi3",
-      "a": {
-        "x": 560,
-        "y": 340
-      },
-      "b": {
-        "x": 280,
-        "y": 340
-      }
-    },
-    {
-      "id": "s:w_mxu80x1rnn7owi4",
-      "a": {
-        "x": 280,
-        "y": 340
-      },
-      "b": {
-        "x": 280,
-        "y": 290
-      },
-      "attach": {
-        "b": {
-          "component": "s:c-M1-1",
-          "pin": "right-terminal"
-        }
-      }
-    },
-    {
-      "id": "s:w_mxu80x1rbbhchi5",
-      "a": {
-        "x": 500,
-        "y": 130
-      },
-      "b": {
-        "x": 500,
-        "y": 170
+        "x": 470,
+        "y": 400
       },
       "attach": {
         "a": {
@@ -269,42 +332,53 @@
       }
     },
     {
-      "id": "s:w_mxu80x1rc993mi6",
+      "id": "s:w4",
       "a": {
-        "x": 250,
-        "y": 300
+        "x": 280,
+        "y": 290
       },
       "b": {
-        "x": 250,
-        "y": 380
+        "x": 280,
+        "y": 340
       },
       "attach": {
         "a": {
           "component": "s:c-M1-1",
-          "pin": "center-terminal"
+          "pin": "right-terminal"
         }
       }
     },
     {
-      "id": "s:w_mxu80x1rc26v4i7",
+      "id": "s:w5",
       "a": {
-        "x": 250,
-        "y": 380
+        "x": 280,
+        "y": 340
       },
       "b": {
-        "x": 500,
-        "y": 380
+        "x": 560,
+        "y": 340
       }
     },
     {
-      "id": "s:w_mxu80x1rh4ttii8",
+      "id": "s:w6",
       "a": {
-        "x": 500,
-        "y": 380
+        "x": 560,
+        "y": 340
       },
       "b": {
-        "x": 500,
-        "y": 230
+        "x": 560,
+        "y": 400
+      }
+    },
+    {
+      "id": "s:w7",
+      "a": {
+        "x": 560,
+        "y": 400
+      },
+      "b": {
+        "x": 530,
+        "y": 400
       },
       "attach": {
         "b": {
@@ -314,13 +388,47 @@
       }
     },
     {
-      "id": "s:w_mxu80x1rg55hsi9",
+      "id": "s:w8",
       "a": {
-        "x": 730,
+        "x": 750,
+        "y": 300
+      },
+      "b": {
+        "x": 750,
+        "y": 400
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-M2-4",
+          "pin": "center-terminal"
+        }
+      }
+    },
+    {
+      "id": "s:w9",
+      "a": {
+        "x": 750,
+        "y": 400
+      },
+      "b": {
+        "x": 820,
+        "y": 400
+      },
+      "attach": {
+        "b": {
+          "component": "s:c-R3-5",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w10",
+      "a": {
+        "x": 780,
         "y": 290
       },
       "b": {
-        "x": 730,
+        "x": 780,
         "y": 340
       },
       "attach": {
@@ -331,97 +439,169 @@
       }
     },
     {
-      "id": "s:w_mxu80x1rzbg4pia",
+      "id": "s:w11",
       "a": {
-        "x": 730,
+        "x": 780,
         "y": 340
       },
       "b": {
-        "x": 960,
+        "x": 900,
         "y": 340
       }
     },
     {
-      "id": "s:w_mxu80x1rhe0b9ib",
+      "id": "s:w12",
       "a": {
-        "x": 960,
+        "x": 900,
         "y": 340
       },
       "b": {
-        "x": 960,
-        "y": 80
+        "x": 900,
+        "y": 400
       }
     },
     {
-      "id": "s:w_mxu80x1rg94h3ic",
-      "a": {
-        "x": 960,
-        "y": 80
-      },
-      "b": {
-        "x": 900,
-        "y": 80
-      }
-    },
-    {
-      "id": "s:w_mxu80x1r5mmzsid",
+      "id": "s:w13",
       "a": {
         "x": 900,
-        "y": 80
+        "y": 400
       },
       "b": {
-        "x": 900,
-        "y": 120
-      },
-      "attach": {
-        "b": {
-          "component": "s:c-R3-5",
-          "pin": "1"
-        }
-      }
-    },
-    {
-      "id": "s:w_mxu80x1r4rsx8ie",
-      "a": {
-        "x": 700,
-        "y": 300
-      },
-      "b": {
-        "x": 700,
-        "y": 380
-      },
-      "attach": {
-        "a": {
-          "component": "s:c-M2-4",
-          "pin": "center-terminal"
-        }
-      }
-    },
-    {
-      "id": "s:w_mxu80x1rbiz1rif",
-      "a": {
-        "x": 700,
-        "y": 380
-      },
-      "b": {
-        "x": 900,
-        "y": 380
-      }
-    },
-    {
-      "id": "s:w_mxu80x1rkex7qig",
-      "a": {
-        "x": 900,
-        "y": 380
-      },
-      "b": {
-        "x": 900,
-        "y": 180
+        "x": 880,
+        "y": 400
       },
       "attach": {
         "b": {
           "component": "s:c-R3-5",
           "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "bb:w1",
+      "a": {
+        "x": 1200,
+        "y": 300
+      },
+      "b": {
+        "x": 1170,
+        "y": 440
+      },
+      "color": "#111111",
+      "style": "jumper",
+      "capA": "female",
+      "capB": "clip",
+      "route": "curve",
+      "via": [
+        {
+          "x": 1185,
+          "y": 370
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-M1-2",
+          "pin": "center-terminal"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "J10"
+        }
+      }
+    },
+    {
+      "id": "bb:w2",
+      "a": {
+        "x": 1230,
+        "y": 290
+      },
+      "b": {
+        "x": 1250,
+        "y": 440
+      },
+      "color": "#dc2626",
+      "style": "jumper",
+      "capA": "female",
+      "capB": "clip",
+      "route": "curve",
+      "via": [
+        {
+          "x": 1240,
+          "y": 365
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-M1-2",
+          "pin": "right-terminal"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "J18"
+        }
+      }
+    },
+    {
+      "id": "bb:w3",
+      "a": {
+        "x": 1350,
+        "y": 300
+      },
+      "b": {
+        "x": 1290,
+        "y": 440
+      },
+      "color": "#111111",
+      "style": "jumper",
+      "capA": "female",
+      "capB": "clip",
+      "route": "curve",
+      "via": [
+        {
+          "x": 1320,
+          "y": 370
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-M2-3",
+          "pin": "center-terminal"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "J22"
+        }
+      }
+    },
+    {
+      "id": "bb:w4",
+      "a": {
+        "x": 1380,
+        "y": 290
+      },
+      "b": {
+        "x": 1330,
+        "y": 440
+      },
+      "color": "#dc2626",
+      "style": "jumper",
+      "capA": "female",
+      "capB": "clip",
+      "route": "curve",
+      "via": [
+        {
+          "x": 1355,
+          "y": 365
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-M2-3",
+          "pin": "right-terminal"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "J26"
         }
       }
     }
@@ -431,7 +611,7 @@
   "shapes": [],
   "explanation": {
     "title": "VEGO as an Ohmmeter",
-    "body": "## Objective\nMeasure resistance with EIM VEGO.\n\n## Principle\nIn Ω mode VEGO measures the resistance between its leads. Resistors in series add:\n\n$$R = R_1 + R_2$$\n\n## Substitution\n$R_1 = 4.7\\ \\mathrm{k\\Omega}$, $R_2 = 2.2\\ \\mathrm{k\\Omega}$: $R = 6.9\\ \\mathrm{k\\Omega}$. $R_3 = 1\\ \\mathrm{M\\Omega}$.\n\n## Theory and simulation\n- VEGO M1: theory 6.9 kΩ, simulated **6.9 kΩ**\n- VEGO M2: theory 1 MΩ, simulated **1 MΩ**\n\nVEGO picks Ω, kΩ or MΩ automatically. Measure resistance only with the circuit unpowered: on a live circuit VEGO shows dashes and a warning.",
+    "body": "## Objective\nMeasure resistance with VEGO and confirm that series resistances add.\n\n## Principle\nIn Ω mode VEGO drives a small known current through the part and shows $R = V / I$. The circuit must be unpowered: any other source would falsify the reading. Resistors in series add:\n\n$$R = \\frac{V}{I} \\qquad R_{total} = R_1 + R_2$$\n\n## Substitution\n$$R_{total} = 4.7\\ \\mathrm{k\\Omega} + 2.2\\ \\mathrm{k\\Omega} = 6.9\\ \\mathrm{k\\Omega} \\qquad R_3 = 1\\ \\mathrm{M\\Omega}$$\n\n## Theory and simulation\n- M1 across R1 + R2: theory 6.9 kΩ, shows **6.9 kΩ**\n- M2 across R3: theory 1 MΩ, shows **1 MΩ** (VEGO picks the kΩ / MΩ range by itself)\n\n## Experiment\n1. There is no supply on the board: an ohmmeter must only measure unpowered parts.\n2. VEGO M1 (Ω) is connected across R1 (4.7 kΩ) and R2 (2.2 kΩ) in series. VEGO M2 (Ω) is across R3 (1 MΩ).\n3. Press Run: M1 reads 6.9 kΩ (series resistances add) and M2 reads 1 MΩ.\n4. Move M1’s red lead to the R1–R2 junction and run again: it reads only R1, 4.7 kΩ.\n\n## Measuring with EIM instruments\n- On the bench, remove a part from the circuit (or switch the supply off) before you measure its resistance.\n- Do not hold both resistor leads with your fingers: your body resistance is in parallel with the resistor, which matters at 1 MΩ.\n\n## Model limitations\n- VEGO is an ideal meter: in V mode it draws no current and in mA mode it has no burden voltage. It shows four digits, as the real meter does.\n- The resistors are exact. A real 4.7 kΩ ±5 % resistor can read anywhere from 4.47 to 4.94 kΩ.",
     "guide": [
       {
         "text": "Press {run} to simulate. The DC operating point is solved and every probe tag shows its reading.",
@@ -487,8 +667,9 @@
       }
     ],
     "tryIt": [
-      "Delete one lead of M2: VEGO shows OL (open circuit).",
-      "Change R3 to 22Meg."
+      "Set R2 to 4.7k: M1 shows 9.4 kΩ.",
+      "Add a 1k resistor across R3: M2 now reads about 999 Ω, the parallel combination.",
+      "Set M2 to V mode: it reads 0 V, because nothing in this circuit is powered."
     ]
   }
 }

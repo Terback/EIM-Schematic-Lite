@@ -2,7 +2,7 @@
   "format": "schematic-lite",
   "version": 1,
   "app": "EIM Schematic Lite",
-  "savedAt": "2026-12-19T09:34:52.255Z",
+  "savedAt": "2026-12-22T03:31:40.513Z",
   "settings": {
     "theme": "monochrome",
     "gridSize": 10,
@@ -11,20 +11,100 @@
     "gridStyle": "dots",
     "gridOpacity": 1
   },
-  "symbols": {},
+  "symbols": {
+    "eim-mego": {
+      "id": "eim-mego",
+      "name": "MEGO",
+      "category": "Instruments",
+      "refPrefix": "U",
+      "defaultValue": "MEGO",
+      "body": "<g fill=\"#000\" stroke=\"none\" stroke-width=\"1\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\"><g transform=\"matrix(0.4 0 0 0.4 -164.8 -162.64)\"><path fill=\"white\" stroke=\"black\" stroke-width=\"5\" d=\"M104 143.3L686 143.8Q729.5 144 729.3 182L726.8 616Q727 656 686 656.2L111 657Q94 657 81 643Q70 630 70.5 610L72.8 178Q72 143 104 143.3Z\"/><path fill=\"#4c4c4c\" stroke=\"black\" stroke-width=\"3\" d=\"M186.5 205.5H386.5V331.5H186.5Z\"/><path d=\"M464 214H544V222H464ZM464 228H488V236H464ZM494 228H514V236H494ZM520 228H544V236H520ZM465 243H479L503 302L527 243H541L509.5 319H496.5Z\"/><g stroke=\"black\" stroke-width=\"2\"><circle cx=\"163\" cy=\"510\" r=\"31\" fill=\"#888\"/><circle cx=\"163\" cy=\"510.5\" r=\"26.8\" fill=\"white\"/><rect x=\"348\" y=\"496\" width=\"321\" height=\"79\" rx=\"10\" fill=\"none\" transform=\"rotate(.3 508 535)\"/></g><g fill=\"#232323\" fill-rule=\"evenodd\"><path id=\"O\" d=\"M106 563.8H119Q122.7 563.8 122.7 567.5V580.3Q122.7 584 119 584H106Q102.5 584 102.5 580.3V567.5Q102.5 563.8 106 563.8ZM106.3 567.6V580.2H118.9V567.6Z\"/><use href=\"#O\" x=\"61\"/><use href=\"#O\" x=\"430.5\" y=\"-22\"/><path d=\"M125.5 584V563.8H129.5L142 578V563.8H145.8V584H142L129.3 569.7V584ZM147.8 584V579.5L161.7 563.8V568.4ZM186.5 584V563.8H205.2V567.6H190.3V572H202.7V575.8H190.3V584ZM206.8 584V563.8H225.5V567.6H210.6V572H223V575.8H210.6V584Z\"/><path d=\"M462.5 562V541.8H466.5L473.8 550.5L481.2 541.8H485V562H481.2V547.8L473.8 556.4L466.3 547.8V562ZM488 562V541.8H506.8V545.6H491.8V550H504.5V553.8H491.8V558.2H506.8V562ZM526.2 548V545.6H513.5V558.2H526.2V554.6H521.8V550.8H530V558.3Q530 562 526.3 562H513.4Q509.7 562 509.7 558.3V545.5Q509.7 541.8 513.4 541.8H526.3Q530 541.8 530 545.5V548Z\"/></g><g stroke=\"#232323\" fill=\"none\" stroke-width=\"2.3\" stroke-linejoin=\"round\"><path id=\"P\" d=\"M367.4 527V512.4H379Q381 512.4 381 514.3V518Q381 520 379 520H367.4\"/><rect id=\"o\" x=\"384.5\" y=\"515.3\" width=\"10.7\" height=\"10.5\" rx=\"1.6\"/><path id=\"r\" d=\"M399.6 527V517Q399.6 515.3 401.4 515.3H408\"/><path d=\"M411 510V524Q411 525.8 413 525.8H417.4M411 515.3H417.4M419.3 515.3H429Q430.8 515.3 430.8 517V525.8H421.8Q420 525.8 420 524V522Q420 520.4 421.8 520.4H431M435.4 510V525.8H444.4Q446.2 525.8 446.2 524V517Q446.2 515.3 444.4 515.3H435.4M450.3 510V524Q450.3 525.8 452 525.8H454\"/><path id=\"e\" d=\"M468 525.8H458.5Q456.7 525.8 456.7 524V517Q456.7 515.3 458.5 515.3H465.4Q467.2 515.3 467.2 517V520.6H456.7\"/><g><use href=\"#P\" x=\"111\"/><use href=\"#o\" x=\"111\"/><use href=\"#e\" x=\"77.5\"/><use href=\"#r\" x=\"150.4\"/></g><path d=\"M510 514.3L515 526L520.3 515L525.5 526L530.5 514.3M580.5 515V514.2Q580.5 512.4 578.6 512.4H569Q567 512.4 567 514.4V517Q567 519 569 519H578.6Q580.5 519 580.5 521V524Q580.5 525.8 578.6 525.8H569Q567 525.8 567 524V523M585 514.2V524Q585 525.8 587 525.8H595.7V514.2M630 510V524Q630 525.8 632 525.8H634M636.2 514.2V524Q636.2 525.8 638 525.8H647M647 514.2V529Q647 530.8 645 530.8H637.3\"/><path id=\"p\" d=\"M600.4 532V515.3H609.2Q611 515.3 611 517V524Q611 525.8 609.2 525.8H600.4\"/><use href=\"#p\" x=\"14.7\"/></g></g></g>",
+      "pins": [
+        {
+          "id": "terminal-1",
+          "x": 90,
+          "y": 100,
+          "name": "Terminal 1 (+, red)"
+        },
+        {
+          "id": "terminal-2",
+          "x": 80,
+          "y": 100,
+          "name": "Terminal 2 (GND, black)"
+        },
+        {
+          "id": "terminal-3",
+          "x": -90,
+          "y": 100,
+          "name": "Terminal 3 (+, red)"
+        },
+        {
+          "id": "terminal-4",
+          "x": -100,
+          "y": 100,
+          "name": "Terminal 4 (GND, black)"
+        }
+      ],
+      "bounds": {
+        "x": -137.8,
+        "y": -106.44,
+        "w": 265.8,
+        "h": 210.74
+      },
+      "refPos": {
+        "x": -4.9,
+        "y": -116.44
+      },
+      "valuePos": {
+        "x": -4.9,
+        "y": 114.3
+      },
+      "texts": [],
+      "keywords": [
+        "MEGO",
+        "EIM",
+        "power supply",
+        "DC power supply",
+        "portable power supply",
+        "voltage source",
+        "instrument"
+      ],
+      "kind": "svg",
+      "hideValue": true,
+      "instrument": {
+        "type": "mego",
+        "display": {
+          "x": -89.6,
+          "y": -79.84,
+          "w": 78.8,
+          "h": 49.2
+        },
+        "terminals": "<circle cx=\"90\" cy=\"100\" r=\"3.5\" fill=\"#dc2626\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"80\" cy=\"100\" r=\"3.5\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-90\" cy=\"100\" r=\"3.5\" fill=\"#dc2626\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-100\" cy=\"100\" r=\"3.5\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/>"
+      },
+      "representation": "illustration",
+      "description": "EIM MEGO portable DC power supply (product illustration) with two red (+) / black (GND) terminal pairs on its bottom edge. Turned 90° counter-clockwise, the terminals read red, black, red, black from top to bottom and the pairs match a breadboard’s two power-rail pairs. The output voltage shown on its display is set per instance and is illustrative only.",
+      "manufacturer": "EIM Technology",
+      "product": "MEGO",
+      "family": "EIM Instruments",
+      "version": "1.0"
+    }
+  },
   "components": [
     {
-      "id": "s:c-V1-1",
-      "symbolId": "vsource_dc",
-      "name": "DC Voltage Source",
-      "ref": "V1",
-      "value": "9V",
-      "x": 100,
-      "y": 250,
+      "id": "s:c-U1-1",
+      "symbolId": "eim-mego",
+      "name": "MEGO",
+      "ref": "U1",
+      "value": "MEGO",
+      "x": 200,
+      "y": 200,
       "rotation": 0,
       "mirror": false,
       "showRef": true,
-      "showValue": true
+      "showValue": false,
+      "config": {
+        "outputVoltage": 9
+      }
     },
     {
       "id": "s:c-R1-2",
@@ -32,8 +112,8 @@
       "name": "Resistor (US)",
       "ref": "R1",
       "value": "10k",
-      "x": 220,
-      "y": 160,
+      "x": 450,
+      "y": 200,
       "rotation": 270,
       "mirror": false,
       "showRef": true,
@@ -45,8 +125,8 @@
       "name": "Resistor (US)",
       "ref": "R2",
       "value": "10k",
-      "x": 220,
-      "y": 280,
+      "x": 450,
+      "y": 300,
       "rotation": 270,
       "mirror": false,
       "showRef": true,
@@ -58,8 +138,8 @@
       "name": "Resistor (US)",
       "ref": "RL1",
       "value": "1k",
-      "x": 300,
-      "y": 280,
+      "x": 530,
+      "y": 300,
       "rotation": 270,
       "mirror": false,
       "showRef": true,
@@ -71,8 +151,8 @@
       "name": "Resistor (US)",
       "ref": "R3",
       "value": "10k",
-      "x": 440,
-      "y": 160,
+      "x": 650,
+      "y": 200,
       "rotation": 270,
       "mirror": false,
       "showRef": true,
@@ -84,21 +164,21 @@
       "name": "Resistor (US)",
       "ref": "R4",
       "value": "10k",
-      "x": 440,
-      "y": 280,
+      "x": 650,
+      "y": 300,
       "rotation": 270,
       "mirror": false,
       "showRef": true,
       "showValue": true
     },
     {
-      "id": "s:c-U1-7",
-      "symbolId": "opamp_supply",
-      "name": "Op-Amp (with supply pins)",
-      "ref": "U1",
+      "id": "s:c-U2-7",
+      "symbolId": "lm358_a",
+      "name": "LM358 Dual Op-Amp (amplifier A)",
+      "ref": "U2",
       "value": "LM358",
-      "x": 560,
-      "y": 230,
+      "x": 740,
+      "y": 260,
       "rotation": 0,
       "mirror": false,
       "showRef": true,
@@ -110,8 +190,8 @@
       "name": "Resistor (US)",
       "ref": "RL2",
       "value": "1k",
-      "x": 680,
-      "y": 280,
+      "x": 840,
+      "y": 320,
       "rotation": 270,
       "mirror": false,
       "showRef": true,
@@ -123,8 +203,8 @@
       "name": "GND",
       "ref": "#PWR9",
       "value": "GND",
-      "x": 100,
-      "y": 300,
+      "x": 280,
+      "y": 320,
       "rotation": 0,
       "mirror": false,
       "showRef": false,
@@ -136,8 +216,8 @@
       "name": "GND",
       "ref": "#PWR10",
       "value": "GND",
-      "x": 220,
-      "y": 330,
+      "x": 450,
+      "y": 350,
       "rotation": 0,
       "mirror": false,
       "showRef": false,
@@ -149,8 +229,8 @@
       "name": "GND",
       "ref": "#PWR11",
       "value": "GND",
-      "x": 300,
-      "y": 330,
+      "x": 530,
+      "y": 350,
       "rotation": 0,
       "mirror": false,
       "showRef": false,
@@ -162,8 +242,8 @@
       "name": "GND",
       "ref": "#PWR12",
       "value": "GND",
-      "x": 440,
-      "y": 330,
+      "x": 650,
+      "y": 350,
       "rotation": 0,
       "mirror": false,
       "showRef": false,
@@ -175,8 +255,8 @@
       "name": "GND",
       "ref": "#PWR13",
       "value": "GND",
-      "x": 680,
-      "y": 330,
+      "x": 740,
+      "y": 310,
       "rotation": 0,
       "mirror": false,
       "showRef": false,
@@ -188,97 +268,176 @@
       "name": "GND",
       "ref": "#PWR14",
       "value": "GND",
-      "x": 560,
-      "y": 280,
+      "x": 840,
+      "y": 370,
       "rotation": 0,
       "mirror": false,
       "showRef": false,
       "showValue": false
+    },
+    {
+      "id": "bb:c-BB1-1",
+      "symbolId": "bb-half-400",
+      "name": "Half-size Breadboard (400 holes)",
+      "ref": "BB1",
+      "value": "400 holes",
+      "x": 1390,
+      "y": 210,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "bb:c-U1-2",
+      "symbolId": "eim-mego",
+      "name": "MEGO",
+      "ref": "U1",
+      "value": "MEGO",
+      "x": 1160,
+      "y": 210,
+      "rotation": 90,
+      "mirror": false,
+      "showRef": true,
+      "showValue": false,
+      "config": {
+        "outputVoltage": 9
+      },
+      "mount": {
+        "board": "bb:c-BB1-1",
+        "hole": "TN2"
+      }
+    },
+    {
+      "id": "bb:c-R1-3",
+      "symbolId": "bb-resistor",
+      "name": "Axial Resistor (physical)",
+      "ref": "R1",
+      "value": "10k",
+      "x": 1340,
+      "y": 280,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "bb:c-BB1-1",
+        "hole": "B10"
+      }
+    },
+    {
+      "id": "bb:c-R2-4",
+      "symbolId": "bb-resistor",
+      "name": "Axial Resistor (physical)",
+      "ref": "R2",
+      "value": "10k",
+      "x": 1360,
+      "y": 240,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "bb:c-BB1-1",
+        "hole": "D10"
+      }
+    },
+    {
+      "id": "bb:c-RL1-5",
+      "symbolId": "bb-resistor",
+      "name": "Axial Resistor (physical)",
+      "ref": "RL1",
+      "value": "1k",
+      "x": 1320,
+      "y": 250,
+      "rotation": 180,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "bb:c-BB1-1",
+        "hole": "C10"
+      }
+    },
+    {
+      "id": "bb:c-U2-6",
+      "symbolId": "bb-lm358",
+      "name": "LM358 Dual Op-Amp (DIP-8, physical)",
+      "ref": "U2",
+      "value": "LM358",
+      "x": 1440,
+      "y": 230,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "bb:c-BB1-1",
+        "hole": "E20"
+      }
+    },
+    {
+      "id": "bb:c-R3-7",
+      "symbolId": "bb-resistor",
+      "name": "Axial Resistor (physical)",
+      "ref": "R3",
+      "value": "10k",
+      "x": 1460,
+      "y": 280,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "bb:c-BB1-1",
+        "hole": "B22"
+      }
+    },
+    {
+      "id": "bb:c-R4-8",
+      "symbolId": "bb-resistor",
+      "name": "Axial Resistor (physical)",
+      "ref": "R4",
+      "value": "10k",
+      "x": 1480,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "bb:c-BB1-1",
+        "hole": "C22"
+      }
+    },
+    {
+      "id": "bb:c-RL2-9",
+      "symbolId": "bb-resistor",
+      "name": "Axial Resistor (physical)",
+      "ref": "RL2",
+      "value": "1k",
+      "x": 1440,
+      "y": 290,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "bb:c-BB1-1",
+        "hole": "A20"
+      }
     }
   ],
   "wires": [
     {
-      "id": "s:w_mxu80x1p7fbi7e0",
+      "id": "s:w1",
       "a": {
-        "x": 100,
-        "y": 220
+        "x": 450,
+        "y": 230
       },
       "b": {
-        "x": 100,
-        "y": 100
-      },
-      "attach": {
-        "a": {
-          "component": "s:c-V1-1",
-          "pin": "+"
-        }
-      }
-    },
-    {
-      "id": "s:w_mxu80x1po8svue1",
-      "a": {
-        "x": 100,
-        "y": 100
-      },
-      "b": {
-        "x": 220,
-        "y": 100
-      }
-    },
-    {
-      "id": "s:w_mxu80x1pv4976e4",
-      "a": {
-        "x": 220,
-        "y": 100
-      },
-      "b": {
-        "x": 440,
-        "y": 100
-      }
-    },
-    {
-      "id": "s:w_mxu80x1pf87aoe2",
-      "a": {
-        "x": 440,
-        "y": 100
-      },
-      "b": {
-        "x": 440,
-        "y": 130
-      },
-      "attach": {
-        "b": {
-          "component": "s:c-R3-5",
-          "pin": "1"
-        }
-      }
-    },
-    {
-      "id": "s:w_mxu80x1pthoehe3",
-      "a": {
-        "x": 220,
-        "y": 130
-      },
-      "b": {
-        "x": 220,
-        "y": 100
-      },
-      "attach": {
-        "a": {
-          "component": "s:c-R1-2",
-          "pin": "1"
-        }
-      }
-    },
-    {
-      "id": "s:w_mxu80x1p81rjre5",
-      "a": {
-        "x": 220,
-        "y": 190
-      },
-      "b": {
-        "x": 220,
-        "y": 220
+        "x": 450,
+        "y": 250
       },
       "attach": {
         "a": {
@@ -288,14 +447,14 @@
       }
     },
     {
-      "id": "s:w_mxu80x1piho63e8",
+      "id": "s:w2",
       "a": {
-        "x": 220,
-        "y": 220
+        "x": 450,
+        "y": 250
       },
       "b": {
-        "x": 220,
-        "y": 250
+        "x": 450,
+        "y": 270
       },
       "attach": {
         "b": {
@@ -305,25 +464,25 @@
       }
     },
     {
-      "id": "s:w_mxu80x1pt2ulme6",
+      "id": "s:w3",
       "a": {
-        "x": 220,
-        "y": 220
+        "x": 450,
+        "y": 250
       },
       "b": {
-        "x": 300,
-        "y": 220
+        "x": 530,
+        "y": 250
       }
     },
     {
-      "id": "s:w_mxu80x1pk2qwge7",
+      "id": "s:w4",
       "a": {
-        "x": 300,
-        "y": 220
+        "x": 530,
+        "y": 250
       },
       "b": {
-        "x": 300,
-        "y": 250
+        "x": 530,
+        "y": 270
       },
       "attach": {
         "b": {
@@ -333,33 +492,20 @@
       }
     },
     {
-      "id": "s:w_mxu80x1pnjxy5e9",
+      "id": "s:w5",
       "a": {
-        "x": 440,
-        "y": 190
+        "x": 650,
+        "y": 230
       },
       "b": {
-        "x": 440,
-        "y": 240
+        "x": 650,
+        "y": 270
       },
       "attach": {
         "a": {
           "component": "s:c-R3-5",
           "pin": "2"
-        }
-      }
-    },
-    {
-      "id": "s:w_mxu80x1pctmjbeb",
-      "a": {
-        "x": 440,
-        "y": 240
-      },
-      "b": {
-        "x": 440,
-        "y": 250
-      },
-      "attach": {
+        },
         "b": {
           "component": "s:c-R4-6",
           "pin": "1"
@@ -367,59 +513,63 @@
       }
     },
     {
-      "id": "s:w_mxu80x1pfe494ea",
+      "id": "s:w6",
       "a": {
-        "x": 440,
-        "y": 240
+        "x": 650,
+        "y": 270
       },
       "b": {
-        "x": 520,
-        "y": 240
+        "x": 700,
+        "y": 270
       },
       "attach": {
+        "a": {
+          "component": "s:c-R4-6",
+          "pin": "1"
+        },
         "b": {
-          "component": "s:c-U1-7",
+          "component": "s:c-U2-7",
           "pin": "3"
         }
       }
     },
     {
-      "id": "s:w_mxu80x1p8arydec",
+      "id": "s:w7",
       "a": {
-        "x": 600,
-        "y": 230
+        "x": 780,
+        "y": 260
       },
       "b": {
-        "x": 620,
-        "y": 230
+        "x": 810,
+        "y": 260
       },
       "attach": {
         "a": {
-          "component": "s:c-U1-7",
+          "component": "s:c-U2-7",
           "pin": "1"
         }
       }
     },
     {
-      "id": "s:w_mxu80x1q7u0hqei",
+      "id": "s:w8",
       "a": {
-        "x": 620,
-        "y": 230
+        "x": 810,
+        "y": 260
       },
       "b": {
-        "x": 680,
-        "y": 230
+        "x": 840,
+        "y": 260
       }
     },
     {
-      "id": "s:w_mxu80x1p8rho6ed",
+      "id": "s:w9",
       "a": {
-        "x": 680,
-        "y": 230
+        "x": 840,
+        "y": 260
       },
       "b": {
-        "x": 680,
-        "y": 250
+        "x": 840,
+        "y": 290
       },
       "attach": {
         "b": {
@@ -429,86 +579,137 @@
       }
     },
     {
-      "id": "s:w_mxu80x1p9fj3ree",
+      "id": "s:w10",
       "a": {
-        "x": 520,
-        "y": 220
+        "x": 810,
+        "y": 260
       },
       "b": {
-        "x": 500,
-        "y": 220
+        "x": 810,
+        "y": 170
+      }
+    },
+    {
+      "id": "s:w11",
+      "a": {
+        "x": 810,
+        "y": 170
+      },
+      "b": {
+        "x": 690,
+        "y": 170
+      }
+    },
+    {
+      "id": "s:w12",
+      "a": {
+        "x": 690,
+        "y": 170
+      },
+      "b": {
+        "x": 690,
+        "y": 250
+      }
+    },
+    {
+      "id": "s:w13",
+      "a": {
+        "x": 690,
+        "y": 250
+      },
+      "b": {
+        "x": 700,
+        "y": 250
       },
       "attach": {
-        "a": {
-          "component": "s:c-U1-7",
+        "b": {
+          "component": "s:c-U2-7",
           "pin": "2"
         }
       }
     },
     {
-      "id": "s:w_mxu80x1paivc8ef",
+      "id": "s:w14",
       "a": {
-        "x": 500,
-        "y": 220
+        "x": 290,
+        "y": 300
       },
       "b": {
-        "x": 500,
-        "y": 170
-      }
-    },
-    {
-      "id": "s:w_mxu80x1pae0oaeg",
-      "a": {
-        "x": 500,
-        "y": 170
-      },
-      "b": {
-        "x": 620,
-        "y": 170
-      }
-    },
-    {
-      "id": "s:w_mxu80x1pxelrbeh",
-      "a": {
-        "x": 620,
-        "y": 170
-      },
-      "b": {
-        "x": 620,
-        "y": 230
-      }
-    },
-    {
-      "id": "s:w_mxu80x1q7429iej",
-      "a": {
-        "x": 560,
-        "y": 200
-      },
-      "b": {
-        "x": 560,
-        "y": 190
+        "x": 290,
+        "y": 320
       },
       "attach": {
         "a": {
-          "component": "s:c-U1-7",
+          "component": "s:c-U1-1",
+          "pin": "terminal-1"
+        }
+      }
+    },
+    {
+      "id": "s:w15",
+      "a": {
+        "x": 450,
+        "y": 170
+      },
+      "b": {
+        "x": 450,
+        "y": 150
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-R1-2",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w16",
+      "a": {
+        "x": 650,
+        "y": 170
+      },
+      "b": {
+        "x": 650,
+        "y": 150
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-R3-5",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w17",
+      "a": {
+        "x": 740,
+        "y": 230
+      },
+      "b": {
+        "x": 740,
+        "y": 210
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-U2-7",
           "pin": "8"
         }
       }
     },
     {
-      "id": "s:w_mxu80x1q854y4ek",
+      "id": "s:w18",
       "a": {
-        "x": 100,
-        "y": 280
+        "x": 280,
+        "y": 300
       },
       "b": {
-        "x": 100,
-        "y": 300
+        "x": 280,
+        "y": 320
       },
       "attach": {
         "a": {
-          "component": "s:c-V1-1",
-          "pin": "-"
+          "component": "s:c-U1-1",
+          "pin": "terminal-2"
         },
         "b": {
           "component": "s:c-PWR9-9",
@@ -517,14 +718,14 @@
       }
     },
     {
-      "id": "s:w_mxu80x1q0tauoem",
+      "id": "s:w19",
       "a": {
-        "x": 220,
-        "y": 310
+        "x": 450,
+        "y": 330
       },
       "b": {
-        "x": 220,
-        "y": 330
+        "x": 450,
+        "y": 350
       },
       "attach": {
         "a": {
@@ -538,14 +739,14 @@
       }
     },
     {
-      "id": "s:w_mxu80x1qaoc6reo",
+      "id": "s:w20",
       "a": {
-        "x": 300,
-        "y": 310
+        "x": 530,
+        "y": 330
       },
       "b": {
-        "x": 300,
-        "y": 330
+        "x": 530,
+        "y": 350
       },
       "attach": {
         "a": {
@@ -559,14 +760,14 @@
       }
     },
     {
-      "id": "s:w_mxu80x1q66ks2eq",
+      "id": "s:w21",
       "a": {
-        "x": 440,
-        "y": 310
+        "x": 650,
+        "y": 330
       },
       "b": {
-        "x": 440,
-        "y": 330
+        "x": 650,
+        "y": 350
       },
       "attach": {
         "a": {
@@ -580,19 +781,19 @@
       }
     },
     {
-      "id": "s:w_mxu80x1qspymbes",
+      "id": "s:w22",
       "a": {
-        "x": 680,
-        "y": 310
+        "x": 740,
+        "y": 290
       },
       "b": {
-        "x": 680,
-        "y": 330
+        "x": 740,
+        "y": 310
       },
       "attach": {
         "a": {
-          "component": "s:c-RL2-8",
-          "pin": "2"
+          "component": "s:c-U2-7",
+          "pin": "4"
         },
         "b": {
           "component": "s:c-PWR13-13",
@@ -601,23 +802,203 @@
       }
     },
     {
-      "id": "s:w_mxu80x1qhck6teu",
+      "id": "s:w23",
       "a": {
-        "x": 560,
-        "y": 260
+        "x": 840,
+        "y": 350
       },
       "b": {
-        "x": 560,
-        "y": 280
+        "x": 840,
+        "y": 370
       },
       "attach": {
         "a": {
-          "component": "s:c-U1-7",
-          "pin": "4"
+          "component": "s:c-RL2-8",
+          "pin": "2"
         },
         "b": {
           "component": "s:c-PWR14-14",
           "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "bb:w1",
+      "a": {
+        "x": 1300,
+        "y": 270
+      },
+      "b": {
+        "x": 1300,
+        "y": 310
+      },
+      "color": "#111111",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 1300,
+          "y": 290
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-BB1-1",
+          "pin": "A6"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "BP6"
+        }
+      }
+    },
+    {
+      "id": "bb:w2",
+      "a": {
+        "x": 1380,
+        "y": 270
+      },
+      "b": {
+        "x": 1380,
+        "y": 310
+      },
+      "color": "#111111",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 1380,
+          "y": 290
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-BB1-1",
+          "pin": "A14"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "BP14"
+        }
+      }
+    },
+    {
+      "id": "bb:w3",
+      "a": {
+        "x": 1440,
+        "y": 240
+      },
+      "b": {
+        "x": 1450,
+        "y": 240
+      },
+      "color": "#16a34a",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 1445,
+          "y": 240
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-BB1-1",
+          "pin": "D20"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "D21"
+        }
+      }
+    },
+    {
+      "id": "bb:w4",
+      "a": {
+        "x": 1470,
+        "y": 260
+      },
+      "b": {
+        "x": 1480,
+        "y": 310
+      },
+      "color": "#111111",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 1475,
+          "y": 285
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-BB1-1",
+          "pin": "B23"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "BP24"
+        }
+      }
+    },
+    {
+      "id": "bb:w5",
+      "a": {
+        "x": 1500,
+        "y": 270
+      },
+      "b": {
+        "x": 1500,
+        "y": 310
+      },
+      "color": "#111111",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 1500,
+          "y": 290
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-BB1-1",
+          "pin": "A26"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "BP26"
+        }
+      }
+    },
+    {
+      "id": "bb:w6",
+      "a": {
+        "x": 1440,
+        "y": 160
+      },
+      "b": {
+        "x": 1440,
+        "y": 120
+      },
+      "color": "#dc2626",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 1440,
+          "y": 140
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-BB1-1",
+          "pin": "J20"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "TN20"
         }
       }
     }
@@ -627,8 +1008,8 @@
     {
       "id": "s:t1",
       "kind": "label",
-      "x": 100,
-      "y": 100,
+      "x": 290,
+      "y": 320,
       "text": "+9V",
       "size": 10,
       "rotation": 0
@@ -636,8 +1017,26 @@
     {
       "id": "s:t2",
       "kind": "label",
-      "x": 560,
-      "y": 190,
+      "x": 450,
+      "y": 150,
+      "text": "+9V",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "s:t3",
+      "kind": "label",
+      "x": 650,
+      "y": 150,
+      "text": "+9V",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "s:t4",
+      "kind": "label",
+      "x": 740,
+      "y": 210,
       "text": "+9V",
       "size": 10,
       "rotation": 0
@@ -651,15 +1050,15 @@
       "component": "s:c-R2-3",
       "pin": "1",
       "label": "V direct",
-      "color": "#dc2626"
+      "color": "#2563eb"
     },
     {
       "id": "s:probe-2",
       "kind": "voltage",
-      "component": "s:c-U1-7",
+      "component": "s:c-U2-7",
       "pin": "1",
       "label": "V buffered",
-      "color": "#2563eb"
+      "color": "#dc2626"
     },
     {
       "id": "s:probe-3",
@@ -667,11 +1066,46 @@
       "component": "s:c-RL2-8",
       "label": "I(RL2)",
       "color": "#16a34a"
+    },
+    {
+      "id": "bb:probe-1",
+      "kind": "voltage",
+      "component": "bb:c-R2-4",
+      "pin": "1",
+      "label": "V direct",
+      "color": "#2563eb",
+      "tagOffset": {
+        "x": 0,
+        "y": -60
+      }
+    },
+    {
+      "id": "bb:probe-2",
+      "kind": "voltage",
+      "component": "bb:c-U2-6",
+      "pin": "1",
+      "label": "V buffered",
+      "color": "#dc2626",
+      "tagOffset": {
+        "x": 0,
+        "y": -30
+      }
+    },
+    {
+      "id": "bb:probe-3",
+      "kind": "current",
+      "component": "bb:c-RL2-9",
+      "label": "I(RL2)",
+      "color": "#16a34a",
+      "tagOffset": {
+        "x": 30,
+        "y": -50
+      }
     }
   ],
   "explanation": {
     "title": "Voltage Follower",
-    "body": "## Objective\nSee why a buffer is needed to drive a load from a voltage divider.\n\n## Principle\nA loaded divider drops because the load is in parallel with the lower resistor. A voltage follower ($V_{out} = V_{in}$) takes no input current and drives the load itself.\n\n$$V_{direct} = V_S\\,\\frac{R_2 \\parallel R_L}{R_1 + R_2 \\parallel R_L}$$\n\n## Substitution\n$V_S = 9\\ \\mathrm{V}$, $R_1 = R_2 = 10\\ \\mathrm{k\\Omega}$, $R_L = 1\\ \\mathrm{k\\Omega}$: $R_2 \\parallel R_L = 909.1\\ \\Omega$.\n\n$$V_{direct} = 9\\ \\mathrm{V} \\cdot \\frac{909.1}{10909.1} = 0.750\\ \\mathrm{V}$$\n\n$$V_{buffered} = 4.500\\ \\mathrm{V}$$\n\n$$I(R_{L2}) = \\frac{4.5\\ \\mathrm{V}}{1\\ \\mathrm{k\\Omega}} = 4.500\\ \\mathrm{mA}$$\n\n## Theory and simulation\n- Divider with load: theory 750.0 mV, simulated **750.0 mV**\n- Follower output: theory 4.500 V, simulated **4.500 V**\n- $I(R_{L2})$: theory 4.500 mA, simulated **4.500 mA**",
+    "body": "## Objective\nSee why a high-resistance source needs a buffer before it can drive a load.\n\n## Principle\nA loaded divider gives the voltage of $R_2$ in parallel with the load. A voltage follower copies its input to its output ($V_{out} = V_{in}$) while drawing almost no input current, and the load current comes from the op-amp supply:\n\n$$V_{direct} = V_S \\frac{R_2 \\parallel R_L}{R_1 + R_2 \\parallel R_L} \\qquad V_{buffered} = V_S \\frac{R_4}{R_3 + R_4}$$\n\n## Substitution\n$V_S = 9\\ \\mathrm{V}$, all divider resistors 10 kΩ, $R_L = 1\\ \\mathrm{k\\Omega}$, so $R_2 \\parallel R_L = 909.1\\ \\Omega$:\n\n$$V_{direct} = 9\\ \\mathrm{V} \\cdot \\frac{909.1}{10\\,909.1} = 0.750\\ \\mathrm{V} \\qquad V_{buffered} = 4.500\\ \\mathrm{V} \\qquad I(R_{L2}) = \\frac{4.5\\ \\mathrm{V}}{1\\ \\mathrm{k\\Omega}} = 4.500\\ \\mathrm{mA}$$\n\n## Theory and simulation\n- V direct: theory 0.750 V, simulated **750.0 mV**\n- V buffered: theory 4.500 V, simulated **4.500 V**\n- $I(R_{L2})$: theory 4.500 mA, simulated **4.500 mA**, far more than the 0.45 mA flowing in the divider\n\n## Experiment\n1. MEGO (9 V) is seated on the rails. On the left, a 10k / 10k divider (R1, R2) is loaded directly by RL1 (1 kΩ). On the right, an identical divider (R3, R4) feeds an LM358 follower that drives RL2 (1 kΩ).\n2. Press Run. V direct falls to 750.0 mV, because RL1 in parallel with R2 is only 909 Ω.\n3. V buffered stays at 4.500 V, and I(RL2) = 4.500 mA comes from the op-amp output, not through the divider.\n4. Remove RL1 and run again: V direct returns to 4.5 V.\n\n## Measuring with EIM instruments\n- VEGO in V mode at both divider midpoints, then at the op-amp output (pin 1).\n- MEGO shows the total current: 6.12 mA in the schematic and 6.47 mA on the breadboard. The breadboard LM358 package also powers its unused second amplifier.\n\n## Model limitations\n- MEGO is modelled as an ideal voltage source: no ripple, regulation error or current limit is simulated.\n- The LM358 is an idealised model from typical datasheet values: no offset voltage, bias current or noise.\n- The LM358 output reaches only VCC − 1.5 V (7.5 V here), so the follower works only for inputs below 7.5 V.",
     "guide": [
       {
         "text": "Press {run} to simulate. The DC operating point is solved and every probe tag shows its reading.",
@@ -727,8 +1161,9 @@
       }
     ],
     "tryIt": [
-      "Delete RL1: the direct divider returns to 4.5 V.",
-      "Change R4 to 100k: the input is 8.2 V, above what the LM358 output can reach on 9 V, and the output stops near 7.4 V."
+      "Set RL1 to 100k: the direct divider barely sags (4.28 V).",
+      "Set MEGO to 12 V: the buffered output follows to 6 V.",
+      "Set R4 to 47k: the buffered output would be 7.4 V, close to the LM358 limit of VCC − 1.5 V."
     ]
   }
 }
