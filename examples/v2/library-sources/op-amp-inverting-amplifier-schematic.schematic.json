@@ -903,7 +903,7 @@
       "label": "Vin",
       "color": "#2563eb",
       "tagOffset": {
-        "x": 0,
+        "x": -20,
         "y": -20
       }
     },
@@ -927,7 +927,7 @@
       "label": "Vout",
       "color": "#16a34a",
       "tagOffset": {
-        "x": 0,
+        "x": 20,
         "y": -10
       }
     }

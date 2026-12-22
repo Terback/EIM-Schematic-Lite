@@ -530,7 +530,11 @@
       "kind": "current",
       "component": "c-L1-3",
       "label": "I(L1)",
-      "color": "#16a34a"
+      "color": "#16a34a",
+      "tagOffset": {
+        "x": 0,
+        "y": -50
+      }
     }
   ],
   "simSetup": {

@@ -179,7 +179,7 @@
       "symbolId": "bb-half-400",
       "name": "Half-size Breadboard (400 holes)",
       "ref": "BB1",
-      "value": "",
+      "value": "400 holes",
       "x": 1260,
       "y": 210,
       "rotation": 0,
@@ -213,15 +213,15 @@
       "name": "Axial Resistor (physical)",
       "ref": "R1",
       "value": "220",
-      "x": 1330,
-      "y": 240,
-      "rotation": 0,
+      "x": 1210,
+      "y": 280,
+      "rotation": 90,
       "mirror": false,
       "showRef": false,
       "showValue": false,
       "mount": {
         "board": "bb:c-BB1-1",
-        "hole": "D20"
+        "hole": "BN10"
       }
     },
     {
@@ -230,8 +230,8 @@
       "name": "Trimmer Potentiometer (3-pin)",
       "ref": "RV1",
       "value": "1k",
-      "x": 1360,
-      "y": 250,
+      "x": 1220,
+      "y": 230,
       "rotation": 0,
       "mirror": false,
       "showRef": false,
@@ -241,7 +241,7 @@
       },
       "mount": {
         "board": "bb:c-BB1-1",
-        "hole": "C24"
+        "hole": "E10"
       }
     },
     {
@@ -250,7 +250,7 @@
       "name": "LED 5 mm (physical)",
       "ref": "D1",
       "value": "Red",
-      "x": 1370,
+      "x": 1260,
       "y": 240,
       "rotation": 0,
       "mirror": false,
@@ -258,13 +258,13 @@
       "showValue": false,
       "mount": {
         "board": "bb:c-BB1-1",
-        "hole": "D26"
+        "hole": "D15"
       }
     }
   ],
   "wires": [
     {
-      "id": "s:w_mxu6wr3zvde82h",
+      "id": "s:w_mxu6wr1cz0m2bs7",
       "a": {
         "x": 290,
         "y": 300
@@ -281,7 +281,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr3zkfrkvi",
+      "id": "s:w_mxu6wr1cqq7nks8",
       "a": {
         "x": 290,
         "y": 330
@@ -292,7 +292,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr3zvl1d6j",
+      "id": "s:w_mxu6wr1comz4is9",
       "a": {
         "x": 280,
         "y": 300
@@ -313,7 +313,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr3z0npmlo",
+      "id": "s:w_mxu6wr1c0sbksse",
       "a": {
         "x": 480,
         "y": 100
@@ -330,7 +330,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr3zmyyftp",
+      "id": "s:w_mxu6wr1cqeai3sf",
       "a": {
         "x": 610,
         "y": 100
@@ -347,7 +347,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr3zpmkswq",
+      "id": "s:w_mxu6wr1c43kwusg",
       "a": {
         "x": 680,
         "y": 100
@@ -364,7 +364,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr3zgsbr7r",
+      "id": "s:w_mxu6wr1ckwn76sh",
       "a": {
         "x": 710,
         "y": 180
@@ -381,7 +381,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr3z4ngcws",
+      "id": "s:w_mxu6wr1cw783csi",
       "a": {
         "x": 740,
         "y": 180
@@ -392,7 +392,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr3zf98w3t",
+      "id": "s:w_mxu6wr1cuvn67sj",
       "a": {
         "x": 740,
         "y": 240
@@ -403,7 +403,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr3z6incyu",
+      "id": "s:w_mxu6wr1c4fx8xsk",
       "a": {
         "x": 680,
         "y": 210
@@ -420,7 +420,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr3zkx2m1v",
+      "id": "s:w_mxu6wr1cg3y2psl",
       "a": {
         "x": 680,
         "y": 240
@@ -437,7 +437,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr3zltcokw",
+      "id": "s:w_mxu6wr1cilbqcsm",
       "a": {
         "x": 680,
         "y": 320
@@ -458,73 +458,73 @@
       }
     },
     {
-      "id": "bb:jw-1",
+      "id": "bb:w1",
       "a": {
-        "x": 1310,
-        "y": 300
+        "x": 1220,
+        "y": 240
       },
       "b": {
-        "x": 1310,
-        "y": 270
+        "x": 1230,
+        "y": 240
       },
-      "color": "#dc2626",
+      "color": "#16a34a",
       "style": "jumper",
       "route": "curve",
       "via": [
         {
-          "x": 1298,
-          "y": 285
+          "x": 1225,
+          "y": 240
         }
       ],
       "attach": {
         "a": {
           "component": "bb:c-BB1-1",
-          "pin": "BN20"
+          "pin": "D11"
         },
         "b": {
           "component": "bb:c-BB1-1",
-          "pin": "A20"
+          "pin": "D12"
         }
       }
     },
     {
-      "id": "bb:jw-2",
+      "id": "bb:w2",
       "a": {
-        "x": 1360,
-        "y": 270
+        "x": 1230,
+        "y": 260
       },
       "b": {
-        "x": 1370,
-        "y": 270
+        "x": 1260,
+        "y": 260
       },
-      "color": "#ca8a04",
+      "color": "#16a34a",
       "style": "jumper",
       "route": "curve",
       "via": [
         {
-          "x": 1365,
-          "y": 264
+          "x": 1245,
+          "y": 260
         }
       ],
       "attach": {
         "a": {
           "component": "bb:c-BB1-1",
-          "pin": "A25"
+          "pin": "B12"
         },
         "b": {
           "component": "bb:c-BB1-1",
-          "pin": "A26"
+          "pin": "B15"
         }
       }
     },
     {
-      "id": "bb:jw-3",
+      "id": "bb:w3",
       "a": {
-        "x": 1380,
+        "x": 1270,
         "y": 270
       },
       "b": {
-        "x": 1380,
+        "x": 1270,
         "y": 310
       },
       "color": "#111111",
@@ -532,18 +532,18 @@
       "route": "curve",
       "via": [
         {
-          "x": 1392,
+          "x": 1270,
           "y": 290
         }
       ],
       "attach": {
         "a": {
           "component": "bb:c-BB1-1",
-          "pin": "A27"
+          "pin": "A16"
         },
         "b": {
           "component": "bb:c-BB1-1",
-          "pin": "BP27"
+          "pin": "BP16"
         }
       }
     }
@@ -577,14 +577,22 @@
       "component": "s:c-D1-5",
       "pin": "A",
       "label": "V(LED)",
-      "color": "#dc2626"
+      "color": "#dc2626",
+      "tagOffset": {
+        "x": 20,
+        "y": 10
+      }
     },
     {
       "id": "s:probe-2",
       "kind": "current",
       "component": "s:c-D1-5",
       "label": "I(LED)",
-      "color": "#16a34a"
+      "color": "#16a34a",
+      "tagOffset": {
+        "x": 10,
+        "y": -80
+      }
     },
     {
       "id": "bb:probe-1",
@@ -592,14 +600,18 @@
       "component": "bb:c-D1-5",
       "pin": "1",
       "label": "V(LED)",
-      "color": "#dc2626"
+      "color": "#2563eb",
+      "tagOffset": {
+        "x": 20,
+        "y": 0
+      }
     },
     {
       "id": "bb:probe-2",
       "kind": "current",
       "component": "bb:c-D1-5",
       "label": "I(LED)",
-      "color": "#16a34a"
+      "color": "#dc2626"
     }
   ],
   "explanation": {

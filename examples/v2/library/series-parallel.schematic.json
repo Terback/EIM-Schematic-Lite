@@ -590,7 +590,7 @@
       "color": "#2563eb",
       "tagOffset": {
         "x": 0,
-        "y": -20
+        "y": -40
       }
     },
     {
@@ -599,7 +599,11 @@
       "component": "s:c-R1-2",
       "pin": "2",
       "label": "V(B)",
-      "color": "#dc2626"
+      "color": "#dc2626",
+      "tagOffset": {
+        "x": 0,
+        "y": -20
+      }
     },
     {
       "id": "s:probe-3",
@@ -614,18 +618,18 @@
       "kind": "current",
       "component": "s:c-R2-3",
       "label": "I(R2)",
-      "color": "#9333ea"
+      "color": "#9333ea",
+      "tagOffset": {
+        "x": 0,
+        "y": -50
+      }
     },
     {
       "id": "s:probe-5",
       "kind": "current",
       "component": "s:c-R3-4",
       "label": "I(R3)",
-      "color": "#ea580c",
-      "tagOffset": {
-        "x": 20,
-        "y": 0
-      }
+      "color": "#ea580c"
     },
     {
       "id": "bb:probe-1",
@@ -676,7 +680,7 @@
       "label": "I(R3)",
       "color": "#ea580c",
       "tagOffset": {
-        "x": 0,
+        "x": 40,
         "y": 30
       }
     }

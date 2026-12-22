@@ -593,7 +593,12 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
   (generated from circuit specs, data only) with pinned readings; every explanation =
   theory (Objective / Principle / Substitution / Theory and simulation) + `libraryLab.ts`
   (Experiment / Measuring with EIM instruments / Model limitations), enforced by library.test.ts;
-  numbers quoted there must be simulated or worked out, never invented. Opening = untitled copy + `useContent`
+  numbers quoted there must be simulated or worked out, never invented. V2.1.3: every
+  example except voltage-divider / half-wave-rectifier is in `PINNED`; the older schematics are the
+  build.ts drawings with only probe tags moved (Loaded Potentiometer: VEGO above the wiper line),
+  with the readings of build.ts; `Pinned.breadboard` holds a reading that differs in the last digit
+  between views. Layout rule for builds: no overlaps, wires over parts, crossing / stacked
+  jumpers, tags on parts / labels / wires; VEGO above the board with leads straight down. Opening = untitled copy + `useContent`
   origin (session only, dropped on any other document load); Reset reloads the origin.
 - Explanations: `doc.explanation` (title, Markdown-subset body with TeX, guide steps with
   `target` from `GUIDE_TARGETS` and `needs`, tryIt) parsed by `parseExplanation`; rendered as

@@ -1198,8 +1198,8 @@
       "label": "Trigger",
       "color": "#2563eb",
       "tagOffset": {
-        "x": 0,
-        "y": -60
+        "x": 50,
+        "y": -90
       }
     },
     {
@@ -1208,7 +1208,11 @@
       "component": "c-C1-8",
       "pin": "1",
       "label": "Vc",
-      "color": "#dc2626"
+      "color": "#dc2626",
+      "tagOffset": {
+        "x": 0,
+        "y": -30
+      }
     },
     {
       "id": "probe-3",
@@ -1218,8 +1222,8 @@
       "label": "Vout",
       "color": "#16a34a",
       "tagOffset": {
-        "x": 0,
-        "y": -10
+        "x": -30,
+        "y": -80
       }
     }
   ],

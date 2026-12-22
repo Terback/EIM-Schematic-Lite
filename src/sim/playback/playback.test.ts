@@ -211,7 +211,7 @@ describe('Simulation panel rows in a combined schematic + build document', () =>
     const gs = (sid: string) => doc.symbols[sid] ?? resolveSymbol(sid);
     const rows = tagViews(doc.components.filter((c) => /^eim-/.test(c.symbolId)).map((c) => ({ c, name: c.ref })), doc, gs);
     const names = rows.map((r) => `${r.c.id}=${r.name}`).sort();
-    expect(names).toEqual(['bb:c-M1-10=M1 · breadboard', 'bb:c-U2-2=U2 · breadboard', 'bb:c-Z1-9=Z1 · breadboard', 's:c-M1-13=M1 · schematic', 's:c-U2-1=U2 · schematic', 's:c-Z1-15=Z1 · schematic']);
+    expect(names).toEqual(['bb:c-M1-3=M1 · breadboard', 'bb:c-U2-4=U2 · breadboard', 'bb:c-Z1-2=Z1 · breadboard', 's:c-M1-13=M1 · schematic', 's:c-U2-1=U2 · schematic', 's:c-Z1-15=Z1 · schematic']);
     // Unique names stay as they are.
     const one = rows.filter((r) => r.c.id.startsWith('s:')).map((r) => ({ c: r.c, name: r.c.ref }));
     expect(tagViews(one, doc, gs).map((r) => r.name).sort()).toEqual(['M1', 'U2', 'Z1']);

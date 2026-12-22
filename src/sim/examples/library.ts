@@ -418,7 +418,7 @@ The LM358 is an idealised educational model from typical datasheet values: open-
       { text: 'MEGO supplies 9 V. While the simulation runs, click its ON/OFF button: both outputs fall to 0 V, then return.', needs: ['circuit'] },
       { text: 'VEGO M1 measures amplifier A’s output in V mode (red lead on the output, black on 0 V). Click its dial to see the other modes.', needs: ['circuit'] },
       { text: 'Hover pin 3 and pin 1 of amplifier A, then pin 5 and pin 7 of amplifier B: each output equals its own input. Both amplifiers work at the same time from one supply.', needs: ['circuit'] },
-      { text: 'On the breadboard both amplifiers are ONE LM358 (DIP-8, pin 1 in E10): amplifier A uses pins 1–3 (row E), amplifier B pins 5–7 (row F). Pin 8 (VCC) goes to the +9 V rail fed by MEGO’s red terminal, pin 4 (GND) to the 0 V rail.', needs: ['breadboard'] },
+      { text: 'On the breadboard both amplifiers are ONE LM358 (DIP-8, pin 1 in E14): amplifier A uses pins 1–3 (row E), its output tied to pin 2 by the short green jumper; amplifier B uses pins 5–7 (row F), tied the same way. MEGO sits on the rails (TN and BN +9 V, TP and BP 0 V): the red jumper feeds pin 8, pin 4 goes to BP. Two more green jumpers (C14–C12, then E12–F12 across the channel) bring amplifier A’s output to the top half, so VEGO stands above the board with its leads straight down: red on J12, black on the 0 V rail TP.', needs: ['breadboard'] },
     ],
   },
   'lm358-inverting-amplifier': {
@@ -458,7 +458,7 @@ Idealised LM358 from typical datasheet values (gain 100 000, 0.7 MHz, 0.3 V/µs,
       { text: 'Zoolark generates the sine on WAV; its screen shows CH1 (input) and CH2 (output). Click the Zoolark screen to open the Function Generator page.', needs: ['circuit'] },
       { text: 'VEGO M1 reads the 4.5 V reference made by amplifier B. MEGO supplies 9 V to both amplifiers.', needs: ['circuit'] },
       { text: 'In the waveform viewer, place cursor A on a peak of Vin and read Vout there: it is at a minimum (inverted).', target: 'wave-viewer', needs: ['circuit'] },
-      { text: 'On the breadboard: the LM358 (pin 1 in E10). Amplifier B (pins 5–7, row F) buffers R1 / R2; the purple jumper takes its output to pin 3 of amplifier A. CIN (stripe = − toward Zoolark) and RIN feed pin 2; RF returns pin 1 to pin 2.', needs: ['breadboard'] },
+      { text: 'On the breadboard: the LM358 (pin 1 in E14). Amplifier B (pins 5–7, row F) buffers R1 / R2; three green jumpers take its 4.5 V output round the left end of the chip to pin 3 of amplifier A. CIN (stripe = − toward Zoolark, column 20) and RIN feed pin 2; RF and the purple jumper return pin 1 to pin 2. VEGO stands above the board on amplifier B’s output; Zoolark stands below, with one black GND lead.', needs: ['breadboard'] },
     ],
   },
   'lm358-non-inverting-amplifier': {
@@ -492,7 +492,7 @@ Idealised LM358 from typical datasheet values (gain 100 000, 0.7 MHz, 0.3 V/µs,
     extra: [
       { text: 'Zoolark generates the input (WAV) and shows CH1 (input) and CH2 (amplifier A output) on its screen. Click the screen to change the amplitude or offset on the Function Generator page.', needs: ['circuit'] },
       { text: 'Compare Vout A and Vout B in the waveform viewer: the same input, gain 3.2 and gain 1, both in phase.', target: 'wave-viewer', needs: ['circuit'] },
-      { text: 'On the breadboard: Zoolark WAV feeds pin 3 (column 12); the orange jumper also takes it to pin 5 of amplifier B. RF (pin 2 → column 15, jumpered to pin 1) and RG (pin 2 → 0 V rail) set the gain.', needs: ['breadboard'] },
+      { text: 'On the breadboard (LM358 pin 1 in E14): Zoolark WAV arrives in column 19; green jumpers take it to pin 3 and, round the right end of the chip, to pin 5 of amplifier B. RF (pin 2 → column 11, purple jumper to pin 1) and RG (pin 2 → 0 V rail) set the gain; CH2 watches the output from column 11.', needs: ['breadboard'] },
     ],
   },
   'lm358-voltage-comparator': {
@@ -531,7 +531,7 @@ Idealised LM358 from typical datasheet values (gain 100 000, 0.7 MHz, slew rate 
       { text: 'Zoolark generates the triangle (WAV); its screen shows CH1 (triangle) and CH2 (amplifier A output). VEGO M1 reads the 4.5 V reference.', needs: ['circuit'] },
       { text: 'Watch the two LEDs while the waveforms run: red lights while the triangle is above 4.5 V, green while it is below. The panel shows each LED’s current.', target: 'sim-panel', needs: ['circuit'] },
       { text: 'In the waveform viewer, use cursors A and B on one high pulse of Vout A: it lasts 3.75 ms of the 10 ms period.', target: 'wave-viewer', needs: ['circuit'] },
-      { text: 'On the breadboard: the orange jumper takes the triangle (pin 3) to pin 6, the purple jumper the reference (pin 5) to pin 2. RLED1 and the red LED hang on pin 1, RLED2 and the green LED on pin 7.', needs: ['breadboard'] },
+      { text: 'On the breadboard (LM358 pin 1 in E16): purple jumpers take the triangle from column 23, where Zoolark WAV arrives, to pin 3 and, round the right end of the chip, to pin 6; green jumpers take the 4.5 V reference from R1 / R2 (column 14) to pin 2 and, round the left end, to pin 5, where VEGO’s red lead reads it. RLED1 and the red LED hang on pin 1, RLED2 and the green LED on pin 7.', needs: ['breadboard'] },
     ],
   },
 };
@@ -549,7 +549,21 @@ interface Pinned {
   expect?: Record<string, string>;
   tran?: TranCheck[];
   inst?: Record<string, string>;
+  /** Readings that differ in the last digit on the breadboard (series R_ON ties, solver order), as in build.ts. */
+  breadboard?: { expect?: Record<string, string>; tran?: TranCheck[] };
 }
+
+const LM_CMP: TranCheck[] = [
+  { probe: 'Vtri', measure: 'max', text: '6.000 V' },
+  { probe: 'Vtri', measure: 'min', text: '2.000 V' },
+  { probe: 'Vref', at: 0.015, text: '4.500 V' },
+  { probe: 'Vout A', measure: 'max', from: 0.01, to: 0.03, text: '7.443 V' },
+  { probe: 'Vout A', measure: 'min', from: 0.01, to: 0.03, text: '5.044 mV' },
+  { probe: 'Vout A', measure: 'avg', from: 0.01, to: 0.03, text: '2.805 V' },
+  { probe: 'Vout B', measure: 'avg', from: 0.01, to: 0.03, text: '4.658 V' },
+  { probe: 'Vout B', measure: 'max', from: 0.01, to: 0.03, text: '7.445 V' },
+  { probe: 'I(D1)', measure: 'max', from: 0.01, to: 0.03, text: '5.652 mA' },
+];
 
 const PINNED: Record<string, Pinned> = {
   'series-parallel': { expect: { 'I total': '4.000 mA', 'V(B)': '8.000 V', 'V(C)': '2.000 V', 'I(R2)': '3.000 mA', 'I(R3)': '1.000 mA' }, inst: { U1: '12.00 V 4.000 mA' } },
@@ -632,6 +646,74 @@ const PINNED: Record<string, Pinned> = {
   },
   'mego-vego-ohms-law': { expect: {}, inst: { U1: '9.000 V 3.000 mA', M1: '6.000 V', M2: '3.000 mA' } },
   'vego-ohmmeter': { expect: {}, inst: { M1: '6.9 kΩ', M2: '1 MΩ' } },
+  // V2.1.3: the remaining examples, same readings as their build.ts drawings (the schematics are
+  // those drawings with only their probe tags moved; the builds were laid out again).
+  'led-switch': { expect: { 'V(LED)': '1.857 V', 'I(D1)': '9.525 mA' }, inst: { U1: '5.000 V 9.525 mA' } },
+  'loaded-potentiometer': { expect: { Vw: '2.893 V', 'I(R2)': '289.3 µA' }, inst: { M1: '2.893 V', U1: '5.000 V 702.5 µA' } },
+  'rc-charging': {
+    tran: [
+      { probe: 'Vc', at: 1, text: '3.161 V' },
+      { probe: 'Vc', at: 5, text: '4.966 V' },
+      { probe: 'I(R1)', at: 1, text: '183.9 µA' },
+    ],
+  },
+  'rc-low-pass': {
+    tran: [
+      { probe: 'Vin', measure: 'pp', text: '4.000 V' },
+      { probe: 'Vout', measure: 'pp', from: 0.005, to: 0.01, text: '2.828 V' },
+      { probe: 'Vout', measure: 'frequency', from: 0.005, to: 0.01, text: '1.000 kHz' },
+    ],
+  },
+  'bjt-led-switch': {
+    expect: { Vce: '54.04 mV', Vbe: '728.1 mV', 'I(D1)': '9.368 mA' },
+    inst: { U1: '5.000 V 9.795 mA' },
+    breadboard: { expect: { Vce: '54.05 mV', Vbe: '728.1 mV', 'I(D1)': '9.368 mA' } },
+  },
+  'ne555-astable': {
+    tran: [
+      { probe: 'Vc', measure: 'max', from: 0.3, to: 1, text: '6.000 V' },
+      { probe: 'Vc', measure: 'min', from: 0.3, to: 1, text: '3.000 V' },
+      { probe: 'Vout', measure: 'frequency', from: 0.3, to: 1, text: '6.759 Hz' },
+    ],
+  },
+  'rc-charge-discharge': {
+    tran: [
+      { probe: 'Vin', measure: 'max', text: '2.000 V' },
+      { probe: 'Vout', measure: 'max', from: 0.01, to: 0.03, text: '1.985 V' },
+      { probe: 'Vout', measure: 'min', from: 0.01, to: 0.03, text: '13.30 mV' },
+      { probe: 'Vout', measure: 'frequency', from: 0.01, to: 0.03, text: '100.0 Hz' },
+    ],
+  },
+  'battery-led': { expect: { 'V(LED)': '1.936 V', 'I(D1)': '15.03 mA' } },
+  'potentiometer-led-dimmer': { expect: { 'V(LED)': '1.768 V', 'I(LED)': '4.489 mA' }, inst: { U1: '5.000 V 4.489 mA' } },
+  'lm358-voltage-follower': {
+    expect: { 'Vin A': '4.500 V', 'Vout A': '4.500 V', 'Vin B': '3.600 V', 'Vout B': '3.600 V', 'I(RL1)': '4.500 mA', 'I(RL2)': '3.600 mA' },
+    inst: { U2: '9.000 V 9.610 mA', M1: '4.500 V' },
+  },
+  'lm358-inverting-amplifier': {
+    tran: [
+      { probe: 'Vin', measure: 'pp', text: '1.000 V' },
+      { probe: 'Vref', measure: 'avg', from: 0.002, to: 0.005, text: '4.500 V' },
+      { probe: 'Vout', measure: 'pp', from: 0.002, to: 0.005, text: '4.700 V' },
+      { probe: 'Vout', measure: 'max', from: 0.002, to: 0.005, text: '6.853 V' },
+      { probe: 'Vout', measure: 'min', from: 0.002, to: 0.005, text: '2.154 V' },
+      { probe: 'Vout', measure: 'frequency', from: 0.002, to: 0.005, text: '1.000 kHz' },
+    ],
+  },
+  'lm358-non-inverting-amplifier': {
+    tran: [
+      { probe: 'Vin', measure: 'max', text: '2.000 V' },
+      { probe: 'Vin', measure: 'min', text: '1.000 V' },
+      { probe: 'Vout A', measure: 'max', from: 0.002, to: 0.005, text: '6.400 V' },
+      { probe: 'Vout A', measure: 'min', from: 0.002, to: 0.005, text: '3.200 V' },
+      { probe: 'Vout B', measure: 'pp', from: 0.002, to: 0.005, text: '1.000 V' },
+      { probe: 'Vout A', measure: 'frequency', from: 0.002, to: 0.005, text: '1.000 kHz' },
+    ],
+  },
+  'lm358-voltage-comparator': {
+    tran: LM_CMP,
+    breadboard: { tran: LM_CMP.map((c) => (c.probe === 'Vout A' && c.measure === 'min' ? { ...c, text: '5.045 mV' } : c)) },
+  },
 };
 
 function generatedParts(id: string): { schematic: Example | null; breadboard: Example | null } {
@@ -639,7 +721,10 @@ function generatedParts(id: string): { schematic: Example | null; breadboard: Ex
   const view = (v: 'schematic' | 'breadboard'): Example | null => {
     const text = GENERATED[`../../../examples/v2/library-sources/${id}-${v}.schematic.json`];
     if (!text) return null;
-    return { file: `${id}-${v}`, doc: parseProject(text).doc, expect: pinned.expect ?? {}, ...(pinned.tran ? { tran: pinned.tran } : {}), ...(pinned.inst ? { inst: pinned.inst } : {}) };
+    const own = v === 'breadboard' ? pinned.breadboard : undefined;
+    const expect = own?.expect ?? pinned.expect;
+    const tran = own?.tran ?? pinned.tran;
+    return { file: `${id}-${v}`, doc: parseProject(text).doc, expect: expect ?? {}, ...(tran ? { tran } : {}), ...(pinned.inst ? { inst: pinned.inst } : {}) };
   };
   return { schematic: view('schematic'), breadboard: view('breadboard') };
 }
