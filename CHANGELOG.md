@@ -3,6 +3,24 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [2.1.4] - 2026-12-22 — EEDraw V2.1.4: Example schematic labels
+
+Labels in seven Example Library schematics no longer touch wires, parts or other text. Only
+label positions (and the label's own short stub wire) moved: circuits, component values,
+simulation settings and every documented reading are unchanged. No change to the editor, the
+simulator, the file format, share / embed links, the Lesson Recorder or Design Mode exports.
+
+### Changed
+- **NE555 Astable** and **NE555 Monostable:** the NE555 value label sits beside the pin-1 wire
+  instead of under it.
+- **NE555 Astable:** C2's labels moved to the right of the capacitor, and the OUT label's stub is
+  shorter, so the label clears the DIS wire.
+- **LM358 Inverting** and **Non-Inverting Amplifier:** RF's name and value sit above the resistor,
+  clear of the supply label.
+- **LM358 Inverting Amplifier, Voltage Comparator** and **Voltage Follower:** the VREF / OUTA label
+  moved clear of the VEGO artwork.
+- **Active Low-Pass Filter:** the +12V label moved clear of the MEGO Dual artwork.
+
 ## [2.1.3] - 2026-12-21 — EEDraw V2.1.3: Example layout quality
 
 All 29 public examples are laid out cleanly. The 13 older breadboard builds were rebuilt, and
