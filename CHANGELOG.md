@@ -3,6 +3,34 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [2.1.3] - 2026-12-21 — EEDraw V2.1.3: Example layout quality
+
+All 29 public examples are laid out cleanly. The 13 older breadboard builds were rebuilt, and
+probe tags were re-placed throughout. Circuits, component values, simulation settings and every
+documented reading are unchanged; each build was checked against its schematic for equivalence
+and identical simulated values. No change to the editor, the simulator, the file format, share /
+embed links, the Lesson Recorder or Design Mode exports.
+
+### Changed
+- **Rebuilt breadboard layouts** for LED with Switch, Loaded Potentiometer, RC Charging, RC
+  Low-Pass Filter, BJT LED Switch, NE555 Astable, RC Charge and Discharge, Battery and LED,
+  Potentiometer LED Dimmer, and the four LM358 examples (Voltage Follower, Inverting and
+  Non-Inverting Amplifier, Voltage Comparator):
+  - no overlapping parts or instruments;
+  - no wires across parts, and no crossing or stacked jumpers;
+  - MEGO seated on the rails;
+  - one Zoolark GND lead;
+  - VEGO stands above the board with its leads straight down, instead of across its own display;
+  - each LM358 amplifier is wired around the chip, not across it.
+- **Probe tags** in all of these examples, and in nine others, are placed clear of parts,
+  labels, other tags, wires and jumpers.
+- Loaded Potentiometer schematic: VEGO stands above the wiper line. Its wire no longer crosses the
+  meter's display.
+- Breadboard guide steps for the four LM358 examples describe the new layouts.
+- The two readings that differ in the fourth digit between views stay documented per view:
+  - BJT LED Switch Vce: 54.04 mV in the schematic, 54.05 mV on the breadboard;
+  - LM358 Comparator Vout A minimum: 5.044 mV in the schematic, 5.045 mV on the breadboard.
+
 ## [2.1.2] - 2026-12-21 — EEDraw V2.1.2: Complete Example Library
 
 Every feasible example now has a schematic, a breadboard build with EIM instruments and a full

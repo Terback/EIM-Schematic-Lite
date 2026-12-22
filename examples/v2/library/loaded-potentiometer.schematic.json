@@ -248,7 +248,7 @@
       "ref": "M1",
       "value": "VEGO",
       "x": 750,
-      "y": 240,
+      "y": 60,
       "rotation": 0,
       "mirror": false,
       "showRef": true,
@@ -290,7 +290,7 @@
       "ref": "#PWR8",
       "value": "GND",
       "x": 750,
-      "y": 380,
+      "y": 150,
       "rotation": 0,
       "mirror": false,
       "showRef": false,
@@ -301,22 +301,38 @@
       "symbolId": "bb-half-400",
       "name": "Half-size Breadboard (400 holes)",
       "ref": "BB1",
-      "value": "",
+      "value": "400 holes",
       "x": 1320,
-      "y": 210,
+      "y": 310,
       "rotation": 0,
       "mirror": false,
       "showRef": false,
       "showValue": false
     },
     {
-      "id": "bb:c-U1-2",
+      "id": "bb:c-M1-2",
+      "symbolId": "eim-vego",
+      "name": "VEGO",
+      "ref": "M1",
+      "value": "VEGO",
+      "x": 1220,
+      "y": 60,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": false,
+      "config": {
+        "measurementMode": "V"
+      }
+    },
+    {
+      "id": "bb:c-U1-3",
       "symbolId": "eim-mego",
       "name": "MEGO",
       "ref": "U1",
       "value": "MEGO",
       "x": 1090,
-      "y": 210,
+      "y": 310,
       "rotation": 90,
       "mirror": false,
       "showRef": true,
@@ -330,13 +346,13 @@
       }
     },
     {
-      "id": "bb:c-RV1-3",
+      "id": "bb:c-RV1-4",
       "symbolId": "bb-potentiometer",
       "name": "Trimmer Potentiometer (3-pin)",
       "ref": "RV1",
       "value": "10k",
-      "x": 1380,
-      "y": 250,
+      "x": 1280,
+      "y": 330,
       "rotation": 0,
       "mirror": false,
       "showRef": false,
@@ -346,46 +362,30 @@
       },
       "mount": {
         "board": "bb:c-BB1-1",
-        "hole": "C20"
+        "hole": "E10"
       }
     },
     {
-      "id": "bb:c-R2-4",
+      "id": "bb:c-R2-5",
       "symbolId": "bb-resistor",
       "name": "Axial Resistor (physical)",
       "ref": "R2",
       "value": "10k",
-      "x": 1400,
-      "y": 240,
+      "x": 1300,
+      "y": 340,
       "rotation": 0,
       "mirror": false,
       "showRef": false,
       "showValue": false,
       "mount": {
         "board": "bb:c-BB1-1",
-        "hole": "D21"
-      }
-    },
-    {
-      "id": "bb:c-M1-5",
-      "symbolId": "eim-vego",
-      "name": "VEGO",
-      "ref": "M1",
-      "value": "VEGO",
-      "x": 1260,
-      "y": 430,
-      "rotation": 0,
-      "mirror": false,
-      "showRef": true,
-      "showValue": false,
-      "config": {
-        "measurementMode": "V"
+        "hole": "D11"
       }
     }
   ],
   "wires": [
     {
-      "id": "s:w_mxu6wr5p8ira186",
+      "id": "s:w_mxtqg0vs1vnzkm8",
       "a": {
         "x": 290,
         "y": 300
@@ -402,7 +402,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr5phhpgs87",
+      "id": "s:w_mxtqg0vsrghtbm9",
       "a": {
         "x": 290,
         "y": 330
@@ -413,7 +413,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr5p89yxq88",
+      "id": "s:w_mxtqg0vsk4t6ema",
       "a": {
         "x": 280,
         "y": 300
@@ -434,7 +434,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr5p1w6o48d",
+      "id": "s:w_mxtqg0vtg228umf",
       "a": {
         "x": 500,
         "y": 130
@@ -451,7 +451,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr5ptzae68e",
+      "id": "s:w_mxtqg0vta0ngymg",
       "a": {
         "x": 500,
         "y": 230
@@ -472,7 +472,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr5paytx38g",
+      "id": "s:w_mxtqg0vt5gi33mi",
       "a": {
         "x": 530,
         "y": 200
@@ -489,7 +489,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr5prln0k8h",
+      "id": "s:w_mxtqg0vt6ycg6mj",
       "a": {
         "x": 600,
         "y": 200
@@ -506,7 +506,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr5ptppz28i",
+      "id": "s:w_mxtqg0vtdop3jmk",
       "a": {
         "x": 600,
         "y": 280
@@ -527,10 +527,10 @@
       }
     },
     {
-      "id": "s:w_mxu6wr5prhxjv8k",
+      "id": "s:w_mxtqg0vt90ogomm",
       "a": {
         "x": 780,
-        "y": 290
+        "y": 110
       },
       "b": {
         "x": 780,
@@ -544,7 +544,7 @@
       }
     },
     {
-      "id": "s:w_mxu6wr5pewau18l",
+      "id": "s:w_mxtqg0vtw0y86mn",
       "a": {
         "x": 780,
         "y": 200
@@ -555,14 +555,14 @@
       }
     },
     {
-      "id": "s:w_mxu6wr5pfmrrj8m",
+      "id": "s:w_mxtqg0vtr7nn7mo",
       "a": {
         "x": 750,
-        "y": 300
+        "y": 120
       },
       "b": {
         "x": 750,
-        "y": 380
+        "y": 150
       },
       "attach": {
         "a": {
@@ -576,156 +576,216 @@
       }
     },
     {
-      "id": "bb:jw-1",
+      "id": "bb:w1",
       "a": {
-        "x": 1370,
-        "y": 300
+        "x": 1270,
+        "y": 370
       },
       "b": {
-        "x": 1370,
-        "y": 270
+        "x": 1270,
+        "y": 400
       },
       "color": "#dc2626",
       "style": "jumper",
       "route": "curve",
       "via": [
         {
-          "x": 1358,
-          "y": 285
+          "x": 1270,
+          "y": 385
         }
       ],
       "attach": {
         "a": {
           "component": "bb:c-BB1-1",
-          "pin": "BN20"
+          "pin": "A10"
         },
         "b": {
           "component": "bb:c-BB1-1",
-          "pin": "A20"
+          "pin": "BN10"
         }
       }
     },
     {
-      "id": "bb:jw-2",
-      "a": {
-        "x": 1390,
-        "y": 270
-      },
-      "b": {
-        "x": 1390,
-        "y": 310
-      },
-      "color": "#111111",
-      "style": "jumper",
-      "route": "curve",
-      "via": [
-        {
-          "x": 1402,
-          "y": 290
-        }
-      ],
-      "attach": {
-        "a": {
-          "component": "bb:c-BB1-1",
-          "pin": "A22"
-        },
-        "b": {
-          "component": "bb:c-BB1-1",
-          "pin": "BP22"
-        }
-      }
-    },
-    {
-      "id": "bb:jw-3",
-      "a": {
-        "x": 1420,
-        "y": 270
-      },
-      "b": {
-        "x": 1430,
-        "y": 310
-      },
-      "color": "#111111",
-      "style": "jumper",
-      "route": "curve",
-      "via": [
-        {
-          "x": 1437,
-          "y": 287
-        }
-      ],
-      "attach": {
-        "a": {
-          "component": "bb:c-BB1-1",
-          "pin": "A25"
-        },
-        "b": {
-          "component": "bb:c-BB1-1",
-          "pin": "BP26"
-        }
-      }
-    },
-    {
-      "id": "bb:jw-4",
+      "id": "bb:w2",
       "a": {
         "x": 1290,
-        "y": 480
+        "y": 370
       },
       "b": {
-        "x": 1380,
+        "x": 1290,
+        "y": 410
+      },
+      "color": "#111111",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 1290,
+          "y": 390
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-BB1-1",
+          "pin": "A12"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "BP12"
+        }
+      }
+    },
+    {
+      "id": "bb:w3",
+      "a": {
+        "x": 1320,
+        "y": 370
+      },
+      "b": {
+        "x": 1320,
+        "y": 410
+      },
+      "color": "#111111",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 1320,
+          "y": 390
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-BB1-1",
+          "pin": "A15"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "BP15"
+        }
+      }
+    },
+    {
+      "id": "bb:w4",
+      "a": {
+        "x": 1280,
+        "y": 350
+      },
+      "b": {
+        "x": 1250,
+        "y": 350
+      },
+      "color": "#16a34a",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 1265,
+          "y": 350
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-BB1-1",
+          "pin": "C11"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "C8"
+        }
+      }
+    },
+    {
+      "id": "bb:w5",
+      "a": {
+        "x": 1250,
+        "y": 330
+      },
+      "b": {
+        "x": 1250,
+        "y": 300
+      },
+      "color": "#16a34a",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 1250,
+          "y": 315
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-BB1-1",
+          "pin": "E8"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "F8"
+        }
+      }
+    },
+    {
+      "id": "bb:w6",
+      "a": {
+        "x": 1250,
+        "y": 110
+      },
+      "b": {
+        "x": 1250,
         "y": 260
       },
       "color": "#dc2626",
       "style": "jumper",
+      "capA": "female",
+      "capB": "clip",
       "route": "curve",
       "via": [
         {
-          "x": 1316,
-          "y": 362
+          "x": 1250,
+          "y": 185
         }
       ],
-      "capA": "female",
-      "capB": "clip",
       "attach": {
         "a": {
-          "component": "bb:c-M1-5",
+          "component": "bb:c-M1-2",
           "pin": "right-terminal"
         },
         "b": {
           "component": "bb:c-BB1-1",
-          "pin": "B21"
+          "pin": "J8"
         }
       }
     },
     {
-      "id": "bb:jw-5",
+      "id": "bb:w7",
       "a": {
-        "x": 1260,
-        "y": 490
+        "x": 1220,
+        "y": 120
       },
       "b": {
-        "x": 1440,
-        "y": 310
+        "x": 1220,
+        "y": 230
       },
       "color": "#111111",
       "style": "jumper",
+      "capA": "female",
+      "capB": "clip",
       "route": "curve",
       "via": [
         {
-          "x": 1364,
-          "y": 414
+          "x": 1220,
+          "y": 175
         }
       ],
-      "capA": "female",
-      "capB": "clip",
       "attach": {
         "a": {
-          "component": "bb:c-M1-5",
+          "component": "bb:c-M1-2",
           "pin": "center-terminal"
         },
         "b": {
           "component": "bb:c-BB1-1",
-          "pin": "BP27"
+          "pin": "TP5"
         }
       }
     }
@@ -766,22 +826,30 @@
       "kind": "current",
       "component": "s:c-R2-4",
       "label": "I(R2)",
-      "color": "#16a34a"
+      "color": "#16a34a",
+      "tagOffset": {
+        "x": 0,
+        "y": 10
+      }
     },
     {
       "id": "bb:probe-1",
       "kind": "voltage",
-      "component": "bb:c-RV1-3",
+      "component": "bb:c-RV1-4",
       "pin": "2",
       "label": "Vw",
-      "color": "#2563eb"
+      "color": "#2563eb",
+      "tagOffset": {
+        "x": 0,
+        "y": -30
+      }
     },
     {
       "id": "bb:probe-2",
       "kind": "current",
-      "component": "bb:c-R2-4",
+      "component": "bb:c-R2-5",
       "label": "I(R2)",
-      "color": "#16a34a"
+      "color": "#dc2626"
     }
   ],
   "explanation": {

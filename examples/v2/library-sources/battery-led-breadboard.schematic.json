@@ -1,0 +1,167 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-21T00:00:00.000Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {},
+  "components": [
+    {
+      "id": "c-BB1-1",
+      "symbolId": "bb-half-400",
+      "name": "Half-size Breadboard (400 holes)",
+      "ref": "BB1",
+      "value": "400 holes",
+      "x": 600,
+      "y": 260,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-BT1-2",
+      "symbolId": "bb-battery-9v",
+      "name": "Battery Pack 9V Battery (physical)",
+      "ref": "BT1",
+      "value": "9V battery",
+      "x": 470,
+      "y": 170,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "c-BB1-1",
+        "hole": "TP2"
+      }
+    },
+    {
+      "id": "c-R1-3",
+      "symbolId": "bb-resistor",
+      "name": "Axial Resistor (physical)",
+      "ref": "R1",
+      "value": "470",
+      "x": 550,
+      "y": 220,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "c-BB1-1",
+        "hole": "I8"
+      }
+    },
+    {
+      "id": "c-D1-4",
+      "symbolId": "bb-led",
+      "name": "LED 5 mm (physical)",
+      "ref": "D1",
+      "value": "Red",
+      "x": 570,
+      "y": 240,
+      "rotation": 180,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "c-BB1-1",
+        "hole": "G12"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "w1",
+      "a": {
+        "x": 530,
+        "y": 210
+      },
+      "b": {
+        "x": 530,
+        "y": 180
+      },
+      "color": "#dc2626",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 530,
+          "y": 195
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "c-BB1-1",
+          "pin": "J8"
+        },
+        "b": {
+          "component": "c-BB1-1",
+          "pin": "TP8"
+        }
+      }
+    },
+    {
+      "id": "w2",
+      "a": {
+        "x": 560,
+        "y": 210
+      },
+      "b": {
+        "x": 560,
+        "y": 170
+      },
+      "color": "#111111",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 560,
+          "y": 190
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "c-BB1-1",
+          "pin": "J11"
+        },
+        "b": {
+          "component": "c-BB1-1",
+          "pin": "TN11"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [],
+  "shapes": [],
+  "probes": [
+    {
+      "id": "probe-1",
+      "kind": "voltage",
+      "component": "c-D1-4",
+      "pin": "1",
+      "label": "V(LED)",
+      "color": "#2563eb",
+      "tagOffset": {
+        "x": 0,
+        "y": -20
+      }
+    },
+    {
+      "id": "probe-2",
+      "kind": "current",
+      "component": "c-D1-4",
+      "label": "I(D1)",
+      "color": "#dc2626"
+    }
+  ]
+}

@@ -163,7 +163,7 @@
       "symbolId": "bb-half-400",
       "name": "Half-size Breadboard (400 holes)",
       "ref": "BB1",
-      "value": "",
+      "value": "400 holes",
       "x": 1070,
       "y": 210,
       "rotation": 0,
@@ -197,15 +197,15 @@
       "name": "Axial Resistor (physical)",
       "ref": "R1",
       "value": "10k",
-      "x": 1040,
-      "y": 250,
-      "rotation": 0,
+      "x": 1020,
+      "y": 280,
+      "rotation": 90,
       "mirror": false,
       "showRef": false,
       "showValue": false,
       "mount": {
         "board": "bb:c-BB1-1",
-        "hole": "C10"
+        "hole": "BN10"
       }
     },
     {
@@ -214,7 +214,7 @@
       "name": "Electrolytic Capacitor (physical)",
       "ref": "C1",
       "value": "100u",
-      "x": 1060,
+      "x": 1020,
       "y": 240,
       "rotation": 0,
       "mirror": false,
@@ -222,13 +222,13 @@
       "showValue": false,
       "mount": {
         "board": "bb:c-BB1-1",
-        "hole": "D14"
+        "hole": "D10"
       }
     }
   ],
   "wires": [
     {
-      "id": "s:w_mxu80x1gehg9d7q",
+      "id": "s:w_mxtqg0vxvufj6mw",
       "a": {
         "x": 290,
         "y": 300
@@ -245,7 +245,7 @@
       }
     },
     {
-      "id": "s:w_mxu80x1gesmk27r",
+      "id": "s:w_mxtqg0vxdtn5emx",
       "a": {
         "x": 290,
         "y": 330
@@ -256,7 +256,7 @@
       }
     },
     {
-      "id": "s:w_mxu80x1gx1psm7s",
+      "id": "s:w_mxtqg0vxvxc8pmy",
       "a": {
         "x": 280,
         "y": 300
@@ -277,7 +277,7 @@
       }
     },
     {
-      "id": "s:w_mxu80x1g1u6f87w",
+      "id": "s:w_mxtqg0vxqbnhrn2",
       "a": {
         "x": 400,
         "y": 150
@@ -294,7 +294,7 @@
       }
     },
     {
-      "id": "s:w_mxu80x1g0mupe7x",
+      "id": "s:w_mxtqg0vx1cjsin3",
       "a": {
         "x": 490,
         "y": 150
@@ -311,7 +311,7 @@
       }
     },
     {
-      "id": "s:w_mxu80x1g63unq7y",
+      "id": "s:w_mxtqg0vxvgpu0n4",
       "a": {
         "x": 520,
         "y": 150
@@ -328,7 +328,7 @@
       }
     },
     {
-      "id": "s:w_mxu80x1gd4leq7z",
+      "id": "s:w_mxtqg0vxvtv9cn5",
       "a": {
         "x": 520,
         "y": 250
@@ -349,43 +349,13 @@
       }
     },
     {
-      "id": "bb:jw-1",
+      "id": "bb:w1",
       "a": {
-        "x": 1010,
-        "y": 300
-      },
-      "b": {
-        "x": 1020,
-        "y": 270
-      },
-      "color": "#dc2626",
-      "style": "jumper",
-      "route": "curve",
-      "via": [
-        {
-          "x": 1004,
-          "y": 281
-        }
-      ],
-      "attach": {
-        "a": {
-          "component": "bb:c-BB1-1",
-          "pin": "BN9"
-        },
-        "b": {
-          "component": "bb:c-BB1-1",
-          "pin": "A10"
-        }
-      }
-    },
-    {
-      "id": "bb:jw-2",
-      "a": {
-        "x": 1070,
+        "x": 1030,
         "y": 270
       },
       "b": {
-        "x": 1070,
+        "x": 1030,
         "y": 310
       },
       "color": "#111111",
@@ -393,18 +363,18 @@
       "route": "curve",
       "via": [
         {
-          "x": 1082,
+          "x": 1030,
           "y": 290
         }
       ],
       "attach": {
         "a": {
           "component": "bb:c-BB1-1",
-          "pin": "A15"
+          "pin": "A11"
         },
         "b": {
           "component": "bb:c-BB1-1",
-          "pin": "BP15"
+          "pin": "BP11"
         }
       }
     }
@@ -453,14 +423,22 @@
       "component": "bb:c-C1-4",
       "pin": "1",
       "label": "Vc",
-      "color": "#2563eb"
+      "color": "#2563eb",
+      "tagOffset": {
+        "x": 10,
+        "y": 0
+      }
     },
     {
       "id": "bb:probe-2",
       "kind": "current",
       "component": "bb:c-R1-3",
       "label": "I(R1)",
-      "color": "#16a34a"
+      "color": "#dc2626",
+      "tagOffset": {
+        "x": 10,
+        "y": 0
+      }
     }
   ],
   "simSetup": {

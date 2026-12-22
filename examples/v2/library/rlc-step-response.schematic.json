@@ -774,7 +774,11 @@
       "kind": "current",
       "component": "s:c-L1-3",
       "label": "I(L1)",
-      "color": "#16a34a"
+      "color": "#16a34a",
+      "tagOffset": {
+        "x": 0,
+        "y": -50
+      }
     },
     {
       "id": "bb:probe-1",

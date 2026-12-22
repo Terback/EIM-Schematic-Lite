@@ -181,12 +181,12 @@
       "showValue": false,
       "config": {
         "instrumentMode": "oscilloscope",
-        "waveform": "sine",
         "amplitude": "2",
         "frequency": "1",
-        "frequencyUnit": "kHz",
         "dcOffset": "0",
-        "showValues": true
+        "frequencyUnit": "kHz",
+        "showValues": true,
+        "waveform": "sine"
       }
     },
     {
@@ -246,8 +246,8 @@
       "symbolId": "bb-half-400",
       "name": "Half-size Breadboard (400 holes)",
       "ref": "BB1",
-      "value": "",
-      "x": 1110,
+      "value": "400 holes",
+      "x": 1010,
       "y": 200,
       "rotation": 0,
       "mirror": false,
@@ -255,29 +255,34 @@
       "showValue": false
     },
     {
-      "id": "bb:c-R1-2",
+      "id": "bb:c-Z1-2",
+      "symbolId": "eim-zoolark",
+      "name": "Zoolark",
+      "ref": "Z1",
+      "value": "Zoolark",
+      "x": 930,
+      "y": 420,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": false,
+      "config": {
+        "instrumentMode": "oscilloscope",
+        "amplitude": "2",
+        "frequency": "1",
+        "dcOffset": "0",
+        "frequencyUnit": "kHz",
+        "showValues": true,
+        "waveform": "sine"
+      }
+    },
+    {
+      "id": "bb:c-R1-3",
       "symbolId": "bb-resistor",
       "name": "Axial Resistor (physical)",
       "ref": "R1",
       "value": "1k",
-      "x": 1080,
-      "y": 240,
-      "rotation": 0,
-      "mirror": false,
-      "showRef": false,
-      "showValue": false,
-      "mount": {
-        "board": "bb:c-BB1-1",
-        "hole": "C10"
-      }
-    },
-    {
-      "id": "bb:c-C1-3",
-      "symbolId": "bb-cap-ceramic",
-      "name": "Ceramic Capacitor (physical)",
-      "ref": "C1",
-      "value": "159n",
-      "x": 1110,
+      "x": 1020,
       "y": 230,
       "rotation": 0,
       "mirror": false,
@@ -289,31 +294,26 @@
       }
     },
     {
-      "id": "bb:c-Z1-4",
-      "symbolId": "eim-zoolark",
-      "name": "Zoolark",
-      "ref": "Z1",
-      "value": "Zoolark",
-      "x": 930,
-      "y": 410,
+      "id": "bb:c-C1-4",
+      "symbolId": "bb-cap-ceramic",
+      "name": "Ceramic Capacitor (physical)",
+      "ref": "C1",
+      "value": "159n",
+      "x": 1050,
+      "y": 240,
       "rotation": 0,
       "mirror": false,
-      "showRef": true,
+      "showRef": false,
       "showValue": false,
-      "config": {
-        "instrumentMode": "oscilloscope",
-        "waveform": "sine",
-        "amplitude": "2",
-        "frequency": "1",
-        "frequencyUnit": "kHz",
-        "dcOffset": "0",
-        "showValues": true
+      "mount": {
+        "board": "bb:c-BB1-1",
+        "hole": "C18"
       }
     }
   ],
   "wires": [
     {
-      "id": "s:w_mxv170uj5pcq11u",
+      "id": "s:w_mxv170qen7ee2na",
       "a": {
         "x": 470,
         "y": 200
@@ -330,7 +330,7 @@
       }
     },
     {
-      "id": "s:w_mxv170ujapz881v",
+      "id": "s:w_mxv170qe0jrovnb",
       "a": {
         "x": 460,
         "y": 200
@@ -341,7 +341,7 @@
       }
     },
     {
-      "id": "s:w_mxv170uj823ee1w",
+      "id": "s:w_mxv170qe5iaobnc",
       "a": {
         "x": 460,
         "y": 380
@@ -358,7 +358,7 @@
       }
     },
     {
-      "id": "s:w_mxv170ujxtcfm1x",
+      "id": "s:w_mxv170qe14wzlnd",
       "a": {
         "x": 470,
         "y": 220
@@ -375,7 +375,7 @@
       }
     },
     {
-      "id": "s:w_mxv170ujsxvtb1y",
+      "id": "s:w_mxv170qel8pcmne",
       "a": {
         "x": 450,
         "y": 220
@@ -386,7 +386,7 @@
       }
     },
     {
-      "id": "s:w_mxv170ujszotz1z",
+      "id": "s:w_mxv170qepgpy0nf",
       "a": {
         "x": 450,
         "y": 380
@@ -397,7 +397,7 @@
       }
     },
     {
-      "id": "s:w_mxv170ujycrd620",
+      "id": "s:w_mxv170qekdafdng",
       "a": {
         "x": 470,
         "y": 230
@@ -414,7 +414,7 @@
       }
     },
     {
-      "id": "s:w_mxv170uj4gcc621",
+      "id": "s:w_mxv170qevrlo0nh",
       "a": {
         "x": 440,
         "y": 230
@@ -425,7 +425,7 @@
       }
     },
     {
-      "id": "s:w_mxv170ujui4yc22",
+      "id": "s:w_mxv170qe8ifplni",
       "a": {
         "x": 440,
         "y": 320
@@ -436,7 +436,7 @@
       }
     },
     {
-      "id": "s:w_mxv170uj2o97s23",
+      "id": "s:w_mxv170qes7eyknj",
       "a": {
         "x": 640,
         "y": 320
@@ -447,7 +447,7 @@
       }
     },
     {
-      "id": "s:w_mxv170ujfl4gt24",
+      "id": "s:w_mxv170qekzfobnk",
       "a": {
         "x": 560,
         "y": 380
@@ -464,7 +464,7 @@
       }
     },
     {
-      "id": "s:w_mxv170uj6qxuh25",
+      "id": "s:w_mxv170qeyv5xcnl",
       "a": {
         "x": 640,
         "y": 380
@@ -481,7 +481,7 @@
       }
     },
     {
-      "id": "s:w_mxv170ujz6k8i26",
+      "id": "s:w_mxv170qeas8s4nm",
       "a": {
         "x": 480,
         "y": 200
@@ -498,7 +498,7 @@
       }
     },
     {
-      "id": "s:w_mxv170uj1qmjh27",
+      "id": "s:w_mxv170qeramufnn",
       "a": {
         "x": 520,
         "y": 200
@@ -515,7 +515,7 @@
       }
     },
     {
-      "id": "s:w_mxv170uj6qu5o29",
+      "id": "s:w_mxv170qeywgr0np",
       "a": {
         "x": 640,
         "y": 460
@@ -536,94 +536,92 @@
       }
     },
     {
-      "id": "bb:jw-1",
+      "id": "bb:w1",
       "a": {
-        "x": 1000,
-        "y": 410
-      },
-      "b": {
         "x": 1060,
         "y": 260
       },
-      "color": "#ca8a04",
+      "b": {
+        "x": 1060,
+        "y": 300
+      },
+      "color": "#111111",
       "style": "jumper",
       "route": "curve",
       "via": [
         {
-          "x": 1007,
-          "y": 326
+          "x": 1060,
+          "y": 280
         }
       ],
-      "capA": "female",
-      "capB": "male",
       "attach": {
         "a": {
-          "component": "bb:c-Z1-4",
+          "component": "bb:c-BB1-1",
+          "pin": "A20"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "BP20"
+        }
+      }
+    },
+    {
+      "id": "bb:w2",
+      "a": {
+        "x": 1000,
+        "y": 420
+      },
+      "b": {
+        "x": 1000,
+        "y": 250
+      },
+      "color": "#ca8a04",
+      "style": "jumper",
+      "capA": "female",
+      "capB": "male",
+      "route": "curve",
+      "via": [
+        {
+          "x": 1008,
+          "y": 335
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-Z1-2",
           "pin": "wav"
         },
         "b": {
           "component": "bb:c-BB1-1",
-          "pin": "A10"
+          "pin": "B14"
         }
       }
     },
     {
-      "id": "bb:jw-2",
-      "a": {
-        "x": 1000,
-        "y": 430
-      },
-      "b": {
-        "x": 1060,
-        "y": 250
-      },
-      "color": "#f2c94c",
-      "style": "jumper",
-      "route": "curve",
-      "via": [
-        {
-          "x": 1006,
-          "y": 332
-        }
-      ],
-      "capA": "female",
-      "capB": "male",
-      "attach": {
-        "a": {
-          "component": "bb:c-Z1-4",
-          "pin": "ch1"
-        },
-        "b": {
-          "component": "bb:c-BB1-1",
-          "pin": "B10"
-        }
-      }
-    },
-    {
-      "id": "bb:jw-3",
+      "id": "bb:w3",
       "a": {
         "x": 1000,
         "y": 440
       },
       "b": {
-        "x": 1100,
+        "x": 1000,
         "y": 260
       },
-      "color": "#27c7d9",
+      "color": "#f2c94c",
       "style": "jumper",
+      "capA": "female",
+      "capB": "male",
       "route": "curve",
       "via": [
         {
-          "x": 1028,
-          "y": 338
+          "x": 992,
+          "y": 350
         }
       ],
-      "capA": "female",
-      "capB": "male",
       "attach": {
         "a": {
-          "component": "bb:c-Z1-4",
-          "pin": "ch2"
+          "component": "bb:c-Z1-2",
+          "pin": "ch1"
         },
         "b": {
           "component": "bb:c-BB1-1",
@@ -632,64 +630,66 @@
       }
     },
     {
-      "id": "bb:jw-4",
+      "id": "bb:w4",
       "a": {
-        "x": 1120,
-        "y": 260
+        "x": 1000,
+        "y": 450
       },
       "b": {
-        "x": 1120,
-        "y": 300
+        "x": 1040,
+        "y": 260
       },
-      "color": "#111111",
+      "color": "#27c7d9",
       "style": "jumper",
+      "capA": "female",
+      "capB": "male",
       "route": "curve",
       "via": [
         {
-          "x": 1132,
-          "y": 280
+          "x": 1014,
+          "y": 354
         }
       ],
       "attach": {
         "a": {
-          "component": "bb:c-BB1-1",
-          "pin": "A16"
+          "component": "bb:c-Z1-2",
+          "pin": "ch2"
         },
         "b": {
           "component": "bb:c-BB1-1",
-          "pin": "BP16"
+          "pin": "A18"
         }
       }
     },
     {
-      "id": "bb:jw-5",
+      "id": "bb:w5",
       "a": {
         "x": 1010,
-        "y": 410
+        "y": 420
       },
       "b": {
-        "x": 1100,
+        "x": 1080,
         "y": 300
       },
       "color": "#111111",
       "style": "jumper",
+      "capA": "female",
+      "capB": "male",
       "route": "curve",
       "via": [
         {
-          "x": 1067,
-          "y": 364
+          "x": 1050,
+          "y": 363
         }
       ],
-      "capA": "female",
-      "capB": "male",
       "attach": {
         "a": {
-          "component": "bb:c-Z1-4",
+          "component": "bb:c-Z1-2",
           "pin": "gnd"
         },
         "b": {
           "component": "bb:c-BB1-1",
-          "pin": "BP14"
+          "pin": "BP22"
         }
       }
     }
@@ -704,7 +704,11 @@
       "component": "s:c-R1-2",
       "pin": "1",
       "label": "Vin",
-      "color": "#2563eb"
+      "color": "#2563eb",
+      "tagOffset": {
+        "x": 0,
+        "y": -20
+      }
     },
     {
       "id": "s:probe-2",
@@ -717,18 +721,26 @@
     {
       "id": "bb:probe-1",
       "kind": "voltage",
-      "component": "bb:c-R1-2",
+      "component": "bb:c-R1-3",
       "pin": "1",
       "label": "Vin",
-      "color": "#2563eb"
+      "color": "#2563eb",
+      "tagOffset": {
+        "x": 0,
+        "y": -10
+      }
     },
     {
       "id": "bb:probe-2",
       "kind": "voltage",
-      "component": "bb:c-C1-3",
+      "component": "bb:c-C1-4",
       "pin": "1",
       "label": "Vout",
-      "color": "#dc2626"
+      "color": "#dc2626",
+      "tagOffset": {
+        "x": 20,
+        "y": 0
+      }
     }
   ],
   "simSetup": {

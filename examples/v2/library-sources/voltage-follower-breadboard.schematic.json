@@ -437,8 +437,8 @@
       "label": "V direct",
       "color": "#2563eb",
       "tagOffset": {
-        "x": 0,
-        "y": -60
+        "x": -40,
+        "y": -40
       }
     },
     {
