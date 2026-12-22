@@ -29,6 +29,8 @@ file format, share / embed links, the Lesson Recorder or Design Mode exports.
   ±4 V and EEDraw has no transformer or mains source.
 
 ### Fixed
+- Compare: a finding that named the same pin twice drew two focus rings for it (a React key
+  warning in development builds).
 - A test compared transient samples by index on two step grids that differ only by rounding. It
   now uses the nearest sample and checks the grids agree to within 1 ns.
 

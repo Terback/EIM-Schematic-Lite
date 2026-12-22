@@ -53,7 +53,11 @@ export function CompareOverlay() {
     const pinAt = new Map<string, { x: number; y: number }>();
     for (const ct of nl.components) for (const p of ct.pins) pinAt.set(terminalKey({ component: ct.component, pin: p.pin }), p.at);
     const nets = new Set<number>();
+    const seen = new Set<string>();
     for (const t of findingPins(f, r)) {
+      // A finding may name the same terminal twice (e.g. once per side): draw it once.
+      if (seen.has(terminalKey(t))) continue;
+      seen.add(terminalKey(t));
       const at = pinAt.get(terminalKey(t));
       const net = nl.netOfTerminal.get(terminalKey(t));
       if (net !== undefined) nets.add(net);
