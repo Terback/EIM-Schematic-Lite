@@ -588,7 +588,12 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
   `selectViews` opens any non-empty combination by prefix only. Registry `EXAMPLES` in
   `content/examples.ts`. Never expose an example `library.test.ts` does not check (readings in
   every view combination, no net joining the views, M7 equivalence, formulas render); an example
-  without a build carries a `limitation`, never a fake. Opening = untitled copy + `useContent`
+  without a build carries a `limitation`, never a fake. V2.1.2: examples listed in `PINNED`
+  (library.ts) take their two views from `examples/v2/library-sources/<id>-{schematic,breadboard}`
+  (generated from circuit specs, data only) with pinned readings; every explanation =
+  theory (Objective / Principle / Substitution / Theory and simulation) + `libraryLab.ts`
+  (Experiment / Measuring with EIM instruments / Model limitations), enforced by library.test.ts;
+  numbers quoted there must be simulated or worked out, never invented. Opening = untitled copy + `useContent`
   origin (session only, dropped on any other document load); Reset reloads the origin.
 - Explanations: `doc.explanation` (title, Markdown-subset body with TeX, guide steps with
   `target` from `GUIDE_TARGETS` and `needs`, tryIt) parsed by `parseExplanation`; rendered as

@@ -141,7 +141,14 @@ describe('before / after equivalence and backward compatibility (several GND wir
       const n = Math.min(ya.length, yb.length);
       for (let k = 0; k < n; k += Math.max(1, Math.floor(n / 200))) {
         const t = ra.tran!.t[k];
-        const kb = rb.tran!.t.findIndex((x) => x >= t - 1e-12);
+        // The nearest sample of the other run: the step grids are the same up to rounding (a 555
+        // comparator crossing is located to ~1e-11 s), so the first sample after t - 1e-12 can be
+        // the NEXT step, a millisecond later on a steep ramp.
+        const tb = rb.tran!.t;
+        let kb = tb.findIndex((x) => x >= t);
+        if (kb < 0) kb = tb.length - 1;
+        if (kb > 0 && t - tb[kb - 1] < tb[kb] - t) kb--;
+        expect(Math.abs(tb[kb] - t), `${file} step grid t=${t}`).toBeLessThan(1e-9);
         expect(Math.abs(ya[k] - yb[kb]) / span, `${file} ${p.label} t=${t}`).toBeLessThan(1e-4);
       }
     }

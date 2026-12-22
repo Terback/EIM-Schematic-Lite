@@ -159,9 +159,12 @@ for (const [id, file, want] of [
   await openExample(id);
   const views = await page.evaluate(() => {
     const d = window.__schematic.getState().doc;
-    return { s: d.components.filter((c) => c.id.startsWith('s:')).length, b: d.components.filter((c) => c.id.startsWith('bb:')).length, dual: d.components.filter((c) => c.symbolId.startsWith('eim-mego-dual')).length, tl: d.components.filter((c) => c.symbolId === 'bb-tl072').length };
+    const of = (p) => d.components.filter((c) => c.id.startsWith(p)).map((c) => c.symbolId);
+    const has = (ids, want) => want.every((w) => ids.filter((x) => x === w).length >= (w === 'resistor_us' || w === 'bb-resistor' ? 2 : 1));
+    // V2.1.2: the parts of each view, not a count (ground may be drawn with labels).
+    return { s: has(of('s:'), ['eim-mego-dual', 'tl072_a', 'eim-zoolark', 'resistor_us']), b: has(of('bb:'), ['eim-mego-dual', 'bb-tl072', 'eim-zoolark', 'bb-resistor', 'bb-half-400']), dual: d.components.filter((c) => c.symbolId.startsWith('eim-mego-dual')).length, tl: d.components.filter((c) => c.symbolId === 'bb-tl072').length };
   });
-  check(`${id}: schematic and breadboard views with MEGO Dual and the TL072 DIP-8`, views.s > 5 && views.b > 5 && views.dual === 2 && views.tl === 1, JSON.stringify(views));
+  check(`${id}: schematic and breadboard views with MEGO Dual and the TL072 DIP-8`, views.s && views.b && views.dual === 2 && views.tl === 1, JSON.stringify(views));
   await fit();
   await page.screenshot({ path: path.join(OUT, `${file}-design.png`) });
   await runSim(true);

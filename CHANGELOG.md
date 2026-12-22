@@ -3,6 +3,37 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [2.1.2] - 2026-12-21 — EEDraw V2.1.2: Complete Example Library
+
+Every feasible example now has a schematic, a breadboard build with EIM instruments and a full
+explanation. Fourteen builds were made or rebuilt with the EEDraw circuit tooling and checked
+against theory, view against view and in the editor. No change to the editor, the simulator, the
+file format, share / embed links, the Lesson Recorder or Design Mode exports.
+
+### Added
+- **Breadboard builds for eleven examples that were schematic-only:** Kirchhoff's Laws, RC
+  High-Pass Filter, RL Circuit, RLC Step Response, Common-Emitter Amplifier, MOSFET Switch,
+  Voltage Follower, Active Low-Pass Filter, NE555 Monostable, MEGO and VEGO: Ohm's Law, and
+  Measuring Resistance with VEGO. Series and Parallel Resistors was redrawn to match.
+- The rebuilt examples use EIM instruments in both views (MEGO, MEGO Dual ±12 V seated on the
+  rails, VEGO, Zoolark) instead of ideal sources, with the EIM lead conventions (one Zoolark GND
+  lead; VEGO red / black leads with clips; None–None internal jumpers).
+- **Every explanation** now ends with three new sections: *Experiment* (numbered steps),
+  *Measuring with EIM instruments* and *Model limitations*. The rebuilt examples have new
+  explanations whose worked calculations match the simulated readings.
+
+### Changed
+- The TL072 Inverting and Non-Inverting Amplifier builds were re-laid out: no Zoolark leads cross
+  or lie on each other, and probe tags no longer overlap.
+- Half-Wave Rectifier stays schematic-only. Its note now explains why: Zoolark gives at most
+  ±4 V and EEDraw has no transformer or mains source.
+
+### Fixed
+- Compare: a finding that named the same pin twice drew two focus rings for it (a React key
+  warning in development builds).
+- A test compared transient samples by index on two step grids that differ only by rounding. It
+  now uses the nearest sample and checks the grids agree to within 1 ns.
+
 ## [2.1.1] - 2026-12-20 — EEDraw V2.1.1: Educational Illustration Library Expansion
 
 Forty new illustration icons for lessons, worksheets and experiment instructions, in the existing

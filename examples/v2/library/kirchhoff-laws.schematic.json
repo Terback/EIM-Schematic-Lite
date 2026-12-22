@@ -2,7 +2,7 @@
   "format": "schematic-lite",
   "version": 1,
   "app": "EIM Schematic Lite",
-  "savedAt": "2026-12-19T09:34:52.253Z",
+  "savedAt": "2026-12-22T03:31:40.504Z",
   "settings": {
     "theme": "monochrome",
     "gridSize": 10,
@@ -11,20 +11,100 @@
     "gridStyle": "dots",
     "gridOpacity": 1
   },
-  "symbols": {},
+  "symbols": {
+    "eim-mego": {
+      "id": "eim-mego",
+      "name": "MEGO",
+      "category": "Instruments",
+      "refPrefix": "U",
+      "defaultValue": "MEGO",
+      "body": "<g fill=\"#000\" stroke=\"none\" stroke-width=\"1\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\"><g transform=\"matrix(0.4 0 0 0.4 -164.8 -162.64)\"><path fill=\"white\" stroke=\"black\" stroke-width=\"5\" d=\"M104 143.3L686 143.8Q729.5 144 729.3 182L726.8 616Q727 656 686 656.2L111 657Q94 657 81 643Q70 630 70.5 610L72.8 178Q72 143 104 143.3Z\"/><path fill=\"#4c4c4c\" stroke=\"black\" stroke-width=\"3\" d=\"M186.5 205.5H386.5V331.5H186.5Z\"/><path d=\"M464 214H544V222H464ZM464 228H488V236H464ZM494 228H514V236H494ZM520 228H544V236H520ZM465 243H479L503 302L527 243H541L509.5 319H496.5Z\"/><g stroke=\"black\" stroke-width=\"2\"><circle cx=\"163\" cy=\"510\" r=\"31\" fill=\"#888\"/><circle cx=\"163\" cy=\"510.5\" r=\"26.8\" fill=\"white\"/><rect x=\"348\" y=\"496\" width=\"321\" height=\"79\" rx=\"10\" fill=\"none\" transform=\"rotate(.3 508 535)\"/></g><g fill=\"#232323\" fill-rule=\"evenodd\"><path id=\"O\" d=\"M106 563.8H119Q122.7 563.8 122.7 567.5V580.3Q122.7 584 119 584H106Q102.5 584 102.5 580.3V567.5Q102.5 563.8 106 563.8ZM106.3 567.6V580.2H118.9V567.6Z\"/><use href=\"#O\" x=\"61\"/><use href=\"#O\" x=\"430.5\" y=\"-22\"/><path d=\"M125.5 584V563.8H129.5L142 578V563.8H145.8V584H142L129.3 569.7V584ZM147.8 584V579.5L161.7 563.8V568.4ZM186.5 584V563.8H205.2V567.6H190.3V572H202.7V575.8H190.3V584ZM206.8 584V563.8H225.5V567.6H210.6V572H223V575.8H210.6V584Z\"/><path d=\"M462.5 562V541.8H466.5L473.8 550.5L481.2 541.8H485V562H481.2V547.8L473.8 556.4L466.3 547.8V562ZM488 562V541.8H506.8V545.6H491.8V550H504.5V553.8H491.8V558.2H506.8V562ZM526.2 548V545.6H513.5V558.2H526.2V554.6H521.8V550.8H530V558.3Q530 562 526.3 562H513.4Q509.7 562 509.7 558.3V545.5Q509.7 541.8 513.4 541.8H526.3Q530 541.8 530 545.5V548Z\"/></g><g stroke=\"#232323\" fill=\"none\" stroke-width=\"2.3\" stroke-linejoin=\"round\"><path id=\"P\" d=\"M367.4 527V512.4H379Q381 512.4 381 514.3V518Q381 520 379 520H367.4\"/><rect id=\"o\" x=\"384.5\" y=\"515.3\" width=\"10.7\" height=\"10.5\" rx=\"1.6\"/><path id=\"r\" d=\"M399.6 527V517Q399.6 515.3 401.4 515.3H408\"/><path d=\"M411 510V524Q411 525.8 413 525.8H417.4M411 515.3H417.4M419.3 515.3H429Q430.8 515.3 430.8 517V525.8H421.8Q420 525.8 420 524V522Q420 520.4 421.8 520.4H431M435.4 510V525.8H444.4Q446.2 525.8 446.2 524V517Q446.2 515.3 444.4 515.3H435.4M450.3 510V524Q450.3 525.8 452 525.8H454\"/><path id=\"e\" d=\"M468 525.8H458.5Q456.7 525.8 456.7 524V517Q456.7 515.3 458.5 515.3H465.4Q467.2 515.3 467.2 517V520.6H456.7\"/><g><use href=\"#P\" x=\"111\"/><use href=\"#o\" x=\"111\"/><use href=\"#e\" x=\"77.5\"/><use href=\"#r\" x=\"150.4\"/></g><path d=\"M510 514.3L515 526L520.3 515L525.5 526L530.5 514.3M580.5 515V514.2Q580.5 512.4 578.6 512.4H569Q567 512.4 567 514.4V517Q567 519 569 519H578.6Q580.5 519 580.5 521V524Q580.5 525.8 578.6 525.8H569Q567 525.8 567 524V523M585 514.2V524Q585 525.8 587 525.8H595.7V514.2M630 510V524Q630 525.8 632 525.8H634M636.2 514.2V524Q636.2 525.8 638 525.8H647M647 514.2V529Q647 530.8 645 530.8H637.3\"/><path id=\"p\" d=\"M600.4 532V515.3H609.2Q611 515.3 611 517V524Q611 525.8 609.2 525.8H600.4\"/><use href=\"#p\" x=\"14.7\"/></g></g></g>",
+      "pins": [
+        {
+          "id": "terminal-1",
+          "x": 90,
+          "y": 100,
+          "name": "Terminal 1 (+, red)"
+        },
+        {
+          "id": "terminal-2",
+          "x": 80,
+          "y": 100,
+          "name": "Terminal 2 (GND, black)"
+        },
+        {
+          "id": "terminal-3",
+          "x": -90,
+          "y": 100,
+          "name": "Terminal 3 (+, red)"
+        },
+        {
+          "id": "terminal-4",
+          "x": -100,
+          "y": 100,
+          "name": "Terminal 4 (GND, black)"
+        }
+      ],
+      "bounds": {
+        "x": -137.8,
+        "y": -106.44,
+        "w": 265.8,
+        "h": 210.74
+      },
+      "refPos": {
+        "x": -4.9,
+        "y": -116.44
+      },
+      "valuePos": {
+        "x": -4.9,
+        "y": 114.3
+      },
+      "texts": [],
+      "keywords": [
+        "MEGO",
+        "EIM",
+        "power supply",
+        "DC power supply",
+        "portable power supply",
+        "voltage source",
+        "instrument"
+      ],
+      "kind": "svg",
+      "hideValue": true,
+      "instrument": {
+        "type": "mego",
+        "display": {
+          "x": -89.6,
+          "y": -79.84,
+          "w": 78.8,
+          "h": 49.2
+        },
+        "terminals": "<circle cx=\"90\" cy=\"100\" r=\"3.5\" fill=\"#dc2626\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"80\" cy=\"100\" r=\"3.5\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-90\" cy=\"100\" r=\"3.5\" fill=\"#dc2626\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-100\" cy=\"100\" r=\"3.5\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/>"
+      },
+      "representation": "illustration",
+      "description": "EIM MEGO portable DC power supply (product illustration) with two red (+) / black (GND) terminal pairs on its bottom edge. Turned 90° counter-clockwise, the terminals read red, black, red, black from top to bottom and the pairs match a breadboard’s two power-rail pairs. The output voltage shown on its display is set per instance and is illustrative only.",
+      "manufacturer": "EIM Technology",
+      "product": "MEGO",
+      "family": "EIM Instruments",
+      "version": "1.0"
+    }
+  },
   "components": [
     {
-      "id": "s:c-V1-1",
-      "symbolId": "vsource_dc",
-      "name": "DC Voltage Source",
-      "ref": "V1",
-      "value": "10V",
-      "x": 100,
-      "y": 220,
+      "id": "s:c-U1-1",
+      "symbolId": "eim-mego",
+      "name": "MEGO",
+      "ref": "U1",
+      "value": "MEGO",
+      "x": 200,
+      "y": 200,
       "rotation": 0,
       "mirror": false,
       "showRef": true,
-      "showValue": true
+      "showValue": false,
+      "config": {
+        "outputVoltage": 10
+      }
     },
     {
       "id": "s:c-R1-2",
@@ -32,8 +112,8 @@
       "name": "Resistor (US)",
       "ref": "R1",
       "value": "1k",
-      "x": 200,
-      "y": 100,
+      "x": 500,
+      "y": 150,
       "rotation": 0,
       "mirror": false,
       "showRef": true,
@@ -45,8 +125,8 @@
       "name": "Resistor (US)",
       "ref": "R3",
       "value": "3k",
-      "x": 300,
-      "y": 220,
+      "x": 600,
+      "y": 230,
       "rotation": 270,
       "mirror": false,
       "showRef": true,
@@ -58,25 +138,28 @@
       "name": "Resistor (US)",
       "ref": "R2",
       "value": "2k",
-      "x": 400,
-      "y": 100,
+      "x": 700,
+      "y": 150,
       "rotation": 0,
       "mirror": false,
       "showRef": true,
       "showValue": true
     },
     {
-      "id": "s:c-V2-5",
-      "symbolId": "vsource_dc",
-      "name": "DC Voltage Source",
-      "ref": "V2",
-      "value": "5V",
-      "x": 500,
-      "y": 220,
+      "id": "s:c-U2-5",
+      "symbolId": "eim-mego",
+      "name": "MEGO",
+      "ref": "U2",
+      "value": "MEGO",
+      "x": 1000,
+      "y": 200,
       "rotation": 0,
       "mirror": false,
       "showRef": true,
-      "showValue": true
+      "showValue": false,
+      "config": {
+        "outputVoltage": 5
+      }
     },
     {
       "id": "s:c-PWR6-6",
@@ -84,8 +167,8 @@
       "name": "GND",
       "ref": "#PWR6",
       "value": "GND",
-      "x": 100,
-      "y": 270,
+      "x": 280,
+      "y": 320,
       "rotation": 0,
       "mirror": false,
       "showRef": false,
@@ -97,8 +180,8 @@
       "name": "GND",
       "ref": "#PWR7",
       "value": "GND",
-      "x": 300,
-      "y": 270,
+      "x": 900,
+      "y": 320,
       "rotation": 0,
       "mirror": false,
       "showRef": false,
@@ -110,58 +193,124 @@
       "name": "GND",
       "ref": "#PWR8",
       "value": "GND",
-      "x": 500,
-      "y": 270,
+      "x": 600,
+      "y": 280,
       "rotation": 0,
       "mirror": false,
       "showRef": false,
       "showValue": false
+    },
+    {
+      "id": "bb:c-BB1-1",
+      "symbolId": "bb-half-400",
+      "name": "Half-size Breadboard (400 holes)",
+      "ref": "BB1",
+      "value": "400 holes",
+      "x": 1650,
+      "y": 480,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "bb:c-U2-2",
+      "symbolId": "eim-mego",
+      "name": "MEGO",
+      "ref": "U2",
+      "value": "MEGO",
+      "x": 1790,
+      "y": 200,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": false,
+      "config": {
+        "outputVoltage": 5
+      }
+    },
+    {
+      "id": "bb:c-U1-3",
+      "symbolId": "eim-mego",
+      "name": "MEGO",
+      "ref": "U1",
+      "value": "MEGO",
+      "x": 1420,
+      "y": 480,
+      "rotation": 90,
+      "mirror": false,
+      "showRef": true,
+      "showValue": false,
+      "config": {
+        "outputVoltage": 10
+      },
+      "mount": {
+        "board": "bb:c-BB1-1",
+        "hole": "TN2"
+      }
+    },
+    {
+      "id": "bb:c-R1-4",
+      "symbolId": "bb-resistor",
+      "name": "Axial Resistor (physical)",
+      "ref": "R1",
+      "value": "1k",
+      "x": 1620,
+      "y": 520,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "bb:c-BB1-1",
+        "hole": "C10"
+      }
+    },
+    {
+      "id": "bb:c-R3-5",
+      "symbolId": "bb-resistor",
+      "name": "Axial Resistor (physical)",
+      "ref": "R3",
+      "value": "3k",
+      "x": 1660,
+      "y": 510,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "bb:c-BB1-1",
+        "hole": "D14"
+      }
+    },
+    {
+      "id": "bb:c-R2-6",
+      "symbolId": "bb-resistor",
+      "name": "Axial Resistor (physical)",
+      "ref": "R2",
+      "value": "2k",
+      "x": 1640,
+      "y": 480,
+      "rotation": 90,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "bb:c-BB1-1",
+        "hole": "E14"
+      }
     }
   ],
   "wires": [
     {
-      "id": "s:w_mxu80x1o87b9l9i",
+      "id": "s:w1",
       "a": {
-        "x": 100,
-        "y": 190
+        "x": 530,
+        "y": 150
       },
       "b": {
-        "x": 100,
-        "y": 100
-      },
-      "attach": {
-        "a": {
-          "component": "s:c-V1-1",
-          "pin": "+"
-        }
-      }
-    },
-    {
-      "id": "s:w_mxu80x1omwn559j",
-      "a": {
-        "x": 100,
-        "y": 100
-      },
-      "b": {
-        "x": 170,
-        "y": 100
-      },
-      "attach": {
-        "b": {
-          "component": "s:c-R1-2",
-          "pin": "1"
-        }
-      }
-    },
-    {
-      "id": "s:w_mxu80x1onsqvv9k",
-      "a": {
-        "x": 230,
-        "y": 100
-      },
-      "b": {
-        "x": 300,
-        "y": 100
+        "x": 600,
+        "y": 150
       },
       "attach": {
         "a": {
@@ -171,14 +320,14 @@
       }
     },
     {
-      "id": "s:w_mxu80x1o3lh379m",
+      "id": "s:w2",
       "a": {
-        "x": 300,
-        "y": 100
+        "x": 600,
+        "y": 150
       },
       "b": {
-        "x": 370,
-        "y": 100
+        "x": 670,
+        "y": 150
       },
       "attach": {
         "b": {
@@ -188,14 +337,14 @@
       }
     },
     {
-      "id": "s:w_mxu80x1o0rk8w9l",
+      "id": "s:w3",
       "a": {
-        "x": 300,
-        "y": 100
+        "x": 600,
+        "y": 150
       },
       "b": {
-        "x": 300,
-        "y": 190
+        "x": 600,
+        "y": 200
       },
       "attach": {
         "b": {
@@ -205,14 +354,65 @@
       }
     },
     {
-      "id": "s:w_mxu80x1oivrni9n",
+      "id": "s:w4",
       "a": {
-        "x": 430,
-        "y": 100
+        "x": 290,
+        "y": 300
       },
       "b": {
-        "x": 500,
-        "y": 100
+        "x": 290,
+        "y": 320
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-U1-1",
+          "pin": "terminal-1"
+        }
+      }
+    },
+    {
+      "id": "s:w5",
+      "a": {
+        "x": 470,
+        "y": 150
+      },
+      "b": {
+        "x": 450,
+        "y": 150
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-R1-2",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "s:w6",
+      "a": {
+        "x": 910,
+        "y": 300
+      },
+      "b": {
+        "x": 910,
+        "y": 320
+      },
+      "attach": {
+        "a": {
+          "component": "s:c-U2-5",
+          "pin": "terminal-3"
+        }
+      }
+    },
+    {
+      "id": "s:w7",
+      "a": {
+        "x": 730,
+        "y": 150
+      },
+      "b": {
+        "x": 750,
+        "y": 150
       },
       "attach": {
         "a": {
@@ -222,36 +422,19 @@
       }
     },
     {
-      "id": "s:w_mxu80x1of62e79o",
+      "id": "s:w8",
       "a": {
-        "x": 500,
-        "y": 100
+        "x": 280,
+        "y": 300
       },
       "b": {
-        "x": 500,
-        "y": 190
-      },
-      "attach": {
-        "b": {
-          "component": "s:c-V2-5",
-          "pin": "+"
-        }
-      }
-    },
-    {
-      "id": "s:w_mxu80x1opxgkf9p",
-      "a": {
-        "x": 100,
-        "y": 250
-      },
-      "b": {
-        "x": 100,
-        "y": 270
+        "x": 280,
+        "y": 320
       },
       "attach": {
         "a": {
-          "component": "s:c-V1-1",
-          "pin": "-"
+          "component": "s:c-U1-1",
+          "pin": "terminal-2"
         },
         "b": {
           "component": "s:c-PWR6-6",
@@ -260,19 +443,19 @@
       }
     },
     {
-      "id": "s:w_mxu80x1o1dm319r",
+      "id": "s:w9",
       "a": {
-        "x": 300,
-        "y": 250
+        "x": 900,
+        "y": 300
       },
       "b": {
-        "x": 300,
-        "y": 270
+        "x": 900,
+        "y": 320
       },
       "attach": {
         "a": {
-          "component": "s:c-R3-3",
-          "pin": "2"
+          "component": "s:c-U2-5",
+          "pin": "terminal-4"
         },
         "b": {
           "component": "s:c-PWR7-7",
@@ -281,23 +464,147 @@
       }
     },
     {
-      "id": "s:w_mxu80x1ocdo9b9t",
+      "id": "s:w10",
       "a": {
-        "x": 500,
-        "y": 250
+        "x": 600,
+        "y": 260
       },
       "b": {
-        "x": 500,
-        "y": 270
+        "x": 600,
+        "y": 280
       },
       "attach": {
         "a": {
-          "component": "s:c-V2-5",
-          "pin": "-"
+          "component": "s:c-R3-3",
+          "pin": "2"
         },
         "b": {
           "component": "s:c-PWR8-8",
           "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "bb:w1",
+      "a": {
+        "x": 1600,
+        "y": 570
+      },
+      "b": {
+        "x": 1600,
+        "y": 540
+      },
+      "color": "#dc2626",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 1596,
+          "y": 555
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-BB1-1",
+          "pin": "BN10"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "A10"
+        }
+      }
+    },
+    {
+      "id": "bb:w2",
+      "a": {
+        "x": 1680,
+        "y": 540
+      },
+      "b": {
+        "x": 1680,
+        "y": 580
+      },
+      "color": "#111111",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 1684,
+          "y": 560
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-BB1-1",
+          "pin": "A18"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "BP18"
+        }
+      }
+    },
+    {
+      "id": "bb:w3",
+      "a": {
+        "x": 1700,
+        "y": 300
+      },
+      "b": {
+        "x": 1640,
+        "y": 430
+      },
+      "color": "#dc2626",
+      "style": "jumper",
+      "capA": "male",
+      "capB": "male",
+      "route": "curve",
+      "via": [
+        {
+          "x": 1679,
+          "y": 369
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-U2-2",
+          "pin": "terminal-3"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "J14"
+        }
+      }
+    },
+    {
+      "id": "bb:w4",
+      "a": {
+        "x": 1690,
+        "y": 300
+      },
+      "b": {
+        "x": 1620,
+        "y": 400
+      },
+      "color": "#111111",
+      "style": "jumper",
+      "capA": "male",
+      "capB": "male",
+      "route": "curve",
+      "via": [
+        {
+          "x": 1663,
+          "y": 356
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-U2-2",
+          "pin": "terminal-4"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "TP12"
         }
       }
     }
@@ -307,8 +614,44 @@
     {
       "id": "s:t1",
       "kind": "label",
-      "x": 300,
-      "y": 100,
+      "x": 290,
+      "y": 320,
+      "text": "+10V",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "s:t2",
+      "kind": "label",
+      "x": 450,
+      "y": 150,
+      "text": "+10V",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "s:t3",
+      "kind": "label",
+      "x": 910,
+      "y": 320,
+      "text": "+5V",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "s:t4",
+      "kind": "label",
+      "x": 750,
+      "y": 150,
+      "text": "+5V",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "s:t5",
+      "kind": "label",
+      "x": 600,
+      "y": 150,
       "text": "A",
       "size": 10,
       "rotation": 0
@@ -322,21 +665,33 @@
       "component": "s:c-R3-3",
       "pin": "1",
       "label": "V(A)",
-      "color": "#2563eb"
+      "color": "#2563eb",
+      "tagOffset": {
+        "x": -20,
+        "y": -20
+      }
     },
     {
       "id": "s:probe-2",
       "kind": "current",
       "component": "s:c-R1-2",
       "label": "I1",
-      "color": "#dc2626"
+      "color": "#dc2626",
+      "tagOffset": {
+        "x": 0,
+        "y": -10
+      }
     },
     {
       "id": "s:probe-3",
       "kind": "current",
       "component": "s:c-R2-4",
       "label": "I2",
-      "color": "#16a34a"
+      "color": "#16a34a",
+      "tagOffset": {
+        "x": 0,
+        "y": -10
+      }
     },
     {
       "id": "s:probe-4",
@@ -344,11 +699,48 @@
       "component": "s:c-R3-3",
       "label": "I3",
       "color": "#9333ea"
+    },
+    {
+      "id": "bb:probe-1",
+      "kind": "voltage",
+      "component": "bb:c-R3-5",
+      "pin": "1",
+      "label": "V(A)",
+      "color": "#2563eb",
+      "tagOffset": {
+        "x": 10,
+        "y": -30
+      }
+    },
+    {
+      "id": "bb:probe-2",
+      "kind": "current",
+      "component": "bb:c-R1-4",
+      "label": "I1",
+      "color": "#dc2626",
+      "tagOffset": {
+        "x": 40,
+        "y": 10
+      }
+    },
+    {
+      "id": "bb:probe-3",
+      "kind": "current",
+      "component": "bb:c-R2-6",
+      "label": "I2",
+      "color": "#16a34a"
+    },
+    {
+      "id": "bb:probe-4",
+      "kind": "current",
+      "component": "bb:c-R3-5",
+      "label": "I3",
+      "color": "#9333ea"
     }
   ],
   "explanation": {
     "title": "Kirchhoff’s Laws",
-    "body": "## Objective\nUse Kirchhoff's current and voltage laws on a circuit with two sources.\n\n## Principle\n**KCL:** the currents leaving node A add up to zero. With node voltage $V_A$:\n\n$$\\frac{V_A - V_1}{R_1} + \\frac{V_A - V_2}{R_2} + \\frac{V_A}{R_3} = 0$$\n\n**KVL:** around any loop the voltages add up to zero, e.g. $V_1 - I_1 R_1 - V_A = 0$.\n\n## Substitution\n$V_1 = 10\\ \\mathrm{V}$, $V_2 = 5\\ \\mathrm{V}$, $R_1 = 1\\ \\mathrm{k\\Omega}$, $R_2 = 2\\ \\mathrm{k\\Omega}$, $R_3 = 3\\ \\mathrm{k\\Omega}$. Multiplying by $6\\ \\mathrm{k\\Omega}$: $6(V_A - 10) + 3(V_A - 5) + 2V_A = 0$, so\n\n$$V_A = \\frac{75}{11}\\ \\mathrm{V} = 6.818\\ \\mathrm{V}$$\n\n$$I_1 = \\frac{10 - 6.818}{1\\ \\mathrm{k\\Omega}} = 3.182\\ \\mathrm{mA}$$\n\n$$I_2 = \\frac{6.818 - 5}{2\\ \\mathrm{k\\Omega}} = 909.1\\ \\mathrm{\\mu A}$$\n\n$$I_3 = \\frac{6.818}{3\\ \\mathrm{k\\Omega}} = 2.273\\ \\mathrm{mA}$$\n\n$I_1 = I_2 + I_3$: because $V_A > 5\\ \\mathrm{V}$, $R_2$ carries current into the + terminal of $V_2$.\n\n## Theory and simulation\n- $V_A$: theory 6.818 V, simulated **6.818 V**\n- $I_1$, $I_2$, $I_3$: theory 3.182 mA, 909.1 µA, 2.273 mA; simulated **3.182 mA**, **909.1 µA**, **2.273 mA**",
+    "body": "## Objective\nUse Kirchhoff’s current law (KCL) and voltage law (KVL) to solve a circuit with two sources.\n\n## Principle\nKCL: the currents into a node add up to zero. With node voltage $V_A$ and each branch written with Ohm’s law:\n\n$$\\frac{V_1 - V_A}{R_1} + \\frac{V_2 - V_A}{R_2} = \\frac{V_A}{R_3}$$\n\nKVL: around any closed loop the voltages add up to zero, which is what each branch term above uses.\n\n## Substitution\n$V_1 = 10\\ \\mathrm{V}$, $V_2 = 5\\ \\mathrm{V}$, $R_1 = 1\\ \\mathrm{k\\Omega}$, $R_2 = 2\\ \\mathrm{k\\Omega}$, $R_3 = 3\\ \\mathrm{k\\Omega}$:\n\n$$V_A = \\frac{V_1/R_1 + V_2/R_2}{1/R_1 + 1/R_2 + 1/R_3} = \\frac{10 + 2.5}{1.8333}\\ \\mathrm{V} = 6.818\\ \\mathrm{V}$$\n\n$$I_1 = \\frac{10 - 6.818}{1\\ \\mathrm{k\\Omega}} = 3.182\\ \\mathrm{mA} \\quad I_2 = \\frac{5 - 6.818}{2\\ \\mathrm{k\\Omega}} = -0.909\\ \\mathrm{mA} \\quad I_3 = \\frac{6.818}{3\\ \\mathrm{k\\Omega}} = 2.273\\ \\mathrm{mA}$$\n\n## Theory and simulation\n- $V(A)$: theory 6.818 V, simulated **6.818 V**\n- $I_1$: theory 3.182 mA, simulated **3.182 mA** (U1 shows 3.18 mA)\n- $I_2$: theory 0.909 mA flowing from node A into U2, simulated **909.1 µA** (U2 shows −909 µA)\n- $I_3$: theory 2.273 mA, simulated **2.273 mA**; KCL: 3.182 − 0.909 = 2.273 mA\n\nThe node voltage is higher than U2’s 5 V, so U2 absorbs current instead of supplying it.\n\n## Experiment\n1. U1 (MEGO, 10 V) is seated on the rails; U2 (a second MEGO, 5 V) stands beside the board and is wired with two jumpers.\n2. R1 (1 kΩ) connects U1 to node A, R2 (2 kΩ) connects U2 to node A, R3 (3 kΩ) connects node A to GND.\n3. Press Run: V(A) = 6.818 V, I1 = 3.182 mA, I2 = 909.1 µA, I3 = 2.273 mA.\n4. Check KCL at node A: 3.182 mA − 0.909 mA = 2.273 mA. The current in R2 flows from node A into U2.\n5. Set U2 to 10 V and run again: both sources now push current into node A.\n\n## Measuring with EIM instruments\n- VEGO in V mode at node A (red) against GND (COM): 6.818 V.\n- VEGO in mA mode in series with each resistor in turn. The R2 reading is negative if the red lead faces U2, because the current flows into U2.\n- MEGO U1 shows about 3.18 mA. U2 is pushed backward by 0.91 mA.\n\n## Model limitations\n- MEGO is modelled as an ideal voltage source: no ripple, regulation error or current limit is simulated.\n- An ideal source can also absorb current, as U2 does here (−909 µA). Whether a real MEGO accepts reverse current is not stated in its documentation: on the bench, set U2 high enough (above 6.82 V) that it only supplies current.\n- Resistors and capacitors are exact and ideal (no tolerance, leakage or series resistance). Real resistors are typically ±1 % or ±5 %, so bench readings differ by a few percent.",
     "guide": [
       {
         "text": "Press {run} to simulate. The DC operating point is solved and every probe tag shows its reading.",
@@ -404,8 +796,9 @@
       }
     ],
     "tryIt": [
-      "Set V2 to 8V: now $V_A$ is below 8 V and the current in R2 reverses.",
-      "Hover node A while running and check KVL around the left loop."
+      "Set U2 to 10 V: both sources now feed node A, and V(A) rises to 8.182 V.",
+      "Set U2 to 6.818 V: no current flows in R2 at all.",
+      "Change R3 to 1k and predict V(A) before you run."
     ]
   }
 }
