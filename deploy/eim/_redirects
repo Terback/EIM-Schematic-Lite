@@ -1,3 +1,9 @@
-# Only reachable on the workers.dev staging address (the website routes send just /schematiclite*
-# to this Worker): open the app from the bare staging URL.
-/  /schematiclite/  302
+# EEDraw moved from /schematiclite/ to /eedraw/ in V2.1.6. The website routes for /schematiclite
+# still point to this Worker, which answers every old address with a permanent redirect to the same
+# place under /eedraw/: subpaths are kept (:splat), the query string (?embed=1&mode=… etc.) is kept
+# by Workers static assets, and browsers keep the #fragment (share links) across a redirect.
+/schematiclite    /eedraw/          301
+/schematiclite/*  /eedraw/:splat    301
+# Only reachable on the workers.dev staging address (the website routes send just /eedraw* and
+# /schematiclite* to this Worker): open the app from the bare staging URL.
+/  /eedraw/  302

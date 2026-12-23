@@ -780,12 +780,15 @@ Quality references: mpu6050-module, ad9833-module, microsd-module, esp-01s.
   logo, the Standard Library manifest). Root-relative `href`/`src` in `index.html` are fine; Vite
   rewrites them at build time.
   For a root-domain host build with `vite build --base=/`.
-- EIM website (`https://eimtechnology.com/schematiclite/`, docs/EIM_WEBSITE_DEPLOYMENT.md):
-  `npm run build:eim` (base `/schematiclite/`) → `dist-eim/`, deployed by `deploy-eim.yml` only for
+- EIM website (`https://eimtechnology.com/eedraw/` since V2.1.6, docs/EIM_WEBSITE_DEPLOYMENT.md):
+  `npm run build:eim` (base `/eedraw/`) → `dist-eim/`, deployed by `deploy-eim.yml` only for
   annotated `vX.Y.Z` tags on `main` (or by hand with a tag, for rollback) as the static-assets
-  Worker `eim-schematic-lite` (`deploy/eim/wrangler.jsonc`). Never add routes to that config: the
-  two Worker routes are managed by hand in Cloudflare and the token has no zone permission. Never
-  change `deploy.yml` or the Pages base for it.
+  Worker `eim-schematic-lite` (`deploy/eim/wrangler.jsonc`; keep the Worker name). Never add routes
+  to that config: the four Worker routes (`/eedraw`, `/eedraw/*`, `/schematiclite`,
+  `/schematiclite/*`) are managed by hand in Cloudflare and the token has no zone permission. The
+  former address `/schematiclite/` is a permanent 301 to the same subpath and query under
+  `/eedraw/` (`deploy/eim/_redirects`): never remove it or its routes, old share links and
+  embeds depend on it (`e2e/url-migration.mjs`). Never change `deploy.yml` or the Pages base for it.
 - Browser storage (autosave, prefs, custom symbols) is per origin: the Pages site does not see data
   saved on localhost or other hosts.
 - Releases: bump `package.json` + `package-lock.json` versions, add a `CHANGELOG.md` entry, tag

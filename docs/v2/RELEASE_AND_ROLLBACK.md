@@ -22,7 +22,7 @@ npx vite preview --port 4173 --strictPort
 
 Open http://localhost:4173/EIM-Schematic-Lite/ (the preview serves `dist/` exactly as GitHub Pages
 would). To try the EIM website path instead: `npm run build:eim && npm run preview:eim`, then
-http://localhost:4318/schematiclite/.
+http://localhost:4318/eedraw/.
 
 Release checks (all were run for this candidate; see CHANGELOG):
 
@@ -43,7 +43,7 @@ Configuration of a V2 build for the website (all build settings, nothing hard-co
 
 | Setting | Value for the website build |
 |---|---|
-| base path | the website's app path (`--base=/schematiclite/` for the EIM website, as `build:eim`) |
+| base path | the website's app path (`--base=/eedraw/` for the EIM website since V2.1.6, as `build:eim`) |
 | `VITE_PUBLIC_URL` | the website's absolute app address (share links and embed snippets point there) |
 | `VITE_PRODUCT_NAME` / `VITE_PRODUCT_STAGE` | `EIM Circuit Studio` / `Beta` (or empty stage at final release) |
 | `VITE_STORAGE_NS` | keep `schematic-lite` so V2 finds the users' V1 autosave, preferences and My Library |
@@ -83,7 +83,8 @@ requires the merge and release decision above; there is no authorised way to dep
 
 - **EIM website:** Actions → *Deploy to EIM website* → Run workflow (branch `main`) → tag `v1.0.0`.
   The workflow redeploys that release (the same mechanism as the tested v0.9.5 rollback).
-  Immediate removal: delete the two Workers Routes (`/schematiclite/` returns to WordPress).
+  Immediate removal: delete the Workers Routes (`/eedraw/` and `/schematiclite/` return to
+  WordPress). Since V2.1.6 any tag deployed this way is built at `/eedraw/`.
 - **GitHub Pages:** it deploys `main`. To roll back, restore `main` to the V1 content with a new
   commit (e.g. `git revert` of the merge) and push; never force-push `main`. `stable/v1.0.0` and
   tag `v1.0.0` (8d56ab9) are the reference.

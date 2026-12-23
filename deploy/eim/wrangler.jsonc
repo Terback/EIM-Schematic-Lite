@@ -1,8 +1,9 @@
-// EIM website deployment of EIM Schematic Lite: https://eimtechnology.com/schematiclite/
+// EIM website deployment of EEDraw: https://eimtechnology.com/eedraw/
 // (www.eimtechnology.com redirects there; that redirect belongs to the website and is untouched).
 //
 // A static-assets-only Worker (no script). It serves the folder built by `npm run build:eim`
-// (deploy/eim/assemble.mjs), whose files all live under /schematiclite/.
+// (deploy/eim/assemble.mjs), whose files all live under /eedraw/. The former address
+// /schematiclite/ (V2.1.5 and earlier) is answered with permanent redirects (_redirects).
 //
 // Routes are deliberately NOT defined here. They are created once, by hand, in the Cloudflare
 // dashboard (docs/EIM_WEBSITE_DEPLOYMENT.md). Wrangler only touches routes listed in this file, so
@@ -13,7 +14,7 @@
   "assets": {
     // Resolved relative to this file: <repository>/dist-eim.
     "directory": "../../dist-eim",
-    // /schematiclite → /schematiclite/ ; /schematiclite/index.html → /schematiclite/
+    // /eedraw → /eedraw/ ; /eedraw/index.html → /eedraw/
     "html_handling": "auto-trailing-slash",
     // A missing file is a plain 404 from this Worker (never a WordPress page).
     "not_found_handling": "none"

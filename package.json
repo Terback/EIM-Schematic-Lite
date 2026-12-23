@@ -1,7 +1,7 @@
 {
   "name": "eim-schematic-lite",
   "private": true,
-  "version": "2.1.5",
+  "version": "2.1.6",
   "description": "EEDraw by EIM Technology (formerly EIM Schematic Lite): draw schematics and breadboard circuits and simulate them in the browser. Draw. Build. Simulate. Learn.",
   "repository": {
     "type": "git",
@@ -13,8 +13,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "build:eim": "tsc -b && vite build --base=/schematiclite/ --outDir build-eim --emptyOutDir && node deploy/eim/assemble.mjs build-eim dist-eim",
-    "preview:eim": "vite preview --base=/schematiclite/ --outDir build-eim --port 4318 --strictPort",
+    "build:eim": "tsc -b && vite build --base=/eedraw/ --outDir build-eim --emptyOutDir && node deploy/eim/assemble.mjs build-eim dist-eim",
+    "preview:eim": "vite preview --base=/eedraw/ --outDir build-eim --port 4318 --strictPort",
     "typecheck": "tsc -b --noEmit",
     "test": "node scripts/test.mjs run",
     "test:watch": "vitest",
