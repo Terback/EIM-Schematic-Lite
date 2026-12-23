@@ -12,6 +12,6 @@ export const PRODUCT_STAGE = env(import.meta.env.VITE_PRODUCT_STAGE, 'Beta');
 export const BRAND_BY = 'by EIM Technology';
 export const TAGLINE = 'Draw. Build. Simulate. Learn.';
 /** Browser page title (index.html gets the same text from vite.config.ts). */
-export const PAGE_TITLE = `${PRODUCT_NAME} – Circuit Design & Simulation | EIM Technology`;
+export const PAGE_TITLE = `${PRODUCT_NAME} – Free Online Circuit Simulator & Schematic Editor | EIM Technology`;
 /** Name with its stage, e.g. "EEDraw (Beta)". */
 export const PRODUCT_TITLE = PRODUCT_STAGE ? `${PRODUCT_NAME} (${PRODUCT_STAGE})` : PRODUCT_NAME;

@@ -725,7 +725,15 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
 
 - Product name (V2.0, public beta): **EEDraw**, attribution **by EIM Technology** always shown with it
   (`src/brand.ts`: `PRODUCT_NAME`, `BRAND_BY`, `TAGLINE` "Draw. Build. Simulate. Learn.", `PAGE_TITLE`
-  "EEDraw – Circuit Design & Simulation | EIM Technology", same text in `vite.config.ts` for index.html).
+  "EEDraw – Free Online Circuit Simulator & Schematic Editor | EIM Technology", same text in
+  `vite.config.ts` for index.html).
+- Search metadata (V2.1.7, `brandHtml` in `vite.config.ts`, placeholders in `index.html`): title,
+  description, ONE canonical = `CANONICAL_URL` https://eimtechnology.com/eedraw/ in EVERY build (GitHub
+  Pages included; override only with `VITE_CANONICAL_URL`, never `VITE_PUBLIC_URL`), Open Graph /
+  Twitter with `public/og-image.png` (1200 × 630, a real screenshot of the editor), one
+  SoftwareApplication JSON-LD with facts only (never ratings, reviews or invented numbers), and a
+  `<noscript>` description. `deploy/eim/assemble.mjs` writes `/eedraw/sitemap.xml` (the canonical
+  only, never `/schematiclite/`). Checks: `e2e/seo.mjs`. Never change the app bundle for SEO.
   Formerly EIM Schematic Lite / EIM Circuit Studio; package `eim-schematic-lite`, repository and site
   addresses unchanged. Never watermark exports. Logo/favicon: `public/logoOnly.svg`
   (PNG fallback `public/logoOnly.png`). Versions are recorded in `CHANGELOG.md`. Release tags must be

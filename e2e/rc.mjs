@@ -64,7 +64,7 @@ await page.waitForTimeout(800);
 const state = () => page.evaluate(() => { const s = window.__schematic.getState(); return { doc: s.doc, fileName: s.fileName, dirty: s.dirty }; });
 
 // ── 1. Branding ──
-check('page title', (await page.title()) === 'EEDraw – Circuit Design & Simulation | EIM Technology', await page.title());
+check('page title', (await page.title()) === 'EEDraw – Free Online Circuit Simulator & Schematic Editor | EIM Technology', await page.title());
 const brand = await page.evaluate(() => {
   const vis = (sel) => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' ? { text: e.textContent, px: parseFloat(cs.fontSize) } : null; };
   return { title: document.querySelector('[data-testid=brand]')?.getAttribute('title'), name: vis('[data-testid=brand-name]'), by: vis('[data-testid=brand-by]'), badge: vis('[data-testid=beta-badge]') };
