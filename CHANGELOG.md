@@ -3,6 +3,24 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [2.1.7] - 2026-12-23 — EEDraw V2.1.7: Search metadata and sitemap
+
+Technical SEO for the official address https://eimtechnology.com/eedraw/. The application itself
+is unchanged (same code bundle): editing, simulation, the Lesson Recorder, Share, Embed, Examples,
+My Library, projects and browser storage are untouched.
+
+### Added
+- Page title "EEDraw – Free Online Circuit Simulator & Schematic Editor | EIM Technology" and a new
+  meta description.
+- Canonical URL https://eimtechnology.com/eedraw/ on every copy of the page (GitHub Pages, embeds
+  and links with query strings included), Open Graph and Twitter card metadata with a 1200 × 630
+  screenshot of the editor (`og-image.png`).
+- SoftwareApplication structured data (JSON-LD): name, description, category, browser
+  requirements, free offer, features and publisher EIM Technology. No ratings or reviews.
+- A readable product description for browsers and crawlers without JavaScript.
+- XML sitemap https://eimtechnology.com/eedraw/sitemap.xml listing the official address (the old
+  /schematiclite/ address stays a permanent redirect and is never listed).
+
 ## [2.1.6] - 2026-12-22 — EEDraw V2.1.6: Official URL migration
 
 The EIM website address of EEDraw is now **https://eimtechnology.com/eedraw/** (formerly

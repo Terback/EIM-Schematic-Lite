@@ -151,6 +151,28 @@ website rule.
 Browser check of the redirects, legacy share links, legacy embeds and (locally, with the old app at
 `/schematiclite/`) browser storage: `node e2e/url-migration.mjs https://eimtechnology.com <out>`.
 
+## Search engines (V2.1.7)
+
+- **Sitemap:** https://eimtechnology.com/eedraw/sitemap.xml, written by `assemble.mjs` at each
+  deployment (the canonical address only, `lastmod` = deploy date). The WordPress / Yoast sitemaps
+  cannot list a page WordPress does not host, so this one is served by the Worker. Submit it once in
+  Google Search Console (domain property `eimtechnology.com`): **Sitemaps → Add a new sitemap →**
+  `eedraw/sitemap.xml` → Submit.
+- **Optional, WordPress (admin access):** list it in Yoast's sitemap index as well, so other search
+  engines find it through robots.txt → `sitemap_index.xml`. Add this snippet with a code-snippets
+  plugin (or the child theme's `functions.php`), then re-save Yoast → Settings → Site features →
+  XML sitemaps (off, save, on, save) to clear its cache:
+
+  ```php
+  // EEDraw (Cloudflare Worker at /eedraw/) in the Yoast sitemap index.
+  add_filter( 'wpseo_sitemap_index', function ( $items ) {
+      return $items . '<sitemap><loc>https://eimtechnology.com/eedraw/sitemap.xml</loc></sitemap>';
+  } );
+  ```
+- Metadata (title, description, canonical, Open Graph, JSON-LD) comes from `vite.config.ts`; the
+  check `node e2e/seo.mjs https://eimtechnology.com <out> https://terback.github.io/EIM-Schematic-Lite/`
+  verifies it, the sitemap, robots.txt and the old-address redirect on the live site.
+
 ## Rollback
 
 - **Older version**: Actions → Deploy to EIM website → Run workflow (branch `main`) → enter an
