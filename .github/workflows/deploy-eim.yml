@@ -1,5 +1,6 @@
-# Deploy EIM Schematic Lite to the EIM website: https://eimtechnology.com/schematiclite/
-# (www.eimtechnology.com/schematiclite/ redirects there). GitHub Pages is deployed separately by
+# Deploy EEDraw to the EIM website: https://eimtechnology.com/eedraw/
+# (www.eimtechnology.com/eedraw/ redirects there; the former address /schematiclite/ answers with a
+# permanent redirect to /eedraw/, see deploy/eim/_redirects). GitHub Pages is deployed separately by
 # deploy.yml and is not affected by this workflow.
 #
 # Runs only for official releases:
@@ -42,7 +43,7 @@ jobs:
     # Cloudflare secrets live on this environment.
     environment:
       name: eim-website
-      url: https://eimtechnology.com/schematiclite/
+      url: https://eimtechnology.com/eedraw/
     steps:
       - name: Resolve release tag
         env:
@@ -109,9 +110,9 @@ jobs:
         run: npm test
 
       # Same flags as `npm run build:eim`, spelled out so older release tags build the same way.
-      - name: Build for /schematiclite/
+      - name: Build for /eedraw/
         working-directory: app
-        run: npx tsc -b && npx vite build --base=/schematiclite/ --outDir build-eim --emptyOutDir
+        run: npx tsc -b && npx vite build --base=/eedraw/ --outDir build-eim --emptyOutDir
 
       - name: Assemble the website folder
         id: site

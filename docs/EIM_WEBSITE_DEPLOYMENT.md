@@ -1,29 +1,38 @@
 # EIM website deployment
 
-EIM Schematic Lite is published in two places from the same releases:
+EEDraw (formerly EIM Schematic Lite) is published in two places from the same releases:
 
 | Site | URL | How it is deployed |
 |---|---|---|
 | GitHub Pages | https://terback.github.io/EIM-Schematic-Lite/ | `.github/workflows/deploy.yml`, on every push to `main` (unchanged) |
-| EIM website | https://eimtechnology.com/schematiclite/ | `.github/workflows/deploy-eim.yml`, on every release tag `vX.Y.Z` |
+| EIM website | https://eimtechnology.com/eedraw/ | `.github/workflows/deploy-eim.yml`, on every release tag `vX.Y.Z` |
 
-`https://www.eimtechnology.com/schematiclite/` already redirects (301, path kept) to the bare
-domain through the website's existing www → bare-domain redirect. That redirect is not changed and
-no `www` route is needed.
+`https://www.eimtechnology.com/eedraw/` already redirects (301, path kept) to the bare domain
+through the website's existing www → bare-domain redirect. That redirect is not changed and no
+`www` route is needed.
+
+**Former address (V2.1.5 and earlier): `/schematiclite/`.** Since V2.1.6 the Worker answers every
+`/schematiclite` and `/schematiclite/…` request with a **301** to the same subpath under
+`/eedraw/`, query string kept (`deploy/eim/_redirects`). Browsers keep the `#fragment`, so old
+share links (`/schematiclite/#share=…`) and old embeds (`/schematiclite/?embed=1&mode=…`) keep
+working. The two `/schematiclite` routes must therefore stay in place (see "URL migration to
+/eedraw/" below). Browser storage belongs to the origin, not the path: autosave, preferences and
+My Library saved at `/schematiclite/` are found at `/eedraw/`.
 
 ## How it works
 
 - The website (WordPress) stays exactly as it is. A Cloudflare **Worker with static assets**
-  (`eim-schematic-lite`, no script) answers only the paths `/schematiclite` and `/schematiclite/*`
-  on `eimtechnology.com`, through two Worker **routes created by hand** in the Cloudflare dashboard.
+  (`eim-schematic-lite`, no script) answers only the paths `/eedraw`, `/eedraw/*`, `/schematiclite` and
+  `/schematiclite/*` on `eimtechnology.com`, through four Worker **routes created by hand** in the
+  Cloudflare dashboard.
   Everything else still goes to WordPress.
 - `deploy/eim/wrangler.jsonc` defines the Worker and **no routes**: Wrangler only changes routes
   that are listed in its config, so deployments never touch website routing and the API token
   needs **no zone permission**.
-- `npm run build:eim` builds with base `/schematiclite/` and assembles the upload folder `dist-eim/`
-  (`deploy/eim/assemble.mjs`: app under `schematiclite/`, `_headers` and `_redirects` at the root).
-  The assembler refuses a build that was not made for `/schematiclite/`.
-- Worker behaviour: `/schematiclite` → `/schematiclite/` redirect; missing files are a plain 404
+- `npm run build:eim` builds with base `/eedraw/` and assembles the upload folder `dist-eim/`
+  (`deploy/eim/assemble.mjs`: app under `eedraw/`, `_headers` and `_redirects` at the root).
+  The assembler refuses a build that was not made for `/eedraw/`.
+- Worker behaviour: `/eedraw` → `/eedraw/` redirect; `/schematiclite[/…]` → 301 `/eedraw/[…]`; missing files are a plain 404
   from the Worker (never a WordPress page); `assets/*` are cached for a year (hashed names),
   `index.html` is revalidated; `nosniff` and `strict-origin-when-cross-origin` headers.
 - The workflow deploys only **official releases**: an annotated `vX.Y.Z` tag whose commit is on
@@ -32,6 +41,9 @@ no `www` route is needed.
   `EIM_CHECK_URLS` serves the new build.
 
 ## One-time setup
+
+This records the original launch (V0.9.6, at `/schematiclite/`). Since V2.1.6 the app path is
+`/eedraw/`: see "URL migration to /eedraw/" for the routes and rule that apply now.
 
 ### 1. Cloudflare: workers.dev subdomain
 
@@ -115,13 +127,40 @@ Settings → Environments → `eim-website` → **remove the required reviewer**
 Push `main` before the tag: the EIM workflow refuses a tag that is not yet on `main` (if that
 happens, run the workflow by hand with the tag).
 
+## URL migration to /eedraw/ (V2.1.6)
+
+The Worker API token has no zone permission, so routes are added by hand (Cloudflare dashboard,
+zone `eimtechnology.com`). Nothing else changes: no DNS, SSL, nameserver, www redirect or other
+website rule.
+
+1. **Workers Routes → Add route** (twice), Worker `eim-schematic-lite`:
+   - `eimtechnology.com/eedraw`
+   - `eimtechnology.com/eedraw/*`
+
+   **Keep** the two `/schematiclite` routes: they carry the permanent redirects.
+2. **Rules → Configuration Rules →** `Schematic Lite: no HTML rewriting` → edit the expression to
+   cover both paths:
+   `(http.host eq "eimtechnology.com" and (starts_with(http.request.uri.path, "/schematiclite") or starts_with(http.request.uri.path, "/eedraw")))`
+   (Rocket Loader Off, Email Obfuscation Off, unchanged).
+3. Check before the release: `https://eimtechnology.com/eedraw/` answers the Worker's plain 404
+   (no WordPress page), while `/schematiclite/` still serves the app.
+4. Release v2.1.6 (tag push): `/eedraw/` serves the app, `/schematiclite/…` redirects (301).
+5. Repository variable `EIM_CHECK_URLS`: replace `…/schematiclite/` by `…/eedraw/` (the check
+   follows redirects, so the old value still passes).
+
+Browser check of the redirects, legacy share links, legacy embeds and (locally, with the old app at
+`/schematiclite/`) browser storage: `node e2e/url-migration.mjs https://eimtechnology.com <out>`.
+
 ## Rollback
 
 - **Older version**: Actions → Deploy to EIM website → Run workflow (branch `main`) → enter an
   older release tag (e.g. `v0.9.5`). Rollback to v0.9.5 was tested; tags from v0.9.3 on have the
   scripts the workflow runs.
-- **Take the app off the website** (immediate): delete the two Workers Routes. `/schematiclite/`
-  goes back to WordPress; nothing else changes. Re-add the routes to restore it.
+- **Take the app off the website** (immediate): delete the four Workers Routes. `/eedraw/` and
+  `/schematiclite/` go back to WordPress; nothing else changes. Re-add the routes to restore it.
+- **Older tags are built at `/eedraw/`:** a manual run uses the deployment files of `main`, so any
+  release (also one older than V2.1.6) is served at `/eedraw/` with the same redirects. To return
+  the app itself to `/schematiclite/`, revert the V2.1.6 deployment change on `main` and release.
 - GitHub Pages is independent and keeps running throughout.
 
 ## Maintenance
@@ -153,6 +192,6 @@ Browser storage belongs to the site's origin:
 
 ```
 npm run build:eim     # build-eim/ (vite) → dist-eim/ (upload folder)
-npm run preview:eim   # serve build-eim at http://localhost:4318/schematiclite/
+npm run preview:eim   # serve build-eim at http://localhost:4318/eedraw/
 npx wrangler@4.173.1 dev --config deploy/eim/wrangler.jsonc   # the Worker itself, locally
 ```

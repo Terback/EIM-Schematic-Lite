@@ -3,6 +3,24 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [2.1.6] - 2026-12-22 — EEDraw V2.1.6: Official URL migration
+
+The EIM website address of EEDraw is now **https://eimtechnology.com/eedraw/** (formerly
+https://eimtechnology.com/schematiclite/). This release changes only the address.
+
+### Changed
+- The EIM website build is served under `/eedraw/` (base path, asset paths, Worker headers).
+  Share links and embed snippets made there point to `/eedraw/`.
+- Every old address `/schematiclite` / `/schematiclite/…` answers with a permanent redirect (301)
+  to the same subpath under `/eedraw/`. The query string is kept, and browsers keep the
+  `#fragment`, so existing share links and iframe embeds keep working.
+- Autosave, preferences, Interface Scale and My Library stay available: browser storage belongs to
+  the site (eimtechnology.com), not to the path, and the storage keys are unchanged.
+
+No change to the editor, the simulator, the libraries, Examples, Experiments, the Lesson Recorder,
+the file format or exports. GitHub Pages (https://terback.github.io/EIM-Schematic-Lite/) is
+unchanged.
+
 ## [2.1.5] - 2026-12-22 — EEDraw V2.1.5: Physical Zener diode
 
 ### Added

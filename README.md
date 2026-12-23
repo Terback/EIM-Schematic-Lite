@@ -8,7 +8,7 @@
 
 **https://terback.github.io/EIM-Schematic-Lite/** — runs entirely in your browser; nothing to install.
 
-**Version 2.0.0 (Public Beta)** · [Changelog](CHANGELOG.md) · also at https://eimtechnology.com/schematiclite/
+**Version 2.0.0 (Public Beta)** · [Changelog](CHANGELOG.md) · also at https://eimtechnology.com/eedraw/
 
 A lightweight, browser-based schematic drawing application for educators, engineers, students and
 technical writers who need clean, professional electronic schematic diagrams — fast.

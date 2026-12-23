@@ -1,9 +1,9 @@
 # Response headers for the EIM website Worker (Cloudflare Workers static assets).
-# Paths include the /schematiclite/ base. The GitHub Pages build keeps public/_headers.
-/schematiclite/*
+# Paths include the /eedraw/ base. The GitHub Pages build keeps public/_headers.
+/eedraw/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
 
 # Vite file names contain a content hash: safe to cache for a year.
-/schematiclite/assets/*
+/eedraw/assets/*
   Cache-Control: public, max-age=31536000, immutable
