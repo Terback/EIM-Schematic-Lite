@@ -10,6 +10,8 @@ export const PRODUCT_NAME = env(import.meta.env.VITE_PRODUCT_NAME, '') || 'EEDra
 export const PRODUCT_STAGE = env(import.meta.env.VITE_PRODUCT_STAGE, 'Beta');
 /** Brand attribution, shown with the product name wherever the product is named. */
 export const BRAND_BY = 'by EIM Technology';
+/** The company's main website: the toolbar logo opens it in a new tab. */
+export const COMPANY_URL = 'https://eimtechnology.com/';
 export const TAGLINE = 'Draw. Build. Simulate. Learn.';
 /** Browser page title (index.html gets the same text from vite.config.ts). */
 export const PAGE_TITLE = `${PRODUCT_NAME} – Free Online Circuit Simulator & Schematic Editor | EIM Technology`;
