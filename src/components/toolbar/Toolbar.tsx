@@ -13,7 +13,7 @@ import { InsertTable } from './InsertTable';
 import { openBom } from '../../editor/bom/bomActions';
 import { SimToolbar } from '../../sim/ui/SimToolbar';
 import { openCompare, useCompare } from '../../sim/ui/compareUi';
-import { BRAND_BY, PRODUCT_NAME, PRODUCT_STAGE, TAGLINE } from '../../brand';
+import { BRAND_BY, COMPANY_URL, PRODUCT_NAME, PRODUCT_STAGE, TAGLINE } from '../../brand';
 import { UI_SCALE_LABELS, UI_SCALES, useUiScale } from '../../ui/scale';
 import { useWorkspace } from '../../ui/workspace';
 import { RecordControl } from '../../recorder/RecorderUi';
@@ -476,10 +476,21 @@ export function Toolbar() {
     // onto a second row instead of hiding controls; the file name takes only the room left over.
     <header className="flex min-h-11 shrink-0 flex-wrap items-center border-b border-slate-200 bg-white px-2 @min-[1000px]:min-h-12" data-testid="toolbar">
       <div
-        className="mr-2 flex shrink-0 items-center gap-2 pl-1 @min-[1000px]:mr-3"
+        className="relative mr-2 flex shrink-0 items-center gap-2 pl-1 @min-[1000px]:mr-3"
         title={`${PRODUCT_NAME} ${BRAND_BY}${PRODUCT_STAGE ? ` (${PRODUCT_STAGE})` : ''}: ${TAGLINE}`}
         data-testid="brand"
       >
+        {/* The logo and name open the EIM Technology website in a new tab. The link covers the
+            whole block (the Beta badge is its own button, raised above it), so the layout is unchanged. */}
+        <a
+          href={COMPANY_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="absolute inset-0 z-0 rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500"
+          aria-label="EIM Technology website (opens in a new tab)"
+          title="Visit eimtechnology.com (opens in a new tab)"
+          data-testid="brand-link"
+        />
         <img src={`${import.meta.env.BASE_URL}logoOnly.svg`} alt="EIM Technology" className="h-6 w-6 object-contain @min-[1000px]:h-7 @min-[1000px]:w-7" />
         {/* Name over the attribution; it stays on narrow screens (it is short), only the badge text shrinks. */}
         <div className="flex flex-col justify-center leading-none">
@@ -489,7 +500,7 @@ export function Toolbar() {
             </span>
             {PRODUCT_STAGE && (
               <button
-                className="rounded border border-amber-300 bg-amber-50 px-1 py-px text-[9px] font-semibold uppercase leading-none tracking-wide text-amber-700 hover:bg-amber-100 @min-[1180px]:text-[10px]"
+                className="relative z-10 rounded border border-amber-300 bg-amber-50 px-1 py-px text-[9px] font-semibold uppercase leading-none tracking-wide text-amber-700 hover:bg-amber-100 @min-[1180px]:text-[10px]"
                 data-testid="beta-badge"
                 title={`About this ${PRODUCT_STAGE.toLowerCase()} version`}
                 onClick={() => setDialog({ type: 'help' })}

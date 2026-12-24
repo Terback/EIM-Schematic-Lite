@@ -3,6 +3,12 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [2.1.8] - 2026-12-23 — EEDraw V2.1.8: Logo links to the EIM website
+
+The EEDraw logo in the toolbar (the mark, "EEDraw" and "by EIM Technology") now opens
+https://eimtechnology.com/ in a new tab; the editor stays open. The Beta badge still opens the
+About dialog. Nothing else changes.
+
 ## [2.1.7] - 2026-12-23 — EEDraw V2.1.7: Search metadata and sitemap
 
 Technical SEO for the official address https://eimtechnology.com/eedraw/. The application itself
