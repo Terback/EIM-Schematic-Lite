@@ -429,7 +429,7 @@ Key separations:
 Design: `docs/v2/SIMULATION_DESIGN.md` (approved, decisions in §17). V2 never merges into `main` or
 deploys without the owner's approval. Design Mode must stay exactly V1: `src/regression/v1Golden.test.ts`
 requires every export of the example / review / LTspice fixtures to be byte-identical to v1.0.0
-(regenerate `v1-golden.json` only from a V1 commit, never to make a V2 change pass).
+(regenerate `v1-golden.json` only from a V1 commit, never to make a V2 change pass). Owner-approved exceptions only (V2.1.11 connector alignment, 18 hashes): update just those hashes, list them in `APPROVED_EXCEPTIONS` with their exact visual difference; the v1.0.0 baseline stays in `v1-golden-v1.0.0.json` and must match everything else.
 
 - Electrical connectivity (Milestone 1, `src/sim/netlist/`): ONE core (`extractNetlist`, union-find
   over coincident points) with rule modules (`schematicRules` now, physical breadboard rules in M5).
