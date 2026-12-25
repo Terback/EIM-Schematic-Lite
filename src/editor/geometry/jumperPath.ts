@@ -131,6 +131,12 @@ export interface JumperShape {
 const CURVE_STEPS = 14;
 
 /** Geometry of one jumper run: the wire path and the connector directions. */
+// V2.1.11 connector alignment: at every end with a connector the VISIBLE wire leaves the rear
+// centre of the connector body (CONNECTOR_BACK from the contact) along the connector's axis.
+// A short straight piece from inside the body to its rear centre is hidden under the artwork;
+// the route continues from there with its tangent on the axis (curves), or the first corner is
+// moved behind the body when the first leg would turn inside it (orthogonal / angled). Ends that
+// already leave straight keep their exact previous geometry. Graphics only.
 export function jumperShape(o: JumperShapeInput): JumperShape {
   const P = o.points;
   const k = P.length - 1;
@@ -142,36 +148,87 @@ export function jumperShape(o: JumperShapeInput): JumperShape {
   const manualE = o.endAngle !== undefined;
 
   if (o.route !== 'curve') {
-    if (!manualS && !manualE) {
-      // Exactly the pre-0.9.3 drawing for orthogonal runs.
-      return { d: roundedPath(P, o.radius, TRIM[o.start], TRIM[o.end]), samples: trimPolyline(P, TRIM[o.start], TRIM[o.end]), startDir, endDir };
+    const r = o.radius;
+    // Working polyline (contacts at both ends). A manual connector gets its own axis: a corner one
+    // radius behind its rear centre, so the bend starts after the wire has left the body.
+    let M = P.map((p) => ({ ...p }));
+    if (manualS && o.start !== 'none') M.splice(1, 0, sub(P[0], mul(startDir, CONNECTOR_BACK[o.start] + r)));
+    if (manualE && o.end !== 'none') M.splice(M.length - 1, 0, sub(P[k], mul(endDir, CONNECTOR_BACK[o.end] + r)));
+    // An Auto connector lies along its first leg. When that leg turns (at its first real corner)
+    // before the wire has left the body, the corner moves one radius behind the rear centre and the
+    // wire rejoins the next leg with a short jog (45° when the legs are perpendicular), so every
+    // other leg, and the connector at the far end, keep their place and direction.
+    const fixStart = (L: Point[], kind: WireEnd, farKind: WireEnd): Point[] => {
+      if (kind === 'none' || L.length < 3) return L;
+      const o0 = unit(L[0], L[1]);
+      let j = 1;
+      for (; j < L.length - 1; j++) {
+        const a = unit(L[j - 1], L[j]);
+        const b = unit(L[j], L[j + 1]);
+        if (Math.abs(a.x * b.y - a.y * b.x) >= 1e-6 || a.x * b.x + a.y * b.y < 0) break;
+      }
+      if (j >= L.length - 1) return L; // straight to the far end
+      const along = Math.hypot(L[j].x - L[0].x, L[j].y - L[0].y);
+      const a = unit(L[j - 1], L[j]);
+      const b = unit(L[j], L[j + 1]);
+      const reff = Math.min(r, a.l / 2, b.l / 2);
+      const back = CONNECTOR_BACK[kind];
+      if (along - reff >= back - 1e-6) return L;
+      const K = { x: L[0].x + o0.x * (back + r), y: L[0].y + o0.y * (back + r) };
+      const D = back + r - along;
+      const lastLeg = j + 1 === L.length - 1;
+      const room = b.l - (lastLeg && farKind !== 'none' ? CONNECTOR_BACK[farKind] + r : r);
+      const Z = { x: L[j].x + b.x * D, y: L[j].y + b.y * D };
+      return D + r <= room ? [L[0], K, Z, ...L.slice(j + 1)] : [L[0], K, ...L.slice(j + 1)];
+    };
+    if (!manualS) M = fixStart(M, o.start, o.end);
+    if (!manualE) M = fixStart([...M].reverse(), o.end, o.start).reverse();
+    const changed = M.length !== P.length || M.some((p, i) => p.x !== P[i].x || p.y !== P[i].y);
+    if (!changed) {
+      // Exactly the previous drawing (the wire already leaves each connector straight).
+      return { d: roundedPath(P, r, TRIM[o.start], TRIM[o.end]), samples: trimPolyline(P, TRIM[o.start], TRIM[o.end]), startDir, endDir };
     }
-    // Manual angle: the wire runs straight out of the connector's back, then on to the path.
-    const pts: Point[] = [];
-    if (manualS) pts.push(sub(P[0], mul(startDir, TRIM[o.start])), sub(P[0], mul(startDir, CONNECTOR_BACK[o.start])));
-    else pts.push(P[0]);
-    pts.push(...P.slice(1, k));
-    if (manualE) pts.push(sub(P[k], mul(endDir, CONNECTOR_BACK[o.end])), sub(P[k], mul(endDir, TRIM[o.end])));
-    else pts.push(P[k]);
-    const d = roundedPath(pts, o.radius, manualS ? 0 : TRIM[o.start], manualE ? 0 : TRIM[o.end]);
-    return { d, samples: trimPolyline(pts, manualS ? 0 : TRIM[o.start], manualE ? 0 : TRIM[o.end]), startDir, endDir };
+    // Auto connector directions follow the wire as drawn (its first / last leg).
+    const sDir = manualS ? startDir : unitOf(sub(M[0], M[1]));
+    const eDir = manualE ? endDir : unitOf(sub(M[M.length - 1], M[M.length - 2]));
+    return { d: roundedPath(M, r, TRIM[o.start], TRIM[o.end]), samples: trimPolyline(M, TRIM[o.start], TRIM[o.end]), startDir: sDir, endDir: eDir };
   }
 
-  // Curve: Catmull-Rom through S, bend points, E (cubic Béziers), tangent-continuous with the
-  // connectors at both ends.
-  const S = manualS ? sub(P[0], mul(startDir, CONNECTOR_BACK[o.start])) : P[0];
-  const E = manualE ? sub(P[k], mul(endDir, CONNECTOR_BACK[o.end])) : P[k];
-  const Q = [S, ...P.slice(1, k), E];
+  // Curve: Catmull-Rom through the rear centres of the connectors (the contacts at ends without
+  // one) and the bend points, as cubic Béziers whose end tangents lie on the connector axes.
+  const capS = o.start !== 'none';
+  const capE = o.end !== 'none';
+  let inner = P.slice(1, k);
+  // A bend point the connector body covers (on its axis, within its length) is dropped.
+  const covered = (p: Point, c: Point, u: Point, kind: WireEnd) => {
+    const along = -((p.x - c.x) * u.x + (p.y - c.y) * u.y);
+    const side = Math.abs(-(p.x - c.x) * u.y + (p.y - c.y) * u.x);
+    return along <= CONNECTOR_BACK[kind] + 2 && side < 1e-6;
+  };
+  if (capS && !manualS && inner.length && covered(inner[0], P[0], startDir, o.start)) inner = inner.slice(1);
+  if (capE && !manualE && inner.length && covered(inner[inner.length - 1], P[k], endDir, o.end)) inner = inner.slice(0, -1);
+  let backS = capS ? CONNECTOR_BACK[o.start] : 0;
+  let backE = capE ? CONNECTOR_BACK[o.end] : 0;
+  if (!inner.length) {
+    // A two-point curve (a straight line): never let the two connector backs cross.
+    const L = len(sub(P[k], P[0]));
+    if (backS + backE > L * 0.9) {
+      const f = (L * 0.9) / (backS + backE || 1);
+      backS *= f;
+      backE *= f;
+    }
+  }
+  const S = capS ? sub(P[0], mul(startDir, backS)) : P[0];
+  const E = capE ? sub(P[k], mul(endDir, backE)) : P[k];
+  const Q = [S, ...inner, E];
   const m = Q.length - 1;
-  const tStart = manualS ? mul(startDir, -1) : unitOf(sub(Q[1], Q[0]));
-  const tEnd = manualE ? endDir : unitOf(sub(Q[m], Q[m - 1]));
+  const tStart = capS ? mul(startDir, -1) : unitOf(sub(Q[1], Q[0]));
+  const tEnd = capE ? endDir : unitOf(sub(Q[m], Q[m - 1]));
   const tangents = Q.map((_, i) => {
     if (i === 0) return mul(tStart, len(sub(Q[1], Q[0])) * (manualS ? 0.75 : 1));
     if (i === m) return mul(tEnd, len(sub(Q[m], Q[m - 1])) * (manualE ? 0.75 : 1));
     return mul(sub(Q[i + 1], Q[i - 1]), 0.5);
   });
-  // Auto ends: trim along the start of the curve (the connector covers the first few units).
-  const curve: Point[] = [];
   const segs: [Point, Point, Point, Point][] = [];
   for (let i = 0; i < m; i++) {
     segs.push([Q[i], addP(Q[i], mul(tangents[i], 1 / 3)), sub(Q[i + 1], mul(tangents[i + 1], 1 / 3)), Q[i + 1]]);
@@ -183,29 +240,20 @@ export function jumperShape(o: JumperShapeInput): JumperShape {
       y: u * u * u * s[0].y + 3 * u * u * t * s[1].y + 3 * u * t * t * s[2].y + t * t * t * s[3].y,
     };
   };
+  const curve: Point[] = [];
   for (const [i, s] of segs.entries()) for (let j = i === 0 ? 0 : 1; j <= CURVE_STEPS; j++) curve.push(bez(s, j / CURVE_STEPS));
-  // Start / end trims for Auto ends move the first / last Bézier point along its tangent.
-  const trimS = manualS ? 0 : Math.min(TRIM[o.start], len(sub(Q[1], Q[0])) * 0.45);
-  const trimE = manualE ? 0 : Math.min(TRIM[o.end], len(sub(Q[m], Q[m - 1])) * 0.45);
-  if (trimS) {
-    segs[0][0] = addP(segs[0][0], mul(tStart, trimS));
-    curve[0] = segs[0][0];
-  }
-  if (trimE) {
-    segs[m - 1][3] = sub(segs[m - 1][3], mul(tEnd, trimE));
-    curve[curve.length - 1] = segs[m - 1][3];
-  }
   let d = '';
   const samples: Point[] = [];
-  if (manualS) {
-    const c = sub(P[0], mul(startDir, TRIM[o.start]));
+  // Hidden straight piece from inside the connector body to its rear centre.
+  if (capS) {
+    const c = sub(P[0], mul(startDir, Math.min(TRIM[o.start], backS)));
     d += `M${n(c.x)} ${n(c.y)}L${n(S.x)} ${n(S.y)}`;
     samples.push(c);
-  } else d += `M${n(segs[0][0].x)} ${n(segs[0][0].y)}`;
+  } else d += `M${n(S.x)} ${n(S.y)}`;
   for (const s of segs) d += `C${n(s[1].x)} ${n(s[1].y)} ${n(s[2].x)} ${n(s[2].y)} ${n(s[3].x)} ${n(s[3].y)}`;
   samples.push(...curve);
-  if (manualE) {
-    const c = sub(P[k], mul(endDir, TRIM[o.end]));
+  if (capE) {
+    const c = sub(P[k], mul(endDir, Math.min(TRIM[o.end], backE)));
     d += `L${n(c.x)} ${n(c.y)}`;
     samples.push(c);
   }

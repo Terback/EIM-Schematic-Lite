@@ -3,6 +3,19 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [2.1.11] - 2026-12-24 — EEDraw V2.1.11: Connector-to-wire alignment
+
+### Fixed
+- Some jumper wires seemed to come out of the side of a Female Dupont, Male Dupont or alligator
+  clip connector instead of its back. The visible wire now leaves the exact rear centre of the
+  connector along the connector's axis, and a curved wire continues from there without a kink,
+  offset or gap. A wire whose first leg turns before the end of the connector now runs straight
+  out of its back first and then bends. Same result in either drawing direction, with rotated or
+  mirrored instruments and at every zoom level.
+- Drawing only: contacts (connection points), automatic connector choice, wiring, simulation,
+  project files and the connector artwork are unchanged. Wires that already left their connectors
+  straight are drawn exactly as before.
+
 ## [2.1.10] - 2026-12-24 — EEDraw V2.1.10: Automatic jumper connectors
 
 ### Added

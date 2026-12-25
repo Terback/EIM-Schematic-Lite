@@ -297,6 +297,12 @@ Key separations:
 - Auto wire type (v0.9.4, `editor/tools/wireType.ts`): store `wireType` 'auto' | 'schematic' |
   'jumper'; Auto classifies the start anchor (`startKind`: hole / physical / product → jumper;
   symbol / block / label / junction / empty → schematic) once per wire and locks it.
+- Connector alignment (V2.1.11, `jumperShape`): at an end with a connector the visible wire leaves
+  the rear centre (contact − dir × `CONNECTOR_BACK`, the artwork's back edge) along the axis.
+  Curves start there with the tangent on the axis (hidden piece contact side → rear first);
+  polylines whose first leg turns inside the body get a straight run to BACK + radius, then a jog.
+  Ends already straight keep the exact old `roundedPath` output. Contacts never move. Checks:
+  `connectorAlign.test.ts`, `e2e/connector-align.mjs`.
 - Auto connector ends (V2.1.10, `editor/tools/autoEnds.ts`): store `jumperEnds` 'auto' | 'none'
   (prefs). Auto flags a drawn jumper `Wire.autoEnds` (`markAutoEnds` in `commitDrawnWire`);
   `store.commit` runs `keepManualEnds` (a cap changed with both ends unmoved = manual: flag dropped)
