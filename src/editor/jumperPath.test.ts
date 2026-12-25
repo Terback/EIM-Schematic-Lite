@@ -91,7 +91,8 @@ describe('jumper shape', () => {
     expect(s.startDir.x).toBeCloseTo(0);
     expect(s.startDir.y).toBeCloseTo(-1);
     expect(s.d.startsWith(`M0 ${TRIM.male}`)).toBe(true);
-    expect(s.d).toContain(`Q0 ${CONNECTOR_BACK.male}`); // rounded turn at the connector's back
+    // V2.1.11: straight along the axis to the connector's back, the rounded turn only behind it.
+    expect(s.d).toContain(`L0 ${CONNECTOR_BACK.male}Q0 ${CONNECTOR_BACK.male + 6}`);
   });
 
   it('draws a free curve as cubic Béziers passing through its bend points', () => {

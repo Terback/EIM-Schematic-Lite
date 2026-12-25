@@ -3,6 +3,30 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [2.1.11] - 2026-12-24 — EEDraw V2.1.11: Connector-to-wire alignment
+
+### Fixed
+- Some jumper wires seemed to come out of the side of a Female Dupont, Male Dupont or alligator
+  clip connector instead of its back. The visible wire now leaves the exact rear centre of the
+  connector along the connector's axis, and a curved wire continues from there without a kink,
+  offset or gap. A wire whose first leg turns before the end of the connector now runs straight
+  out of its back first and then bends. Same result in either drawing direction, with rotated or
+  mirrored instruments and at every zoom level.
+- Drawing only: contacts (connection points), automatic connector choice, wiring, simulation,
+  project files and the connector artwork are unchanged. Wires that already left their connectors
+  straight are drawn exactly as before.
+
+### Regression baseline (owner-approved exception)
+- The V1 byte-identical export guard gets a limited, approved exception: 18 hashes (examples
+  B-ne555-blinker and C-mixed-instruments, review v0.9.3 A-flexible-breadboard-wiring,
+  C-xiao-and-displays and D-third-party-boards, review v0.9.4 A-stretched-leads; each in the three
+  themes). The only differences in their SVG exports: the path data of jumper wires that turned or
+  curved inside a connector; in A-flexible-breadboard-wiring also the rotation of two automatic
+  connectors (now along the wire) and the export height (475 → 476 units, curve bounds). Contact
+  positions and everything else are byte-identical; every other file is unchanged.
+- The untouched v1.0.0 baseline is kept in `src/regression/v1-golden-v1.0.0.json`; a test requires
+  every hash to match it except exactly the listed exceptions.
+
 ## [2.1.10] - 2026-12-24 — EEDraw V2.1.10: Automatic jumper connectors
 
 ### Added
