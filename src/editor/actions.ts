@@ -1,3 +1,4 @@
+import { markAutoEnds } from './tools/autoEnds';
 import type { Point, Rect, SchematicDoc, Shape, SymbolDef, TextAlign } from '../types';
 import { useEditor, type ToolState } from '../store/editorStore';
 import { cellUnder, finishColDrag } from './table/tableActions';
@@ -767,20 +768,28 @@ export function continuousJumper(): boolean {
  * ends (another segment split where an end lands inside it). Corners never split other wires,
  * and other wires' ends never split the new path.
  */
-function commitContinuousOrtho(doc: SchematicDoc, pts: Point[], color?: string): SchematicDoc {
+function commitContinuousOrtho(doc: SchematicDoc, pts: Point[], color?: string): { doc: SchematicDoc; ids: string[] } {
   const others = new Set(doc.wires.map((w) => w.id));
   const r = addWirePath(doc, pts, color, true);
-  if (!r.ids.length) return doc;
-  return cleanWires(splitWiresAt(r.doc, [pts[0], pts[pts.length - 1]], others));
+  if (!r.ids.length) return { doc, ids: [] };
+  return { doc: cleanWires(splitWiresAt(r.doc, [pts[0], pts[pts.length - 1]], others)), ids: r.ids };
 }
 
-/** Commit a drawn polyline as the current wire style (orthogonal segments or one flexible jumper). */
+/**
+ * Commit a drawn polyline as the current wire style (orthogonal segments or one flexible jumper).
+ * V2.1.10: with Connectors = Auto a new jumper is flagged `autoEnds`; the commit then gives it
+ * the connector ends of the Auto rules (editor/tools/autoEnds.ts).
+ */
 function commitDrawnWire(doc: SchematicDoc, pts: Point[]): SchematicDoc {
   const s = st();
   const route = drawRoute();
-  if (route === 'orthogonal' && continuousJumper()) return commitContinuousOrtho(doc, cleanDrawnPath(doc, pts), s.wireColor);
-  if (route === 'orthogonal') return commitWirePath(doc, cleanDrawnPath(doc, pts), s.wireColor, s.jumperWires).doc;
-  return commitFlexibleWire(doc, pts, route, s.wireColor).doc;
+  const r =
+    route === 'orthogonal' && continuousJumper()
+      ? commitContinuousOrtho(doc, cleanDrawnPath(doc, pts), s.wireColor)
+      : route === 'orthogonal'
+        ? commitWirePath(doc, cleanDrawnPath(doc, pts), s.wireColor, s.jumperWires)
+        : commitFlexibleWire(doc, pts, route, s.wireColor);
+  return s.jumperWires && s.jumperEnds === 'auto' ? markAutoEnds(r.doc, r.ids) : r.doc;
 }
 
 /**

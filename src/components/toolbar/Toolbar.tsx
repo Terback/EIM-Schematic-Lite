@@ -85,6 +85,8 @@ function WireColorControl() {
   const setAngleSnap = useEditor((s) => s.setAngleSnap);
   const mode = useEditor((s) => s.jumperMode);
   const setMode = useEditor((s) => s.setJumperMode);
+  const ends = useEditor((s) => s.jumperEnds);
+  const setEnds = useEditor((s) => s.setJumperEnds);
   const themeWire = THEMES[useEditor((s) => s.settings.theme)].wire;
 
   useEffect(() => {
@@ -176,6 +178,25 @@ function WireColorControl() {
                     className={`rounded-md border px-1.5 py-1 text-[12px] ${mode === id ? 'border-blue-500 bg-blue-50 text-blue-800' : 'border-slate-200 hover:bg-slate-50'}`}
                     onClick={() => setMode(id)}
                     data-testid={`jumper-mode-${id}`}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+              <div className="mb-1 mt-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Connectors</div>
+              <div className="grid grid-cols-2 gap-1" data-testid="jumper-ends">
+                {(
+                  [
+                    ['auto', 'Auto', 'Chosen per end from what it touches, in either drawing direction: VEGO or Zoolark end: female Dupont. Breadboard end: alligator clip to VEGO, male Dupont to Zoolark or another breadboard hole. Set when the wire is connected; press E on a wire to choose its connectors yourself.'],
+                    ['none', 'None', 'New jumper wires have no connector ends (press E on a wire to add them)'],
+                  ] as const
+                ).map(([id, name, tip]) => (
+                  <button
+                    key={id}
+                    title={tip}
+                    className={`rounded-md border px-1.5 py-1 text-[12px] ${ends === id ? 'border-blue-500 bg-blue-50 text-blue-800' : 'border-slate-200 hover:bg-slate-50'}`}
+                    onClick={() => setEnds(id)}
+                    data-testid={`jumper-ends-${id}`}
                   >
                     {name}
                   </button>

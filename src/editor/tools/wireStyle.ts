@@ -87,7 +87,7 @@ export function styleTargets(doc: SchematicDoc, ids: string[], jumper: boolean):
 }
 
 function strip(w: Wire): Wire {
-  const { style: _s, width: _w, radius: _r, capA: _a, capB: _b, angleA: _x, angleB: _y, ...rest } = w;
+  const { style: _s, width: _w, radius: _r, capA: _a, capB: _b, angleA: _x, angleB: _y, autoEnds: _e, ...rest } = w;
   return rest;
 }
 
@@ -175,6 +175,11 @@ export function applyWireStyle(doc: SchematicDoc, targets: string[], e: WireStyl
 /** applyWireStyle, also returning the ids of the edited wires afterwards (for the selection). */
 export function applyWireStyleIds(doc: SchematicDoc, targets: string[], e: WireStyleEdit): { doc: SchematicDoc; ids: string[] } {
   let s = new Set(targets);
+  // V2.1.10: Auto connector ends stay Auto only while the connector choices are left as they were
+  // (thickness, radius or routing edited); choosing a connector makes the run manual.
+  const was = currentWireStyle(doc, targets);
+  const targetWires = doc.wires.filter((w) => s.has(w.id));
+  const keepAuto = e.jumper && was.jumper && e.start === was.start && e.end === was.end && targetWires.length > 0 && targetWires.every((w) => w.autoEnds);
   const route: JumperRoute = e.jumper ? (e.route ?? 'orthogonal') : 'orthogonal';
   // Schematic wires and orthogonal jumpers are segments: flatten flexible wires first.
   let wires = doc.wires;
@@ -207,5 +212,6 @@ export function applyWireStyleIds(doc: SchematicDoc, targets: string[], e: WireS
     }
     wires = wires.map((w) => (caps.has(w.id) ? { ...w, ...caps.get(w.id) } : w));
   }
+  if (keepAuto) wires = wires.map((w) => (s.has(w.id) && w.style === 'jumper' ? { ...w, autoEnds: true as const } : w));
   return { doc: { ...doc, wires }, ids: wires.filter((w) => s.has(w.id)).map((w) => w.id) };
 }

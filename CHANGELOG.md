@@ -3,6 +3,19 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [2.1.10] - 2026-12-24 — EEDraw V2.1.10: Automatic jumper connectors
+
+### Added
+- New wire style menu → Connectors: **Auto** (default) or None. With Auto, a jumper wire you draw
+  gets its connector ends from what each end touches, in either drawing direction: a VEGO or
+  Zoolark end gets a female Dupont; a breadboard end gets an alligator clip when the other end is on
+  VEGO, and a male Dupont when it is on Zoolark or another breadboard hole. Other ends (MEGO, MEGO
+  Dual, modules, open ends) get none. The connectors follow when an end is reconnected; a connector
+  you choose yourself (E) is kept. Instruments are recognised by their type, so rotation, mode,
+  name or reference make no difference. The connector artwork is the one the examples use.
+- Connector ends stay graphics only: wiring, colours, routing, simulation, Compare, Playback,
+  exports and existing projects / examples are unchanged.
+
 ## [2.1.9] - 2026-12-24 — EEDraw V2.1.9: Grid dropdown fix
 
 ### Fixed

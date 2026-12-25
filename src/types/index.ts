@@ -369,6 +369,11 @@ export interface Wire {
   capA?: WireEnd;
   capB?: WireEnd;
   /**
+   * Jumper wires (V2.1.10, editor/tools/autoEnds.ts): the connector ends follow the Auto rules
+   * (breadboard / VEGO / Zoolark) and are re-set on every commit; absent = as stored (manual).
+   */
+  autoEnds?: true;
+  /**
    * Jumper wires (v0.9.3, editor/geometry/jumperPath.ts): 'angled' or 'curve' = one flexible wire
    * from a through `via` to b, connected only at its ends; undefined = orthogonal segments.
    */

@@ -580,6 +580,7 @@ function parseJumper(w: Obj): Partial<Wire> {
     ...(typeof w.radius === 'number' && Number.isFinite(w.radius) ? { radius: clamp(w.radius, 0, 40) } : {}),
     ...(capA ? { capA } : {}),
     ...(capB ? { capB } : {}),
+    ...(w.autoEnds === true ? { autoEnds: true as const } : {}),
     ...parseRouting(w),
   };
 }

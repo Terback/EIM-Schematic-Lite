@@ -17,6 +17,8 @@ interface Prefs {
   /** v0.9.4: last jumper routing style, creation mode and angle snap (new jumper wires only). */
   jumperRoute?: string;
   jumperMode?: string;
+  /** V2.1.10: 'auto' | 'none' (connector ends of new jumper wires). */
+  jumperEnds?: string;
   angleSnap?: boolean;
   /** v0.9.4: 'auto' | 'schematic' | 'jumper'. */
   wireType?: string;
@@ -48,6 +50,7 @@ export function restoreSession(opts: { document?: boolean } = {}): boolean {
       if (typeof prefs.wireColor === 'string' && /^#[0-9a-f]{6}$/i.test(prefs.wireColor)) s.setWireColor(prefs.wireColor.toLowerCase());
       if (prefs.jumperRoute === 'orthogonal' || prefs.jumperRoute === 'angled' || prefs.jumperRoute === 'curve') s.setJumperRoute(prefs.jumperRoute);
       if (prefs.jumperMode === 'quick' || prefs.jumperMode === 'continuous') s.setJumperMode(prefs.jumperMode);
+      if (prefs.jumperEnds === 'auto' || prefs.jumperEnds === 'none') s.setJumperEnds(prefs.jumperEnds);
       if (typeof prefs.angleSnap === 'boolean') s.setAngleSnap(prefs.angleSnap);
       if (prefs.wireType === 'auto' || prefs.wireType === 'schematic' || prefs.wireType === 'jumper') s.setWireType(prefs.wireType);
     }
@@ -107,6 +110,7 @@ export function startAutosave(): () => void {
           wireColor: s.wireColor,
           jumperRoute: s.jumperRoute,
           jumperMode: s.jumperMode,
+          jumperEnds: s.jumperEnds,
           angleSnap: s.angleSnap,
           wireType: s.wireType,
         } satisfies Prefs),
@@ -126,6 +130,7 @@ export function startAutosave(): () => void {
       s.wireColor === prev.wireColor &&
       s.jumperRoute === prev.jumperRoute &&
       s.jumperMode === prev.jumperMode &&
+      s.jumperEnds === prev.jumperEnds &&
       s.angleSnap === prev.angleSnap &&
       s.wireType === prev.wireType &&
       s.tool === prev.tool
