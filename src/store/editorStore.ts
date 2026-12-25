@@ -19,6 +19,8 @@ import type { SnapGuide } from '../editor/geometry/smartSnap';
 import type { NetAnchor } from '../sim/netlist/query';
 
 export type JumperMode = 'quick' | 'continuous';
+/** V2.1.10 connector ends of new jumper wires: 'auto' (from what the ends touch) or 'none'. */
+export type JumperEnds = 'auto' | 'none';
 export type { WireType } from '../editor/tools/wireType';
 import type { WireType } from '../editor/tools/wireType';
 import { resolveSymbol } from '../library/registry';
@@ -27,6 +29,7 @@ import { pruneNoConnects } from '../editor/tools/noConnect';
 import { pruneProbes } from '../sim/probes';
 import { pruneMounts } from '../editor/tools/breadboard';
 import { pruneImages } from '../editor/images/images';
+import { applyAutoEnds, keepManualEnds } from '../editor/tools/autoEnds';
 
 export type ToolState =
   | { kind: 'select' }
@@ -190,6 +193,8 @@ export interface EditorState {
    * finishes, Backspace removes the last bend). Never used for schematic wires.
    */
   jumperMode: JumperMode;
+  /** V2.1.10: connector ends of new jumper wires (Auto = editor/tools/autoEnds.ts rules). */
+  jumperEnds: JumperEnds;
   /** Angled / curve jumper legs snap to 15° steps while drawing (off = free angles). */
   angleSnap: boolean;
   /** Last region chosen for Selected Region export (world units; session only, not saved). */
@@ -246,6 +251,7 @@ export interface EditorState {
   setJumperRoute: (r: JumperRoute) => void;
   setAngleSnap: (on: boolean) => void;
   setJumperMode: (m: JumperMode) => void;
+  setJumperEnds: (e: JumperEnds) => void;
   setExportRegion: (r: Rect | null) => void;
   setNetHighlight: (a: NetAnchor | null) => void;
   setConnectionsOpen: (open: boolean) => void;
@@ -307,6 +313,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   stepNext: 1,
   jumperRoute: 'curve',
   jumperMode: 'quick',
+  jumperEnds: 'auto',
   angleSnap: true,
   exportRegion: null,
   netHighlight: null,
@@ -327,7 +334,9 @@ export const useEditor = create<EditorState>((set, get) => ({
       const sym = (id: string) => resolveSymbol(id, next.symbols, s.officialLibrary, s.customLibrary);
       // Image data no image uses any more is dropped (undo restores it with the older snapshot).
       // V2 pinned probes on deleted parts / pins go in the same step.
-      const doc = pruneProbes(pruneImages(pruneMounts(pruneNoConnects(next, sym), sym)), sym);
+      // V2.1.10: Auto connector ends follow what each flagged jumper touches now (drawn,
+      // reconnected or moved), in the same step; a connector set by this edit is a manual choice.
+      const doc = pruneProbes(pruneImages(pruneMounts(pruneNoConnects(applyAutoEnds(keepManualEnds(next, prev), sym), sym), sym)), sym);
       if (prev === doc) return {};
       return { doc, past: [...s.past, prev].slice(-HISTORY_LIMIT), future: [], dirty: true };
     }),
@@ -416,6 +425,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   setJumperRoute: (jumperRoute) => set({ jumperRoute }),
   setAngleSnap: (angleSnap) => set({ angleSnap }),
   setJumperMode: (jumperMode) => set({ jumperMode }),
+  setJumperEnds: (jumperEnds) => set({ jumperEnds }),
   setExportRegion: (exportRegion) => set({ exportRegion }),
   setNetHighlight: (netHighlight) => set({ netHighlight }),
   setConnectionsOpen: (connectionsOpen) => set({ connectionsOpen }),

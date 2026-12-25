@@ -38,6 +38,9 @@ export function WireColorDialog({ ids, others = 0 }: { ids: string[]; others?: n
   if (!wires.length) return null;
   const wireIds = wires.map((w) => w.id);
   const styleChanged = JSON.stringify(style) !== JSON.stringify(style0);
+  // V2.1.10: the run's connectors follow the Auto rules (until a connector is chosen here).
+  const autoRun = style0.jumper && styleTargets(base, wireIds, true).every((id) => base.wires.find((w) => w.id === id)?.autoEnds);
+  const endsAuto = autoRun && style.start === style0.start && style.end === style0.end;
 
   const buildIds = (c: string | undefined, st: WireStyleEdit, colorOn: boolean): { doc: SchematicDoc; ids: string[] | null } => {
     const targets = styleTargets(base, wireIds, st.jumper);
@@ -238,6 +241,13 @@ export function WireColorDialog({ ids, others = 0 }: { ids: string[]; others?: n
               {num('Corner radius', 'radius', 0, MAX_JUMPER_RADIUS, 1, 'wire-radius')}
               {endSelect('Start connector', 'start')}
               {endSelect('End connector', 'end')}
+              {autoRun && (
+                <p className="text-[11px] leading-snug text-slate-500" data-testid="wire-ends-auto">
+                  {endsAuto
+                    ? 'Connectors: Auto, set from what each end touches (VEGO / Zoolark, breadboard). Choosing a connector makes them manual.'
+                    : 'Connectors: manual from now on (Auto rules no longer change them).'}
+                </p>
+              )}
               {angleField('Start angle', 'start')}
               {angleField('End angle', 'end')}
               <p className="text-[11px] leading-snug text-slate-400">

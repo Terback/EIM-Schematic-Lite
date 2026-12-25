@@ -297,6 +297,13 @@ Key separations:
 - Auto wire type (v0.9.4, `editor/tools/wireType.ts`): store `wireType` 'auto' | 'schematic' |
   'jumper'; Auto classifies the start anchor (`startKind`: hole / physical / product → jumper;
   symbol / block / label / junction / empty → schematic) once per wire and locks it.
+- Auto connector ends (V2.1.10, `editor/tools/autoEnds.ts`): store `jumperEnds` 'auto' | 'none'
+  (prefs). Auto flags a drawn jumper `Wire.autoEnds` (`markAutoEnds` in `commitDrawnWire`);
+  `store.commit` runs `keepManualEnds` (a cap changed with both ends unmoved = manual: flag dropped)
+  then `applyAutoEnds` (runs whose wires are all flagged). Per END, never by drawing direction:
+  VEGO / Zoolark (`instrument.type`) → female; hole → clip to VEGO, male to Zoolark / hole; else
+  (MEGO, MEGO Dual, modules, open) none. The wire dialog clears the flag when a connector is chosen.
+  Never flag example or importer wires; caps stay graphics only.
 - Align & Distribute (`editor/tools/align.ts`, `alignDoc`): units = shapes, plain texts, unmounted
   components, breadboards with their assemblies; mounted items and labels are skipped. Uses the
   geometric `shapeBox` (not stroke-inflated `shapeBounds`). Never resizes components.
