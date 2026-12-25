@@ -3,6 +3,15 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [2.1.9] - 2026-12-24 — EEDraw V2.1.9: Grid dropdown fix
+
+### Fixed
+- Clicking "Grid 10" in the status bar showed no options. The status bar clips its content to one
+  line, so the grid panel opening above it was cut off (and drawn under the library). The panel now
+  opens upward above the button in its own layer, stays inside the window (it scrolls when the
+  window is short) and follows the Interface Scale, browser zoom and window size. Its options, Snap
+  and the design are unchanged.
+
 ## [2.1.8] - 2026-12-23 — EEDraw V2.1.8: Logo links to the EIM website
 
 The EEDraw logo in the toolbar (the mark, "EEDraw" and "by EIM Technology") now opens

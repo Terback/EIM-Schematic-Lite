@@ -382,7 +382,8 @@ Key separations:
   stays the only drawing scale. Inside a zoomed region: lengths are interface units; pointer
   deltas are visual px (divide by the zoom: `startResize`, `plotUnits`); viewport units need
   `calc(Nvh / var(--ui))`; a portal on `<body>` is unzoomed (add `ui-zoom` and convert insets, as
-  `TileMenu`), and a visual-px overlay (guide `Highlight`) must be portalled out of a zoomed panel.
+  `TileMenu`; the status bar clips its content, so its popups are portals too: `GridSettings`,
+  `placeGridPanel`, checked by `e2e/grid-dropdown.mjs`), and a visual-px overlay (guide `Highlight`) must be portalled out of a zoomed panel.
   Screen-sized canvas decoration that is UI (probe tags) uses `zoom / --ui`. Embeds use the base
   only and never touch storage. Native `title` tooltips are drawn by the browser and do not scale.
 - Workspace layout (V2.0.1, `src/ui/workspace.ts`): panel sizes in interface units, local
