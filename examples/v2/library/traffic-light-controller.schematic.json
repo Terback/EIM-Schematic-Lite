@@ -2,7 +2,7 @@
   "format": "schematic-lite",
   "version": 1,
   "app": "EIM Schematic Lite",
-  "savedAt": "2026-12-26T02:16:43.763Z",
+  "savedAt": "2026-12-26T04:35:59.207Z",
   "settings": {
     "theme": "monochrome",
     "gridSize": 10,
@@ -537,7 +537,7 @@
       "name": "NE555 Timer (DIP-8, physical)",
       "ref": "U1",
       "value": "NE555",
-      "x": 2000,
+      "x": 1970,
       "y": 210,
       "rotation": 0,
       "mirror": false,
@@ -545,7 +545,7 @@
       "showValue": false,
       "mount": {
         "board": "bb:c-BB1-1",
-        "hole": "E9"
+        "hole": "E6"
       }
     },
     {
@@ -554,7 +554,7 @@
       "name": "Axial Resistor (physical)",
       "ref": "R1",
       "value": "10k",
-      "x": 2010,
+      "x": 1980,
       "y": 120,
       "rotation": 90,
       "mirror": false,
@@ -562,7 +562,7 @@
       "showValue": false,
       "mount": {
         "board": "bb:c-BB1-1",
-        "hole": "J10"
+        "hole": "J7"
       }
     },
     {
@@ -571,7 +571,7 @@
       "name": "Axial Resistor (physical)",
       "ref": "R2",
       "value": "68k",
-      "x": 2030,
+      "x": 2000,
       "y": 160,
       "rotation": 0,
       "mirror": false,
@@ -579,7 +579,7 @@
       "showValue": false,
       "mount": {
         "board": "bb:c-BB1-1",
-        "hole": "H10"
+        "hole": "H7"
       }
     },
     {
@@ -588,15 +588,15 @@
       "name": "Electrolytic Capacitor (physical)",
       "ref": "C1",
       "value": "4.7u",
-      "x": 2010,
-      "y": 220,
+      "x": 1980,
+      "y": 250,
       "rotation": 180,
       "mirror": false,
       "showRef": false,
       "showValue": false,
       "mount": {
         "board": "bb:c-BB1-1",
-        "hole": "D10"
+        "hole": "A7"
       }
     },
     {
@@ -605,21 +605,21 @@
       "name": "Ceramic Capacitor (physical)",
       "ref": "C2",
       "value": "10n",
-      "x": 2030,
-      "y": 130,
-      "rotation": 90,
+      "x": 2010,
+      "y": 140,
+      "rotation": 0,
       "mirror": false,
       "showRef": false,
       "showValue": false,
       "leads": {
         "2": {
-          "x": 20,
-          "y": 10
+          "x": 0,
+          "y": -30
         }
       },
       "mount": {
         "board": "bb:c-BB1-1",
-        "hole": "J12"
+        "hole": "J9"
       }
     },
     {
@@ -628,7 +628,7 @@
       "name": "Ceramic Capacitor (physical)",
       "ref": "C4",
       "value": "100n",
-      "x": 2070,
+      "x": 2030,
       "y": 100,
       "rotation": 0,
       "mirror": false,
@@ -642,7 +642,7 @@
       },
       "mount": {
         "board": "bb:c-BB1-1",
-        "hole": "TN15"
+        "hole": "TN11"
       }
     },
     {
@@ -651,7 +651,7 @@
       "name": "CD4017B Decade Counter (DIP-16, physical)",
       "ref": "U2",
       "value": "CD4017B",
-      "x": 2120,
+      "x": 2210,
       "y": 210,
       "rotation": 0,
       "mirror": false,
@@ -659,7 +659,7 @@
       "showValue": false,
       "mount": {
         "board": "bb:c-BB1-1",
-        "hole": "E21"
+        "hole": "E30"
       }
     },
     {
@@ -668,7 +668,7 @@
       "name": "Ceramic Capacitor (physical)",
       "ref": "C3",
       "value": "100n",
-      "x": 2170,
+      "x": 2130,
       "y": 100,
       "rotation": 0,
       "mirror": false,
@@ -682,7 +682,7 @@
       },
       "mount": {
         "board": "bb:c-BB1-1",
-        "hole": "TN25"
+        "hole": "TN21"
       }
     },
     {
@@ -691,15 +691,15 @@
       "name": "Axial Resistor (physical)",
       "ref": "R3",
       "value": "1k",
-      "x": 2240,
-      "y": 190,
-      "rotation": 90,
+      "x": 2170,
+      "y": 240,
+      "rotation": 0,
       "mirror": false,
       "showRef": false,
       "showValue": false,
       "mount": {
         "board": "bb:c-BB1-1",
-        "hole": "E33"
+        "hole": "B24"
       }
     },
     {
@@ -708,21 +708,15 @@
       "name": "LED 5 mm (physical)",
       "ref": "D1",
       "value": "Red",
-      "x": 2240,
-      "y": 250,
+      "x": 2190,
+      "y": 230,
       "rotation": 0,
       "mirror": false,
       "showRef": false,
       "showValue": false,
-      "leads": {
-        "2": {
-          "x": 10,
-          "y": 40
-        }
-      },
       "mount": {
         "board": "bb:c-BB1-1",
-        "hole": "A33"
+        "hole": "C28"
       }
     },
     {
@@ -731,15 +725,15 @@
       "name": "Axial Resistor (physical)",
       "ref": "R4",
       "value": "1k",
-      "x": 2270,
-      "y": 190,
-      "rotation": 90,
+      "x": 2100,
+      "y": 240,
+      "rotation": 0,
       "mirror": false,
       "showRef": false,
       "showValue": false,
       "mount": {
         "board": "bb:c-BB1-1",
-        "hole": "E36"
+        "hole": "B17"
       }
     },
     {
@@ -748,31 +742,42 @@
       "name": "LED 5 mm (physical)",
       "ref": "D2",
       "value": "Yellow",
-      "x": 2270,
-      "y": 250,
+      "x": 2120,
+      "y": 230,
       "rotation": 0,
       "mirror": false,
       "showRef": false,
       "showValue": false,
       "color": "#fdd835",
-      "leads": {
-        "2": {
-          "x": 10,
-          "y": 40
-        }
-      },
       "mount": {
         "board": "bb:c-BB1-1",
-        "hole": "A36"
+        "hole": "C21"
       }
     },
     {
-      "id": "bb:c-D7-15",
+      "id": "bb:c-D4-15",
+      "symbolId": "bb-diode",
+      "name": "Axial Diode (physical)",
+      "ref": "D4",
+      "value": "1N4148",
+      "x": 2300,
+      "y": 160,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "bb:c-BB1-1",
+        "hole": "H37"
+      }
+    },
+    {
+      "id": "bb:c-D7-16",
       "symbolId": "bb-diode",
       "name": "Axial Diode (physical)",
       "ref": "D7",
       "value": "1N4148",
-      "x": 2330,
+      "x": 2320,
       "y": 190,
       "rotation": 90,
       "mirror": false,
@@ -780,16 +785,16 @@
       "showValue": false,
       "mount": {
         "board": "bb:c-BB1-1",
-        "hole": "E42"
+        "hole": "E41"
       }
     },
     {
-      "id": "bb:c-D6-16",
+      "id": "bb:c-D6-17",
       "symbolId": "bb-diode",
       "name": "Axial Diode (physical)",
       "ref": "D6",
       "value": "1N4148",
-      "x": 2350,
+      "x": 2340,
       "y": 190,
       "rotation": 90,
       "mirror": false,
@@ -797,11 +802,11 @@
       "showValue": false,
       "mount": {
         "board": "bb:c-BB1-1",
-        "hole": "E44"
+        "hole": "E43"
       }
     },
     {
-      "id": "bb:c-D5-17",
+      "id": "bb:c-D5-18",
       "symbolId": "bb-diode",
       "name": "Axial Diode (physical)",
       "ref": "D5",
@@ -818,37 +823,20 @@
       }
     },
     {
-      "id": "bb:c-D4-18",
-      "symbolId": "bb-diode",
-      "name": "Axial Diode (physical)",
-      "ref": "D4",
-      "value": "1N4148",
-      "x": 2390,
-      "y": 190,
-      "rotation": 90,
-      "mirror": false,
-      "showRef": false,
-      "showValue": false,
-      "mount": {
-        "board": "bb:c-BB1-1",
-        "hole": "E48"
-      }
-    },
-    {
       "id": "bb:c-R5-19",
       "symbolId": "bb-resistor",
       "name": "Axial Resistor (physical)",
       "ref": "R5",
       "value": "1k",
-      "x": 2420,
-      "y": 190,
-      "rotation": 90,
+      "x": 2390,
+      "y": 160,
+      "rotation": 0,
       "mirror": false,
       "showRef": false,
       "showValue": false,
       "mount": {
         "board": "bb:c-BB1-1",
-        "hole": "E51"
+        "hole": "H46"
       }
     },
     {
@@ -857,28 +845,22 @@
       "name": "LED 5 mm (physical)",
       "ref": "D3",
       "value": "Green",
-      "x": 2420,
-      "y": 250,
-      "rotation": 0,
-      "mirror": false,
+      "x": 2410,
+      "y": 170,
+      "rotation": 180,
+      "mirror": true,
       "showRef": false,
       "showValue": false,
       "color": "#43a047",
-      "leads": {
-        "2": {
-          "x": 10,
-          "y": 40
-        }
-      },
       "mount": {
         "board": "bb:c-BB1-1",
-        "hole": "A51"
+        "hole": "G50"
       }
     }
   ],
   "wires": [
     {
-      "id": "s:w_my3sgek2e6aamxd",
+      "id": "s:w_my3xfh8suh4syxd",
       "a": {
         "x": 150,
         "y": 400
@@ -895,7 +877,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek261gm4xe",
+      "id": "s:w_my3xfh8sm02cnxe",
       "a": {
         "x": 150,
         "y": 430
@@ -906,7 +888,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek209wihxf",
+      "id": "s:w_my3xfh8slqpq6xf",
       "a": {
         "x": 140,
         "y": 400
@@ -927,7 +909,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2vl3dnxm",
+      "id": "s:w_my3xfh8sarr7exm",
       "a": {
         "x": 380,
         "y": 150
@@ -938,7 +920,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2butvvxp",
+      "id": "s:w_my3xfh8shsxesxp",
       "a": {
         "x": 430,
         "y": 150
@@ -949,7 +931,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek20ufu0xn",
+      "id": "s:w_my3xfh8snkljaxn",
       "a": {
         "x": 600,
         "y": 150
@@ -966,7 +948,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2m9l9mxo",
+      "id": "s:w_my3xfh8sldga6xo",
       "a": {
         "x": 430,
         "y": 230
@@ -983,7 +965,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2slt4pxs",
+      "id": "s:w_my3xfh8sfw0vlxs",
       "a": {
         "x": 430,
         "y": 190
@@ -994,7 +976,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2m1xxaxq",
+      "id": "s:w_my3xfh8sz9uwzxq",
       "a": {
         "x": 450,
         "y": 230
@@ -1011,7 +993,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2dooesxr",
+      "id": "s:w_my3xfh8s4q3vxxr",
       "a": {
         "x": 450,
         "y": 190
@@ -1022,7 +1004,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek289n2hxt",
+      "id": "s:w_my3xfh8s8fyxqxt",
       "a": {
         "x": 500,
         "y": 290
@@ -1039,7 +1021,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2zjcryxu",
+      "id": "s:w_my3xfh8sdefk5xu",
       "a": {
         "x": 500,
         "y": 310
@@ -1056,7 +1038,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2gp5vexv",
+      "id": "s:w_my3xfh8s2sepkxv",
       "a": {
         "x": 540,
         "y": 310
@@ -1067,7 +1049,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek29n8xcxw",
+      "id": "s:w_my3xfh8s61cbcxw",
       "a": {
         "x": 540,
         "y": 250
@@ -1078,7 +1060,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek26fvccxx",
+      "id": "s:w_my3xfh8s7znswxx",
       "a": {
         "x": 380,
         "y": 320
@@ -1095,7 +1077,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek23skwfxy",
+      "id": "s:w_my3xfh8s5auulxy",
       "a": {
         "x": 370,
         "y": 320
@@ -1112,7 +1094,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2yhys8xz",
+      "id": "s:w_my3xfh8souxiaxz",
       "a": {
         "x": 440,
         "y": 370
@@ -1133,7 +1115,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2aky1sy1",
+      "id": "s:w_my3xfh8sqp4ely1",
       "a": {
         "x": 370,
         "y": 410
@@ -1154,7 +1136,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2l9h31y3",
+      "id": "s:w_my3xfh8s9qutiy3",
       "a": {
         "x": 600,
         "y": 230
@@ -1171,7 +1153,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2gocp9y4",
+      "id": "s:w_my3xfh8sr3gdhy4",
       "a": {
         "x": 600,
         "y": 250
@@ -1188,7 +1170,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek21wvsjy5",
+      "id": "s:w_my3xfh8samg3vy5",
       "a": {
         "x": 600,
         "y": 330
@@ -1205,7 +1187,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2m25z3yd",
+      "id": "s:w_my3xfh8s4h1bvyd",
       "a": {
         "x": 600,
         "y": 350
@@ -1222,7 +1204,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2utj6zy6",
+      "id": "s:w_my3xfh8sd4ow0y6",
       "a": {
         "x": 600,
         "y": 430
@@ -1243,7 +1225,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek234i1gy8",
+      "id": "s:w_my3xfh8stj6ehy8",
       "a": {
         "x": 380,
         "y": 280
@@ -1260,7 +1242,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2m7fkey9",
+      "id": "s:w_my3xfh8septwuy9",
       "a": {
         "x": 340,
         "y": 280
@@ -1271,7 +1253,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2iyeo5yf",
+      "id": "s:w_my3xfh8tc0yfxyf",
       "a": {
         "x": 340,
         "y": 300
@@ -1282,7 +1264,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2m1fsdya",
+      "id": "s:w_my3xfh8sxxf2nya",
       "a": {
         "x": 340,
         "y": 500
@@ -1293,7 +1275,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2dbha1yb",
+      "id": "s:w_my3xfh8s7vwfxyb",
       "a": {
         "x": 660,
         "y": 500
@@ -1304,7 +1286,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2qwmwvyc",
+      "id": "s:w_my3xfh8sth2epyc",
       "a": {
         "x": 660,
         "y": 350
@@ -1315,7 +1297,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2d8kx4ye",
+      "id": "s:w_my3xfh8t9qwdoye",
       "a": {
         "x": 380,
         "y": 300
@@ -1332,7 +1314,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2j541hyh",
+      "id": "s:w_my3xfh8t2mh8yyh",
       "a": {
         "x": 940,
         "y": 250
@@ -1349,7 +1331,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek21k3q9yi",
+      "id": "s:w_my3xfh8tqykgnyi",
       "a": {
         "x": 940,
         "y": 410
@@ -1370,7 +1352,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2yt8wnyk",
+      "id": "s:w_my3xfh8t306smyk",
       "a": {
         "x": 880,
         "y": 300
@@ -1387,7 +1369,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2or6v4yl",
+      "id": "s:w_my3xfh8txmup2yl",
       "a": {
         "x": 880,
         "y": 320
@@ -1408,7 +1390,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek26p0ifyn",
+      "id": "s:w_my3xfh8tdcsy0yn",
       "a": {
         "x": 880,
         "y": 340
@@ -1429,7 +1411,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2jx4gtyt",
+      "id": "s:w_my3xfh8t7p4toyt",
       "a": {
         "x": 1000,
         "y": 380
@@ -1446,7 +1428,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2vgt6nyu",
+      "id": "s:w_my3xfh8to2gnvyu",
       "a": {
         "x": 1040,
         "y": 380
@@ -1457,7 +1439,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2r1hioyv",
+      "id": "s:w_my3xfh8tkkvctyv",
       "a": {
         "x": 1000,
         "y": 370
@@ -1474,7 +1456,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2idekvyw",
+      "id": "s:w_my3xfh8t326oiyw",
       "a": {
         "x": 1120,
         "y": 370
@@ -1485,7 +1467,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2t9xkyyx",
+      "id": "s:w_my3xfh8tj9vgnyx",
       "a": {
         "x": 1040,
         "y": 410
@@ -1502,7 +1484,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek275ictyy",
+      "id": "s:w_my3xfh8tvymi6yy",
       "a": {
         "x": 1040,
         "y": 480
@@ -1523,7 +1505,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2u7otiyz",
+      "id": "s:w_my3xfh8to21sgyz",
       "a": {
         "x": 1040,
         "y": 570
@@ -1544,7 +1526,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2oh90vz1",
+      "id": "s:w_my3xfh8tzx8rpz1",
       "a": {
         "x": 1120,
         "y": 410
@@ -1561,7 +1543,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2comj0z2",
+      "id": "s:w_my3xfh8t37p4vz2",
       "a": {
         "x": 1120,
         "y": 480
@@ -1582,7 +1564,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek2njcx0z3",
+      "id": "s:w_my3xfh8tzumxqz3",
       "a": {
         "x": 1120,
         "y": 570
@@ -1603,7 +1585,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek34i1ypz6",
+      "id": "s:w_my3xfh8ta61iaz6",
       "a": {
         "x": 1000,
         "y": 360
@@ -1620,7 +1602,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek38bntaz7",
+      "id": "s:w_my3xfh8tlnqovz7",
       "a": {
         "x": 1200,
         "y": 360
@@ -1637,7 +1619,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek3r0pxqz8",
+      "id": "s:w_my3xfh8t40r0iz8",
       "a": {
         "x": 1200,
         "y": 470
@@ -1654,7 +1636,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek35eg8pza",
+      "id": "s:w_my3xfh8t4z6krza",
       "a": {
         "x": 1000,
         "y": 350
@@ -1671,7 +1653,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek3rtd4szb",
+      "id": "s:w_my3xfh8t6ndjozb",
       "a": {
         "x": 1280,
         "y": 350
@@ -1688,7 +1670,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek3h98nizc",
+      "id": "s:w_my3xfh8topxwfzc",
       "a": {
         "x": 1280,
         "y": 470
@@ -1705,7 +1687,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek3r6h5oze",
+      "id": "s:w_my3xfh8tc8tkcze",
       "a": {
         "x": 1000,
         "y": 340
@@ -1722,7 +1704,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek3yckxuzf",
+      "id": "s:w_my3xfh8tkvvlozf",
       "a": {
         "x": 1360,
         "y": 340
@@ -1739,7 +1721,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek3k4mcbzg",
+      "id": "s:w_my3xfh8t2ci4kzg",
       "a": {
         "x": 1360,
         "y": 470
@@ -1756,7 +1738,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek3i3mr6zi",
+      "id": "s:w_my3xfh8tk5ynqzi",
       "a": {
         "x": 1000,
         "y": 330
@@ -1773,7 +1755,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek37xpbszj",
+      "id": "s:w_my3xfh8t4qvcizj",
       "a": {
         "x": 1440,
         "y": 330
@@ -1790,7 +1772,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek3pi8dezk",
+      "id": "s:w_my3xfh8t2d8npzk",
       "a": {
         "x": 1440,
         "y": 470
@@ -1807,7 +1789,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek328vhazn",
+      "id": "s:w_my3xfh8t29gt8zn",
       "a": {
         "x": 1200,
         "y": 500
@@ -1818,7 +1800,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek30xn0nzp",
+      "id": "s:w_my3xfh8t20f5gzp",
       "a": {
         "x": 1280,
         "y": 500
@@ -1829,7 +1811,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek3colzuzq",
+      "id": "s:w_my3xfh8tonclwzq",
       "a": {
         "x": 1360,
         "y": 500
@@ -1840,7 +1822,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek33cxwbzr",
+      "id": "s:w_my3xfh8thkgt9zr",
       "a": {
         "x": 1440,
         "y": 500
@@ -1851,7 +1833,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek3ok9kvzo",
+      "id": "s:w_my3xfh8t4mflyzo",
       "a": {
         "x": 1520,
         "y": 500
@@ -1868,7 +1850,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek3i64stzs",
+      "id": "s:w_my3xfh8txrh1ozs",
       "a": {
         "x": 1520,
         "y": 590
@@ -1889,7 +1871,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek346xnzzt",
+      "id": "s:w_my3xfh8to2mvdzt",
       "a": {
         "x": 1520,
         "y": 680
@@ -1910,7 +1892,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek3t1v6xzw",
+      "id": "s:w_my3xfh8tgnvk9zw",
       "a": {
         "x": 830,
         "y": 140
@@ -1927,7 +1909,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek3we1b7zx",
+      "id": "s:w_my3xfh8ufg2pnzx",
       "a": {
         "x": 830,
         "y": 200
@@ -1948,7 +1930,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek33t4lm100",
+      "id": "s:w_my3xfh8u98isk100",
       "a": {
         "x": 300,
         "y": 100
@@ -1965,7 +1947,7 @@
       }
     },
     {
-      "id": "s:w_my3sgek3lk82y101",
+      "id": "s:w_my3xfh8uozlv7101",
       "a": {
         "x": 300,
         "y": 160
@@ -1988,11 +1970,11 @@
     {
       "id": "bb:jw-1",
       "a": {
-        "x": 2000,
+        "x": 1970,
         "y": 140
       },
       "b": {
-        "x": 2000,
+        "x": 1970,
         "y": 100
       },
       "color": "#dc2626",
@@ -2000,29 +1982,29 @@
       "route": "curve",
       "via": [
         {
-          "x": 1988,
+          "x": 1970,
           "y": 120
         }
       ],
       "attach": {
         "a": {
           "component": "bb:c-BB1-1",
-          "pin": "J9"
+          "pin": "J6"
         },
         "b": {
           "component": "bb:c-BB1-1",
-          "pin": "TN9"
+          "pin": "TN6"
         }
       }
     },
     {
       "id": "bb:jw-2",
       "a": {
-        "x": 2030,
+        "x": 2000,
         "y": 250
       },
       "b": {
-        "x": 2020,
+        "x": 2000,
         "y": 280
       },
       "color": "#dc2626",
@@ -2030,38 +2012,8 @@
       "route": "curve",
       "via": [
         {
-          "x": 2036,
-          "y": 269
-        }
-      ],
-      "attach": {
-        "a": {
-          "component": "bb:c-BB1-1",
-          "pin": "A12"
-        },
-        "b": {
-          "component": "bb:c-BB1-1",
-          "pin": "BN11"
-        }
-      }
-    },
-    {
-      "id": "bb:jw-3",
-      "a": {
-        "x": 2000,
-        "y": 250
-      },
-      "b": {
-        "x": 2000,
-        "y": 290
-      },
-      "color": "#111111",
-      "style": "jumper",
-      "route": "curve",
-      "via": [
-        {
-          "x": 2012,
-          "y": 270
+          "x": 2000,
+          "y": 265
         }
       ],
       "attach": {
@@ -2071,14 +2023,74 @@
         },
         "b": {
           "component": "bb:c-BB1-1",
-          "pin": "BP9"
+          "pin": "BN9"
+        }
+      }
+    },
+    {
+      "id": "bb:jw-3",
+      "a": {
+        "x": 1970,
+        "y": 230
+      },
+      "b": {
+        "x": 1950,
+        "y": 230
+      },
+      "color": "#111111",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 1960,
+          "y": 230
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-BB1-1",
+          "pin": "C6"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "C4"
         }
       }
     },
     {
       "id": "bb:jw-4",
       "a": {
-        "x": 2050,
+        "x": 1950,
+        "y": 250
+      },
+      "b": {
+        "x": 1950,
+        "y": 290
+      },
+      "color": "#111111",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 1950,
+          "y": 270
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-BB1-1",
+          "pin": "A4"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "BP4"
+        }
+      }
+    },
+    {
+      "id": "bb:jw-5",
+      "a": {
+        "x": 1990,
         "y": 170
       },
       "b": {
@@ -2090,14 +2102,14 @@
       "route": "curve",
       "via": [
         {
-          "x": 2035,
-          "y": 180
+          "x": 2005,
+          "y": 170
         }
       ],
       "attach": {
         "a": {
           "component": "bb:c-BB1-1",
-          "pin": "G14"
+          "pin": "G8"
         },
         "b": {
           "component": "bb:c-BB1-1",
@@ -2106,43 +2118,73 @@
       }
     },
     {
-      "id": "bb:jw-5",
+      "id": "bb:jw-6",
       "a": {
-        "x": 2010,
-        "y": 230
+        "x": 2020,
+        "y": 180
       },
       "b": {
         "x": 2020,
-        "y": 150
+        "y": 210
       },
-      "color": "#2563eb",
+      "color": "#ca8a04",
       "style": "jumper",
       "route": "curve",
       "via": [
         {
-          "x": 1990,
-          "y": 187
+          "x": 2020,
+          "y": 195
         }
       ],
       "attach": {
         "a": {
           "component": "bb:c-BB1-1",
-          "pin": "C10"
+          "pin": "F11"
         },
         "b": {
           "component": "bb:c-BB1-1",
-          "pin": "I11"
+          "pin": "E11"
         }
       }
     },
     {
-      "id": "bb:jw-6",
+      "id": "bb:jw-7",
       "a": {
-        "x": 2120,
+        "x": 1980,
+        "y": 220
+      },
+      "b": {
+        "x": 2020,
+        "y": 220
+      },
+      "color": "#ca8a04",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 2000,
+          "y": 220
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-BB1-1",
+          "pin": "D7"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "D11"
+        }
+      }
+    },
+    {
+      "id": "bb:jw-8",
+      "a": {
+        "x": 2210,
         "y": 140
       },
       "b": {
-        "x": 2130,
+        "x": 2210,
         "y": 100
       },
       "color": "#dc2626",
@@ -2150,29 +2192,89 @@
       "route": "curve",
       "via": [
         {
-          "x": 2113,
-          "y": 117
+          "x": 2210,
+          "y": 120
         }
       ],
       "attach": {
         "a": {
           "component": "bb:c-BB1-1",
-          "pin": "J21"
+          "pin": "J30"
         },
         "b": {
           "component": "bb:c-BB1-1",
-          "pin": "TN22"
+          "pin": "TN30"
         }
       }
     },
     {
-      "id": "bb:jw-7",
+      "id": "bb:jw-9",
       "a": {
-        "x": 2190,
+        "x": 2220,
+        "y": 140
+      },
+      "b": {
+        "x": 2220,
+        "y": 110
+      },
+      "color": "#111111",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 2220,
+          "y": 125
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-BB1-1",
+          "pin": "J31"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "TP31"
+        }
+      }
+    },
+    {
+      "id": "bb:jw-10",
+      "a": {
+        "x": 2240,
+        "y": 140
+      },
+      "b": {
+        "x": 2240,
+        "y": 110
+      },
+      "color": "#111111",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 2240,
+          "y": 125
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-BB1-1",
+          "pin": "J33"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "TP33"
+        }
+      }
+    },
+    {
+      "id": "bb:jw-11",
+      "a": {
+        "x": 2280,
         "y": 250
       },
       "b": {
-        "x": 2190,
+        "x": 2280,
         "y": 290
       },
       "color": "#111111",
@@ -2180,269 +2282,329 @@
       "route": "curve",
       "via": [
         {
-          "x": 2202,
+          "x": 2280,
           "y": 270
         }
       ],
       "attach": {
         "a": {
           "component": "bb:c-BB1-1",
-          "pin": "A28"
+          "pin": "A37"
         },
         "b": {
           "component": "bb:c-BB1-1",
-          "pin": "BP28"
-        }
-      }
-    },
-    {
-      "id": "bb:jw-8",
-      "a": {
-        "x": 2150,
-        "y": 140
-      },
-      "b": {
-        "x": 2150,
-        "y": 110
-      },
-      "color": "#111111",
-      "style": "jumper",
-      "route": "curve",
-      "via": [
-        {
-          "x": 2138,
-          "y": 125
-        }
-      ],
-      "attach": {
-        "a": {
-          "component": "bb:c-BB1-1",
-          "pin": "J24"
-        },
-        "b": {
-          "component": "bb:c-BB1-1",
-          "pin": "TP24"
-        }
-      }
-    },
-    {
-      "id": "bb:jw-9",
-      "a": {
-        "x": 2130,
-        "y": 140
-      },
-      "b": {
-        "x": 2140,
-        "y": 110
-      },
-      "color": "#111111",
-      "style": "jumper",
-      "route": "curve",
-      "via": [
-        {
-          "x": 2124,
-          "y": 121
-        }
-      ],
-      "attach": {
-        "a": {
-          "component": "bb:c-BB1-1",
-          "pin": "J22"
-        },
-        "b": {
-          "component": "bb:c-BB1-1",
-          "pin": "TP23"
-        }
-      }
-    },
-    {
-      "id": "bb:jw-10",
-      "a": {
-        "x": 2020,
-        "y": 240
-      },
-      "b": {
-        "x": 2140,
-        "y": 150
-      },
-      "color": "#ea580c",
-      "style": "jumper",
-      "route": "curve",
-      "via": [
-        {
-          "x": 2062,
-          "y": 171
-        }
-      ],
-      "attach": {
-        "a": {
-          "component": "bb:c-BB1-1",
-          "pin": "B11"
-        },
-        "b": {
-          "component": "bb:c-BB1-1",
-          "pin": "I23"
-        }
-      }
-    },
-    {
-      "id": "bb:jw-11",
-      "a": {
-        "x": 2160,
-        "y": 150
-      },
-      "b": {
-        "x": 2240,
-        "y": 140
-      },
-      "color": "#dc2626",
-      "style": "jumper",
-      "route": "curve",
-      "via": [
-        {
-          "x": 2199,
-          "y": 137
-        }
-      ],
-      "attach": {
-        "a": {
-          "component": "bb:c-BB1-1",
-          "pin": "I25"
-        },
-        "b": {
-          "component": "bb:c-BB1-1",
-          "pin": "J33"
+          "pin": "BP37"
         }
       }
     },
     {
       "id": "bb:jw-12",
       "a": {
-        "x": 2170,
-        "y": 150
+        "x": 1990,
+        "y": 240
       },
       "b": {
-        "x": 2270,
-        "y": 140
+        "x": 2050,
+        "y": 240
       },
-      "color": "#ca8a04",
+      "color": "#ea580c",
       "style": "jumper",
       "route": "curve",
       "via": [
         {
-          "x": 2219,
-          "y": 135
+          "x": 2020,
+          "y": 240
         }
       ],
       "attach": {
         "a": {
           "component": "bb:c-BB1-1",
-          "pin": "I26"
+          "pin": "B8"
         },
         "b": {
           "component": "bb:c-BB1-1",
-          "pin": "J36"
+          "pin": "B14"
         }
       }
     },
     {
       "id": "bb:jw-13",
       "a": {
-        "x": 2120,
-        "y": 230
+        "x": 2050,
+        "y": 210
       },
       "b": {
-        "x": 2330,
-        "y": 230
+        "x": 2050,
+        "y": 180
       },
-      "color": "#2563eb",
+      "color": "#ea580c",
       "style": "jumper",
       "route": "curve",
       "via": [
         {
-          "x": 2225,
-          "y": 238
+          "x": 2050,
+          "y": 195
         }
       ],
       "attach": {
         "a": {
           "component": "bb:c-BB1-1",
-          "pin": "C21"
+          "pin": "E14"
         },
         "b": {
           "component": "bb:c-BB1-1",
-          "pin": "C42"
+          "pin": "F14"
         }
       }
     },
     {
       "id": "bb:jw-14",
       "a": {
-        "x": 2160,
-        "y": 230
+        "x": 2050,
+        "y": 160
       },
       "b": {
-        "x": 2350,
-        "y": 230
+        "x": 2230,
+        "y": 160
       },
-      "color": "#2563eb",
+      "color": "#ea580c",
       "style": "jumper",
       "route": "curve",
       "via": [
         {
-          "x": 2255,
-          "y": 241
+          "x": 2140,
+          "y": 160
         }
       ],
       "attach": {
         "a": {
           "component": "bb:c-BB1-1",
-          "pin": "C25"
+          "pin": "H14"
         },
         "b": {
           "component": "bb:c-BB1-1",
-          "pin": "C44"
+          "pin": "H32"
         }
       }
     },
     {
       "id": "bb:jw-15",
       "a": {
-        "x": 2170,
-        "y": 230
+        "x": 2250,
+        "y": 170
       },
       "b": {
-        "x": 2370,
-        "y": 230
+        "x": 2150,
+        "y": 170
       },
-      "color": "#2563eb",
+      "color": "#dc2626",
       "style": "jumper",
       "route": "curve",
       "via": [
         {
-          "x": 2270,
-          "y": 244
+          "x": 2200,
+          "y": 170
         }
       ],
       "attach": {
         "a": {
           "component": "bb:c-BB1-1",
-          "pin": "C26"
+          "pin": "G34"
         },
         "b": {
           "component": "bb:c-BB1-1",
-          "pin": "C46"
+          "pin": "G24"
         }
       }
     },
     {
       "id": "bb:jw-16",
       "a": {
-        "x": 2190,
-        "y": 160
+        "x": 2150,
+        "y": 180
       },
       "b": {
-        "x": 2390,
+        "x": 2150,
+        "y": 210
+      },
+      "color": "#dc2626",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 2150,
+          "y": 195
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-BB1-1",
+          "pin": "F24"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "E24"
+        }
+      }
+    },
+    {
+      "id": "bb:jw-17",
+      "a": {
+        "x": 2260,
+        "y": 150
+      },
+      "b": {
+        "x": 2080,
+        "y": 150
+      },
+      "color": "#ca8a04",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 2170,
+          "y": 150
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-BB1-1",
+          "pin": "I35"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "I17"
+        }
+      }
+    },
+    {
+      "id": "bb:jw-18",
+      "a": {
+        "x": 2080,
+        "y": 180
+      },
+      "b": {
+        "x": 2080,
+        "y": 210
+      },
+      "color": "#ca8a04",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 2080,
+          "y": 195
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-BB1-1",
+          "pin": "F17"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "E17"
+        }
+      }
+    },
+    {
+      "id": "bb:jw-19",
+      "a": {
+        "x": 2200,
+        "y": 250
+      },
+      "b": {
+        "x": 2200,
+        "y": 290
+      },
+      "color": "#111111",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 2200,
+          "y": 270
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-BB1-1",
+          "pin": "A29"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "BP29"
+        }
+      }
+    },
+    {
+      "id": "bb:jw-20",
+      "a": {
+        "x": 2130,
+        "y": 250
+      },
+      "b": {
+        "x": 2130,
+        "y": 290
+      },
+      "color": "#111111",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 2130,
+          "y": 270
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-BB1-1",
+          "pin": "A22"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "BP22"
+        }
+      }
+    },
+    {
+      "id": "bb:jw-21",
+      "a": {
+        "x": 2210,
+        "y": 220
+      },
+      "b": {
+        "x": 2320,
+        "y": 220
+      },
+      "color": "#2563eb",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 2265,
+          "y": 220
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-BB1-1",
+          "pin": "D30"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "D41"
+        }
+      }
+    },
+    {
+      "id": "bb:jw-22",
+      "a": {
+        "x": 2250,
+        "y": 230
+      },
+      "b": {
+        "x": 2340,
         "y": 230
       },
       "color": "#2563eb",
@@ -2450,29 +2612,59 @@
       "route": "curve",
       "via": [
         {
-          "x": 2284,
-          "y": 211
+          "x": 2295,
+          "y": 230
         }
       ],
       "attach": {
         "a": {
           "component": "bb:c-BB1-1",
-          "pin": "H28"
+          "pin": "C34"
         },
         "b": {
           "component": "bb:c-BB1-1",
-          "pin": "C48"
+          "pin": "C43"
         }
       }
     },
     {
-      "id": "bb:jw-17",
+      "id": "bb:jw-23",
       "a": {
-        "x": 2330,
+        "x": 2260,
+        "y": 240
+      },
+      "b": {
+        "x": 2370,
+        "y": 240
+      },
+      "color": "#2563eb",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 2315,
+          "y": 240
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "bb:c-BB1-1",
+          "pin": "B35"
+        },
+        "b": {
+          "component": "bb:c-BB1-1",
+          "pin": "B46"
+        }
+      }
+    },
+    {
+      "id": "bb:jw-24",
+      "a": {
+        "x": 2320,
         "y": 140
       },
       "b": {
-        "x": 2350,
+        "x": 2340,
         "y": 140
       },
       "color": "#16a34a",
@@ -2480,25 +2672,25 @@
       "route": "curve",
       "via": [
         {
-          "x": 2340,
-          "y": 134
+          "x": 2330,
+          "y": 140
         }
       ],
       "attach": {
         "a": {
           "component": "bb:c-BB1-1",
-          "pin": "J42"
+          "pin": "J41"
         },
         "b": {
           "component": "bb:c-BB1-1",
-          "pin": "J44"
+          "pin": "J43"
         }
       }
     },
     {
-      "id": "bb:jw-18",
+      "id": "bb:jw-25",
       "a": {
-        "x": 2350,
+        "x": 2340,
         "y": 150
       },
       "b": {
@@ -2510,14 +2702,14 @@
       "route": "curve",
       "via": [
         {
-          "x": 2360,
-          "y": 144
+          "x": 2355,
+          "y": 150
         }
       ],
       "attach": {
         "a": {
           "component": "bb:c-BB1-1",
-          "pin": "I44"
+          "pin": "I43"
         },
         "b": {
           "component": "bb:c-BB1-1",
@@ -2526,62 +2718,32 @@
       }
     },
     {
-      "id": "bb:jw-19",
+      "id": "bb:jw-26",
       "a": {
-        "x": 2370,
-        "y": 140
-      },
-      "b": {
-        "x": 2390,
-        "y": 140
-      },
-      "color": "#16a34a",
-      "style": "jumper",
-      "route": "curve",
-      "via": [
-        {
-          "x": 2380,
-          "y": 134
-        }
-      ],
-      "attach": {
-        "a": {
-          "component": "bb:c-BB1-1",
-          "pin": "J46"
-        },
-        "b": {
-          "component": "bb:c-BB1-1",
-          "pin": "J48"
-        }
-      }
-    },
-    {
-      "id": "bb:jw-20",
-      "a": {
-        "x": 2390,
-        "y": 150
-      },
-      "b": {
         "x": 2420,
         "y": 140
       },
-      "color": "#16a34a",
+      "b": {
+        "x": 2420,
+        "y": 110
+      },
+      "color": "#111111",
       "style": "jumper",
       "route": "curve",
       "via": [
         {
-          "x": 2402,
-          "y": 137
+          "x": 2420,
+          "y": 125
         }
       ],
       "attach": {
         "a": {
           "component": "bb:c-BB1-1",
-          "pin": "I48"
+          "pin": "J51"
         },
         "b": {
           "component": "bb:c-BB1-1",
-          "pin": "J51"
+          "pin": "TP51"
         }
       }
     }
@@ -2689,21 +2851,33 @@
       "component": "bb:c-U1-3",
       "pin": "3",
       "label": "CLK",
-      "color": "#2563eb"
+      "color": "#2563eb",
+      "tagOffset": {
+        "x": 40,
+        "y": -60
+      }
     },
     {
       "id": "bb:probe-2",
       "kind": "current",
       "component": "bb:c-D1-12",
       "label": "I(red)",
-      "color": "#dc2626"
+      "color": "#dc2626",
+      "tagOffset": {
+        "x": 0,
+        "y": -80
+      }
     },
     {
       "id": "bb:probe-3",
       "kind": "current",
       "component": "bb:c-D2-14",
       "label": "I(yellow)",
-      "color": "#ca8a04"
+      "color": "#ca8a04",
+      "tagOffset": {
+        "x": 0,
+        "y": -100
+      }
     },
     {
       "id": "bb:probe-4",

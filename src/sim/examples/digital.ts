@@ -22,7 +22,6 @@ const GREEN = '#16a34a';
 const ORANGE = '#ea580c';
 const PURPLE = '#9333ea';
 const YELLOW = '#ca8a04';
-const WHITE = '#e5e7eb';
 const GREEN_LED = '#43a047';
 const YELLOW_LED = '#fdd835';
 const TRAN = { analysis: 'tran' as const };
@@ -108,25 +107,40 @@ function decoupleB(s: Sheet, ref: string, col: number) {
 }
 
 /**
- * NE555 astable on BB1 with pin 1 in E(c) (c = 9 or another column whose c … c + 4 rails exist):
- * R1 from the + rail to DIS, R2 DIS → column c + 5 (jumpered to THR), C1 on TRIG / GND, C2 on CV
- * (lead bent to the GND rail), TRIG ↔ THR jumper; OUT is column c + 2, rows A–D.
+ * NE555 astable on BB1, pin 1 in E6 (columns 4 … 13; every jumper straight). Strips: bottom 6 GND,
+ * 7 TRIG, 8 OUT, 9 RESET; top 6 VCC, 7 DIS, 8 THR, 9 CV. R1 stands from TN7 to J7 (VCC → DIS); R2
+ * lies in row H from DIS to column 11; THR (G8 → G11), the channel jumper F11 → E11 and TRIG (D7 → D11)
+ * close the timing node. C1 stands on A7 (+, TRIG) / A6 (−, GND) with its can over the bottom rails,
+ * so the chip's GND reaches BP4 through C6 → C4. C2 (CV) stands above row J with its second lead in
+ * TP10; the decoupling capacitor sits on TN11 / TP13. OUT is column 8, rows A–C.
  */
-function astableB(s: Sheet, c: number, r1: string, r2: string, c1: string) {
-  s.seat('bb-ne555', 'U1', 'NE555', `BB1.E${c}`)
-    .seat('bb-resistor', 'R1', r1, `BB1.J${c + 1}`, 90)
-    .seat('bb-resistor', 'R2', r2, `BB1.H${c + 1}`)
-    .seat('bb-cap-electrolytic', 'C1', c1, `BB1.D${c + 1}`, 180)
-    .seat('bb-cap-ceramic', 'C2', '10n', `BB1.J${c + 3}`, 90, { leads: { '2': { x: 20, y: 10 } } });
-  s.jumper(`BB1.J${c}`, `BB1.TN${c}`, RED).jumper(`BB1.A${c + 3}`, `BB1.BN${c + 2}`, RED).jumper(`BB1.A${c}`, `BB1.BP${c}`, BLACK);
-  s.jumper(`BB1.G${c + 5}`, `BB1.G${c + 2}`, YELLOW, 10).jumper(`BB1.C${c + 1}`, `BB1.I${c + 2}`, BLUE, 25);
+function astableB(s: Sheet, r1: string, r2: string, c1: string) {
+  s.seat('bb-ne555', 'U1', 'NE555', 'BB1.E6')
+    .seat('bb-resistor', 'R1', r1, 'BB1.J7', 90)
+    .seat('bb-resistor', 'R2', r2, 'BB1.H7')
+    .seat('bb-cap-electrolytic', 'C1', c1, 'BB1.A7', 180)
+    .seat('bb-cap-ceramic', 'C2', '10n', 'BB1.J9', 0, { leads: { '2': { x: 0, y: -30 } } });
+  decoupleB(s, 'C4', 11);
+  s.jumper('BB1.J6', 'BB1.TN6', RED, 0).jumper('BB1.A9', 'BB1.BN9', RED, 0);
+  s.jumper('BB1.C6', 'BB1.C4', BLACK, 0).jumper('BB1.A4', 'BB1.BP4', BLACK, 0);
+  s.jumper('BB1.G8', 'BB1.G11', YELLOW, 0).jumper('BB1.F11', 'BB1.E11', YELLOW, 0).jumper('BB1.D7', 'BB1.D11', YELLOW, 0);
   return s;
 }
 
-/** LED station at column c (see the header): resistor E(c)–G(c), LED anode A(c), cathode into BP(c + 1). */
+/**
+ * LED station fed from bottom strip `c` (the golden layout's LED pattern): resistor in row B from
+ * B(c) to B(c + 4), LED anode C(c + 4) / cathode C(c + 5) with the dome over the channel, black drop
+ * A(c + 5) → BP(c + 5). Uses bottom strips c, c + 4, c + 5; the next station starts at c + 6.
+ */
 function stationB(s: Sheet, c: number, r: string, rv: string, d: string, colour: 'Red' | 'Yellow' | 'Green') {
   const patch = colour === 'Green' ? { color: GREEN_LED } : colour === 'Yellow' ? { color: YELLOW_LED } : {};
-  s.seat('bb-resistor', r, rv, `BB1.E${c}`, 90).seat('bb-led', d, colour, `BB1.A${c}`, 0, { ...patch, leads: { '2': { x: 10, y: 40 } } });
+  s.seat('bb-resistor', r, rv, `BB1.B${c}`).seat('bb-led', d, colour, `BB1.C${c + 4}`, 0, patch);
+  return s.jumper(`BB1.A${c + 5}`, `BB1.BP${c + 5}`, BLACK, 0);
+}
+
+/** Saved probe tag offsets (world units from the default place), so tags sit in free space. */
+function tags(s: Sheet, offsets: Record<string, [number, number]>) {
+  s.doc = { ...s.doc, probes: (s.doc.probes ?? []).map((p) => (p.label && offsets[p.label] ? { ...p, tagOffset: { x: offsets[p.label][0], y: offsets[p.label][1] } } : p)) };
   return s;
 }
 
@@ -174,20 +188,25 @@ function sequencerSchem(): Example {
 
 function sequencerBoard(): Example {
   const s = boardB(new Sheet(), 'PS1', 9).setup({ ...TRAN, stop: 3 });
-  astableB(s, 9, '10k', '68k', '4.7u');
-  decoupleB(s, 'C4', 15);
-  // CD4017B, pin 1 in E21: bottom strips 21 Q5, 22 Q1, 23 Q0, 24 Q2, 25 Q6, 26 Q7, 27 Q3, 28 VSS;
-  // top strips 21 VDD, 22 RESET, 23 CLOCK, 24 INHIBIT, 25 CO, 26 Q9, 27 Q4, 28 Q8.
-  s.seat('bb-cd4017', 'U2', 'CD4017B', 'BB1.E21');
-  decoupleB(s, 'C3', 21);
-  s.jumper('BB1.J21', 'BB1.TN22', RED).jumper('BB1.A28', 'BB1.BP28', BLACK).jumper('BB1.J24', 'BB1.TP24', BLACK);
-  s.jumper('BB1.B11', 'BB1.I23', ORANGE, 30); // 555 OUT → CLOCK
-  s.jumper('BB1.D27', 'BB1.H22', PURPLE, 20); // Q3 → RESET
-  stationB(s, 33, 'R3', '1k', 'D1', 'Red').jumper('BB1.C23', 'BB1.J33', RED, 30);
-  stationB(s, 36, 'R4', '1k', 'D2', 'Yellow').jumper('BB1.C22', 'BB1.J36', YELLOW, 40);
-  stationB(s, 39, 'R5', '1k', 'D3', 'Green').jumper('BB1.C24', 'BB1.J39', GREEN, 50);
+  astableB(s, '10k', '68k', '4.7u');
+  // CD4017B turned 180° (pin 1 in F22) so VSS meets TP and VDD meets BN with short drops. Strips:
+  // top 15 VSS, 16 Q3, 17 Q7, 18 Q6, 19 Q2, 20 Q0, 21 Q1, 22 Q5; bottom 15 Q8, 16 Q4, 17 Q9, 18 CO,
+  // 19 INHIBIT, 20 CLOCK, 21 RESET, 22 VDD.
+  s.seat('bb-cd4017', 'U2', 'CD4017B', 'BB1.F22', 180);
+  decoupleB(s, 'C3', 16);
+  s.jumper('BB1.J15', 'BB1.TP15', BLACK, 0).jumper('BB1.A22', 'BB1.BN22', RED, 0).jumper('BB1.A19', 'BB1.BP19', BLACK, 0);
+  s.jumper('BB1.B8', 'BB1.B20', ORANGE, 0); // 555 OUT → CLOCK
+  s.jumper('BB1.G16', 'BB1.G14', PURPLE, 0).jumper('BB1.F14', 'BB1.E14', PURPLE, 0).jumper('BB1.D14', 'BB1.D21', PURPLE, 0); // Q3 → RESET
+  // Q0 / Q1 / Q2 run right in rows G / H / J and cross the channel into the stations at 24 / 31 / 38.
+  s.jumper('BB1.G20', 'BB1.G24', RED, 0).jumper('BB1.F24', 'BB1.E24', RED, 0);
+  s.jumper('BB1.H21', 'BB1.H31', YELLOW, 0).jumper('BB1.F31', 'BB1.E31', YELLOW, 0);
+  s.jumper('BB1.J19', 'BB1.J38', GREEN, 0).jumper('BB1.F38', 'BB1.E38', GREEN, 0);
+  stationB(s, 24, 'R3', '1k', 'D1', 'Red');
+  stationB(s, 31, 'R4', '1k', 'D2', 'Yellow');
+  stationB(s, 38, 'R5', '1k', 'D3', 'Green');
   s.mountAll();
   s.probeV('U1.3', 'CLK', BLUE).probeI('D1', 'I(red)', RED).probeI('D2', 'I(yellow)', YELLOW).probeI('D3', 'I(green)', GREEN);
+  tags(s, { CLK: [70, -70], 'I(red)': [0, -50], 'I(yellow)': [0, -20] });
   return { file: '45-three-led-sequencer-breadboard', doc: s.doc, expect: {}, tran: SEQ_TRAN };
 }
 
@@ -296,59 +315,72 @@ function zoolarkS(s: Sheet, x: number, y: number, cfg: object, wav: string | nul
 // ───────────── More breadboard helpers ─────────────
 
 /**
- * CD4026B (U3, pin 1 in E26) with R10 … R16 across the channel in columns 36 … 42 and the display
- * DS1 (pin 1 in C45, rows C / G, columns 45 … 49). Strips of U3: bottom 26 CLOCK, 27 INHIBIT,
- * 28 DEI, 29 DEO, 30 CO, 31 f, 32 g, 33 VSS; top 26 VDD, 27 RESET, 28 ungated c, 29 c, 30 b, 31 e,
- * 32 a, 33 d. Display strips: bottom 45 e, 46 d, 47 K, 48 c, 49 DP; top 45 g, 46 f, 47 K, 48 a, 49 b.
+ * Jumper that leaves `from` (a row-J hole) straight up into the free strip between row J and the
+ * top rail, runs along it `dy` world units above row J and drops straight into `to` (row J): the
+ * way to pass a part that fills the rows of its columns (the seven-segment display).
  */
-function counterDisplayB(s: Sheet) {
-  // Display DS1 straddles the channel at column 50: top g 50, f 51, K 52, a 53, b 54; bottom
-  // e 50, d 51, K 52, c 53, dp 54. Every resistor crosses the channel, so it changes side: d / e / c
-  // (columns 36 / 37 / 38) take a chip output from the top strips to the bottom-row pins; b / a / f / g
-  // (39 / 40 / 41 / 42) take it from the bottom strips to the top-row pins. a and b leave the chip on
-  // top, so they cross through short bridges in the free columns 34 and 35. Every jumper stays in
-  // one half of the board and the arcs in a row are nested: nothing runs over a part.
-  s.seat('bb-cd4026', 'U3', 'CD4026B', 'BB1.E26').seat('bb-seg7-cc', 'DS1', 'SC56-11EWA', 'BB1.C50');
-  decoupleB(s, 'C6', 29);
-  s.jumper('BB1.J26', 'BB1.TN27', RED).jumper('BB1.A33', 'BB1.BP33', BLACK).jumper('BB1.B27', 'BB1.BP27', BLACK);
-  s.jumper('BB1.J27', 'BB1.TP28', BLACK).jumper('BB1.A28', 'BB1.BN28', RED);
-  const cols: [string, number][] = [['R13', 36], ['R14', 37], ['R12', 38], ['R11', 39], ['R10', 40], ['R15', 41], ['R16', 42]];
-  for (const [r, c] of [...cols].sort((p, q) => p[0].localeCompare(q[0]))) s.seat('bb-resistor', r, '1k', `BB1.E${c}`, 90);
-  // Chip → resistors, top half: c 29 → 38, e 31 → 37, d 33 → 36; bridges b 30 → 35, a 32 → 34.
-  s.jumper('BB1.J29', 'BB1.J38', ORANGE, 14).jumper('BB1.J30', 'BB1.J35', ORANGE, 8);
-  s.jumper('BB1.I31', 'BB1.I37', ORANGE, 10).jumper('BB1.I32', 'BB1.I34', ORANGE, 5);
-  s.jumper('BB1.H33', 'BB1.H36', ORANGE, 6);
-  s.jumper('BB1.F34', 'BB1.E34', ORANGE, 0).jumper('BB1.F35', 'BB1.E35', ORANGE, 0);
-  // Bottom half: g 32 → 42, a 34 → 40, b 35 → 39 (row D), f 31 → 41 (row C).
-  s.jumper('BB1.D32', 'BB1.D42', ORANGE, -10).jumper('BB1.D34', 'BB1.D40', ORANGE, -7).jumper('BB1.D35', 'BB1.D39', ORANGE, -5);
-  s.jumper('BB1.C31', 'BB1.C41', ORANGE, -8);
-  // Resistors → display: bottom d 36 → 51, e 37 → 50 (row A), c 38 → 53 (row B); top b 39 → 54,
-  // a 40 → 53 (row J), f 41 → 51, g 42 → 50 (row I).
-  s.jumper('BB1.A36', 'BB1.A51', GREEN, -12).jumper('BB1.A37', 'BB1.A50', GREEN, -9).jumper('BB1.B38', 'BB1.B53', GREEN, -8);
-  s.jumper('BB1.J39', 'BB1.J54', GREEN, 12).jumper('BB1.J40', 'BB1.J53', GREEN, 9);
-  s.jumper('BB1.I41', 'BB1.I51', GREEN, 8).jumper('BB1.I42', 'BB1.I50', GREEN, 6);
-  return s.jumper('BB1.A52', 'BB1.BP52', BLACK);
+function gapJumper(s: Sheet, from: string, to: string, dy: number, color: string) {
+  const a = s.p(from);
+  const b = s.p(to);
+  const y = a.y - dy;
+  const w = { id: `jw-${s.doc.wires.length + 1}`, a, b, color, style: 'jumper' as const, route: 'angled' as const, via: [{ x: a.x, y }, { x: b.x, y }] };
+  s.doc = { ...s.doc, wires: [...s.doc.wires, w] };
+  return s;
 }
 
 /**
- * Push button S1 (E4 / E6) with RC debounce into CD4093B U2 (pin 1 in E14), as debounceS. Strips:
- * button + side column 4 (to the + rail), node column 6 → R6 10 kΩ (C6–C10) → column 10 = X;
- * C5 1 µF (+ B10, − B11 → GND); R7 100 kΩ across the channel E10–G10, top 10 → GND. U2 strips:
- * bottom 14 A1, 15 B1, 16 Y1, 17 Y2, 18 A2, 19 B2, 20 VSS; top 14 VDD, 15 B4, 16 A4, 17 Y4, 18 Y3,
- * 19 B3, 20 A3. The clean output Y2 is column 17 (bottom).
+ * CD4026B (U3, pin 1 in E27) driving the display DS1 (pin 1 in C49: top g 49, f 50, K 51, a 52, b 53;
+ * bottom e 49, d 50, K 51, c 52, dp 53) through R10 … R16. U3 strips: bottom 27 CLOCK, 28 INHIBIT,
+ * 29 DEI, 30 DEO, 31 CO, 32 f, 33 g, 34 VSS; top 27 VDD, 28 RESET, 29 ungated c, 30 c, 31 b, 32 e,
+ * 33 a, 34 d. The display fills rows C … G of its columns, so each of its strips can only be entered
+ * in rows A / B or H / I / J, and only five segments fit from the chip side. d / e / f / g change
+ * side through resistors standing across the channel (38 / 40 / 42 / 44), a lies in row G
+ * (33 → 37) and runs in row J; b and c leave the chip straight up, pass the display in the free strip
+ * above row J and come back from the right: R11 lies in row H (pin 1 at 57, so I(b) reads positive), R12 stands at 59 and returns
+ * in row B. Every jumper is straight; nothing crosses or covers a part. CLOCK = bottom strip 27.
+ */
+function counterDisplayB(s: Sheet) {
+  s.seat('bb-cd4026', 'U3', 'CD4026B', 'BB1.E27').seat('bb-seg7-cc', 'DS1', 'SC56-11EWA', 'BB1.C49');
+  decoupleB(s, 'C6', 33);
+  s.jumper('BB1.J27', 'BB1.TN27', RED, 0).jumper('BB1.J28', 'BB1.TP28', BLACK, 0);
+  s.jumper('BB1.A28', 'BB1.BP28', BLACK, 0).jumper('BB1.A29', 'BB1.BN29', RED, 0).jumper('BB1.A34', 'BB1.BP34', BLACK, 0);
+  s.seat('bb-resistor', 'R10', '1k', 'BB1.G33')
+    .seat('bb-resistor', 'R11', '1k', 'BB1.H57', 180)
+    .seat('bb-resistor', 'R12', '1k', 'BB1.E59', 90)
+    .seat('bb-resistor', 'R13', '1k', 'BB1.E38', 90)
+    .seat('bb-resistor', 'R14', '1k', 'BB1.E40', 90)
+    .seat('bb-resistor', 'R15', '1k', 'BB1.E42', 90)
+    .seat('bb-resistor', 'R16', '1k', 'BB1.E44', 90);
+  s.jumper('BB1.J37', 'BB1.J52', GREEN, 0); // a
+  gapJumper(s, 'BB1.J31', 'BB1.J57', 10, GREEN); // b
+  gapJumper(s, 'BB1.J30', 'BB1.J59', 20, ORANGE).jumper('BB1.B59', 'BB1.B52', ORANGE, 0); // c
+  s.jumper('BB1.I34', 'BB1.I38', ORANGE, 0).jumper('BB1.A38', 'BB1.A50', ORANGE, 0); // d
+  s.jumper('BB1.H32', 'BB1.H40', ORANGE, 0).jumper('BB1.B40', 'BB1.B49', ORANGE, 0); // e
+  s.jumper('BB1.D32', 'BB1.D42', GREEN, 0).jumper('BB1.I42', 'BB1.I50', GREEN, 0); // f
+  s.jumper('BB1.C33', 'BB1.C44', GREEN, 0).jumper('BB1.H44', 'BB1.H49', GREEN, 0); // g
+  return s.jumper('BB1.A51', 'BB1.BP51', BLACK, 0);
+}
+
+/**
+ * Push button S1 (E4 / E6, + from TN4) with RC debounce into CD4093B U2 (pin 1 in E16), as
+ * debounceS: R6 10 kΩ lies in row C from the button (strip 6) to X = strip 10; C5 1 µF stands on
+ * A10 (+) / A9 (−, to GND through B9 → B7 → BP7) with its can over the rails; R7 100 kΩ stands
+ * across the channel (E10 – G10, top 10 → TP). U2 strips: bottom 16 A1, 17 B1, 18 Y1, 19 Y2, 20 A2,
+ * 21 B2, 22 VSS; top 16 VDD, 17 B4, 18 A4, 19 Y4, 20 Y3, 21 B3, 22 A3 (unused inputs straight to TP).
+ * The clean output Y2 is bottom strip 19 (row D free).
  */
 function debounceB(s: Sheet) {
   s.seat('bb-button', 'S1', '', 'BB1.E4')
     .seat('bb-resistor', 'R6', '10k', 'BB1.C6')
-    .seat('bb-cap-electrolytic', 'C5', '1u', 'BB1.B10')
+    .seat('bb-cap-electrolytic', 'C5', '1u', 'BB1.A10', 180)
     .seat('bb-resistor', 'R7', '100k', 'BB1.E10', 90)
-    .seat('bb-cd4093', 'U2', 'CD4093B', 'BB1.E14');
-  decoupleB(s, 'C4', 16);
-  s.jumper('BB1.J4', 'BB1.TN4', RED).jumper('BB1.A11', 'BB1.BP11', BLACK).jumper('BB1.J10', 'BB1.TP10', BLACK);
-  s.jumper('BB1.A10', 'BB1.A14', WHITE, -10).jumper('BB1.B14', 'BB1.B15', WHITE, 6);
-  s.jumper('BB1.C16', 'BB1.C18', WHITE, -4).jumper('BB1.D18', 'BB1.D19', WHITE, 6);
-  s.jumper('BB1.J14', 'BB1.TN15', RED).jumper('BB1.A20', 'BB1.BP21', BLACK);
-  return s.jumper('BB1.J15', 'BB1.TP15', BLACK).jumper('BB1.J16', 'BB1.TP16', BLACK).jumper('BB1.J19', 'BB1.TP19', BLACK).jumper('BB1.J20', 'BB1.TP21', BLACK);
+    .seat('bb-cd4093', 'U2', 'CD4093B', 'BB1.E16');
+  decoupleB(s, 'C4', 13);
+  s.jumper('BB1.J4', 'BB1.TN4', RED, 0).jumper('BB1.B9', 'BB1.B7', BLACK, 0).jumper('BB1.A7', 'BB1.BP7', BLACK, 0).jumper('BB1.J10', 'BB1.TP10', BLACK, 0);
+  s.jumper('BB1.D10', 'BB1.D16', PURPLE, 0).jumper('BB1.B16', 'BB1.B17', PURPLE, 0);
+  s.jumper('BB1.C18', 'BB1.C21', PURPLE, 0).jumper('BB1.B20', 'BB1.B21', PURPLE, 0);
+  s.jumper('BB1.J16', 'BB1.TN16', RED, 0).jumper('BB1.A22', 'BB1.BP22', BLACK, 0);
+  return s.jumper('BB1.J17', 'BB1.TP17', BLACK, 0).jumper('BB1.J18', 'BB1.TP18', BLACK, 0).jumper('BB1.J21', 'BB1.TP21', BLACK, 0).jumper('BB1.J22', 'BB1.TP22', BLACK, 0);
 }
 
 // ───────────── 2. Ten LED Chaser (NE555 + CD4017B) ─────────────
@@ -377,22 +409,49 @@ function chaserSchem(): Example {
   return { file: '46-ten-led-chaser-schematic', doc: s.doc, expect: {}, tran: CHASER_TRAN };
 }
 
+/**
+ * Compact LED station for the ten-LED chaser: the resistor stands across the channel (E(c) – G(c)),
+ * the LED lies flat on the board with its cathode leg bent straight into the nearest GND rail.
+ * Top station: anode J(c), cathode leg into TP(c), body over J(c − 4 … c − 1) (`right`: J(c + 1 … c + 4)),
+ * fed through bottom strip c. Bottom station: anode A(c), cathode leg into BP(c), body over
+ * A(c + 1 … c + 4), fed through top strip c.
+ */
+function lyingTopB(s: Sheet, c: number, r: string, d: string, right = false) {
+  s.seat('bb-resistor', r, '1k', `BB1.E${c}`, 90);
+  return s.seat('bb-led', d, 'Red', `BB1.J${c}`, right ? 270 : 90, { ...(right ? { mirror: true } : {}), leads: { '2': { x: 30, y: 0 } } });
+}
+function lyingBottomB(s: Sheet, c: number, r: string, d: string) {
+  s.seat('bb-resistor', r, '1k', `BB1.E${c}`, 90);
+  return s.seat('bb-led', d, 'Red', `BB1.A${c}`, 270, { leads: { '2': { x: 40, y: 0 } } });
+}
+
 function chaserBoard(): Example {
   const s = boardB(new Sheet(), 'PS1', 9).setup({ ...TRAN, stop: 5 });
-  astableB(s, 9, '1k', '33k', '4.7u');
-  decoupleB(s, 'C4', 15);
-  s.seat('bb-cd4017', 'U2', 'CD4017B', 'BB1.E21');
-  decoupleB(s, 'C3', 25);
-  s.jumper('BB1.J21', 'BB1.TN22', RED).jumper('BB1.A28', 'BB1.BP28', BLACK).jumper('BB1.J24', 'BB1.TP24', BLACK).jumper('BB1.J22', 'BB1.TP23', BLACK);
-  s.jumper('BB1.B11', 'BB1.I23', ORANGE, 30);
-  // Q0 … Q9 strips (b = rows A–D, t = rows G–J): 23b 22b 24b 27b 27t 21b 25b 26b 28t 26t.
-  const from = ['C23', 'C22', 'C24', 'C27', 'H27', 'C21', 'C25', 'C26', 'H28', 'H26'];
-  from.forEach((h, k) => {
-    const c = 33 + 3 * k;
-    stationB(s, c, `R${3 + k}`, '1k', `D${1 + k}`, 'Red').jumper(`BB1.${h}`, `BB1.J${c}`, k % 2 ? YELLOW : BLUE, 6 + k);
-  });
+  astableB(s, '1k', '33k', '4.7u');
+  // CD4017B, pin 1 in E36: bottom 36 Q5, 37 Q1, 38 Q0, 39 Q2, 40 Q6, 41 Q7, 42 Q3, 43 VSS;
+  // top 36 VDD, 37 RESET, 38 CLOCK, 39 INHIBIT, 40 CO, 41 Q9, 42 Q4, 43 Q8.
+  s.seat('bb-cd4017', 'U2', 'CD4017B', 'BB1.E36');
+  decoupleB(s, 'C3', 40);
+  s.jumper('BB1.J36', 'BB1.TN36', RED, 0).jumper('BB1.J37', 'BB1.TP37', BLACK, 0).jumper('BB1.J39', 'BB1.TP39', BLACK, 0).jumper('BB1.A43', 'BB1.BP43', BLACK, 0);
+  // 555 OUT (bottom 8) crosses the channel at column 14 and runs in row H to CLOCK.
+  s.jumper('BB1.B8', 'BB1.B14', ORANGE, 0).jumper('BB1.E14', 'BB1.F14', ORANGE, 0).jumper('BB1.H14', 'BB1.H38', ORANGE, 0);
+  // The CD4017B's pins decide where each LED can go without a crossing: Q0 / Q1 / Q2 / Q5 leave
+  // on the left (bottom rows D / C / A / B to top stations 17 / 22 / 27 / 33); Q3 / Q6 / Q7 leave on the
+  // right in rows B / C / D to top stations 47 / 53 / 59; Q4 / Q8 / Q9 run in rows J / I / H to
+  // bottom stations 45 / 51 / 57.
+  lyingTopB(s, 17, 'R3', 'D1').jumper('BB1.D38', 'BB1.D17', BLUE, 0);
+  lyingTopB(s, 22, 'R4', 'D2').jumper('BB1.C37', 'BB1.C22', YELLOW, 0);
+  lyingTopB(s, 27, 'R5', 'D3').jumper('BB1.A39', 'BB1.A27', BLUE, 0);
+  lyingTopB(s, 33, 'R8', 'D6').jumper('BB1.B36', 'BB1.B33', YELLOW, 0);
+  lyingTopB(s, 47, 'R6', 'D4', true).jumper('BB1.B42', 'BB1.B47', BLUE, 0);
+  lyingTopB(s, 53, 'R9', 'D7', true).jumper('BB1.C40', 'BB1.C53', YELLOW, 0);
+  lyingTopB(s, 59, 'R10', 'D8', true).jumper('BB1.D41', 'BB1.D59', BLUE, 0);
+  lyingBottomB(s, 45, 'R7', 'D5').jumper('BB1.J42', 'BB1.J45', YELLOW, 0);
+  lyingBottomB(s, 51, 'R11', 'D9').jumper('BB1.I43', 'BB1.I51', BLUE, 0);
+  lyingBottomB(s, 57, 'R12', 'D10').jumper('BB1.H41', 'BB1.H57', YELLOW, 0);
   s.mountAll();
   s.probeV('U1.3', 'CLK', BLUE).probeV('U2.12', 'CARRY', PURPLE).probeI('D1', 'I(D1)', RED).probeI('D10', 'I(D10)', ORANGE);
+  tags(s, { CLK: [40, 120], CARRY: [20, -70] });
   return { file: '46-ten-led-chaser-breadboard', doc: s.doc, expect: {}, tran: CHASER_TRAN };
 }
 
@@ -447,26 +506,44 @@ function trafficSchem(): Example {
   return { file: '47-traffic-light-schematic', doc: s.doc, expect: {}, tran: TRAFFIC_TRAN };
 }
 
+/**
+ * LED station in the top half (the golden station mirrored): resistor in row H from H(c) to H(c + 4),
+ * LED anode G(c + 4) / cathode G(c + 5) with the dome down over the channel, black drop
+ * J(c + 5) → TP(c + 5). Fed through top strip c.
+ */
+function stationTopB(s: Sheet, c: number, r: string, rv: string, d: string, colour: 'Red' | 'Yellow' | 'Green') {
+  s.seat('bb-resistor', r, rv, `BB1.H${c}`).seat('bb-led', d, colour, `BB1.G${c + 4}`, 180, { mirror: true, ...ledPatch(colour) });
+  return s.jumper(`BB1.J${c + 5}`, `BB1.TP${c + 5}`, BLACK, 0);
+}
+
 function trafficBoard(): Example {
   const s = boardB(new Sheet(), 'PS1', 9).setup({ ...TRAN, stop: 6 });
-  astableB(s, 9, '10k', '68k', '4.7u');
-  decoupleB(s, 'C4', 15);
-  s.seat('bb-cd4017', 'U2', 'CD4017B', 'BB1.E21');
-  decoupleB(s, 'C3', 25);
-  s.jumper('BB1.J21', 'BB1.TN22', RED).jumper('BB1.A28', 'BB1.BP28', BLACK).jumper('BB1.J24', 'BB1.TP24', BLACK).jumper('BB1.J22', 'BB1.TP23', BLACK);
-  s.jumper('BB1.B11', 'BB1.I23', ORANGE, 30);
-  stationB(s, 33, 'R3', '1k', 'D1', 'Red').jumper('BB1.I25', 'BB1.J33', RED, 8);
-  stationB(s, 36, 'R4', '1k', 'D2', 'Yellow').jumper('BB1.I26', 'BB1.J36', YELLOW, 10);
-  // Diodes across the channel (anode bottom E, cathode top G) in columns 42, 44, 46, 48; their top
-  // strips are joined and feed the green station (column 51). Q5 … Q8 → D7 … D4, as in the schematic.
-  (['C21', 'C25', 'C26', 'H28'] as const).forEach((h, k) => {
-    const c = 42 + 2 * k;
-    s.seat('bb-diode', `D${7 - k}`, '1N4148', `BB1.E${c}`, 90).jumper(`BB1.${h}`, `BB1.C${c}`, BLUE, -(8 + 3 * k));
-  });
-  s.jumper('BB1.J42', 'BB1.J44', GREEN, 6).jumper('BB1.I44', 'BB1.I46', GREEN, 6).jumper('BB1.J46', 'BB1.J48', GREEN, 6);
-  stationB(s, 51, 'R5', '1k', 'D3', 'Green').jumper('BB1.I48', 'BB1.J51', GREEN, 8);
+  astableB(s, '10k', '68k', '4.7u');
+  // CD4017B, pin 1 in E30: bottom 30 Q5, 31 Q1, 32 Q0, 33 Q2, 34 Q6, 35 Q7, 36 Q3, 37 VSS;
+  // top 30 VDD, 31 RESET, 32 CLOCK, 33 INHIBIT, 34 CO, 35 Q9, 36 Q4, 37 Q8.
+  s.seat('bb-cd4017', 'U2', 'CD4017B', 'BB1.E30');
+  decoupleB(s, 'C3', 21);
+  s.jumper('BB1.J30', 'BB1.TN30', RED, 0).jumper('BB1.J31', 'BB1.TP31', BLACK, 0).jumper('BB1.J33', 'BB1.TP33', BLACK, 0).jumper('BB1.A37', 'BB1.BP37', BLACK, 0);
+  // 555 OUT (bottom 8) crosses the channel at column 14 and runs in row H to CLOCK.
+  s.jumper('BB1.B8', 'BB1.B14', ORANGE, 0).jumper('BB1.E14', 'BB1.F14', ORANGE, 0).jumper('BB1.H14', 'BB1.H32', ORANGE, 0);
+  // CARRY OUT (red) and Q9 (yellow) run left in rows G / I and cross the channel into the golden
+  // stations at 24 / 17.
+  s.jumper('BB1.G34', 'BB1.G24', RED, 0).jumper('BB1.F24', 'BB1.E24', RED, 0);
+  s.jumper('BB1.I35', 'BB1.I17', YELLOW, 0).jumper('BB1.F17', 'BB1.E17', YELLOW, 0);
+  stationB(s, 24, 'R3', '1k', 'D1', 'Red');
+  stationB(s, 17, 'R4', '1k', 'D2', 'Yellow');
+  // Green = diode OR of Q5 … Q8 (D7 … D4, as in the schematic). Q8 (top 37) lies in row H into top
+  // strip 41; Q5 / Q6 / Q7 run right in rows D / C / B to diodes standing across the channel at
+  // 41 / 43 / 46 (anode bottom, cathode top). The cathode strips 41 / 43 / 46 are bridged in rows J / I.
+  s.seat('bb-diode', 'D4', '1N4148', 'BB1.H37');
+  s.seat('bb-diode', 'D7', '1N4148', 'BB1.E41', 90).jumper('BB1.D30', 'BB1.D41', BLUE, 0);
+  s.seat('bb-diode', 'D6', '1N4148', 'BB1.E43', 90).jumper('BB1.C34', 'BB1.C43', BLUE, 0);
+  s.seat('bb-diode', 'D5', '1N4148', 'BB1.E46', 90).jumper('BB1.B35', 'BB1.B46', BLUE, 0);
+  s.jumper('BB1.J41', 'BB1.J43', GREEN, 0).jumper('BB1.I43', 'BB1.I46', GREEN, 0);
+  stationTopB(s, 46, 'R5', '1k', 'D3', 'Green');
   s.mountAll();
   s.probeV('U1.3', 'CLK', BLUE).probeI('D1', 'I(red)', RED).probeI('D2', 'I(yellow)', YELLOW).probeI('D3', 'I(green)', GREEN);
+  tags(s, { CLK: [40, -60], 'I(red)': [0, -80], 'I(yellow)': [0, -100] });
   return { file: '47-traffic-light-breadboard', doc: s.doc, expect: {}, tran: TRAFFIC_TRAN };
 }
 
@@ -488,8 +565,9 @@ function pushCounterBoard(): Example {
   const s = boardB(new Sheet(), 'PS1', 9);
   debounceB(s);
   counterDisplayB(s);
-  s.jumper('BB1.B17', 'BB1.C26', WHITE, -12).mountAll();
+  s.jumper('BB1.D19', 'BB1.D27', BLUE, 0).mountAll();
   s.probeI('R10', 'I(a)', RED).probeI('R11', 'I(b)', BLUE).probeI('R16', 'I(g)', ORANGE);
+  tags(s, { 'I(a)': [0, -40], 'I(b)': [20, 0], 'I(g)': [40, -50] });
   return { file: '48-push-button-counter-breadboard', doc: s.doc, expect: PUSH_EXPECT };
 }
 
@@ -515,11 +593,11 @@ function autoCounterSchem(): Example {
 
 function autoCounterBoard(): Example {
   const s = boardB(new Sheet(), 'PS1', 9).setup({ ...TRAN, stop: 6 });
-  astableB(s, 9, '10k', '68k', '2.2u');
-  decoupleB(s, 'C4', 15);
+  astableB(s, '10k', '68k', '2.2u');
   counterDisplayB(s);
-  s.jumper('BB1.B11', 'BB1.C26', ORANGE, -14).mountAll();
+  s.jumper('BB1.B8', 'BB1.B27', ORANGE, 0).mountAll();
   s.probeV('U1.3', 'CLK', BLUE).probeV('U3.5', 'CARRY', PURPLE).probeI('R10', 'I(a)', RED).probeI('R16', 'I(g)', ORANGE);
+  tags(s, { CLK: [30, 0], CARRY: [40, -110], 'I(a)': [0, -40], 'I(g)': [40, -50] });
   return { file: '49-automatic-counter-breadboard', doc: s.doc, expect: {}, tran: AUTO_TRAN };
 }
 
@@ -551,18 +629,21 @@ function toggleSchem(): Example {
 function toggleBoard(): Example {
   const s = boardB(new Sheet(), 'PS1', 9);
   debounceB(s);
-  // CD4013B, pin 1 in E26: bottom 26 Q1, 27 Q̄1, 28 CLOCK1, 29 RESET1, 30 DATA1, 31 SET1, 32 VSS;
-  // top 26 VDD, 27 Q2, 28 Q̄2, 29 CLOCK2, 30 RESET2, 31 DATA2, 32 SET2.
-  s.seat('bb-cd4013', 'U3', 'CD4013B', 'BB1.E26');
+  // CD4013B, pin 1 in E25: bottom 25 Q1, 26 Q̄1, 27 CLOCK1, 28 RESET1, 29 DATA1, 30 SET1, 31 VSS;
+  // top 25 VDD, 26 Q2, 27 Q̄2, 28 CLOCK2, 29 RESET2, 30 DATA2, 31 SET2 (flip-flop 2 unused: inputs to TP).
+  s.seat('bb-cd4013', 'U3', 'CD4013B', 'BB1.E25');
   decoupleB(s, 'C6', 33);
-  s.jumper('BB1.J26', 'BB1.TN27', RED).jumper('BB1.A32', 'BB1.BP33', BLACK).jumper('BB1.A29', 'BB1.BP29', BLACK).jumper('BB1.A31', 'BB1.BP31', BLACK);
-  s.jumper('BB1.C27', 'BB1.C30', PURPLE, 3).jumper('BB1.B17', 'BB1.B28', WHITE, 0);
-  s.jumper('BB1.J29', 'BB1.TP29', BLACK).jumper('BB1.J30', 'BB1.TP30', BLACK).jumper('BB1.J31', 'BB1.TP31', BLACK).jumper('BB1.J32', 'BB1.TP33', BLACK);
-  // Q1 leaves on the bottom side: the LED station stays in the bottom half (R8 C34–C38, LED anode A38).
-  s.jumper('BB1.D26', 'BB1.D34', RED, 3).seat('bb-resistor', 'R8', '1k', 'BB1.C34');
-  s.seat('bb-led', 'D1', 'Red', 'BB1.A38', 0, { leads: { '2': { x: 10, y: 40 } } });
+  s.jumper('BB1.J25', 'BB1.TN25', RED, 0).jumper('BB1.A28', 'BB1.BP28', BLACK, 0).jumper('BB1.A30', 'BB1.BP30', BLACK, 0).jumper('BB1.A31', 'BB1.BP31', BLACK, 0);
+  s.jumper('BB1.J28', 'BB1.TP28', BLACK, 0).jumper('BB1.J29', 'BB1.TP29', BLACK, 0).jumper('BB1.J30', 'BB1.TP30', BLACK, 0).jumper('BB1.J31', 'BB1.TP31', BLACK, 0);
+  s.jumper('BB1.D19', 'BB1.D27', BLUE, 0); // Y2 → CLOCK1
+  s.jumper('BB1.C26', 'BB1.C29', ORANGE, 0); // Q̄1 → DATA1
+  // Q1 runs right in row B to the LED station: R8 in row C (34 → 38), LED anode D38 / cathode D39 with
+  // the dome over the channel, black drop A39 → BP39.
+  s.jumper('BB1.B25', 'BB1.B34', RED, 0).seat('bb-resistor', 'R8', '1k', 'BB1.C34').seat('bb-led', 'D1', 'Red', 'BB1.D38');
+  s.jumper('BB1.A39', 'BB1.BP39', BLACK, 0);
   s.mountAll();
   s.probeV('U2.4', 'V(CLK)', BLUE).probeV('U3.2', 'V(Q̄)', PURPLE).probeI('D1', 'I(LED)', RED);
+  tags(s, { 'V(CLK)': [-50, -30], 'V(Q̄)': [0, -30] });
   return { file: '50-push-button-toggle-breadboard', doc: s.doc, expect: TOGGLE_EXPECT };
 }
 
@@ -598,23 +679,29 @@ function dividerSchem(): Example {
   return { file: '51-frequency-divider-schematic', doc: s.doc, expect: {}, tran: DIV_TRAN };
 }
 
+/** Zoolark Z1 below BB1 with its header (WAV / CH1 / CH2 column) straight under `hole`. */
+function zoolarkB(s: Sheet, hole: string, cfg: object) {
+  const h = s.p(hole);
+  return s.place(ZOOLARK.id, 'Z1', 'Zoolark', h.x - 70, h.y + 170, 0, { config: cfg });
+}
+
 function dividerBoard(): Example {
   const s = boardB(new Sheet(), 'PS1', 5).setup({ ...TRAN, stop: 0.01 });
-  // CD4013B, pin 1 in E21: bottom 21 Q1, 22 Q̄1, 23 CLOCK1, 24 RESET1, 25 DATA1, 26 SET1, 27 VSS;
-  // top 21 VDD, 22 Q2, 23 Q̄2, 24 CLOCK2, 25 RESET2, 26 DATA2, 27 SET2.
-  s.seat('bb-cd4013', 'U2', 'CD4013B', 'BB1.E21');
-  decoupleB(s, 'C6', 29);
-  s.jumper('BB1.J21', 'BB1.TN21', RED).jumper('BB1.A27', 'BB1.BP27', BLACK).jumper('BB1.A24', 'BB1.BP24', BLACK).jumper('BB1.A26', 'BB1.BP25', BLACK);
-  // Q1 (bottom 21) → CLOCK2 (top 24) and Q2 (top 22) → the Zoolark lead cross the channel through
-  // bridges in the free columns 18 and 19, so no wire runs over the chip.
-  s.jumper('BB1.C22', 'BB1.C25', PURPLE, -8).jumper('BB1.I23', 'BB1.I26', PURPLE, 8);
-  s.jumper('BB1.B18', 'BB1.B21', ORANGE, -4).jumper('BB1.F18', 'BB1.E18', ORANGE, 0).jumper('BB1.H18', 'BB1.H24', ORANGE, 6);
-  s.jumper('BB1.G19', 'BB1.G22', PURPLE, 3).jumper('BB1.F19', 'BB1.E19', PURPLE, 0);
-  s.jumper('BB1.J25', 'BB1.TP25', BLACK).jumper('BB1.J27', 'BB1.TP27', BLACK);
-  s.place(ZOOLARK.id, 'Z1', 'Zoolark', 780, 520, 0, { config: DIV_ZOOLARK });
-  s.jumper('Z1.wav', 'BB1.A23', YELLOW, 20).jumper('Z1.ch1', 'BB1.A21', '#f2c94c', 20).jumper('Z1.ch2', 'BB1.A19', '#27c7d9', 20).jumper('Z1.gnd', 'BB1.BP30', BLACK, -15);
+  // CD4013B, pin 1 in E25: bottom 25 Q1, 26 Q̄1, 27 CLOCK1, 28 RESET1, 29 DATA1, 30 SET1, 31 VSS;
+  // top 25 VDD, 26 Q2, 27 Q̄2, 28 CLOCK2, 29 RESET2, 30 DATA2, 31 SET2.
+  s.seat('bb-cd4013', 'U2', 'CD4013B', 'BB1.E25');
+  decoupleB(s, 'C6', 33);
+  s.jumper('BB1.J25', 'BB1.TN25', RED, 0).jumper('BB1.J29', 'BB1.TP29', BLACK, 0).jumper('BB1.J31', 'BB1.TP31', BLACK, 0);
+  s.jumper('BB1.A28', 'BB1.BP28', BLACK, 0).jumper('BB1.A30', 'BB1.BP30', BLACK, 0).jumper('BB1.A31', 'BB1.BP31', BLACK, 0);
+  s.jumper('BB1.C26', 'BB1.C29', PURPLE, 0).jumper('BB1.H27', 'BB1.H30', PURPLE, 0); // Q̄ → D (both stages)
+  // Q1 (bottom 25) crosses the channel at column 22 to CLOCK2; Q2 (top 26) comes down at column 20 for CH2.
+  s.jumper('BB1.D25', 'BB1.D22', ORANGE, 0).jumper('BB1.E22', 'BB1.F22', ORANGE, 0).jumper('BB1.G22', 'BB1.G28', ORANGE, 0);
+  s.jumper('BB1.I26', 'BB1.I20', BLUE, 0).jumper('BB1.F20', 'BB1.E20', BLUE, 0);
+  zoolarkB(s, 'BB1.A27', DIV_ZOOLARK);
+  s.jumper('Z1.wav', 'BB1.A27', YELLOW, 0).jumper('Z1.ch1', 'BB1.A25', '#f2c94c', 0).jumper('Z1.ch2', 'BB1.A20', '#27c7d9', 0).jumper('Z1.gnd', 'BB1.BP33', BLACK, 0);
   s.mountAll();
   s.probeV('U2.3', 'CLK', BLUE).probeV('U2.1', 'Q1', ORANGE).probeV('U2.13', 'Q2', PURPLE);
+  tags(s, { CLK: [40, 0], Q1: [50, -30], Q2: [50, -30] });
   return { file: '51-frequency-divider-breadboard', doc: s.doc, expect: {}, tran: DIV_TRAN };
 }
 
@@ -648,20 +735,22 @@ function schmittSchem(): Example {
 
 function schmittBoard(): Example {
   const s = boardB(new Sheet(), 'PS1', 5).setup({ ...TRAN, stop: 0.01 });
-  // CD4093B, pin 1 in E21: bottom 21 A1, 22 B1, 23 Y1, 24 Y2, 25 A2, 26 B2, 27 VSS;
-  // top 21 VDD, 22 B4, 23 A4, 24 Y4, 25 Y3, 26 B3, 27 A3.
-  s.seat('bb-cd4093', 'U2', 'CD4093B', 'BB1.E21')
-    .seat('bb-resistor', 'R1', '100k', 'BB1.D23', 180)
-    .seat('bb-cap-ceramic', 'C1', '10n', 'BB1.A17');
-  decoupleB(s, 'C6', 29);
-  s.jumper('BB1.J21', 'BB1.TN21', RED).jumper('BB1.A27', 'BB1.BP27', BLACK);
-  s.jumper('BB1.B21', 'BB1.B22', WHITE, 6).jumper('BB1.C19', 'BB1.C21', BLUE, -6).jumper('BB1.B17', 'BB1.BP17', BLACK);
-  s.jumper('BB1.B25', 'BB1.B26', WHITE, 6).jumper('BB1.A25', 'BB1.BP25', BLACK);
-  s.jumper('BB1.I22', 'BB1.I23', WHITE, 6).jumper('BB1.J22', 'BB1.TP22', BLACK).jumper('BB1.I26', 'BB1.I27', WHITE, 6).jumper('BB1.J27', 'BB1.TP27', BLACK);
-  s.place(ZOOLARK.id, 'Z1', 'Zoolark', 780, 520, 0, { config: OSC_ZOOLARK });
-  s.jumper('Z1.ch1', 'BB1.B19', '#f2c94c', 20).jumper('Z1.ch2', 'BB1.C23', '#27c7d9', 20).jumper('Z1.gnd', 'BB1.BP30', BLACK, -15);
+  // CD4093B, pin 1 in E23: bottom 23 A1, 24 B1, 25 Y1, 26 Y2, 27 A2, 28 B2, 29 VSS;
+  // top 23 VDD, 24 B4, 25 A4, 26 Y4, 27 Y3, 28 B3, 29 A3 (gates 2 … 4 unused: inputs straight to the rails).
+  // R1 lies in row B from OUT (25) to strip 21; CAP = strips 21 / 23 / 24; C1 stands on D19 (GND) / D21.
+  s.seat('bb-cd4093', 'U2', 'CD4093B', 'BB1.E23')
+    .seat('bb-resistor', 'R1', '100k', 'BB1.B25', 180)
+    .seat('bb-cap-ceramic', 'C1', '10n', 'BB1.D19');
+  decoupleB(s, 'C6', 19);
+  s.jumper('BB1.J23', 'BB1.TN23', RED, 0).jumper('BB1.J24', 'BB1.TP24', BLACK, 0).jumper('BB1.J25', 'BB1.TP25', BLACK, 0).jumper('BB1.J28', 'BB1.TP28', BLACK, 0).jumper('BB1.J29', 'BB1.TP29', BLACK, 0);
+  s.jumper('BB1.A27', 'BB1.BP27', BLACK, 0).jumper('BB1.A28', 'BB1.BP28', BLACK, 0).jumper('BB1.A29', 'BB1.BP29', BLACK, 0).jumper('BB1.A19', 'BB1.BP19', BLACK, 0);
+  s.jumper('BB1.C21', 'BB1.C23', BLUE, 0).jumper('BB1.D23', 'BB1.D24', BLUE, 0);
+  // Zoolark's header sits under column 20: CH1 (CAP) and CH2 (OUT) fan out to the right, GND to BP31.
+  zoolarkB(s, 'BB1.A20', OSC_ZOOLARK);
+  s.jumper('Z1.ch1', 'BB1.A21', '#f2c94c', 0).jumper('Z1.ch2', 'BB1.A25', '#27c7d9', 0).jumper('Z1.gnd', 'BB1.BP31', BLACK, 0);
   s.mountAll();
   s.probeV('U2.1', 'V(C1)', BLUE).probeV('U2.3', 'OUT', ORANGE);
+  tags(s, { 'V(C1)': [0, -30], OUT: [40, 0] });
   return { file: '52-schmitt-oscillator-breadboard', doc: s.doc, expect: {}, tran: OSC_TRAN };
 }
 
@@ -728,32 +817,85 @@ function hc595S(s: Sheet, memory: boolean) {
  * QA lights D1 through a flat resistor C29 – C33;
  * QB … QH are LED stations at 36, 39 … 54. Every wire stays in one half and nothing crosses.
  */
-function hc595B(s: Sheet, memory: boolean) {
-  s.seat('bb-slide-switch', 'SW1', 'SPDT', 'BB1.G4')
-    .seat('bb-button', 'S2', '', 'BB1.E11')
-    .seat('bb-resistor', 'R2', '10k', 'BB1.I13', 90)
-    .seat('bb-button', 'S1', '', 'BB1.E15')
-    .seat('bb-resistor', 'R1', '10k', 'BB1.I17', 90)
-    .seat('bb-hc595', 'U2', 'SN74HC595', 'BB1.F30', 180);
-  decoupleB(s, 'C1', 31);
-  s.jumper('BB1.J4', 'BB1.TN4', RED).jumper('BB1.J6', 'BB1.TP6', BLACK).jumper('BB1.F5', 'BB1.E5', YELLOW, 0);
-  s.jumper('BB1.J11', 'BB1.TN11', RED).jumper('BB1.J15', 'BB1.TN15', RED);
-  s.jumper('BB1.J23', 'BB1.TP23', BLACK).jumper('BB1.A30', 'BB1.BN30', RED);
-  // Control wires run straight, one row each (outer = lower row), so none overlaps another.
-  const row = (shift: string, mem: string) => (memory ? mem : shift);
-  s.jumper(`BB1.${row('C', 'A')}5`, `BB1.${row('C', 'A')}28`, YELLOW, 0).jumper(`BB1.${row('B', 'C')}13`, `BB1.${row('B', 'C')}26`, GREEN, 0);
-  s.jumper('BB1.D17', 'BB1.D25', BLUE, memory ? 4 : 0);
-  if (memory) {
-    s.seat('bb-slide-switch', 'SW2', 'SPDT', 'BB1.G8').seat('bb-button', 'S3', '', 'BB1.E19').seat('bb-resistor', 'R3', '10k', 'BB1.J21', 90);
-    s.jumper('BB1.J8', 'BB1.TP9', BLACK).jumper('BB1.J10', 'BB1.TN10', RED).jumper('BB1.F9', 'BB1.E9', ORANGE, 0).jumper('BB1.B9', 'BB1.B27', ORANGE, 0);
-    s.jumper('BB1.J19', 'BB1.TP19', BLACK).jumper('BB1.D21', 'BB1.D24', PURPLE, 0);
-  } else {
-    s.jumper('BB1.A24', 'BB1.BN24', RED).jumper('BB1.A27', 'BB1.BP27', BLACK);
-  }
-  s.seat('bb-resistor', 'R4', '470', 'BB1.C29').seat('bb-led', 'D1', 'Red', 'BB1.A33', 0, { leads: { '2': { x: 10, y: 40 } } });
-  for (let k = 1; k < 8; k++) stationB(s, 33 + 3 * k, `R${4 + k}`, '470', `D${1 + k}`, 'Red').jumper(`BB1.I${31 - k}`, `BB1.J${33 + 3 * k}`, k % 2 ? YELLOW : BLUE, 2 + 2 * k);
+/**
+ * Lying LED station in the bottom half, fed from top strip `c`: the resistor crosses the channel
+ * (`short` = D(c) – F(c), leaving rows G … J of strip c free for passing lanes; else E(c) – G(c)), the LED
+ * lies on row A with its anode in A(c), its body over A(c + 1 … c + 4) (`left`: A(c − 4 … c − 1)) and its
+ * cathode leg bent straight into BP(c).
+ */
+function lyingLowB(s: Sheet, c: number, r: string, rv: string, d: string, opts: { short?: boolean; left?: boolean } = {}) {
+  s.seat('bb-resistor', r, rv, `BB1.${opts.short ? 'D' : 'E'}${c}`, 90);
+  return s.seat('bb-led', d, 'Red', `BB1.A${c}`, opts.left ? 90 : 270, { ...(opts.left ? { mirror: true } : {}), leads: { '2': { x: 40, y: 0 } } });
+}
+
+/**
+ * Breadboard of the memory version (CLEAR and OUTPUT ENABLE added). The SN74HC595 sits turned 180°
+ * with pin 1 in F41: bottom 34 QH′, 35 SRCLR, 36 SRCLK, 37 RCLK, 38 OE, 39 SER, 40 QA, 41 VCC; top 34 GND,
+ * 35 QH … 41 QB. Controls, left to right: CLOCK S1 (E19 / E21, pull-down R1 A19 → BP19), LATCH S2
+ * (E22 / E24, pull-down R2 A24 → BP24), DATA SW1 (D25 / D26 / D27), CLEAR S3 (E28 / E30, to GND on 28,
+ * pull-up R3 J30 → TN30), OE SW2 (A31 / A32 / A33). The switches' outer pins bridge up to the top rails,
+ * so the strip between row A and the bottom rail is free from column 25 on: DATA and CLEAR reach SER and
+ * SRCLR through it (nested), CLOCK / LATCH / OE run straight in rows B / C / D.
+ */
+function hc595MemB(s: Sheet) {
+  s.seat('bb-hc595', 'U2', 'SN74HC595', 'BB1.F41', 180);
+  decoupleB(s, 'C1', 39);
+  s.jumper('BB1.J34', 'BB1.TP34', BLACK, 0).jumper('BB1.A41', 'BB1.BN41', RED, 0);
+  s.seat('bb-button', 'S1', '', 'BB1.E19').seat('bb-resistor', 'R1', '10k', 'BB1.A19', 270).jumper('BB1.J21', 'BB1.TN21', RED, 0);
+  s.seat('bb-button', 'S2', '', 'BB1.E22').seat('bb-resistor', 'R2', '10k', 'BB1.A24', 270).jumper('BB1.J22', 'BB1.TN22', RED, 0);
+  s.seat('bb-slide-switch', 'SW1', 'SPDT', 'BB1.D25');
+  s.jumper('BB1.E25', 'BB1.F25', RED, 0).jumper('BB1.J25', 'BB1.TN25', RED, 0).jumper('BB1.E27', 'BB1.F27', BLACK, 0).jumper('BB1.J27', 'BB1.TP27', BLACK, 0);
+  s.seat('bb-button', 'S3', '', 'BB1.E28').seat('bb-resistor', 'R3', '10k', 'BB1.J30', 90).jumper('BB1.J28', 'BB1.TP28', BLACK, 0);
+  s.seat('bb-slide-switch', 'SW2', 'SPDT', 'BB1.A31');
+  s.jumper('BB1.E31', 'BB1.F31', BLACK, 0).jumper('BB1.J31', 'BB1.TP31', BLACK, 0).jumper('BB1.E33', 'BB1.F33', RED, 0).jumper('BB1.J33', 'BB1.TN33', RED, 0);
+  s.jumper('BB1.B19', 'BB1.B36', GREEN, 0).jumper('BB1.C24', 'BB1.C37', BLUE, 0).jumper('BB1.D32', 'BB1.D38', ORANGE, 0);
+  gapJumper(s, 'BB1.A26', 'BB1.A39', -20, YELLOW);
+  gapJumper(s, 'BB1.A30', 'BB1.A35', -10, PURPLE);
+  // QA (bottom 40) runs in row C to the station at 61 (LED on row J, body left, cathode into TP61).
+  s.seat('bb-resistor', 'R4', '470', 'BB1.E61', 90).seat('bb-led', 'D1', 'Red', 'BB1.J61', 90, { leads: { '2': { x: 30, y: 0 } } });
+  s.jumper('BB1.C40', 'BB1.C61', PURPLE, 0);
+  lyingLowB(s, 43, 'R5', '470', 'D2', { short: true }).jumper('BB1.J41', 'BB1.J43', ORANGE, 0);
+  lyingLowB(s, 48, 'R6', '470', 'D3', { short: true }).jumper('BB1.I40', 'BB1.I48', BLUE, 0);
+  lyingLowB(s, 53, 'R7', '470', 'D4', { short: true }).jumper('BB1.H39', 'BB1.H53', ORANGE, 0);
+  lyingLowB(s, 59, 'R8', '470', 'D5', { short: true }).jumper('BB1.G38', 'BB1.G59', BLUE, 0);
+  lyingLowB(s, 18, 'R9', '470', 'D6', { short: true, left: true }).jumper('BB1.I37', 'BB1.I18', ORANGE, 0);
+  lyingLowB(s, 9, 'R10', '470', 'D7', { short: true }).jumper('BB1.H36', 'BB1.H9', BLUE, 0);
+  lyingLowB(s, 4, 'R11', '470', 'D8', { short: true }).jumper('BB1.G35', 'BB1.G4', ORANGE, 0);
   return s.mountAll();
 }
+
+function hc595B(s: Sheet, memory: boolean) {
+  if (memory) return hc595MemB(s);
+  // SN74HC595 turned 180° (pin 1 in F37): bottom 30 QH′, 31 SRCLR, 32 SRCLK, 33 RCLK, 34 OE, 35 SER,
+  // 36 QA, 37 VCC; top 30 GND, 31 QH, 32 QG, 33 QF, 34 QE, 35 QD, 36 QC, 37 QB.
+  s.seat('bb-hc595', 'U2', 'SN74HC595', 'BB1.F37', 180);
+  decoupleB(s, 'C1', 39);
+  s.jumper('BB1.J30', 'BB1.TP30', BLACK, 0).jumper('BB1.A37', 'BB1.BN37', RED, 0);
+  s.jumper('BB1.A31', 'BB1.BN31', RED, 0).jumper('BB1.A34', 'BB1.BP34', BLACK, 0); // SRCLR high, OE low
+  // Controls, left to right: CLOCK button S1 (E19 / E21, + on 21, 10 kΩ pull-down R1 from A19 into BP19),
+  // DATA slide switch SW1 (C22 / C23 / C24: left = +5V, common 23, right = GND), LATCH button S2
+  // (E25 / E27, + on 25, pull-down R2 from A27). Each control wire runs straight in its own row.
+  s.seat('bb-button', 'S1', '', 'BB1.E19').seat('bb-resistor', 'R1', '10k', 'BB1.A19', 270);
+  s.seat('bb-slide-switch', 'SW1', 'SPDT', 'BB1.C22');
+  s.seat('bb-button', 'S2', '', 'BB1.E25').seat('bb-resistor', 'R2', '10k', 'BB1.A27', 270);
+  s.jumper('BB1.J21', 'BB1.TN21', RED, 0).jumper('BB1.J25', 'BB1.TN25', RED, 0);
+  s.jumper('BB1.A22', 'BB1.BN22', RED, 0).jumper('BB1.A24', 'BB1.BP24', BLACK, 0);
+  s.jumper('BB1.B19', 'BB1.B32', GREEN, 0).jumper('BB1.D23', 'BB1.D35', YELLOW, 0).jumper('BB1.C27', 'BB1.C33', BLUE, 0);
+  // QA (bottom 36) runs in row C to the station at 59 (LED on row J, cathode into TP59).
+  s.seat('bb-resistor', 'R4', '470', 'BB1.E59', 90).seat('bb-led', 'D1', 'Red', 'BB1.J59', 270, { mirror: true, leads: { '2': { x: 30, y: 0 } } });
+  s.jumper('BB1.C36', 'BB1.C59', PURPLE, 0);
+  // QB … QE run right in rows G / H / I / J to the stations at 39 / 45 / 51 / 57.
+  lyingLowB(s, 39, 'R5', '470', 'D2', { short: true }).jumper('BB1.G37', 'BB1.G39', ORANGE, 0);
+  lyingLowB(s, 45, 'R6', '470', 'D3', { short: true }).jumper('BB1.H36', 'BB1.H45', BLUE, 0);
+  lyingLowB(s, 51, 'R7', '470', 'D4').jumper('BB1.I35', 'BB1.I51', ORANGE, 0);
+  lyingLowB(s, 57, 'R8', '470', 'D5').jumper('BB1.J34', 'BB1.J57', BLUE, 0);
+  // QF … QH run left in rows G / H / I to the stations at 18 / 9 / 4.
+  lyingLowB(s, 18, 'R9', '470', 'D6', { short: true, left: true }).jumper('BB1.G33', 'BB1.G18', BLUE, 0);
+  lyingLowB(s, 9, 'R10', '470', 'D7', { short: true }).jumper('BB1.H32', 'BB1.H9', ORANGE, 0);
+  lyingLowB(s, 4, 'R11', '470', 'D8').jumper('BB1.I31', 'BB1.I4', BLUE, 0);
+  return s.mountAll();
+}
+
 
 const SHIFT_EXPECT: Record<string, string> = { 'V(DATA)': '5.000 V', 'I(QA)': '0 A', 'I(QH)': '0 A' };
 const MEMORY_EXPECT: Record<string, string> = { 'V(DATA)': '5.000 V', 'I(QA)': '0 A', 'I(QH)': '0 A' };
@@ -767,6 +909,7 @@ function shiftSchem(): Example {
 function shiftBoard(): Example {
   const s = boardB(new Sheet(), 'PS1', 5);
   hc595B(s, false).probeV('U2.14', 'V(DATA)', BLUE).probeI('D1', 'I(QA)', RED).probeI('D8', 'I(QH)', ORANGE);
+  tags(s, { 'V(DATA)': [0, -70] });
   return { file: '53-shift-register-breadboard', doc: s.doc, expect: SHIFT_EXPECT };
 }
 
@@ -779,6 +922,7 @@ function memorySchem(): Example {
 function memoryBoard(): Example {
   const s = boardB(new Sheet(), 'PS1', 5);
   hc595B(s, true).probeV('U2.14', 'V(DATA)', BLUE).probeI('D1', 'I(QA)', RED).probeI('D8', 'I(QH)', ORANGE);
+  tags(s, { 'V(DATA)': [0, -70] });
   return { file: '54-memory-register-breadboard', doc: s.doc, expect: MEMORY_EXPECT };
 }
 

@@ -674,8 +674,12 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
   embeds show it only with `show=playback`. Outside playback the interactive recalculation is
   unchanged.
 - Probe tags are kept clear of each other by `placeTags` (`sim/ui/tagLayout.ts`, editor and
-  export); a tag the user dragged (`tagOffset`) is never moved. Simulation panel rows with the
-  same name in both views get "· schematic" / "· breadboard" (`tagViews`). Compare with one view
+  export); a tag the user dragged (`tagOffset`) is never moved. Simulation panel controls
+  (V2.2.1, `sim/ui/controlGroups.ts`): a document with both views shows collapsible Schematic /
+  Breadboard groups (each with its own instruments and controls, no view suffixes), ownership from
+  the geometric `viewsOf` split, never names; single-view documents keep one plain list. Grouping
+  never changes what a control acts on (no synchronisation). Checks: `simPanelGroups.test.ts`,
+  `e2e/sim-groups.mjs` (overlaps at every Interface Scale). Compare with one view
   absent (no reference, no regions) reports `absent` and offers canvas / file / experiment, never
   "only in one view" findings.
 - Zoolark amplitude = peak, labelled Vpk (`ZOOLARK_AMPLITUDE_NOTE`); never claim hardware equivalence.
@@ -725,7 +729,12 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
   `src/sim/digitalExamples.test.ts` (NE555 formulas, LED current from the driver tables, 7-segment
   table, 595 shift model, RC Schmitt oscillator) and engine checks in `digital.test.ts`. With both
   drawings opened only the schematic's probes are kept (`selectViews`). Browser check:
-  `e2e/digital.mjs`.
+  `e2e/digital.mjs`. V2.2.1 builds follow the golden layout standard: LED stations (`stationB`,
+  `stationTopB`, `lyingLowB`: resistor across the channel, LED lying with its cathode in a rail),
+  straight jumpers in separate lanes (two lanes in one row never end within two holes of each
+  other), and `gapJumper` (orthogonal flexible jumper through the free strip between row J / A and
+  the rail) where a display blocks the direct path. Never route over a part body or change a
+  schematic to suit a build.
 - Tests: `src/sim/dc.test.ts` (accuracy), `tran.test.ts` (analytical transient solutions),
   `tranUi.test.ts`, `probes.test.ts`, `analog.test.ts` (devices: analytical + LTspice fixture),
   `instruments.test.ts` / `instrumentsUi.test.ts` (M5), `breadboard.test.ts` (M6),

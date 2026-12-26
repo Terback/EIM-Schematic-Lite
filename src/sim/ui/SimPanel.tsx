@@ -7,9 +7,6 @@ import { useEditor } from '../../store/editorStore';
 import type { SchematicDoc } from '../../types';
 import type { Severity } from '../netlist/types';
 import { removeProbe, updateProbe, probeLabel, probeReading, PROBE_COLORS, autoProbeLabel } from '../probes';
-import { simBindingOf } from '../models/compile';
-import { partName } from '../netlist/identity';
-import { naturalCompare } from '../netlist/identity';
 import { showDiagnostic } from './netUi';
 import { SEVERITY_COLOR } from './NetOverlay';
 import { applyFix, press, release, setInstrument, setViewerMax, setWiper, stepDual, stepMego, stopSim, toggleSwitch, togglePower, useSim } from './simStore';
@@ -22,12 +19,10 @@ import { analysisOf, withSimSetup } from '../setup';
 import { controlsEnabled, embedConfig, shows } from '../../share/embed';
 import { fmtT } from './plot';
 import { usePlayback } from '../playback/lock';
-import { viewsOf } from '../verify/compare';
 import type { ComponentInstance, SymbolDef } from '../../types';
+import { VIEW_TITLE, controlGroups, docViews, type ControlGroup, type ControlRow, type ViewKey } from './controlGroups';
 import { useArea, usePanelSize, useSimLayout } from '../../ui/workspace';
 import { Divider } from '../../ui/Divider';
-
-const viewCache = new WeakMap<SchematicDoc, ReturnType<typeof viewsOf>>();
 
 /**
  * Rows whose name appears more than once (the same reference in the schematic and in the
@@ -39,9 +34,7 @@ export function tagViews<T extends { c: ComponentInstance; name: string }>(list:
   const n = new Map<string, number>();
   for (const x of list) n.set(x.name, (n.get(x.name) ?? 0) + 1);
   if (![...n.values()].some((k) => k > 1)) return list;
-  let v = viewCache.get(doc);
-  if (!v) viewCache.set(doc, (v = viewsOf(doc, getSym)));
-  const views = v;
+  const views = docViews(doc, getSym);
   return list.map((x) => ((n.get(x.name) ?? 0) > 1 ? { ...x, name: `${x.name} · ${views.breadboard.has(x.c.id) ? 'breadboard' : 'schematic'}` } : x));
 }
 
@@ -65,6 +58,8 @@ export function SimPanel() {
   const setTool = useEditor((s) => s.setTool);
   const probing = useEditor((s) => s.tool.kind === 'probe');
   const [collapsed, setCollapsed] = useState(false);
+  // V2.2.1: Schematic / Breadboard groups (session only, both open by default).
+  const [closedViews, setClosedViews] = useState<ReadonlySet<ViewKey>>(new Set());
   // V2.0.1: width from the workspace layout (drag the left edge; double-click resets).
   const width = usePanelSize('sim');
   // Stacked above the waveform viewer when the canvas area is narrow (see useSimLayout).
@@ -98,22 +93,28 @@ export function SimPanel() {
         ? 'No solution'
         : `${res.stats.nodes} ${res.stats.nodes === 1 ? 'node' : 'nodes'} · ${ms < 1 ? '<1' : Math.round(ms)} ms`;
 
-  const controls = tagViews(
-    doc.components
-      .map((c) => ({ c, model: simBindingOf(getSym(c.symbolId), c)?.model, name: partName(c, getSym(c.symbolId)) }))
-      .filter((x) => x.model === 'switch' || x.model === 'spdt' || x.model === 'slide' || x.model === 'pushbutton' || x.model === 'potentiometer')
-      .sort((a, b) => naturalCompare(a.name, b.name)),
-    doc,
-    getSym,
-  );
   const probes = doc.probes ?? [];
-  const instruments = tagViews(
-    doc.components
-      .map((c) => ({ c, model: simBindingOf(getSym(c.symbolId), c)?.model, name: partName(c, getSym(c.symbolId)) }))
-      .filter((x) => x.model === 'mego' || x.model === 'mego-dual' || x.model === 'vego' || x.model === 'zoolark')
-      .sort((a, b) => naturalCompare(a.name, b.name)),
-    doc,
-    getSym,
+  // V2.2.1: one group per circuit when the document holds a schematic and a breadboard build.
+  const groups: ControlGroup[] = controlGroups(doc, getSym);
+  const dual = groups.some((g) => g.view !== null);
+  const showInst = shows('instruments');
+  const renderRows = (g: ControlGroup) => (
+    <>
+      {g.instruments.length > 0 && (
+        <SubHeading title="Instruments" plain={!dual}>
+          {g.instruments.map(({ c, model, name }) => (
+            <InstrumentControl key={c.id} id={c.id} model={model} name={name} />
+          ))}
+        </SubHeading>
+      )}
+      {g.controls.length > 0 && (
+        <SubHeading title="Controls" plain={!dual}>
+          {g.controls.map((row) => (
+            <ControlRowView key={row.c.id} row={row} pressed={pressed.has(row.c.id)} sliderBase={sliderBase} />
+          ))}
+        </SubHeading>
+      )}
+    </>
   );
 
   // V2 embed without results or instrument controls: no panel (probe tags stay on the drawing).
@@ -216,75 +217,30 @@ export function SimPanel() {
           )}
 
           <fieldset disabled={!controlsEnabled()} className="contents" data-testid="sim-controls">
-          {shows('instruments') && instruments.length > 0 && (
-            <Section title="Instruments">
-              {instruments.map(({ c, model, name }) => (
-                <InstrumentControl key={c.id} id={c.id} model={model!} name={name} />
-              ))}
-            </Section>
-          )}
-
-          {shows('instruments') && controls.length > 0 && (
-            <Section title="Controls">
-              {controls.map(({ c, model, name }) => (
-                <div key={c.id} className="flex items-center gap-2 px-2 py-1" data-testid="sim-control" data-part={name}>
-                  <span className="w-12 shrink-0 font-medium">{name}</span>
-                  {model === 'switch' && (
-                    <button className={`rounded px-2 py-0.5 ${c.config?.switchClosed ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'}`} onClick={() => toggleSwitch(c.id)} data-testid="switch-toggle">
-                      {c.config?.switchClosed ? 'Closed' : 'Open'}
-                    </button>
-                  )}
-                  {model === 'spdt' && (
-                    <button className="rounded bg-slate-200 px-2 py-0.5 text-slate-700" onClick={() => toggleSwitch(c.id)} data-testid="switch-toggle">
-                      Common → {c.config?.switchThrow === '3' ? '3' : '2'}
-                    </button>
-                  )}
-                  {model === 'slide' && (
-                    <button className="rounded bg-slate-200 px-2 py-0.5 text-slate-700" onClick={() => toggleSwitch(c.id)} data-testid="switch-toggle">
-                      Knob {c.config?.switchPosition === 'right' ? 'right (2 → 3)' : 'left (2 → 1)'}
-                    </button>
-                  )}
-                  {model === 'pushbutton' && (
-                    <button
-                      className={`select-none rounded px-2 py-0.5 ${pressed.has(c.id) ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'}`}
-                      onPointerDown={(e) => {
-                        (e.target as Element).setPointerCapture?.(e.pointerId);
-                        press(c.id);
-                      }}
-                      onPointerUp={() => release(c.id)}
-                      onPointerCancel={() => release(c.id)}
-                      data-testid="button-press"
-                    >
-                      {pressed.has(c.id) ? 'Pressed' : 'Hold to press'}
-                    </button>
-                  )}
-                  {model === 'potentiometer' && (
-                    <>
-                      <input
-                        type="range"
-                        min={0}
-                        max={100}
-                        step={1}
-                        value={c.config?.wiper ?? 50}
-                        className="min-w-0 flex-1"
-                        aria-label={`${name} wiper position`}
-                        data-testid="pot-slider"
-                        onPointerDown={() => (sliderBase.current = useEditor.getState().doc)}
-                        onChange={(e) => setWiper(c.id, Number(e.target.value), sliderBase.current !== null)}
-                        onPointerUp={() => {
-                          const base = sliderBase.current;
-                          sliderBase.current = null;
-                          const s = useEditor.getState();
-                          if (base && base !== s.doc) s.commit(s.doc, base);
-                        }}
-                      />
-                      <span className="w-10 shrink-0 text-right tabular-nums">{Math.round(c.config?.wiper ?? 50)} %</span>
-                    </>
-                  )}
+          {showInst &&
+            groups.map((g) =>
+              g.view === null ? (
+                <div key="all" data-testid="sim-group" data-view="all">
+                  {renderRows(g)}
                 </div>
-              ))}
-            </Section>
-          )}
+              ) : (
+                <ViewGroup
+                  key={g.view}
+                  view={g.view}
+                  count={g.instruments.length + g.controls.length}
+                  open={!closedViews.has(g.view)}
+                  onToggle={() =>
+                    setClosedViews((s) => {
+                      const n = new Set(s);
+                      if (!n.delete(g.view!)) n.add(g.view!);
+                      return n;
+                    })
+                  }
+                >
+                  {renderRows(g)}
+                </ViewGroup>
+              ),
+            )}
           </fieldset>
           <p className="px-2 pb-1 pt-2 text-[11px] text-slate-400">
             {analysis === 'tran'
@@ -425,8 +381,10 @@ function InstrumentControl({ id, model, name }: { id: string; model: string; nam
   }
   return (
     <div className="px-2 py-1" data-testid="inst-control" data-part={name} data-model={model}>
-      <div className="flex items-center gap-1.5">
-        <span className="w-12 shrink-0 font-medium">{name}</span>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="w-12 shrink-0 truncate font-medium" title={name}>
+          {name}
+        </span>
         {model === 'vego' && body}
         {value && (
           <span className="ml-auto shrink-0 font-mono tabular-nums text-slate-900" data-testid="inst-value">
@@ -434,7 +392,7 @@ function InstrumentControl({ id, model, name }: { id: string; model: string; nam
           </span>
         )}
       </div>
-      {model !== 'vego' && <div className="mt-1 flex items-center gap-1 pl-[54px]">{body}</div>}
+      {model !== 'vego' && <div className="mt-1 flex flex-wrap items-center gap-1 pl-[54px]">{body}</div>}
       {error && (
         <p className="pl-14 text-[11.5px] text-red-600" data-testid="inst-error">
           {error}
@@ -478,6 +436,100 @@ function CommitField(props: { value: string; unit?: string; label: string; testi
       />
       {props.unit && <span className="text-slate-500">{props.unit}</span>}
     </span>
+  );
+}
+
+/** One interactive part (switch, SPDT, slide switch, push button, potentiometer). Behaviour unchanged since M2. */
+function ControlRowView({ row, pressed, sliderBase }: { row: ControlRow; pressed: boolean; sliderBase: React.MutableRefObject<SchematicDoc | null> }) {
+  const { c, model, name } = row;
+  return (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-2 py-1" data-testid="sim-control" data-part={name}>
+      <span className="w-12 shrink-0 truncate font-medium" title={name}>
+        {name}
+      </span>
+      {model === 'switch' && (
+        <button className={`rounded px-2 py-0.5 ${c.config?.switchClosed ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'}`} onClick={() => toggleSwitch(c.id)} data-testid="switch-toggle">
+          {c.config?.switchClosed ? 'Closed' : 'Open'}
+        </button>
+      )}
+      {model === 'spdt' && (
+        <button className="rounded bg-slate-200 px-2 py-0.5 text-slate-700" onClick={() => toggleSwitch(c.id)} data-testid="switch-toggle">
+          Common → {c.config?.switchThrow === '3' ? '3' : '2'}
+        </button>
+      )}
+      {model === 'slide' && (
+        <button className="rounded bg-slate-200 px-2 py-0.5 text-slate-700" onClick={() => toggleSwitch(c.id)} data-testid="switch-toggle">
+          Knob {c.config?.switchPosition === 'right' ? 'right (2 → 3)' : 'left (2 → 1)'}
+        </button>
+      )}
+      {model === 'pushbutton' && (
+        <button
+          className={`select-none rounded px-2 py-0.5 ${pressed ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'}`}
+          onPointerDown={(e) => {
+            (e.target as Element).setPointerCapture?.(e.pointerId);
+            press(c.id);
+          }}
+          onPointerUp={() => release(c.id)}
+          onPointerCancel={() => release(c.id)}
+          data-testid="button-press"
+        >
+          {pressed ? 'Pressed' : 'Hold to press'}
+        </button>
+      )}
+      {model === 'potentiometer' && (
+        <span className="flex min-w-[8rem] flex-1 items-center gap-2">
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={c.config?.wiper ?? 50}
+            className="min-w-0 flex-1"
+            aria-label={`${name} wiper position`}
+            data-testid="pot-slider"
+            onPointerDown={() => (sliderBase.current = useEditor.getState().doc)}
+            onChange={(e) => setWiper(c.id, Number(e.target.value), sliderBase.current !== null)}
+            onPointerUp={() => {
+              const base = sliderBase.current;
+              sliderBase.current = null;
+              const s = useEditor.getState();
+              if (base && base !== s.doc) s.commit(s.doc, base);
+            }}
+          />
+          <span className="w-10 shrink-0 text-right tabular-nums">{Math.round(c.config?.wiper ?? 50)} %</span>
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** A collapsible group holding every control of one circuit (V2.2.1). */
+function ViewGroup({ view, count, open, onToggle, children }: { view: ViewKey; count: number; open: boolean; onToggle: () => void; children: React.ReactNode }) {
+  return (
+    <section className="mt-1.5 rounded-md border border-slate-200" data-testid="sim-group" data-view={view} aria-label={`${VIEW_TITLE[view]} controls`}>
+      <button
+        className={`flex w-full items-center gap-2 rounded-t-md px-2 py-1.5 text-left font-semibold text-slate-800 hover:bg-slate-50 ${open ? 'border-b border-slate-200 bg-slate-50' : 'rounded-b-md'}`}
+        onClick={onToggle}
+        aria-expanded={open}
+        data-testid="sim-group-toggle"
+      >
+        <span className="w-3 shrink-0 text-[11px] text-slate-500">{open ? '▾' : '▸'}</span>
+        <span className="min-w-0 flex-1 truncate">{VIEW_TITLE[view]}</span>
+        <span className="shrink-0 text-[11px] font-normal tabular-nums text-slate-500">{count}</span>
+      </button>
+      {open && <div className="pb-1">{children}</div>}
+    </section>
+  );
+}
+
+/** Instruments / Controls heading: a section of its own in a single-view panel, a small label inside a group. */
+function SubHeading({ title, plain, children }: { title: string; plain: boolean; children: React.ReactNode }) {
+  if (plain) return <Section title={title}>{children}</Section>;
+  return (
+    <div className="pt-1">
+      <div className="px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-slate-400">{title}</div>
+      {children}
+    </div>
   );
 }
 

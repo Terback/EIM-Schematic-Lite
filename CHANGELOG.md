@@ -3,6 +3,26 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [2.2.1] - 2026-12-25 — EEDraw V2.2.1: Digital breadboard layouts and grouped simulation controls
+
+### Changed
+- **Digital Circuits & Logic breadboards redrawn** to the golden breadboard layout standard (all ten
+  examples): parts placed before routing, straight horizontal / vertical jumpers in separate lanes,
+  short straight drops to the rails, no stacked or end-to-end jumpers, no ambiguous crossings, no
+  wire over a part body, LED, resistor bands or connector end, and one consistent high-contrast
+  colour per signal. LEDs lie in fixed stations next to their resistors with the cathode straight
+  into the ground rail. The seven-segment counters reach the display's far segments through the
+  free strip above row J. Connections, values, readings and the schematic drawings are unchanged;
+  every build is still equivalent to its schematic.
+- **Simulation panel: controls grouped by circuit.** When a project holds both a schematic and a
+  breadboard build (as the Example Library opens them), the panel shows two collapsible groups,
+  Schematic and Breadboard, each with its own power supplies, instruments, push buttons, switches
+  and potentiometers. Each part's group comes from the circuit it is connected to, not from its name,
+  and the "· schematic" / "· breadboard" suffixes are gone. The two circuits stay independent: a
+  control acts only on its own part, and push buttons remain momentary. Single-view projects keep
+  the simple list. Part names have a fixed width with a tooltip, and rows wrap instead of
+  overlapping at every Interface Scale.
+
 ## [2.2.0] - 2026-12-25 — EEDraw V2.2.0: Digital Electronics Library
 
 ### Added
