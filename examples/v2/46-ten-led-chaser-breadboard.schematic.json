@@ -2,7 +2,7 @@
   "format": "schematic-lite",
   "version": 1,
   "app": "EIM Schematic Lite",
-  "savedAt": "2026-12-26T02:16:42.675Z",
+  "savedAt": "2026-12-26T04:35:57.906Z",
   "settings": {
     "theme": "monochrome",
     "gridSize": 10,
@@ -129,7 +129,7 @@
       "name": "NE555 Timer (DIP-8, physical)",
       "ref": "U1",
       "value": "NE555",
-      "x": 530,
+      "x": 500,
       "y": 280,
       "rotation": 0,
       "mirror": false,
@@ -137,7 +137,7 @@
       "showValue": false,
       "mount": {
         "board": "c-BB1-1",
-        "hole": "E9"
+        "hole": "E6"
       }
     },
     {
@@ -146,7 +146,7 @@
       "name": "Axial Resistor (physical)",
       "ref": "R1",
       "value": "1k",
-      "x": 540,
+      "x": 510,
       "y": 190,
       "rotation": 90,
       "mirror": false,
@@ -154,7 +154,7 @@
       "showValue": false,
       "mount": {
         "board": "c-BB1-1",
-        "hole": "J10"
+        "hole": "J7"
       }
     },
     {
@@ -163,7 +163,7 @@
       "name": "Axial Resistor (physical)",
       "ref": "R2",
       "value": "33k",
-      "x": 560,
+      "x": 530,
       "y": 230,
       "rotation": 0,
       "mirror": false,
@@ -171,7 +171,7 @@
       "showValue": false,
       "mount": {
         "board": "c-BB1-1",
-        "hole": "H10"
+        "hole": "H7"
       }
     },
     {
@@ -180,15 +180,15 @@
       "name": "Electrolytic Capacitor (physical)",
       "ref": "C1",
       "value": "4.7u",
-      "x": 540,
-      "y": 290,
+      "x": 510,
+      "y": 320,
       "rotation": 180,
       "mirror": false,
       "showRef": false,
       "showValue": false,
       "mount": {
         "board": "c-BB1-1",
-        "hole": "D10"
+        "hole": "A7"
       }
     },
     {
@@ -197,21 +197,21 @@
       "name": "Ceramic Capacitor (physical)",
       "ref": "C2",
       "value": "10n",
-      "x": 560,
-      "y": 200,
-      "rotation": 90,
+      "x": 540,
+      "y": 210,
+      "rotation": 0,
       "mirror": false,
       "showRef": false,
       "showValue": false,
       "leads": {
         "2": {
-          "x": 20,
-          "y": 10
+          "x": 0,
+          "y": -30
         }
       },
       "mount": {
         "board": "c-BB1-1",
-        "hole": "J12"
+        "hole": "J9"
       }
     },
     {
@@ -220,7 +220,7 @@
       "name": "Ceramic Capacitor (physical)",
       "ref": "C4",
       "value": "100n",
-      "x": 600,
+      "x": 560,
       "y": 170,
       "rotation": 0,
       "mirror": false,
@@ -234,7 +234,7 @@
       },
       "mount": {
         "board": "c-BB1-1",
-        "hole": "TN15"
+        "hole": "TN11"
       }
     },
     {
@@ -243,7 +243,7 @@
       "name": "CD4017B Decade Counter (DIP-16, physical)",
       "ref": "U2",
       "value": "CD4017B",
-      "x": 650,
+      "x": 800,
       "y": 280,
       "rotation": 0,
       "mirror": false,
@@ -251,7 +251,7 @@
       "showValue": false,
       "mount": {
         "board": "c-BB1-1",
-        "hole": "E21"
+        "hole": "E36"
       }
     },
     {
@@ -260,7 +260,7 @@
       "name": "Ceramic Capacitor (physical)",
       "ref": "C3",
       "value": "100n",
-      "x": 700,
+      "x": 850,
       "y": 170,
       "rotation": 0,
       "mirror": false,
@@ -274,7 +274,7 @@
       },
       "mount": {
         "board": "c-BB1-1",
-        "hole": "TN25"
+        "hole": "TN40"
       }
     },
     {
@@ -282,6 +282,126 @@
       "symbolId": "bb-resistor",
       "name": "Axial Resistor (physical)",
       "ref": "R3",
+      "value": "1k",
+      "x": 610,
+      "y": 260,
+      "rotation": 90,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "c-BB1-1",
+        "hole": "E17"
+      }
+    },
+    {
+      "id": "c-D1-12",
+      "symbolId": "bb-led",
+      "name": "LED 5 mm (physical)",
+      "ref": "D1",
+      "value": "Red",
+      "x": 610,
+      "y": 210,
+      "rotation": 90,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "leads": {
+        "2": {
+          "x": 30,
+          "y": 0
+        }
+      },
+      "mount": {
+        "board": "c-BB1-1",
+        "hole": "J17"
+      }
+    },
+    {
+      "id": "c-R4-13",
+      "symbolId": "bb-resistor",
+      "name": "Axial Resistor (physical)",
+      "ref": "R4",
+      "value": "1k",
+      "x": 660,
+      "y": 260,
+      "rotation": 90,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "c-BB1-1",
+        "hole": "E22"
+      }
+    },
+    {
+      "id": "c-D2-14",
+      "symbolId": "bb-led",
+      "name": "LED 5 mm (physical)",
+      "ref": "D2",
+      "value": "Red",
+      "x": 660,
+      "y": 210,
+      "rotation": 90,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "leads": {
+        "2": {
+          "x": 30,
+          "y": 0
+        }
+      },
+      "mount": {
+        "board": "c-BB1-1",
+        "hole": "J22"
+      }
+    },
+    {
+      "id": "c-R5-15",
+      "symbolId": "bb-resistor",
+      "name": "Axial Resistor (physical)",
+      "ref": "R5",
+      "value": "1k",
+      "x": 710,
+      "y": 260,
+      "rotation": 90,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "c-BB1-1",
+        "hole": "E27"
+      }
+    },
+    {
+      "id": "c-D3-16",
+      "symbolId": "bb-led",
+      "name": "LED 5 mm (physical)",
+      "ref": "D3",
+      "value": "Red",
+      "x": 710,
+      "y": 210,
+      "rotation": 90,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "leads": {
+        "2": {
+          "x": 30,
+          "y": 0
+        }
+      },
+      "mount": {
+        "board": "c-BB1-1",
+        "hole": "J27"
+      }
+    },
+    {
+      "id": "c-R8-17",
+      "symbolId": "bb-resistor",
+      "name": "Axial Resistor (physical)",
+      "ref": "R8",
       "value": "1k",
       "x": 770,
       "y": 260,
@@ -295,115 +415,35 @@
       }
     },
     {
-      "id": "c-D1-12",
+      "id": "c-D6-18",
       "symbolId": "bb-led",
       "name": "LED 5 mm (physical)",
-      "ref": "D1",
+      "ref": "D6",
       "value": "Red",
       "x": 770,
-      "y": 320,
-      "rotation": 0,
-      "mirror": false,
-      "showRef": false,
-      "showValue": false,
-      "leads": {
-        "2": {
-          "x": 10,
-          "y": 40
-        }
-      },
-      "mount": {
-        "board": "c-BB1-1",
-        "hole": "A33"
-      }
-    },
-    {
-      "id": "c-R4-13",
-      "symbolId": "bb-resistor",
-      "name": "Axial Resistor (physical)",
-      "ref": "R4",
-      "value": "1k",
-      "x": 800,
-      "y": 260,
+      "y": 210,
       "rotation": 90,
       "mirror": false,
       "showRef": false,
       "showValue": false,
-      "mount": {
-        "board": "c-BB1-1",
-        "hole": "E36"
-      }
-    },
-    {
-      "id": "c-D2-14",
-      "symbolId": "bb-led",
-      "name": "LED 5 mm (physical)",
-      "ref": "D2",
-      "value": "Red",
-      "x": 800,
-      "y": 320,
-      "rotation": 0,
-      "mirror": false,
-      "showRef": false,
-      "showValue": false,
       "leads": {
         "2": {
-          "x": 10,
-          "y": 40
+          "x": 30,
+          "y": 0
         }
       },
       "mount": {
         "board": "c-BB1-1",
-        "hole": "A36"
+        "hole": "J33"
       }
     },
     {
-      "id": "c-R5-15",
-      "symbolId": "bb-resistor",
-      "name": "Axial Resistor (physical)",
-      "ref": "R5",
-      "value": "1k",
-      "x": 830,
-      "y": 260,
-      "rotation": 90,
-      "mirror": false,
-      "showRef": false,
-      "showValue": false,
-      "mount": {
-        "board": "c-BB1-1",
-        "hole": "E39"
-      }
-    },
-    {
-      "id": "c-D3-16",
-      "symbolId": "bb-led",
-      "name": "LED 5 mm (physical)",
-      "ref": "D3",
-      "value": "Red",
-      "x": 830,
-      "y": 320,
-      "rotation": 0,
-      "mirror": false,
-      "showRef": false,
-      "showValue": false,
-      "leads": {
-        "2": {
-          "x": 10,
-          "y": 40
-        }
-      },
-      "mount": {
-        "board": "c-BB1-1",
-        "hole": "A39"
-      }
-    },
-    {
-      "id": "c-R6-17",
+      "id": "c-R6-19",
       "symbolId": "bb-resistor",
       "name": "Axial Resistor (physical)",
       "ref": "R6",
       "value": "1k",
-      "x": 860,
+      "x": 910,
       "y": 260,
       "rotation": 90,
       "mirror": false,
@@ -411,34 +451,114 @@
       "showValue": false,
       "mount": {
         "board": "c-BB1-1",
-        "hole": "E42"
+        "hole": "E47"
       }
     },
     {
-      "id": "c-D4-18",
+      "id": "c-D4-20",
       "symbolId": "bb-led",
       "name": "LED 5 mm (physical)",
       "ref": "D4",
       "value": "Red",
-      "x": 860,
-      "y": 320,
-      "rotation": 0,
-      "mirror": false,
+      "x": 910,
+      "y": 210,
+      "rotation": 270,
+      "mirror": true,
       "showRef": false,
       "showValue": false,
       "leads": {
         "2": {
-          "x": 10,
-          "y": 40
+          "x": 30,
+          "y": 0
         }
       },
       "mount": {
         "board": "c-BB1-1",
-        "hole": "A42"
+        "hole": "J47"
       }
     },
     {
-      "id": "c-R7-19",
+      "id": "c-R9-21",
+      "symbolId": "bb-resistor",
+      "name": "Axial Resistor (physical)",
+      "ref": "R9",
+      "value": "1k",
+      "x": 970,
+      "y": 260,
+      "rotation": 90,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "c-BB1-1",
+        "hole": "E53"
+      }
+    },
+    {
+      "id": "c-D7-22",
+      "symbolId": "bb-led",
+      "name": "LED 5 mm (physical)",
+      "ref": "D7",
+      "value": "Red",
+      "x": 970,
+      "y": 210,
+      "rotation": 270,
+      "mirror": true,
+      "showRef": false,
+      "showValue": false,
+      "leads": {
+        "2": {
+          "x": 30,
+          "y": 0
+        }
+      },
+      "mount": {
+        "board": "c-BB1-1",
+        "hole": "J53"
+      }
+    },
+    {
+      "id": "c-R10-23",
+      "symbolId": "bb-resistor",
+      "name": "Axial Resistor (physical)",
+      "ref": "R10",
+      "value": "1k",
+      "x": 1030,
+      "y": 260,
+      "rotation": 90,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false,
+      "mount": {
+        "board": "c-BB1-1",
+        "hole": "E59"
+      }
+    },
+    {
+      "id": "c-D8-24",
+      "symbolId": "bb-led",
+      "name": "LED 5 mm (physical)",
+      "ref": "D8",
+      "value": "Red",
+      "x": 1030,
+      "y": 210,
+      "rotation": 270,
+      "mirror": true,
+      "showRef": false,
+      "showValue": false,
+      "leads": {
+        "2": {
+          "x": 30,
+          "y": 0
+        }
+      },
+      "mount": {
+        "board": "c-BB1-1",
+        "hole": "J59"
+      }
+    },
+    {
+      "id": "c-R7-25",
       "symbolId": "bb-resistor",
       "name": "Axial Resistor (physical)",
       "ref": "R7",
@@ -455,21 +575,21 @@
       }
     },
     {
-      "id": "c-D5-20",
+      "id": "c-D5-26",
       "symbolId": "bb-led",
       "name": "LED 5 mm (physical)",
       "ref": "D5",
       "value": "Red",
       "x": 890,
       "y": 320,
-      "rotation": 0,
+      "rotation": 270,
       "mirror": false,
       "showRef": false,
       "showValue": false,
       "leads": {
         "2": {
-          "x": 10,
-          "y": 40
+          "x": 40,
+          "y": 0
         }
       },
       "mount": {
@@ -478,50 +598,10 @@
       }
     },
     {
-      "id": "c-R8-21",
+      "id": "c-R11-27",
       "symbolId": "bb-resistor",
       "name": "Axial Resistor (physical)",
-      "ref": "R8",
-      "value": "1k",
-      "x": 920,
-      "y": 260,
-      "rotation": 90,
-      "mirror": false,
-      "showRef": false,
-      "showValue": false,
-      "mount": {
-        "board": "c-BB1-1",
-        "hole": "E48"
-      }
-    },
-    {
-      "id": "c-D6-22",
-      "symbolId": "bb-led",
-      "name": "LED 5 mm (physical)",
-      "ref": "D6",
-      "value": "Red",
-      "x": 920,
-      "y": 320,
-      "rotation": 0,
-      "mirror": false,
-      "showRef": false,
-      "showValue": false,
-      "leads": {
-        "2": {
-          "x": 10,
-          "y": 40
-        }
-      },
-      "mount": {
-        "board": "c-BB1-1",
-        "hole": "A48"
-      }
-    },
-    {
-      "id": "c-R9-23",
-      "symbolId": "bb-resistor",
-      "name": "Axial Resistor (physical)",
-      "ref": "R9",
+      "ref": "R11",
       "value": "1k",
       "x": 950,
       "y": 260,
@@ -535,21 +615,21 @@
       }
     },
     {
-      "id": "c-D7-24",
+      "id": "c-D9-28",
       "symbolId": "bb-led",
       "name": "LED 5 mm (physical)",
-      "ref": "D7",
+      "ref": "D9",
       "value": "Red",
       "x": 950,
       "y": 320,
-      "rotation": 0,
+      "rotation": 270,
       "mirror": false,
       "showRef": false,
       "showValue": false,
       "leads": {
         "2": {
-          "x": 10,
-          "y": 40
+          "x": 40,
+          "y": 0
         }
       },
       "mount": {
@@ -558,50 +638,10 @@
       }
     },
     {
-      "id": "c-R10-25",
+      "id": "c-R12-29",
       "symbolId": "bb-resistor",
       "name": "Axial Resistor (physical)",
-      "ref": "R10",
-      "value": "1k",
-      "x": 980,
-      "y": 260,
-      "rotation": 90,
-      "mirror": false,
-      "showRef": false,
-      "showValue": false,
-      "mount": {
-        "board": "c-BB1-1",
-        "hole": "E54"
-      }
-    },
-    {
-      "id": "c-D8-26",
-      "symbolId": "bb-led",
-      "name": "LED 5 mm (physical)",
-      "ref": "D8",
-      "value": "Red",
-      "x": 980,
-      "y": 320,
-      "rotation": 0,
-      "mirror": false,
-      "showRef": false,
-      "showValue": false,
-      "leads": {
-        "2": {
-          "x": 10,
-          "y": 40
-        }
-      },
-      "mount": {
-        "board": "c-BB1-1",
-        "hole": "A54"
-      }
-    },
-    {
-      "id": "c-R11-27",
-      "symbolId": "bb-resistor",
-      "name": "Axial Resistor (physical)",
-      "ref": "R11",
+      "ref": "R12",
       "value": "1k",
       "x": 1010,
       "y": 260,
@@ -615,66 +655,26 @@
       }
     },
     {
-      "id": "c-D9-28",
-      "symbolId": "bb-led",
-      "name": "LED 5 mm (physical)",
-      "ref": "D9",
-      "value": "Red",
-      "x": 1010,
-      "y": 320,
-      "rotation": 0,
-      "mirror": false,
-      "showRef": false,
-      "showValue": false,
-      "leads": {
-        "2": {
-          "x": 10,
-          "y": 40
-        }
-      },
-      "mount": {
-        "board": "c-BB1-1",
-        "hole": "A57"
-      }
-    },
-    {
-      "id": "c-R12-29",
-      "symbolId": "bb-resistor",
-      "name": "Axial Resistor (physical)",
-      "ref": "R12",
-      "value": "1k",
-      "x": 1040,
-      "y": 260,
-      "rotation": 90,
-      "mirror": false,
-      "showRef": false,
-      "showValue": false,
-      "mount": {
-        "board": "c-BB1-1",
-        "hole": "E60"
-      }
-    },
-    {
       "id": "c-D10-30",
       "symbolId": "bb-led",
       "name": "LED 5 mm (physical)",
       "ref": "D10",
       "value": "Red",
-      "x": 1040,
+      "x": 1010,
       "y": 320,
-      "rotation": 0,
+      "rotation": 270,
       "mirror": false,
       "showRef": false,
       "showValue": false,
       "leads": {
         "2": {
-          "x": 10,
-          "y": 40
+          "x": 40,
+          "y": 0
         }
       },
       "mount": {
         "board": "c-BB1-1",
-        "hole": "A60"
+        "hole": "A57"
       }
     }
   ],
@@ -682,11 +682,11 @@
     {
       "id": "jw-1",
       "a": {
-        "x": 530,
+        "x": 500,
         "y": 210
       },
       "b": {
-        "x": 530,
+        "x": 500,
         "y": 170
       },
       "color": "#dc2626",
@@ -694,29 +694,29 @@
       "route": "curve",
       "via": [
         {
-          "x": 518,
+          "x": 500,
           "y": 190
         }
       ],
       "attach": {
         "a": {
           "component": "c-BB1-1",
-          "pin": "J9"
+          "pin": "J6"
         },
         "b": {
           "component": "c-BB1-1",
-          "pin": "TN9"
+          "pin": "TN6"
         }
       }
     },
     {
       "id": "jw-2",
       "a": {
-        "x": 560,
+        "x": 530,
         "y": 320
       },
       "b": {
-        "x": 550,
+        "x": 530,
         "y": 350
       },
       "color": "#dc2626",
@@ -724,38 +724,8 @@
       "route": "curve",
       "via": [
         {
-          "x": 566,
-          "y": 339
-        }
-      ],
-      "attach": {
-        "a": {
-          "component": "c-BB1-1",
-          "pin": "A12"
-        },
-        "b": {
-          "component": "c-BB1-1",
-          "pin": "BN11"
-        }
-      }
-    },
-    {
-      "id": "jw-3",
-      "a": {
-        "x": 530,
-        "y": 320
-      },
-      "b": {
-        "x": 530,
-        "y": 360
-      },
-      "color": "#111111",
-      "style": "jumper",
-      "route": "curve",
-      "via": [
-        {
-          "x": 542,
-          "y": 340
+          "x": 530,
+          "y": 335
         }
       ],
       "attach": {
@@ -765,14 +735,74 @@
         },
         "b": {
           "component": "c-BB1-1",
-          "pin": "BP9"
+          "pin": "BN9"
+        }
+      }
+    },
+    {
+      "id": "jw-3",
+      "a": {
+        "x": 500,
+        "y": 300
+      },
+      "b": {
+        "x": 480,
+        "y": 300
+      },
+      "color": "#111111",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 490,
+          "y": 300
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "c-BB1-1",
+          "pin": "C6"
+        },
+        "b": {
+          "component": "c-BB1-1",
+          "pin": "C4"
         }
       }
     },
     {
       "id": "jw-4",
       "a": {
-        "x": 580,
+        "x": 480,
+        "y": 320
+      },
+      "b": {
+        "x": 480,
+        "y": 360
+      },
+      "color": "#111111",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 480,
+          "y": 340
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "c-BB1-1",
+          "pin": "A4"
+        },
+        "b": {
+          "component": "c-BB1-1",
+          "pin": "BP4"
+        }
+      }
+    },
+    {
+      "id": "jw-5",
+      "a": {
+        "x": 520,
         "y": 240
       },
       "b": {
@@ -784,14 +814,14 @@
       "route": "curve",
       "via": [
         {
-          "x": 565,
-          "y": 250
+          "x": 535,
+          "y": 240
         }
       ],
       "attach": {
         "a": {
           "component": "c-BB1-1",
-          "pin": "G14"
+          "pin": "G8"
         },
         "b": {
           "component": "c-BB1-1",
@@ -800,43 +830,73 @@
       }
     },
     {
-      "id": "jw-5",
+      "id": "jw-6",
       "a": {
-        "x": 540,
-        "y": 300
+        "x": 550,
+        "y": 250
       },
       "b": {
         "x": 550,
-        "y": 220
+        "y": 280
       },
-      "color": "#2563eb",
+      "color": "#ca8a04",
       "style": "jumper",
       "route": "curve",
       "via": [
         {
-          "x": 520,
-          "y": 257
+          "x": 550,
+          "y": 265
         }
       ],
       "attach": {
         "a": {
           "component": "c-BB1-1",
-          "pin": "C10"
+          "pin": "F11"
         },
         "b": {
           "component": "c-BB1-1",
-          "pin": "I11"
+          "pin": "E11"
         }
       }
     },
     {
-      "id": "jw-6",
+      "id": "jw-7",
       "a": {
-        "x": 650,
+        "x": 510,
+        "y": 290
+      },
+      "b": {
+        "x": 550,
+        "y": 290
+      },
+      "color": "#ca8a04",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 530,
+          "y": 290
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "c-BB1-1",
+          "pin": "D7"
+        },
+        "b": {
+          "component": "c-BB1-1",
+          "pin": "D11"
+        }
+      }
+    },
+    {
+      "id": "jw-8",
+      "a": {
+        "x": 800,
         "y": 210
       },
       "b": {
-        "x": 660,
+        "x": 800,
         "y": 170
       },
       "color": "#dc2626",
@@ -844,29 +904,89 @@
       "route": "curve",
       "via": [
         {
-          "x": 643,
-          "y": 187
+          "x": 800,
+          "y": 190
         }
       ],
       "attach": {
         "a": {
           "component": "c-BB1-1",
-          "pin": "J21"
+          "pin": "J36"
         },
         "b": {
           "component": "c-BB1-1",
-          "pin": "TN22"
+          "pin": "TN36"
         }
       }
     },
     {
-      "id": "jw-7",
+      "id": "jw-9",
       "a": {
-        "x": 720,
+        "x": 810,
+        "y": 210
+      },
+      "b": {
+        "x": 810,
+        "y": 180
+      },
+      "color": "#111111",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 810,
+          "y": 195
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "c-BB1-1",
+          "pin": "J37"
+        },
+        "b": {
+          "component": "c-BB1-1",
+          "pin": "TP37"
+        }
+      }
+    },
+    {
+      "id": "jw-10",
+      "a": {
+        "x": 830,
+        "y": 210
+      },
+      "b": {
+        "x": 830,
+        "y": 180
+      },
+      "color": "#111111",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 830,
+          "y": 195
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "c-BB1-1",
+          "pin": "J39"
+        },
+        "b": {
+          "component": "c-BB1-1",
+          "pin": "TP39"
+        }
+      }
+    },
+    {
+      "id": "jw-11",
+      "a": {
+        "x": 870,
         "y": 320
       },
       "b": {
-        "x": 720,
+        "x": 870,
         "y": 360
       },
       "color": "#111111",
@@ -874,209 +994,329 @@
       "route": "curve",
       "via": [
         {
-          "x": 732,
+          "x": 870,
           "y": 340
         }
       ],
       "attach": {
         "a": {
           "component": "c-BB1-1",
-          "pin": "A28"
+          "pin": "A43"
         },
         "b": {
           "component": "c-BB1-1",
-          "pin": "BP28"
-        }
-      }
-    },
-    {
-      "id": "jw-8",
-      "a": {
-        "x": 680,
-        "y": 210
-      },
-      "b": {
-        "x": 680,
-        "y": 180
-      },
-      "color": "#111111",
-      "style": "jumper",
-      "route": "curve",
-      "via": [
-        {
-          "x": 668,
-          "y": 195
-        }
-      ],
-      "attach": {
-        "a": {
-          "component": "c-BB1-1",
-          "pin": "J24"
-        },
-        "b": {
-          "component": "c-BB1-1",
-          "pin": "TP24"
-        }
-      }
-    },
-    {
-      "id": "jw-9",
-      "a": {
-        "x": 660,
-        "y": 210
-      },
-      "b": {
-        "x": 670,
-        "y": 180
-      },
-      "color": "#111111",
-      "style": "jumper",
-      "route": "curve",
-      "via": [
-        {
-          "x": 654,
-          "y": 191
-        }
-      ],
-      "attach": {
-        "a": {
-          "component": "c-BB1-1",
-          "pin": "J22"
-        },
-        "b": {
-          "component": "c-BB1-1",
-          "pin": "TP23"
-        }
-      }
-    },
-    {
-      "id": "jw-10",
-      "a": {
-        "x": 550,
-        "y": 310
-      },
-      "b": {
-        "x": 670,
-        "y": 220
-      },
-      "color": "#ea580c",
-      "style": "jumper",
-      "route": "curve",
-      "via": [
-        {
-          "x": 592,
-          "y": 241
-        }
-      ],
-      "attach": {
-        "a": {
-          "component": "c-BB1-1",
-          "pin": "B11"
-        },
-        "b": {
-          "component": "c-BB1-1",
-          "pin": "I23"
-        }
-      }
-    },
-    {
-      "id": "jw-11",
-      "a": {
-        "x": 670,
-        "y": 300
-      },
-      "b": {
-        "x": 770,
-        "y": 210
-      },
-      "color": "#2563eb",
-      "style": "jumper",
-      "route": "curve",
-      "via": [
-        {
-          "x": 716,
-          "y": 251
-        }
-      ],
-      "attach": {
-        "a": {
-          "component": "c-BB1-1",
-          "pin": "C23"
-        },
-        "b": {
-          "component": "c-BB1-1",
-          "pin": "J33"
+          "pin": "BP43"
         }
       }
     },
     {
       "id": "jw-12",
       "a": {
-        "x": 660,
-        "y": 300
+        "x": 520,
+        "y": 310
       },
       "b": {
-        "x": 800,
-        "y": 210
+        "x": 580,
+        "y": 310
       },
-      "color": "#ca8a04",
+      "color": "#ea580c",
       "style": "jumper",
       "route": "curve",
       "via": [
         {
-          "x": 726,
-          "y": 249
+          "x": 550,
+          "y": 310
         }
       ],
       "attach": {
         "a": {
           "component": "c-BB1-1",
-          "pin": "C22"
+          "pin": "B8"
         },
         "b": {
           "component": "c-BB1-1",
-          "pin": "J36"
+          "pin": "B14"
         }
       }
     },
     {
       "id": "jw-13",
       "a": {
-        "x": 680,
-        "y": 300
+        "x": 580,
+        "y": 280
       },
       "b": {
-        "x": 830,
-        "y": 210
+        "x": 580,
+        "y": 250
       },
-      "color": "#2563eb",
+      "color": "#ea580c",
       "style": "jumper",
       "route": "curve",
       "via": [
         {
-          "x": 751,
-          "y": 248
+          "x": 580,
+          "y": 265
         }
       ],
       "attach": {
         "a": {
           "component": "c-BB1-1",
-          "pin": "C24"
+          "pin": "E14"
         },
         "b": {
           "component": "c-BB1-1",
-          "pin": "J39"
+          "pin": "F14"
         }
       }
     },
     {
       "id": "jw-14",
       "a": {
-        "x": 710,
+        "x": 580,
+        "y": 230
+      },
+      "b": {
+        "x": 820,
+        "y": 230
+      },
+      "color": "#ea580c",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 700,
+          "y": 230
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "c-BB1-1",
+          "pin": "H14"
+        },
+        "b": {
+          "component": "c-BB1-1",
+          "pin": "H38"
+        }
+      }
+    },
+    {
+      "id": "jw-15",
+      "a": {
+        "x": 820,
+        "y": 290
+      },
+      "b": {
+        "x": 610,
+        "y": 290
+      },
+      "color": "#2563eb",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 715,
+          "y": 290
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "c-BB1-1",
+          "pin": "D38"
+        },
+        "b": {
+          "component": "c-BB1-1",
+          "pin": "D17"
+        }
+      }
+    },
+    {
+      "id": "jw-16",
+      "a": {
+        "x": 810,
         "y": 300
       },
       "b": {
+        "x": 660,
+        "y": 300
+      },
+      "color": "#ca8a04",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 735,
+          "y": 300
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "c-BB1-1",
+          "pin": "C37"
+        },
+        "b": {
+          "component": "c-BB1-1",
+          "pin": "C22"
+        }
+      }
+    },
+    {
+      "id": "jw-17",
+      "a": {
+        "x": 830,
+        "y": 320
+      },
+      "b": {
+        "x": 710,
+        "y": 320
+      },
+      "color": "#2563eb",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 770,
+          "y": 320
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "c-BB1-1",
+          "pin": "A39"
+        },
+        "b": {
+          "component": "c-BB1-1",
+          "pin": "A27"
+        }
+      }
+    },
+    {
+      "id": "jw-18",
+      "a": {
+        "x": 800,
+        "y": 310
+      },
+      "b": {
+        "x": 770,
+        "y": 310
+      },
+      "color": "#ca8a04",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 785,
+          "y": 310
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "c-BB1-1",
+          "pin": "B36"
+        },
+        "b": {
+          "component": "c-BB1-1",
+          "pin": "B33"
+        }
+      }
+    },
+    {
+      "id": "jw-19",
+      "a": {
         "x": 860,
+        "y": 310
+      },
+      "b": {
+        "x": 910,
+        "y": 310
+      },
+      "color": "#2563eb",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 885,
+          "y": 310
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "c-BB1-1",
+          "pin": "B42"
+        },
+        "b": {
+          "component": "c-BB1-1",
+          "pin": "B47"
+        }
+      }
+    },
+    {
+      "id": "jw-20",
+      "a": {
+        "x": 840,
+        "y": 300
+      },
+      "b": {
+        "x": 970,
+        "y": 300
+      },
+      "color": "#ca8a04",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 905,
+          "y": 300
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "c-BB1-1",
+          "pin": "C40"
+        },
+        "b": {
+          "component": "c-BB1-1",
+          "pin": "C53"
+        }
+      }
+    },
+    {
+      "id": "jw-21",
+      "a": {
+        "x": 850,
+        "y": 290
+      },
+      "b": {
+        "x": 1030,
+        "y": 290
+      },
+      "color": "#2563eb",
+      "style": "jumper",
+      "route": "curve",
+      "via": [
+        {
+          "x": 940,
+          "y": 290
+        }
+      ],
+      "attach": {
+        "a": {
+          "component": "c-BB1-1",
+          "pin": "D41"
+        },
+        "b": {
+          "component": "c-BB1-1",
+          "pin": "D59"
+        }
+      }
+    },
+    {
+      "id": "jw-22",
+      "a": {
+        "x": 860,
+        "y": 210
+      },
+      "b": {
+        "x": 890,
         "y": 210
       },
       "color": "#ca8a04",
@@ -1084,44 +1324,14 @@
       "route": "curve",
       "via": [
         {
-          "x": 780,
-          "y": 247
-        }
-      ],
-      "attach": {
-        "a": {
-          "component": "c-BB1-1",
-          "pin": "C27"
-        },
-        "b": {
-          "component": "c-BB1-1",
-          "pin": "J42"
-        }
-      }
-    },
-    {
-      "id": "jw-15",
-      "a": {
-        "x": 710,
-        "y": 230
-      },
-      "b": {
-        "x": 890,
-        "y": 210
-      },
-      "color": "#2563eb",
-      "style": "jumper",
-      "route": "curve",
-      "via": [
-        {
-          "x": 799,
+          "x": 875,
           "y": 210
         }
       ],
       "attach": {
         "a": {
           "component": "c-BB1-1",
-          "pin": "H27"
+          "pin": "J42"
         },
         "b": {
           "component": "c-BB1-1",
@@ -1130,152 +1340,62 @@
       }
     },
     {
-      "id": "jw-16",
+      "id": "jw-23",
       "a": {
-        "x": 650,
-        "y": 300
-      },
-      "b": {
-        "x": 920,
-        "y": 210
-      },
-      "color": "#ca8a04",
-      "style": "jumper",
-      "route": "curve",
-      "via": [
-        {
-          "x": 782,
-          "y": 245
-        }
-      ],
-      "attach": {
-        "a": {
-          "component": "c-BB1-1",
-          "pin": "C21"
-        },
-        "b": {
-          "component": "c-BB1-1",
-          "pin": "J48"
-        }
-      }
-    },
-    {
-      "id": "jw-17",
-      "a": {
-        "x": 690,
-        "y": 300
+        "x": 870,
+        "y": 220
       },
       "b": {
         "x": 950,
-        "y": 210
+        "y": 220
       },
       "color": "#2563eb",
       "style": "jumper",
       "route": "curve",
       "via": [
         {
-          "x": 816,
-          "y": 244
+          "x": 910,
+          "y": 220
         }
       ],
       "attach": {
         "a": {
           "component": "c-BB1-1",
-          "pin": "C25"
+          "pin": "I43"
         },
         "b": {
           "component": "c-BB1-1",
-          "pin": "J51"
+          "pin": "I51"
         }
       }
     },
     {
-      "id": "jw-18",
+      "id": "jw-24",
       "a": {
-        "x": 700,
-        "y": 300
-      },
-      "b": {
-        "x": 980,
-        "y": 210
-      },
-      "color": "#ca8a04",
-      "style": "jumper",
-      "route": "curve",
-      "via": [
-        {
-          "x": 836,
-          "y": 243
-        }
-      ],
-      "attach": {
-        "a": {
-          "component": "c-BB1-1",
-          "pin": "C26"
-        },
-        "b": {
-          "component": "c-BB1-1",
-          "pin": "J54"
-        }
-      }
-    },
-    {
-      "id": "jw-19",
-      "a": {
-        "x": 720,
+        "x": 850,
         "y": 230
       },
       "b": {
         "x": 1010,
-        "y": 210
-      },
-      "color": "#2563eb",
-      "style": "jumper",
-      "route": "curve",
-      "via": [
-        {
-          "x": 864,
-          "y": 206
-        }
-      ],
-      "attach": {
-        "a": {
-          "component": "c-BB1-1",
-          "pin": "H28"
-        },
-        "b": {
-          "component": "c-BB1-1",
-          "pin": "J57"
-        }
-      }
-    },
-    {
-      "id": "jw-20",
-      "a": {
-        "x": 700,
         "y": 230
-      },
-      "b": {
-        "x": 1040,
-        "y": 210
       },
       "color": "#ca8a04",
       "style": "jumper",
       "route": "curve",
       "via": [
         {
-          "x": 869,
-          "y": 205
+          "x": 930,
+          "y": 230
         }
       ],
       "attach": {
         "a": {
           "component": "c-BB1-1",
-          "pin": "H26"
+          "pin": "H41"
         },
         "b": {
           "component": "c-BB1-1",
-          "pin": "J60"
+          "pin": "H57"
         }
       }
     }
@@ -1290,7 +1410,11 @@
       "component": "c-U1-3",
       "pin": "3",
       "label": "CLK",
-      "color": "#2563eb"
+      "color": "#2563eb",
+      "tagOffset": {
+        "x": 40,
+        "y": 120
+      }
     },
     {
       "id": "probe-2",
@@ -1298,7 +1422,11 @@
       "component": "c-U2-9",
       "pin": "12",
       "label": "CARRY",
-      "color": "#9333ea"
+      "color": "#9333ea",
+      "tagOffset": {
+        "x": 20,
+        "y": -70
+      }
     },
     {
       "id": "probe-3",
