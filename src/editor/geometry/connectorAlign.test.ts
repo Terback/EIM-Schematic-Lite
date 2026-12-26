@@ -3,11 +3,16 @@
 // connector's axis, and a curve continues from there without a kink, offset or gap. Same result
 // whatever the drawing direction, rotation or mirroring; ends that already left straight keep
 // their exact previous geometry; contacts (electrical anchors) never move.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
 import type { Point, WireEnd } from '../../types';
 import { parseProject } from '../../persistence/serialize';
 import { jumperRadius, jumperRuns } from '../renderer/jumperRender';
 import { CONNECTOR_BACK, TRIM, jumperShape, roundedPath, type JumperRoute, type JumperShape } from './jumperPath';
+
+// These checks sweep every example file (V2.2.0 added 30 large ones): allow more than the
+// 5 s default on slower CI runners. The assertions are unchanged.
+vi.setConfig({ testTimeout: 30_000 });
 
 const fs: { readdirSync(p: string): string[]; readFileSync(p: string, enc: 'utf8'): string } = await import('node:' + 'fs');
 

@@ -2,7 +2,8 @@
 // breadboard end = clip to VEGO, male to Zoolark or another hole), identical in both drawing
 // directions, orthogonal and flexible routing, after reconnection, with instruments rotated /
 // mirrored / in any mode; manual choices kept; MEGO / MEGO Dual untouched; graphics only.
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
 import type { ComponentInstance, Point, SchematicDoc, SymbolDef, Wire, WireEnd } from '../../types';
 import { BUILTIN_BY_ID } from '../../library/builtin/symbols';
 import { MEGO, MEGO_DUAL, VEGO, ZOOLARK } from '../../sim/testSymbols';
@@ -17,6 +18,10 @@ import { parseProject, serializeProject } from '../../persistence/serialize';
 import { DEFAULT_SETTINGS } from '../../store/editorStore';
 import { useEditor } from '../../store/editorStore';
 import { decodeShare, encodeShare } from '../../share/shareLink';
+
+// These checks sweep every example file (V2.2.0 added 30 large ones): allow more than the
+// 5 s default on slower CI runners. The assertions are unchanged.
+vi.setConfig({ testTimeout: 30_000 });
 
 const fs: { readdirSync(p: string): string[]; readFileSync(p: string, enc: 'utf8'): string } = await import('node:' + 'fs');
 

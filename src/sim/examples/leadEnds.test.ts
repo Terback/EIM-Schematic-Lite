@@ -4,7 +4,8 @@
 // holes has no connector ends (None–None); any other jumper keeps male–male. Every generated file is
 // checked, plus the builder itself (examples are files, the builder is the default for new layouts).
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
 import { parseProject } from '../../persistence/serialize';
 import { resolveSymbol } from '../../library/registry';
 import { pinWorldPositions } from '../../editor/geometry/bounds';
@@ -12,6 +13,10 @@ import { MEGO, MEGO_DUAL, VEGO, ZOOLARK } from '../testSymbols';
 import { isBreadboard } from '../../library/breadboard';
 import { buildExamples, verifyBuilds } from './build';
 import type { Point, SchematicDoc, SymbolDef, Wire } from '../../types';
+
+// These checks sweep every example file (V2.2.0 added 30 large ones): allow more than the
+// 5 s default on slower CI runners. The assertions are unchanged.
+vi.setConfig({ testTimeout: 30_000 });
 
 const fs: {
   readdirSync(p: string): string[];
