@@ -26,10 +26,15 @@
 //  T  555 timer (functional): comparators against CV (threshold) and CV / 2 (trigger), an RS
 //     latch held as a logic state outside Newton (`logic`), reset below 0.7 V; output stage and
 //     discharge switch by state. The CV divider and the supply current are separate resistors.
+//  G  digital CMOS IC (V2.2.0, logic.ts): logic state held outside Newton like the 555 latch,
+//     outputs as supply-dependent source / sink drivers.
 //  P  current probe of one terminal of a device (stamps nothing; gives the readings their pin
 //     currents).
 
 import { GMIN, VT } from './constants';
+import { logicCurrents, logicTerms, type ElG } from './logic';
+
+export type { ElG };
 
 export interface BjtParams {
   is: number;
@@ -97,10 +102,10 @@ export interface ElT { kind: 'T'; vcc: number; gnd: number; trig: number; thr: n
 /** Current into terminal `term` (index into `deviceTerms`) of the device element `el`. */
 export interface ElP { kind: 'P'; el: number; term: number }
 
-export type Device = ElQ | ElM | ElOA | ElT;
+export type Device = ElQ | ElM | ElOA | ElT | ElG;
 
 export function isDevice(e: { kind: string }): e is Device {
-  return e.kind === 'Q' || e.kind === 'M' || e.kind === 'OA' || e.kind === 'T';
+  return e.kind === 'Q' || e.kind === 'M' || e.kind === 'OA' || e.kind === 'T' || e.kind === 'G';
 }
 
 /** Terminal nodes of a device, in a fixed order. */
@@ -114,6 +119,8 @@ export function deviceTerms(e: Device): number[] {
       return [e.inp, e.inn, e.out, e.vp, e.vn, e.x];
     case 'T':
       return [e.vcc, e.gnd, e.trig, e.thr, e.cv, e.rst, e.out, e.dis];
+    case 'G':
+      return logicTerms(e);
   }
 }
 
@@ -128,6 +135,8 @@ export function mapDevice<T extends Device>(e: T, f: (k: number) => number): T {
       return { ...e, inp: f(e.inp), inn: f(e.inn), out: f(e.out), vp: f(e.vp), vn: f(e.vn), x: f(e.x) };
     case 'T':
       return { ...e, vcc: f(e.vcc), gnd: f(e.gnd), trig: f(e.trig), thr: f(e.thr), cv: f(e.cv), rst: f(e.rst), out: f(e.out), dis: f(e.dis) };
+    case 'G':
+      return { ...e, vdd: f(e.vdd), vss: f(e.vss), ins: e.ins.map(f), outs: e.outs.map(f) };
   }
 }
 
@@ -142,6 +151,8 @@ export function deviceLinks(e: Device): [number, number][] {
       return [[e.out, e.vn], [e.vp, e.vn], [e.x, e.vn]];
     case 'T':
       return [[e.out, e.gnd], [e.vcc, e.gnd], [e.dis, e.gnd]];
+    case 'G':
+      return [[e.vdd, e.vss], ...e.outs.map((o): [number, number] => [o, e.vss])];
   }
 }
 
@@ -314,7 +325,7 @@ function numericStamp(f: (v: number[]) => number[], v: number[]): DevStamp {
 
 /**
  * Currents and Jacobian of a device at terminal voltages v (in `deviceTerms` order). `q` is the
- * logic state of a timer (0 = output low).
+ * logic state of a timer (0 = output low) or a logic IC (logic.ts).
  */
 export function deviceStamp(e: Device, v: number[], q = 0): DevStamp {
   switch (e.kind) {
@@ -346,6 +357,8 @@ export function deviceStamp(e: Device, v: number[], q = 0): DevStamp {
       return numericStamp((w) => opampCurrents(e.p, w), v);
     case 'T':
       return numericStamp((w) => timerCurrents(e.p, w, q), v);
+    case 'G':
+      return numericStamp((w) => logicCurrents(e, w, q), v);
   }
 }
 
@@ -353,6 +366,7 @@ export function deviceStamp(e: Device, v: number[], q = 0): DevStamp {
 export function deviceCurrents(e: Device, v: number[], q = 0): number[] {
   if (e.kind === 'OA') return opampCurrents(e.p, v);
   if (e.kind === 'T') return timerCurrents(e.p, v, q);
+  if (e.kind === 'G') return logicCurrents(e, v, q);
   return deviceStamp(e, v, q).i;
 }
 
@@ -363,11 +377,15 @@ export function timerSignals(e: ElT, nv: (k: number) => number): [number, number
   return [nv(e.trig) - g - cv / 2, nv(e.thr) - g - cv, nv(e.rst) - g - e.p.vReset];
 }
 
-/** Next latch state: reset dominates, then trigger (sets), then threshold (clears). */
-export function timerNext(e: ElT, nv: (k: number) => number, q: number): number {
+/**
+ * Next latch state: reset dominates, then trigger (sets), then threshold (clears). `tol` (V): the
+ * power-on settling passes a small margin (dc.ts POWER_ON_TOL), so that TRIG = CV/2 = 0 V (both
+ * capacitors discharged) sets the latch whatever the rounding and tie offsets (V2.2.0).
+ */
+export function timerNext(e: ElT, nv: (k: number) => number, q: number, tol = 0): number {
   const [trig, thr, rst] = timerSignals(e, nv);
   if (rst < 0) return 0;
-  if (trig <= 0) return 1; // at power-up TRIG and CV are both 0 V: the latch sets
+  if (trig <= tol) return 1; // at power-up TRIG and CV are both 0 V: the latch sets
   if (thr > 0) return 0;
   return q;
 }

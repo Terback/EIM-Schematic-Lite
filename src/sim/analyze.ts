@@ -7,7 +7,7 @@ import type { SchematicDoc } from '../types';
 import type { GetSym } from '../editor/tools/docOps';
 import { solveDc, type DcSolution, type Strategy } from './engine/dc';
 import { compileDc, NET_FLOATING, NET_OFF, type Compiled, type PartModel, type SimRuntime } from './models/compile';
-import { LED_IF, LED_MAX, LED_MAX_REVERSE } from './models/catalog';
+import { LED_IF, LED_MAX, LED_MAX_REVERSE, SEG7_IF, SEG7_MAX } from './models/catalog';
 import { formatSi } from './models/values';
 import { extractNetlist } from './netlist/extract';
 import type { Diagnostic, Netlist } from './netlist/types';
@@ -31,6 +31,8 @@ export interface PartReading {
   pinI?: Record<string, number>;
   /** LEDs: 0 … 1 (current / 20 mA, clamped). */
   brightness?: number;
+  /** Seven-segment displays: brightness of each segment, 0 … 1 (current / 10 mA, clamped). */
+  segments?: Record<string, number>;
   state2?: string;
   /** EIM instruments (Milestone 5): what they show. */
   inst?: InstReading;
@@ -46,6 +48,11 @@ export interface SimResult {
   stats: { iterations: number; strategy: Strategy | 'none'; nodes: number; elements: number };
   /** Solver node voltages by node key (warm start for the next run). */
   warm: Map<string, number>;
+  /**
+   * Logic IC states by component id (V2.2.0): the next interactive DC solve starts from them, so a
+   * counter keeps its count between button presses. Runtime only, never saved.
+   */
+  digital?: Map<string, number>;
 }
 
 const SEVERITY_RANK = { error: 0, warning: 1, info: 2 } as const;
@@ -56,6 +63,20 @@ export function warmStart(compiled: Compiled, warm?: Map<string, number>): Float
   const x = new Float64Array(compiled.nodeKeys.length);
   compiled.nodeKeys.forEach((k, i) => (x[i] = warm.get(k) ?? 0));
   return x;
+}
+
+/**
+ * Logic states for `compiled` from a previous result (by component id), or undefined for a
+ * power-on start (no previous logic state: inputs are sampled without edges).
+ */
+export function logicStart(compiled: Compiled, digital?: Map<string, number>): Int32Array | undefined {
+  if (!digital?.size) return undefined;
+  const logic = new Int32Array(compiled.circuit.elements.length);
+  for (const pm of compiled.parts.values()) {
+    const s = digital.get(pm.component);
+    if (pm.logicEl !== undefined && s !== undefined) logic[pm.logicEl] = s;
+  }
+  return logic;
 }
 
 /** Combine a compiled circuit with its solution. */
@@ -77,6 +98,19 @@ export function finishDc(nl: Netlist, compiled: Compiled, sol: DcSolution | null
     }
   }
   if (sol?.ok && sol.oscillating) {
+    const timers = [...compiled.parts.values()].filter((pm) => pm.timer);
+    const logic = [...compiled.parts.values()].filter((pm) => pm.logic);
+    if (!timers.length && logic.length) {
+      diagnostics.push({
+        code: 'sim-logic-dc',
+        severity: 'info',
+        message: `The logic of ${logic.map((pm) => pm.name).join(', ')} has no steady state at DC (an oscillator): the values are one moment of the cycle.`,
+        hint: 'Switch the analysis to Transient to see it run.',
+        at: { components: logic.map((pm) => pm.component) },
+      });
+    }
+  }
+  if (sol?.ok && sol.oscillating && [...compiled.parts.values()].some((pm) => pm.timer)) {
     const timers = [...compiled.parts.values()].filter((pm) => pm.timer);
     diagnostics.push({
       code: 'sim-timer-dc',
@@ -107,6 +141,8 @@ export function finishDc(nl: Netlist, compiled: Compiled, sol: DcSolution | null
 
   const warm = new Map<string, number>();
   if (sol?.ok) compiled.nodeKeys.forEach((k, i) => warm.set(k, sol.v[i]));
+  const digital = new Map<string, number>();
+  if (sol?.ok && sol.logic) for (const pm of compiled.parts.values()) if (pm.logicEl !== undefined) digital.set(pm.component, sol.logic[pm.logicEl]);
   return {
     ok: !failed,
     netV,
@@ -115,6 +151,7 @@ export function finishDc(nl: Netlist, compiled: Compiled, sol: DcSolution | null
     diagnostics,
     stats: { iterations: sol?.iterations ?? 0, strategy: sol ? sol.strategy : 'none', nodes: compiled.circuit.nodeCount, elements: compiled.circuit.elements.length },
     warm,
+    ...(digital.size ? { digital } : {}),
   };
 }
 
@@ -143,11 +180,12 @@ function reading(pm: PartModel, netV: Float64Array, netState: ReadingState[], so
     }
   }
   if (pm.led && r.i !== undefined) r.brightness = Math.max(0, Math.min(1, r.i / LED_IF));
+  if (pm.segments) r.segments = Object.fromEntries(Object.entries(pm.segments).map(([sg, el]) => [sg, Math.max(0, Math.min(1, sol.i[el] / SEG7_IF))]));
   if (pm.terms) {
     const tv = termV(pm, netV);
     const ti = (t: string) => pinI[pm.terms![t]] ?? 0;
     r.state2 = deviceState(pm, tv, ti) ?? r.state2;
-    if (pm.timer && sol.oscillating) r.state2 = 'oscillating (see Transient)';
+    if ((pm.timer || pm.logic) && sol.oscillating) r.state2 = 'oscillating (see Transient)';
   }
   return r;
 }
@@ -165,6 +203,20 @@ function checkRatings(pm: PartModel, r: PartReading, out: Diagnostic[], netV?: F
     const pinI = r.pinI;
     for (const h of deviceRatings(pm, termV(pm, netV), (t) => pinI[pm.terms![t]] ?? 0)) {
       out.push({ code: 'sim-rating', severity: 'warning', message: h.message(''), hint: h.hint, at: { components: [pm.component] } });
+    }
+  }
+  if (pm.segments && r.pinI) {
+    for (const sg of Object.keys(pm.segments)) {
+      const i = r.pinI[pm.terms![sg]] ?? 0;
+      if (i > SEG7_MAX) {
+        out.push({
+          code: 'sim-led-overcurrent',
+          severity: 'warning',
+          message: `${pm.name} segment ${sg} carries ${formatSi(i, 'A', 3)}, more than the display's 30 mA per segment maximum: a real display would be damaged.`,
+          hint: 'Each segment needs its own series resistor: R = (supply − 1.9 V) / 10 mA.',
+          at: { components: [pm.component] },
+        });
+      }
     }
   }
   if (pm.source?.kind === 'V' && r.i !== undefined && Math.abs(r.i) > SHORT_CIRCUIT_A) {
@@ -199,10 +251,10 @@ function checkRatings(pm: PartModel, r: PartReading, out: Diagnostic[], netV?: F
 }
 
 /** Run the whole DC simulation synchronously (tests, and the in-process fallback). */
-export function simulateDc(doc: SchematicDoc, getSym: GetSym, rt: SimRuntime = {}, opts: { nl?: Netlist; warm?: Map<string, number> } = {}): SimResult & { nl: Netlist; compiled: Compiled } {
+export function simulateDc(doc: SchematicDoc, getSym: GetSym, rt: SimRuntime = {}, opts: { nl?: Netlist; warm?: Map<string, number>; digital?: Map<string, number> } = {}): SimResult & { nl: Netlist; compiled: Compiled } {
   const nl = opts.nl ?? extractNetlist(doc, getSym);
   const compiled = compileDc(doc, getSym, nl, rt);
-  const sol = compiled.active ? solveDc(compiled.circuit, { x0: warmStart(compiled, opts.warm) }) : null;
+  const sol = compiled.active ? solveDc(compiled.circuit, { x0: warmStart(compiled, opts.warm), logic: logicStart(compiled, opts.digital) }) : null;
   return { ...finishDc(nl, compiled, sol), nl, compiled };
 }
 

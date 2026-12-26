@@ -6,6 +6,8 @@
 //
 // Practice material of the application, not official EIM curriculum.
 
+import { DIGITAL_LAB, DIGITAL_TEXT } from './digitalText';
+
 const T = String.raw;
 
 export interface Lab {
@@ -401,6 +403,8 @@ export const LAB: Record<string, Lab> = {
     measure: ['Zoolark CH1 on the triangle and CH2 on output A: a rectangular wave whose duty cycle depends on the reference.', 'VEGO in V mode on the reference (M1, 4.500 V).'],
     limits: [IDEAL_MEGO, LM358_MODEL, 'The LM358 is an op-amp, not a dedicated comparator: its edges are slow (about 25 µs here).'],
   },
+  // V2.2.0 Digital Circuits & Logic.
+  ...DIGITAL_LAB,
 };
 
 /** Explanations of the examples whose drawings were regenerated with EIM instruments. */
@@ -690,6 +694,7 @@ $$R_{total} = 4.7\ \mathrm{k\Omega} + 2.2\ \mathrm{k\Omega} = 6.9\ \mathrm{k\Ome
 - M2 across R3: theory 1 MΩ, shows **1 MΩ** (VEGO picks the kΩ / MΩ range by itself)`,
     tryIt: ['Set R2 to 4.7k: M1 shows 9.4 kΩ.', 'Add a 1k resistor across R3: M2 now reads about 999 Ω, the parallel combination.', 'Set M2 to V mode: it reads 0 V, because nothing in this circuit is powered.'],
   },
+  ...DIGITAL_TEXT,
 };
 
 /** Headings every Example Library explanation carries, in this order, after its theory. */

@@ -27,7 +27,7 @@ import { probeLabel, probeReading } from '../probes';
 import { formatSi } from '../models/values';
 import { instPanelText } from '../instrumentReadings';
 import { DIV_X, DIV_Y, fmtT, tracePath, valueAt, type YScale } from '../ui/plot';
-import { simBody, simLive } from '../ui/simArtwork';
+import { segmentGlowSvg, simBody, simLive } from '../ui/simArtwork';
 import { placeTags } from '../ui/tagLayout';
 import { scopeNoData } from '../ui/scopeScreen';
 import { shownRows, waveRows, yScaleFor, type PlotView, type WaveRow } from '../ui/waveData';
@@ -186,6 +186,8 @@ function stateMarks(doc: SchematicDoc, getSym: ExportOptions['getSym'], res: Sim
         box: { x: cx - rad, y: cy - rad, w: rad * 2, h: rad * 2 },
       });
     }
+    const seg = segmentGlowSvg(c, sym, r.segments);
+    if (seg) out.push({ svg: seg, box: body });
     if (r.state2 && r.model !== 'capacitor' && r.model !== 'inductor') {
       const on = r.state2 === 'closed' || r.state2 === 'pressed';
       const text = r.model === 'potentiometer' ? r.state2.replace('wiper ', '') : r.model === 'spdt' ? r.state2.replace('common ', '') : r.state2;

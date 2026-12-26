@@ -31,13 +31,13 @@ function getWorker(): Worker | null {
 }
 
 /** Solve a circuit; resolves with the solution (never rejects). */
-export function solveAsync(circuit: DcCircuit, x0?: Float64Array): Promise<DcSolution> {
+export function solveAsync(circuit: DcCircuit, x0?: Float64Array, logic?: Int32Array): Promise<DcSolution> {
   const w = getWorker();
-  if (!w) return Promise.resolve(solveDc(circuit, { x0 }));
+  if (!w) return Promise.resolve(solveDc(circuit, { x0, logic }));
   const id = nextId++;
   return new Promise((resolve) => {
-    waiting.set(id, (r) => resolve(r.sol ?? solveDc(circuit, { x0 })));
-    const req: SolveRequest = { id, circuit, x0 };
+    waiting.set(id, (r) => resolve(r.sol ?? solveDc(circuit, { x0, logic })));
+    const req: SolveRequest = { id, circuit, x0, logic };
     w.postMessage(req);
   });
 }

@@ -86,6 +86,8 @@ export type DiagnosticCode =
   | 'sim-comparator-pins'
   | 'sim-instrument'
   | 'sim-timer-dc'
+  | 'sim-logic-floating'
+  | 'sim-logic-dc'
   | 'sim-tran-failed';
 
 export interface DiagnosticTarget {

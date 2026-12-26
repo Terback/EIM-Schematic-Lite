@@ -760,6 +760,17 @@ const SOURCES: Record<string, string> = {
   'lm358-inverting-amplifier': 'lmInverting',
   'lm358-non-inverting-amplifier': 'lmNonInverting',
   'lm358-voltage-comparator': 'lmComparator',
+  // V2.2.0 Digital Circuits & Logic (src/sim/examples/digital.ts).
+  'three-led-sequencer': 'sequencer',
+  'ten-led-chaser': 'chaser',
+  'traffic-light-controller': 'traffic',
+  'push-button-digital-counter': 'pushCounter',
+  'automatic-digital-counter': 'autoCounter',
+  'push-button-toggle': 'toggle',
+  'clock-frequency-divider': 'clockDivider',
+  'schmitt-trigger-oscillator': 'schmitt',
+  'shift-register-8-led': 'shift',
+  'led-memory-register': 'memory',
 };
 
 export interface LibraryExample {

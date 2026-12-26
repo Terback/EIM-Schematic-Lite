@@ -87,7 +87,7 @@ check('every row has Schematic / Breadboard / Explanation checkboxes', boxes);
 const checked = await page.evaluate(() => [...document.querySelectorAll('[data-testid=example]')].every((r) => [...r.querySelectorAll('input[type=checkbox]')].every((b) => b.checked || b.disabled)));
 check('all views are ticked by default', checked);
 await page.fill('[data-testid=examples-search]', '555');
-check('search filters the list', (await page.locator('[data-testid=example]').count()) === 2);
+check('search filters the list (NE555 examples and the four NE555-clocked digital examples)', (await page.locator('[data-testid=example]').count()) === 6);
 await page.fill('[data-testid=examples-search]', '');
 await page.selectOption('[data-testid=examples-category]', 'RC circuits');
 const rc = await page.locator('[data-testid=example]').count();

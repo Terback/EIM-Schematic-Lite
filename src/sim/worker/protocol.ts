@@ -6,6 +6,8 @@ export interface SolveRequest {
   id: number;
   circuit: DcCircuit;
   x0?: Float64Array;
+  /** Logic states to start from (interactive DC: the previous solve's), per element. */
+  logic?: Int32Array;
 }
 
 export type SolveResponse = { id: number; sol: DcSolution; error?: undefined } | { id: number; error: string; sol?: undefined };

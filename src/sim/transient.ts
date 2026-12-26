@@ -9,7 +9,7 @@ import type { GetSym } from '../editor/tools/docOps';
 import type { DcSolution } from './engine/dc';
 import { fmtTime, solveTran, type TranResult } from './engine/tran';
 import { compileDc, type Compiled, type PartModel, type SimRuntime } from './models/compile';
-import { LED_IF, LED_MAX, LED_MAX_REVERSE } from './models/catalog';
+import { LED_IF, LED_MAX, LED_MAX_REVERSE, SEG7_IF } from './models/catalog';
 import { formatSi } from './models/values';
 import { extractNetlist } from './netlist/extract';
 import { terminalKey } from './netlist/identity';
@@ -58,7 +58,8 @@ export function tranSettings(setup: SimSetup | undefined, compiled: Compiled): T
   let maxStep = autoStep ? stop / 1000 : Math.min(setup!.maxStep!, stop);
   if (autoStep && per) maxStep = Math.min(maxStep, per.min / 200);
   // A 555 has no DC steady state worth starting from: power it up from discharged capacitors.
-  const hasTimer = [...compiled.parts.values()].some((pm) => pm.timer);
+  // Logic ICs too (V2.2.0): counters and flip-flops start at 0 at switch-on.
+  const hasTimer = [...compiled.parts.values()].some((pm) => pm.timer || pm.logic);
   const start = setup?.start ?? (hasTimer ? 'zero' : 'op');
   return { stop, maxStep, start, autoStop, autoStep };
 }
@@ -284,6 +285,18 @@ export function playbackSnapshot(run: TranRun, t: number, window: number): SimRe
     }
     const span = tr.t[k] - tr.t[j0];
     if (span > 0) r.brightness = Math.max(0, Math.min(1, area / span / LED_IF));
+  }
+  // Seven-segment displays (V2.2.0): each segment averaged the same way.
+  for (const pm of run.compiled.parts.values()) {
+    const r = res.parts.get(pm.component);
+    if (!pm.segments || !r?.segments || r.state !== 'ok') continue;
+    const span = tr.t[k] - tr.t[j0];
+    if (!(span > 0)) continue;
+    for (const [sg, el] of Object.entries(pm.segments)) {
+      let area = 0;
+      for (let j = j0 + 1; j <= k; j++) area += 0.5 * (tr.i[(j - 1) * ec + el] + tr.i[j * ec + el]) * (tr.t[j] - tr.t[j - 1]);
+      r.segments[sg] = Math.max(0, Math.min(1, area / span / SEG7_IF));
+    }
   }
   return res;
 }

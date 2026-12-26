@@ -5,6 +5,7 @@
 
 import { VT } from '../engine/dc';
 import { parseValue } from './values';
+import type { DrivePoint, LogicPart, SchmittPoint } from '../engine/logic';
 
 export interface DiodeParams {
   is: number;
@@ -343,3 +344,78 @@ export const mosModel = (value: string, type: 'nmos' | 'pmos') => lookup(MOS_MOD
 export const opampModel = (value: string) => lookup(OPAMP_MODELS, value, 'op-amp');
 export const comparatorModel = (value: string) => lookup(COMPARATOR_MODELS, value, 'comparator');
 export const timerModel = (value: string) => lookup(TIMER_MODELS, value, '555 timer', (m) => m === NE555);
+
+// ── Digital CMOS ICs (V2.2.0, engine/logic.ts) ──
+//
+// Output drivers: I = Isat·tanh(ΔV/(Ron·Isat)) fitted to the datasheet's typical static values at
+// 25 °C. CD4000B family (TI SCHS027C / SCHS023E / CD4026B / CD4093B, identical tables): sink
+// IOL typ 1 mA @ 0.4 V (5 V), 2.6 mA @ 0.5 V (10 V), 6.8 mA @ 1.5 V (15 V); source IOH typ
+// −1 mA @ 4.6 V (5 V), −2.6 mA @ 9.5 V (10 V), −6.8 mA @ 13.5 V (15 V); saturation from the typical
+// output characteristics (sink ≈ 4.5 / 14 / 27 mA, source ≈ 4.5 / 19.5 / 30 mA at 5 / 10 / 15 V).
+// The fit gives ≈ 4.0 mA at VOH = 2.5 V (5 V) against 3.2 mA typical: an approximation.
+// SN74HC595 (TI SCLS041J): VOH typ 4.3 V @ −6 mA and VOL typ 0.17 V @ 6 mA at 4.5 V; 5.8 V @
+// −7.8 mA and 0.15 V @ 7.8 mA at 6 V; no short-circuit current is specified, so the driver is a
+// plain resistance (below 4.5 V the 4.5 V values are used: an approximation).
+// Inputs: threshold VDD/2 (the midpoint of VIL / VIH: 4000B 1.5 / 3.5 V at 5 V, 3 / 7 V at 10 V,
+// 4 / 11 V at 15 V; 74HC 1.35 / 3.15 V at 4.5 V), ±1 % hysteresis (numerical only). CD4093B:
+// typical Schmitt thresholds VP / VN at 5 / 10 / 15 V, one input switching (2.9 / 5.9 / 8.8 V,
+// 1.9 / 3.9 / 5.8 V) and both inputs tied (3.3 / 7.0 / 9.4 V, 2.3 / 5.1 / 7.3 V).
+
+
+export const CMOS4000_SRC: DrivePoint[] = [{ v: 5, ron: 400, isat: 4.5e-3 }, { v: 10, ron: 192, isat: 19.5e-3 }, { v: 15, ron: 217, isat: 30e-3 }];
+export const CMOS4000_SNK: DrivePoint[] = [{ v: 5, ron: 400, isat: 4.5e-3 }, { v: 10, ron: 190, isat: 14e-3 }, { v: 15, ron: 216, isat: 27e-3 }];
+export const HC_SRC: DrivePoint[] = [{ v: 4.5, ron: 33.3, isat: Infinity }, { v: 6, ron: 25.6, isat: Infinity }];
+export const HC_SNK: DrivePoint[] = [{ v: 4.5, ron: 28.3, isat: Infinity }, { v: 6, ron: 19.2, isat: Infinity }];
+export const CD4093_SCHMITT: SchmittPoint[] = [
+  { v: 5, vp: 2.9, vn: 1.9, vpTied: 3.3, vnTied: 2.3 },
+  { v: 10, vp: 5.9, vn: 3.9, vpTied: 7.0, vnTied: 5.1 },
+  { v: 15, vp: 8.8, vn: 5.8, vpTied: 9.4, vnTied: 7.3 },
+];
+/** Input threshold (fraction of the supply) and its numerical hysteresis half-width. */
+export const LOGIC_VTH = 0.5;
+export const LOGIC_HYS = 0.01;
+
+export interface LogicModel {
+  part: LogicPart;
+  /** Display name (datasheet part number). */
+  name: string;
+  family: 'cd4000b' | 'hc';
+  /** Recommended supply range (V) and absolute maximum (V). */
+  vsMin: number;
+  vsMax: number;
+  vsAbs: number;
+  /** 4000B: 100 mW per output transistor; 74HC: ±35 mA per output, ±70 mA through VCC / GND. */
+  pOutMax?: number;
+  ioMax?: number;
+  iSupplyMax?: number;
+  source: string;
+}
+
+const CD4000 = { family: 'cd4000b' as const, vsMin: 3, vsMax: 18, vsAbs: 20, pOutMax: 0.1 };
+export const LOGIC_MODELS: Record<string, LogicModel> = {
+  CD4017B: { part: 'cd4017', name: 'CD4017B', ...CD4000, source: 'TI CD4017B datasheet SCHS027C (typical, 25 °C)' },
+  CD4026B: { part: 'cd4026', name: 'CD4026B', ...CD4000, source: 'TI CD4026B datasheet (typical, 25 °C)' },
+  CD4013B: { part: 'cd4013', name: 'CD4013B', ...CD4000, source: 'TI CD4013B datasheet SCHS023E (typical, 25 °C)' },
+  CD4093B: { part: 'cd4093', name: 'CD4093B', ...CD4000, source: 'TI CD4093B datasheet (typical, 25 °C)' },
+  SN74HC595: { part: 'hc595', name: 'SN74HC595', family: 'hc', vsMin: 2, vsMax: 6, vsAbs: 7, ioMax: 0.035, iSupplyMax: 0.07, source: 'TI SN74HC595 datasheet SCLS041J (typical, 25 °C)' },
+};
+/** Common spellings of the same parts (the B suffix and the SN prefix are optional). */
+const LOGIC_ALIASES: Record<string, string> = { CD4017: 'CD4017B', CD4026: 'CD4026B', CD4013: 'CD4013B', CD4093: 'CD4093B', '74HC595': 'SN74HC595', HC595: 'SN74HC595', SN74HC595N: 'SN74HC595' };
+export function logicModel(value: string): ModelParse<LogicModel> {
+  const k = partKey(value);
+  return lookup(LOGIC_MODELS, LOGIC_ALIASES[k] ?? k, 'logic IC');
+}
+
+/**
+ * Seven-segment display, common cathode (Kingbright SC56-11EWA, 0.56", high-efficiency red,
+ * datasheet: VF typ 1.9 V / max 2.3 V at IF = 10 mA, IF max 30 mA DC per segment). Each segment is
+ * one LED junction with N = 2 and Rs = 10 Ω (as the LED model) fitted to 1.9 V at 10 mA.
+ */
+export const SEG7_SEGMENTS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'dp'] as const;
+export const SEG7_IF = 0.01;
+export const SEG7_MAX = 0.03;
+export const SEG7_VF = 1.9;
+export function seg7Params(): DiodeParams {
+  const vj = SEG7_VF - SEG7_IF * LED_RS;
+  return { is: SEG7_IF / (Math.exp(vj / (LED_N * VT)) - 1), n: LED_N, rs: LED_RS };
+}

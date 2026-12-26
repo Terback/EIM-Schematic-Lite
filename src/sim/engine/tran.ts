@@ -12,16 +12,50 @@
 // kept). Every waveform corner is stepped onto exactly.
 //
 // Initial state: the DC operating point at t = 0 (capacitors open, inductors shorted), or
-// 'zero' (every capacitor discharged, every inductor current zero).
+// 'zero' (every capacitor discharged, every inductor current zero). V2.2.0: in the 'zero' start a
+// capacitor whose two nodes are joined through ideal voltage sources alone (a supply decoupling
+// capacitor straight across MEGO) cannot be held at 0 V: an ideal source would deliver an infinite
+// current. It starts charged to the voltage the sources give it, every other capacitor discharged.
 //
 // 555 timers (Milestone 4): the latch state is held fixed during each Newton solve. After a
 // step, if a comparator changed the state, the crossing time is found by linear interpolation
 // and the step is retaken to end just after it (within `eventTol`); the state then flips and
 // integration restarts with backward Euler, as after a waveform corner.
+//
+// Logic ICs (V2.2.0, logic.ts) use the same events: every input threshold crossing is located
+// the same way. After a flip the circuit is re-solved at the same instant with every capacitor
+// voltage and inductor current held, and the logic advanced again until it settles, so a
+// zero-delay cascade (a flip-flop clocking the next one) completes at that instant. This settle
+// runs only in circuits with a logic IC (555-only circuits step exactly as before).
 
 import { elementCurrents, newton, nextLogic, solveDc, timerIndices, type DcCircuit, type ElC, type ElL, type ElT } from './dc';
 import { timerSignals } from './devices';
+import { logicSignals, type ElG } from './logic';
 import { waveBreakpoints } from '../models/waves';
+
+/**
+ * Capacitors whose two nodes are joined through ideal voltage sources alone (union of the
+ * sources' terminals, ground = −1): at a 'zero' start they take the sources' voltage.
+ */
+export function sourceLoopCaps(c: DcCircuit): Set<number> {
+  const parent = new Map<number, number>();
+  const find = (a: number): number => {
+    let r = a;
+    while (parent.has(r) && parent.get(r) !== r) r = parent.get(r)!;
+    return r;
+  };
+  const union = (a: number, b: number) => {
+    const ra = find(a);
+    const rb = find(b);
+    if (ra !== rb) parent.set(ra, rb);
+  };
+  for (const e of c.elements) if (e.kind === 'V') union(e.p, e.n);
+  const out = new Set<number>();
+  c.elements.forEach((e, j) => {
+    if (e.kind === 'C' && e.a !== e.b && find(e.a) === find(e.b)) out.add(j);
+  });
+  return out;
+}
 
 export interface TranOptions {
   /** Stop time (s). */
@@ -123,7 +157,8 @@ export function solveTran(c: DcCircuit, o: TranOptions): TranResult {
   });
 
   const timers = timerIndices(c);
-  let logic: Int8Array = new Int8Array(ne);
+  let logic: Int32Array = new Int32Array(ne);
+  const hasLogic = c.elements.some((e) => e.kind === 'G');
   const eventTol = Math.max(stop * 1e-7, hmin * 4);
   /** Element currents at x with companion values (state currents for C / L). */
   const currents = (x: Float64Array, comp: Map<number, [number, number]> | null): Float64Array => elementCurrents(c, x, logic, comp);
@@ -158,7 +193,7 @@ export function solveTran(c: DcCircuit, o: TranOptions): TranResult {
   let x: Float64Array = new Float64Array(n);
   if (o.start === 'op') {
     const dc = solveDc(c, { x0: o.x0 });
-    if (dc.logic) logic = Int8Array.from(dc.logic);
+    if (dc.logic) logic = Int32Array.from(dc.logic);
     stats.newton += dc.iterations;
     if (!dc.ok) return result(false, `the initial DC operating point was not found (${dc.error ?? 'no convergence'})`, 0);
     x.set(dc.v);
@@ -172,14 +207,17 @@ export function solveTran(c: DcCircuit, o: TranOptions): TranResult {
     }
     record(0, x, currents(x, null));
   } else {
-    // Discharged capacitors act as 0 V sources, inductors as open circuits.
+    // Discharged capacitors act as 0 V sources, inductors as open circuits; a capacitor in a loop
+    // of ideal voltage sources (sourceLoopCaps) is left open so that it takes the sources' voltage.
+    const loopCaps = sourceLoopCaps(c);
     const comp = new Map<number, [number, number]>();
-    for (const { e, j } of reactive) comp.set(j, e.kind === 'C' ? [GBIG, 0] : [GOPEN, 0]);
+    for (const { e, j } of reactive) comp.set(j, e.kind === 'C' && !loopCaps.has(j) ? [GBIG, 0] : [GOPEN, 0]);
     let a = newton(c, x, { maxIter: 100, t: 0, reactive: comp, logic });
     stats.newton += a.iterations;
     // Timers: settle the latch at t = 0 (a discharged timing capacitor triggers it).
-    for (let round = 0; a.ok && timers.length && round < 8; round++) {
-      const next = nextLogic(c, a.x, logic);
+    // Logic ICs sample their power-on input levels (no edges).
+    for (let round = 0; a.ok && timers.length && round < (hasLogic ? 24 : 8); round++) {
+      const next = nextLogic(c, a.x, logic, true);
       if (timers.every((j) => next[j] === logic[j])) break;
       logic = next;
       a = newton(c, a.x, { maxIter: 100, t: 0, reactive: comp, logic });
@@ -190,7 +228,7 @@ export function solveTran(c: DcCircuit, o: TranOptions): TranResult {
     for (const { e, j } of reactive) {
       const v = nodeV(x, e.a) - nodeV(x, e.b);
       sv[j] = v;
-      si[j] = e.kind === 'C' ? GBIG * v : 0;
+      si[j] = e.kind === 'C' && !loopCaps.has(j) ? GBIG * v : 0;
     }
     record(0, x, currents(x, comp));
   }
@@ -265,7 +303,7 @@ export function solveTran(c: DcCircuit, o: TranOptions): TranResult {
       continue;
     }
     // Timer events: land on the comparator crossing (within eventTol) before switching.
-    let flip: Int8Array | null = null;
+    let flip: Int32Array | null = null;
     if (timers.length) {
       const next = nextLogic(c, att.x, logic);
       if (timers.some((j) => next[j] !== logic[j])) {
@@ -274,9 +312,10 @@ export function solveTran(c: DcCircuit, o: TranOptions): TranResult {
         const nv1 = (k: number) => (k < 0 ? 0 : att.x[k]);
         for (const j of timers) {
           if (next[j] === logic[j]) continue;
-          const s0 = timerSignals(c.elements[j] as ElT, nv0);
-          const s1 = timerSignals(c.elements[j] as ElT, nv1);
-          for (let k = 0; k < 3; k++) if (s0[k] >= 0 !== s1[k] >= 0 && s0[k] !== s1[k]) frac = Math.min(frac, Math.max(0, s0[k] / (s0[k] - s1[k])));
+          const el = c.elements[j];
+          const s0 = el.kind === 'G' ? logicSignals(el as ElG, nv0, logic[j]) : timerSignals(el as ElT, nv0);
+          const s1 = el.kind === 'G' ? logicSignals(el as ElG, nv1, logic[j]) : timerSignals(el as ElT, nv1);
+          for (let k = 0; k < s0.length; k++) if (s0[k] >= 0 !== s1[k] >= 0 && s0[k] !== s1[k]) frac = Math.min(frac, Math.max(0, s0[k] / (s0[k] - s1[k])));
         }
         const late = (1 - frac) * hh;
         if (late > eventTol && hh > hmin * 4) {
@@ -303,6 +342,20 @@ export function solveTran(c: DcCircuit, o: TranOptions): TranResult {
     const hitCorner = Math.abs(t - next) <= eps && next < stop;
     if (flip) {
       logic = flip;
+      if (hasLogic) {
+        // Zero-delay cascade: settle the logic at this instant with the reactive states held.
+        const hold = new Map<number, [number, number]>();
+        for (const { e, j } of reactive) hold.set(j, e.kind === 'C' ? [GBIG, -GBIG * sv[j]] : [GOPEN, si[j]]);
+        for (let round = 0; round < 24; round++) {
+          const a = newton(c, x, { maxIter: 60, t, reactive: hold, logic });
+          stats.newton += a.iterations;
+          if (!a.ok) break;
+          x = a.x;
+          const again = nextLogic(c, x, logic);
+          if (timers.every((j) => again[j] === logic[j])) break;
+          logic = again;
+        }
+      }
       afterBreak = true;
       resetHist();
       pushHist(t);

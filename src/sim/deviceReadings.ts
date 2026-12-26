@@ -5,6 +5,7 @@
 import { OPAMP_UNITS, unitTerm, type PartModel } from './models/compile';
 import { opampCurrentLimits, type OpAmpModel } from './models/catalog';
 import { formatSi } from './models/values';
+import { LOGIC_PINS, SEGMENTS } from './engine/logic';
 
 /** Voltage of a model terminal (V) and current into it (A). */
 export type TermV = (term: string) => number;
@@ -38,7 +39,41 @@ export function deviceState(pm: PartModel, v: TermV, i: TermI): string | undefin
     return ic > 1e-6 ? `output on (sinking ${formatSi(ic, 'A', 3)})` : 'output off (open collector)';
   }
   if (pm.timer) return v('out') - v('gnd') > (v('vcc') - v('gnd')) / 2 ? 'output high' : 'output low';
+  if (pm.logic) return logicStateText(pm, v);
   return undefined;
+}
+
+/**
+ * Logic IC state from its output voltages (the same text in DC and at any transient instant): an
+ * output is high above half the supply. A 74HC595 with OE high reports its outputs off.
+ */
+export function logicStateText(pm: PartModel, v: TermV): string {
+  const m = pm.logic!;
+  const vss = v('vss');
+  const half = (v('vdd') - vss) / 2;
+  const hi = (t: string) => (v(t) - vss > half ? 1 : 0);
+  const outs = LOGIC_PINS[m.part].outs;
+  switch (m.part) {
+    case 'cd4017': {
+      const on = outs.slice(0, 10).filter((t) => hi(t));
+      return on.length === 1 ? `count ${on[0].slice(1)} (${on[0].toUpperCase()} high)` : `${on.length ? on.map((t) => t.toUpperCase()).join(', ') : 'no output'} high`;
+    }
+    case 'cd4026': {
+      if (!hi('deo')) return `display off (DISPLAY ENABLE low) · carry ${hi('co')}`;
+      const lit = [...'abcdefg'].filter((t) => hi(t)).join('');
+      const digit = SEGMENTS.indexOf(lit);
+      return digit >= 0 ? `shows ${digit}` : `segments ${lit || 'none'}`;
+    }
+    case 'cd4013':
+      return `Q1 = ${hi('q1')}, Q̄1 = ${hi('nq1')} · Q2 = ${hi('q2')}, Q̄2 = ${hi('nq2')}`;
+    case 'cd4093':
+      return `outputs ${['y1', 'y2', 'y3', 'y4'].map((t) => hi(t)).join(' ')} (gates A–D)`;
+    case 'hc595': {
+      const bits = outs.slice(0, 8).map((t) => hi(t)).join('');
+      if (hi('oe')) return `outputs off (OE high) · QH′ = ${hi('qh2')}`;
+      return `QA…QH = ${bits} · QH′ = ${hi('qh2')}`;
+    }
+  }
 }
 
 /** "V− + 3 V", "V+ − 1.5 V", "V−": a rail with a signed offset. */
@@ -152,12 +187,54 @@ export function deviceRatings(pm: PartModel, v: TermV, i: TermI): RatingHit[] {
     if (vs < 0) out.push({ key: 'vsrev', excess: -vs, message: (w) => `${n}'s supply is reversed${w}: V+ is ${formatSi(-vs, 'V', 3)} below V−.`, hint: 'Pin 8 to the positive supply, pin 4 to GND or the negative supply.' });
     else if (vs > m.vsMax || vs < m.vsMin) out.push({ key: 'vs', excess: vs > m.vsMax ? vs / m.vsMax : m.vsMin / Math.max(vs, 1e-3), message: (w) => `${n} has a ${formatSi(vs, 'V', 3)} supply${w}, outside its ${formatSi(m.vsMin, 'V')} … ${formatSi(m.vsMax, 'V')} range.`, hint: 'Use a supply within the operating range.' });
   }
+  if (pm.logic) out.push(...logicRatings(pm, v, i));
   if (pm.timer) {
     const m = pm.timer;
     const vs = v('vcc') - v('gnd');
     if (vs > m.vsMax || vs < m.vsMin) out.push({ key: 'vs', excess: vs > m.vsMax ? vs / m.vsMax : m.vsMin / Math.max(vs, 1e-3), message: (w) => `${n} has a ${formatSi(vs, 'V', 3)} supply${w}, outside its ${formatSi(m.vsMin, 'V')} … ${formatSi(m.vsMax, 'V')} range.`, hint: 'Use a supply within the operating range.' });
     const io = Math.abs(i('out'));
     if (io > m.ioMax) out.push({ key: 'iout', excess: io / m.ioMax, message: (w) => `${n}'s output carries ${formatSi(io, 'A', 3)}${w}, more than its ${formatSi(m.ioMax, 'A')} rating.`, hint: 'Increase the load resistance (an LED needs a series resistor).' });
+  }
+  return out;
+}
+
+/** Supply range, inputs beyond the rails and output loading of a logic IC (datasheet limits). */
+function logicRatings(pm: PartModel, v: TermV, i: TermI): RatingHit[] {
+  const out: RatingHit[] = [];
+  const m = pm.logic!;
+  const n = pm.name;
+  const vdd = v('vdd');
+  const vss = v('vss');
+  const vs = vdd - vss;
+  if (vs < 0) out.push({ key: 'vsrev', excess: -vs, message: (w) => `${n}'s supply is reversed${w}: VDD is ${formatSi(-vs, 'V', 3)} below VSS.`, hint: `VDD (pin ${pm.terms!.vdd}) to the positive supply, VSS (pin ${pm.terms!.vss}) to GND.` });
+  else if (vs > m.vsAbs) out.push({ key: 'vs', excess: vs / m.vsAbs, message: (w) => `${n} has a ${formatSi(vs, 'V', 3)} supply${w}, above its ${formatSi(m.vsAbs, 'V')} absolute maximum: a real ${m.name} would be destroyed. The simulated logic is not meaningful.`, hint: `Use a supply within ${m.vsMin} … ${m.vsMax} V.` });
+  else if (vs > m.vsMax || vs < m.vsMin) out.push({ key: 'vs', excess: vs > m.vsMax ? vs / m.vsMax : m.vsMin / Math.max(vs, 1e-3), message: (w) => `${n} has a ${formatSi(vs, 'V', 3)} supply${w}, outside its ${formatSi(m.vsMin, 'V')} … ${formatSi(m.vsMax, 'V')} operating range: its behaviour is not specified there, so the simulated logic may not match a real part.`, hint: `Use a supply within ${m.vsMin} … ${m.vsMax} V${m.family === 'hc' ? ' (74HC: 2 … 6 V, e.g. 5 V)' : ''}.` });
+  for (const t of LOGIC_PINS[m.part].ins) {
+    const vin = v(t);
+    const beyond = vin > vdd + 0.5 ? vin - vdd : vin < vss - 0.5 ? vss - vin : 0;
+    if (!beyond) continue;
+    out.push({
+      key: `in-${t}`,
+      excess: 1 + beyond,
+      message: (w) => `${n}'s input pin ${pm.terms![t]} is at ${formatSi(vin, 'V', 3)}${w}, more than 0.5 V beyond its supply (${formatSi(vss, 'V', 3)} … ${formatSi(vdd, 'V', 3)}): its input protection diodes would conduct.`,
+      hint: 'Drive logic inputs only between VSS and VDD (use the same supply for the driving circuit, or a series resistor / divider).',
+    });
+  }
+  let supplyI = 0;
+  for (const t of LOGIC_PINS[m.part].outs) {
+    const io = i(t);
+    const drop = io < 0 ? vdd - v(t) : v(t) - vss;
+    supplyI += Math.abs(io);
+    if (m.pOutMax !== undefined && Math.abs(io) * Math.max(drop, 0) > m.pOutMax) {
+      const p = Math.abs(io) * drop;
+      out.push({ key: `p-${t}`, excess: p / m.pOutMax, message: (w) => `${n}'s output pin ${pm.terms![t]} dissipates ${formatSi(p, 'W', 3)}${w}, more than the ${formatSi(m.pOutMax!, 'W')} rated per output transistor.`, hint: 'Increase the load resistance, or drive the load through a transistor.' });
+    }
+    if (m.ioMax !== undefined && Math.abs(io) > m.ioMax) {
+      out.push({ key: `io-${t}`, excess: Math.abs(io) / m.ioMax, message: (w) => `${n}'s output pin ${pm.terms![t]} carries ${formatSi(Math.abs(io), 'A', 3)}${w}, more than its ${formatSi(m.ioMax!, 'A')} continuous rating.`, hint: 'Increase the series resistance of the load (an LED needs a resistor of a few hundred ohms).' });
+    }
+  }
+  if (m.iSupplyMax !== undefined && supplyI > m.iSupplyMax) {
+    out.push({ key: 'isupply', excess: supplyI / m.iSupplyMax, message: (w) => `${n}'s outputs together carry ${formatSi(supplyI, 'A', 3)}${w}, more than the ${formatSi(m.iSupplyMax!, 'A')} allowed through VCC / GND.`, hint: 'Reduce the load currents (larger LED resistors).' });
   }
   return out;
 }

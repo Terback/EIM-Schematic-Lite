@@ -101,7 +101,11 @@ describe('Example Library registry', () => {
   });
 
   it('filters by search text and category', () => {
-    expect(filterExamples(EXAMPLES, '555', 'all').map((e) => e.id)).toEqual(['ne555-astable', 'ne555-monostable']);
+    expect(filterExamples(EXAMPLES, '555', 'all').map((e) => e.id)).toEqual([
+      'ne555-astable', 'ne555-monostable',
+      // V2.2.0 digital examples clocked by an NE555 (named in their summaries).
+      'three-led-sequencer', 'ten-led-chaser', 'traffic-light-controller', 'automatic-digital-counter',
+    ]);
     expect(filterExamples(EXAMPLES, '', 'RC circuits').map((e) => e.id)).toEqual(['rc-charge-discharge', 'rc-low-pass', 'rc-charging', 'rc-high-pass']);
     expect(filterExamples(EXAMPLES, 'LED', 'Basics').length).toBeGreaterThanOrEqual(3);
     expect(filterExamples(EXAMPLES, 'no such thing', 'all')).toEqual([]);
