@@ -148,6 +148,8 @@ const MODEL_TIES: Record<string, Record<string, string>> = {
   zoolark: { gdc: 'gnd', g1: 'gnd', g2: 'gnd' },
   // MEGO Dual: one common COM (GND Left and GND Right joined; owner's decision, design §33).
   'mego-dual': { g2: 'g' },
+  // Seven-segment display (V2.2.0): the physical display's two cathode pins are one node.
+  seg7: { k2: 'k' },
 };
 
 /** Models whose two ends are interchangeable. */

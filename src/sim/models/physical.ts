@@ -29,8 +29,9 @@
 //  as its value is the same.
 
 import type { ComponentInstance, SimBinding, SymbolDef } from '../../types';
-import { DUAL_OPAMP_PINS, IC_DEVICES, icRefOf, packageBinding } from '../../library/ics/devices';
-import { BJT_MODELS, MOS_MODELS, TIMER_MODELS } from './catalog';
+import { DIGITAL_DEVICES, DUAL_OPAMP_PINS, IC_DEVICES, icRefOf, packageBinding } from '../../library/ics/devices';
+import { SEG7_PART_BINDING } from '../../library/builtin/seg7';
+import { BJT_MODELS, logicModel, MOS_MODELS, TIMER_MODELS } from './catalog';
 
 /** Dual op-amps in DIP-8 with the standard pinout (datasheets above). */
 export const DUAL_OPAMP_DIP8 = new Set(IC_DEVICES.filter((d) => d.family === 'dual-opamp').map((d) => d.part));
@@ -72,6 +73,8 @@ const STATIC: Record<string, PhysicalModel> = {
   'bb-battery-3aa': { binding: two('vdc', 'p', 'n') },
   'bb-battery-4aa': { binding: two('vdc', 'p', 'n') },
   'bb-battery-9v': { binding: two('vdc', 'p', 'n') },
+  // V2.2.0: seven-segment display (both cathode pins are one node inside the display).
+  'bb-seg7-cc': { binding: SEG7_PART_BINDING },
   'bb-buzzer': { unsupported: { message: 'a passive buzzer has no electrical model yet', hint: 'Simulate the circuit without it (or with a resistor of the coil’s resistance).' } },
   'bb-microphone': { unsupported: { message: 'an electret microphone has no electrical model yet' } },
 };
@@ -129,10 +132,14 @@ export function physicalModel(sym: SymbolDef, c?: ComponentInstance): PhysicalMo
     if (dip[1] === '8' && TIMER_MODELS[value]) return { binding: { model: 'timer', pins: { vcc: '8', gnd: '1', trig: '2', thr: '6', cv: '5', rst: '4', out: '3', dis: '7' } } };
     if (dip[1] === '8' && DUAL_OPAMP_DIP8.has(value)) return { binding: DUAL_OPAMP_BINDING };
     if (dip[1] === '8' && COMPARATOR_DIP8.has(value)) return { binding: IC_DEVICES.find((d) => d.part === value)!.binding };
+    // V2.2.0: a generic DIP-14 / DIP-16 whose value names a digital IC with that package.
+    const lm = logicModel(value);
+    const dev = lm.ok ? DIGITAL_DEVICES.find((d) => d.part === lm.value.name) : undefined;
+    if (dev && String(dev.dip) === dip[1]) return { binding: packageBinding(dev) };
     return {
       unsupported: {
         message: value ? `the generic DIP-${dip[1]} “${c!.value.trim()}” has no model` : `the generic DIP-${dip[1]} has no part number`,
-        hint: `In DIP form only these are simulated: a DIP-8 with the value ${[...Object.keys(TIMER_MODELS), ...DUAL_OPAMP_DIP8, ...COMPARATOR_DIP8].join(', ')} (or the dedicated LM358, MCP6002, TL072, LM311 and NE555 packages in the Breadboard Library).`,
+        hint: `In DIP form only these are simulated: a DIP-8 with the value ${[...Object.keys(TIMER_MODELS), ...DUAL_OPAMP_DIP8, ...COMPARATOR_DIP8].join(', ')}, a DIP-14 with CD4013B or CD4093B, a DIP-16 with CD4017B, CD4026B or SN74HC595 (or the dedicated packages in the Breadboard Library).`,
       },
     };
   }

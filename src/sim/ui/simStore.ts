@@ -17,7 +17,7 @@ import type { ComponentInstance, SchematicDoc } from '../../types';
 import type { PlotView } from './waveData';
 import { swapSymbol, updateComponent } from '../../editor/tools/docOps';
 import { BUILTIN_BY_ID } from '../../library/builtin/symbols';
-import { finishDc, warmStart, type SimResult } from '../analyze';
+import { finishDc, logicStart, warmStart, type SimResult } from '../analyze';
 import { finishTran, MAX_POINTS, playbackSnapshot, pointAt, snapshotAt, tranSettings, type TranRun } from '../transient';
 import { playbackLocked, usePlayback } from '../playback/lock';
 import { ledWindow } from '../playback/timing';
@@ -187,6 +187,8 @@ let unsubscribe: (() => void) | null = null;
 let busy = false;
 let dirty = false;
 let warm: Map<string, number> | undefined;
+/** Logic IC states of the last DC solve (V2.2.0): a counter keeps its count between presses. */
+let digital: Map<string, number> | undefined;
 
 function recompute() {
   if (!useSim.getState().running) return;
@@ -211,6 +213,7 @@ function recompute() {
   const done = (res: SimResult) => {
     if (!useSim.getState().running || useEditor.getState().doc.simSetup?.analysis === 'tran') return;
     warm = res.warm.size ? res.warm : warm;
+    if (res.ok && res.digital) digital = res.digital;
     useSim.setState({ result: { ...res, nl, compiled }, ms: performance.now() - t0, docOf: doc });
   };
   if (!compiled.active) {
@@ -218,7 +221,7 @@ function recompute() {
     return;
   }
   busy = true;
-  void solveAsync(compiled.circuit, warmStart(compiled, warm)).then((sol) => {
+  void solveAsync(compiled.circuit, warmStart(compiled, warm), logicStart(compiled, digital)).then((sol) => {
     busy = false;
     done(finishDc(nl, compiled, sol));
     if (dirty) {
@@ -244,6 +247,7 @@ export function startSim() {
   useSim.setState({ running: true, result: null, pressed: new Set(), off: new Set(), analysis: 'dc', tran: null, progress: null, cursorA: null, cursorB: null, docOf: null });
   tranKey = '';
   warm = undefined;
+  digital = undefined;
   unsubscribe = useEditor.subscribe((s, prev) => {
     if (s.doc !== prev.doc || s.officialLibrary !== prev.officialLibrary || s.customLibrary !== prev.customLibrary) scheduleSim();
   });
@@ -255,6 +259,7 @@ export function stopSim() {
   unsubscribe = null;
   dirty = false;
   warm = undefined;
+  digital = undefined;
   cancelTran();
   tranKey = '';
   useSim.setState({ running: false, result: null, pressed: new Set(), off: new Set(), analysis: 'dc', tran: null, progress: null, cursorA: null, cursorB: null, viewerMax: false, docOf: null });

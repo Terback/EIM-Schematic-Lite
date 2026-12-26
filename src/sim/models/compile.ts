@@ -28,6 +28,11 @@
 //   nmos / pmos    square law (Vto, Kp, λ, mtriode) + Rd / Rs + body diode where the model has one
 //   opamp          behavioural op-amp with explicit supply pins (gain, GBW, slew, swing, current limits)
 //   timer          555: CV divider 3 × 5 kΩ, comparators, latch (logic state), output stage, discharge
+// V2.2.0 (engine/logic.ts, parameters in catalog.ts):
+//   logic          CD4017B / CD4026B / CD4013B / CD4093B / SN74HC595: functional logic with a state
+//                  held between solves, supply-dependent output drivers; every input must be
+//                  connected and must not float (CMOS)
+//   seg7           common-cathode seven-segment display: one LED junction per segment
 
 import { batteryPackOf } from '../../library/breadboard/battery';
 import type { ComponentInstance, MeasurementMode, SchematicDoc, SimBinding, SymbolDef } from '../../types';
@@ -45,8 +50,10 @@ import { parseValue, type Unit } from './values';
 import { builtinTwin } from './recover';
 import {
   bjtModel, comparatorModel, diodeModel, ledColour, ledHexColour, ledParams, LED_VF, mosModel, opampModel, OPAMP_CCOMP, OPAMP_ROUT, partKey, timerModel, TIMER_DIVIDER, zenerModel,
-  type BjtModel, type ComparatorModel, type DiodeParams, type MosModel, type OpAmpModel, type TimerModel,
+  logicModel, CMOS4000_SNK, CMOS4000_SRC, CD4093_SCHMITT, HC_SNK, HC_SRC, LOGIC_HYS, LOGIC_VTH, SEG7_SEGMENTS, seg7Params,
+  type BjtModel, type ComparatorModel, type DiodeParams, type LogicModel, type MosModel, type OpAmpModel, type TimerModel,
 } from './catalog';
+import { LOGIC_PINS } from '../engine/logic';
 import { deviceLinks, deviceTerms, isDevice, mapDevice } from '../engine/devices';
 import { resolveWave, waveValue, WAVE_MODELS, type Wave } from './waves';
 
@@ -116,6 +123,11 @@ export interface PartModel {
   units?: OpAmpUnit[];
   timer?: TimerModel;
   timerEl?: number;
+  /** Logic ICs (V2.2.0): the model and the element index (its state is carried between solves). */
+  logic?: LogicModel;
+  logicEl?: number;
+  /** Seven-segment display: the junction element of each segment (a … g, dp). */
+  segments?: Record<string, number>;
   /** Model terminal → pin id (devices). */
   terms?: Record<string, string>;
   /** Sources: the set value (V or A; waveform sources: the value at t = 0). */
@@ -182,7 +194,7 @@ export function simBindingOf(sym: SymbolDef, c?: ComponentInstance): SimBinding 
 /** Voltage-source models (terminals p, n). */
 const V_MODELS = new Set(['vdc', ...Object.keys(WAVE_MODELS)]);
 const SOURCE_MODELS = new Set([...V_MODELS, 'idc']);
-const KNOWN_MODELS = new Set(['resistor', 'potentiometer', 'capacitor', 'inductor', 'diode', 'zener', 'led', 'switch', 'pushbutton', 'spdt', 'slide', 'idc', ...V_MODELS, 'npn', 'pnp', 'nmos', 'pmos', 'opamp', 'opamp2', 'comparator', 'timer', 'mego', 'mego-dual', 'vego', 'zoolark']);
+const KNOWN_MODELS = new Set(['resistor', 'potentiometer', 'capacitor', 'inductor', 'diode', 'zener', 'led', 'switch', 'pushbutton', 'spdt', 'slide', 'idc', ...V_MODELS, 'npn', 'pnp', 'nmos', 'pmos', 'opamp', 'opamp2', 'comparator', 'timer', 'mego', 'mego-dual', 'vego', 'zoolark', 'logic', 'seg7']);
 /** Units of a dual op-amp package (model 'opamp2'): unit u uses terminals inp<u>, inn<u>, out<u> and the shared vp / vn. */
 export const OPAMP_UNITS = ['A', 'B'] as const;
 export type OpAmpUnit = (typeof OPAMP_UNITS)[number];
@@ -198,6 +210,31 @@ const MUST_CONNECT: Record<string, { term: string; name: string }[]> = {
     { term: 'vp', name: 'positive supply (pin 8)' }, { term: 'vn', name: 'negative supply (pin 4)' }, { term: 'e', name: 'emitter output (pin 1)' },
   ],
   timer: [{ term: 'vcc', name: 'VCC' }, { term: 'gnd', name: 'GND' }, { term: 'trig', name: 'TRIG' }, { term: 'thr', name: 'THR' }, { term: 'rst', name: 'RESET' }],
+  seg7: [{ term: 'k', name: 'common cathode' }],
+};
+/** Datasheet names of the logic ICs' model terminals (messages). */
+export const LOGIC_TERM_NAMES: Record<string, string> = {
+  vdd: 'VDD', vss: 'VSS', clk: 'CLOCK', inh: 'CLOCK INHIBIT', rst: 'RESET', dei: 'DISPLAY ENABLE IN',
+  clk1: 'CLOCK 1', d1: 'D1', r1: 'RESET 1', s1: 'SET 1', clk2: 'CLOCK 2', d2: 'D2', r2: 'RESET 2', s2: 'SET 2',
+  a1: 'gate A input 1', b1: 'gate A input 2', a2: 'gate B input 1', b2: 'gate B input 2', a3: 'gate C input 1', b3: 'gate C input 2', a4: 'gate D input 1', b4: 'gate D input 2',
+  ser: 'SER', srclk: 'SRCLK', rclk: 'RCLK', srclr: 'SRCLR (active low)', oe: 'OE (active low)',
+};
+/**
+ * Independent sections of a logic package (CD4013B flip-flops, CD4093B gates): a section with none
+ * of its pins connected is unused; its inputs are held at VSS in the model (a real board must tie
+ * them: reported as info).
+ */
+export const LOGIC_SECTIONS: Partial<Record<string, { name: string; terms: string[] }[]>> = {
+  cd4013: [1, 2].map((f) => ({ name: `flip-flop ${f}`, terms: [`clk${f}`, `d${f}`, `r${f}`, `s${f}`, `q${f}`, `nq${f}`] })),
+  cd4093: [1, 2, 3, 4].map((g) => ({ name: `gate ${'ABCD'[g - 1]}`, terms: [`a${g}`, `b${g}`, `y${g}`] })),
+};
+/** Unused sections of a logic part (all their pins unconnected). */
+const logicUnused = (d: Part) =>
+  (LOGIC_SECTIONS[(d.value as LogicModel).part] ?? []).filter((s) => s.terms.every((t) => !d.conn!.has(d.binding!.pins[t])));
+/** Supply and input terminals of a logic IC (all must be connected: CMOS inputs never float). */
+const logicMustConnect = (d: Part) => {
+  const skip = new Set(logicUnused(d).flatMap((s) => s.terms));
+  return ['vdd', 'vss', ...LOGIC_PINS[(d.value as LogicModel).part].ins.filter((t) => !skip.has(t))].map((t) => ({ term: t, name: `${LOGIC_TERM_NAMES[t] ?? t} (pin ${d.binding!.pins[t]})` }));
 };
 
 interface Part {
@@ -308,6 +345,24 @@ function parsePart(d: Part) {
       }
     }
   }
+  else if (m === 'logic') {
+    const pn = d.binding!.part ?? d.c.value;
+    const r = logicModel(pn);
+    if (r.ok) d.value = r.value;
+    else d.error = { message: `${d.name}: ${r.error}.`, hint: r.hint };
+    const typed = d.c.value.trim();
+    if (r.ok && d.binding!.part && typed) {
+      const other = logicModel(typed);
+      if (!(other.ok && other.value === r.value)) {
+        d.note = {
+          code: 'sim-ic-value',
+          message: `${d.name} is a ${r.value.name} symbol but its value says “${typed}”: simulated as ${r.value.name}.`,
+          hint: `The symbol decides the device. Set the value to ${r.value.name}, or use the symbol of the part you mean.`,
+        };
+      }
+    }
+  }
+  else if (m === 'seg7') d.value = seg7Params();
   else if (m === 'mego') {
     const r = megoVoltage(d.c);
     if (r.ok) d.value = r.v;
@@ -405,6 +460,7 @@ export function compileDc(doc: SchematicDoc, getSym: GetSym, nl: Netlist, rt: Si
           ...(d.units ?? []).flatMap((u) => MUST_CONNECT.opamp.filter((t) => t.term.startsWith('in')).map((t) => ({ term: unitTerm(t.term, u), name: `${t.name} of amplifier ${u}` }))),
           ...MUST_CONNECT.opamp.filter((t) => !t.term.startsWith('in')),
         ]
+      : d.binding!.model === 'logic' && d.value ? logicMustConnect(d)
       : MUST_CONNECT[d.binding!.model];
   for (const d of parts) {
     const need = d.binding && !d.error ? mustConnect(d) : undefined;
@@ -416,11 +472,13 @@ export function compileDc(doc: SchematicDoc, getSym: GetSym, nl: Netlist, rt: Si
         hint: d.binding!.model === 'opamp2'
           ? 'Pin 8 (V+) goes to the supply and pin 4 (V−) to GND or a negative supply; each amplifier in use needs both inputs connected (A: pins 3 + and 2 −, B: pins 5 + and 6 −).'
           : d.binding!.model === 'comparator' ? 'Pin 8 goes to the positive supply and pin 4 to GND or a negative supply; connect both inputs (pins 2 +, 3 −) and the emitter output (pin 1, usually to GND). The collector output (pin 7) needs a pull-up resistor to the supply.'
+          : d.binding!.model === 'logic' ? 'CMOS inputs must never be left open: connect every unused input to VDD or VSS (directly or through a resistor), and VDD / VSS to the supply.'
+          : d.binding!.model === 'seg7' ? 'Connect the common cathode to GND (or to the circuit that switches the digit).'
           : d.binding!.model === 'opamp' ? 'An op-amp needs both supply pins wired (e.g. V+ to +9 V and V− to GND or −9 V) and both inputs connected.' : d.binding!.model === 'timer' ? 'Connect VCC and GND to the supply and RESET to VCC; TRIG and THR set the timing.' : 'A floating gate has no defined voltage: connect it (e.g. through a resistor).',
       };
       continue;
     }
-    if (((d.binding!.model === 'opamp' || d.binding!.model === 'opamp2' || d.binding!.model === 'comparator') && d.pinNet[d.binding!.pins.vp] === d.pinNet[d.binding!.pins.vn]) || (d.binding!.model === 'timer' && d.pinNet[d.binding!.pins.vcc] === d.pinNet[d.binding!.pins.gnd])) {
+    if (((d.binding!.model === 'opamp' || d.binding!.model === 'opamp2' || d.binding!.model === 'comparator') && d.pinNet[d.binding!.pins.vp] === d.pinNet[d.binding!.pins.vn]) || (d.binding!.model === 'timer' && d.pinNet[d.binding!.pins.vcc] === d.pinNet[d.binding!.pins.gnd]) || (d.binding!.model === 'logic' && d.pinNet[d.binding!.pins.vdd] === d.pinNet[d.binding!.pins.vss])) {
       d.error = { message: `${d.name}: both supply pins are on the same net, so it has no supply.`, hint: 'Connect the positive supply pin to the supply voltage and the negative one to GND (or a negative supply).' };
     }
   }
@@ -488,6 +546,18 @@ export function compileDc(doc: SchematicDoc, getSym: GetSym, nl: Netlist, rt: Si
         severity: 'info',
         message: `${d.name}: amplifier ${idle.join(' and ')} ${idle.length > 1 ? 'are' : 'is'} not used (${idle.length > 1 ? 'their' : 'its'} pins are not connected), so ${idle.length > 1 ? 'they draw' : 'it draws'} only ${idle.length > 1 ? 'their' : 'its'} supply current.`,
         hint: 'On a real board, wire an unused amplifier as a voltage follower (output to its − input) with its + input at a fixed voltage inside the input range, e.g. half the supply.',
+        at: { components: [d.c.id] },
+      });
+    }
+    for (const d of modelled) {
+      if (d.binding!.model !== 'logic' || d.error || !d.value) continue;
+      const idle = logicUnused(d);
+      if (!idle.length) continue;
+      diagnostics.push({
+        code: 'sim-opamp-unit-unused',
+        severity: 'info',
+        message: `${d.name}: ${idle.map((s) => s.name).join(', ')} ${idle.length > 1 ? 'are' : 'is'} not used (no pin connected); the simulation holds ${idle.length > 1 ? 'their' : 'its'} inputs low.`,
+        hint: 'On a real board never leave CMOS inputs open: tie the inputs of unused gates / flip-flops to VSS (or VDD).',
         at: { components: [d.c.id] },
       });
     }
@@ -622,7 +692,7 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime, boards: Set<
     const pin = d.binding!.pins;
     const net = (t: string) => d.pinNet[pin[t]];
     const pm: PartModel = { component: d.c.id, name: d.name, model: d.binding!.model, status: 'ok', pinNet: d.pinNet, pinCurrent: {} };
-    if (['npn', 'pnp', 'nmos', 'pmos', 'opamp', 'opamp2', 'comparator', 'timer'].includes(pm.model)) pm.terms = d.binding!.pins;
+    if (['npn', 'pnp', 'nmos', 'pmos', 'opamp', 'opamp2', 'comparator', 'timer', 'logic'].includes(pm.model)) pm.terms = d.binding!.pins;
     for (const p of Object.keys(d.pinNet)) pm.pinCurrent[p] = [];
     const add = (e: Element) => {
       raw.push(e);
@@ -849,6 +919,45 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime, boards: Set<
         pm.timerEl = el;
         break;
       }
+      case 'logic': {
+        const m = d.value as LogicModel;
+        const names = LOGIC_PINS[m.part];
+        const cmos = m.family === 'cd4000b';
+        // Inputs of unused sections are held at VSS (their pins carry nothing).
+        const idle = new Set(logicUnused(d).flatMap((s) => s.terms));
+        const inNet = (t: string) => (idle.has(t) ? net('vss') : net(t));
+        const el = add({
+          kind: 'G', vdd: net('vdd'), vss: net('vss'), ins: names.ins.map(inNet), outs: names.outs.map(net),
+          p: {
+            part: m.part, src: cmos ? CMOS4000_SRC : HC_SRC, snk: cmos ? CMOS4000_SNK : HC_SNK, vth: LOGIC_VTH, hys: LOGIC_HYS,
+            ...(m.part === 'cd4093' ? { schmitt: CD4093_SCHMITT, tied: [1, 2, 3, 4].map((g) => inNet(`a${g}`) === inNet(`b${g}`)) } : {}),
+          },
+        });
+        ['vdd', 'vss', ...names.ins, ...names.outs].forEach((t, k) => {
+          if (!idle.has(t)) into(pin[t], add({ kind: 'P', el, term: k }), 1);
+        });
+        pm.used = [pin.vdd, pin.vss, ...[...names.ins, ...names.outs].filter((t) => !idle.has(t)).map((t) => pin[t])];
+        pm.logic = m;
+        pm.logicEl = el;
+        break;
+      }
+      case 'seg7': {
+        // One LED junction per segment, anode = segment pin, cathode = the common pin(s).
+        const dp = d.value as DiodeParams;
+        pm.segments = {};
+        pm.terms = pin;
+        for (const sg of SEG7_SEGMENTS) {
+          if (!pin[sg]) continue;
+          const mid = inner(`${d.name}#${sg}`);
+          into(pin[sg], add({ kind: 'R', a: net(sg), b: mid, r: dp.rs }), 1);
+          const el = add({ kind: 'D', a: mid, k: net('k'), is: dp.is, n: dp.n });
+          into(pin.k, el, -1);
+          pm.segments[sg] = el;
+        }
+        if (pin.k2) resistor('k2', 'k', R_ON);
+        pm.used = [pin.k, ...SEG7_SEGMENTS.filter((sg) => pin[sg] && d.conn!.has(pin[sg])).map((sg) => pin[sg])];
+        break;
+      }
       case 'mego': {
         // One output on both pin pairs (MEGO documentation): the pairs are tied, the source sits
         // between terminal 1 (+) and terminal 2 (GND). Switched off: no source (an open output).
@@ -1029,6 +1138,34 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime, boards: Set<
     for (const k of endsOf(e)) touched[k] = 1;
   });
   for (const pm of models.values()) for (const p of pm.used ?? Object.keys(pm.pinNet)) touched[pm.pinNet[p]] = 1;
+  // Logic inputs draw no current: an input whose net reaches no GND and no source (an open push
+  // button without a pull-down resistor, an unconnected chain) floats. A real CMOS input then
+  // picks up any level (and may oscillate): never simulated as a defined level.
+  {
+    const anchored = new Set<number>();
+    raw.forEach((e) => {
+      if (e.kind === 'V') anchored.add(cs.find(e.p));
+    });
+    nets.forEach((n, k) => {
+      if (n.isGround) anchored.add(cs.find(k));
+    });
+    raw.forEach((e, j) => {
+      if (e.kind !== 'G') return;
+      const own = rawOwner[j];
+      const names = LOGIC_PINS[e.p.part].ins;
+      const open = e.ins.flatMap((n, k) => (anchored.has(cs.find(n)) ? [] : [names[k]]));
+      if (!open.length) return;
+      const pins = own.binding!.pins;
+      topology.push({
+        code: 'sim-logic-floating',
+        severity: 'error',
+        message: `${own.name}: input${open.length > 1 ? 's' : ''} ${open.map((t) => `${LOGIC_TERM_NAMES[t] ?? t} (pin ${pins[t]})`).join(', ')} ${open.length > 1 ? 'are' : 'is'} floating (not connected to GND or a supply through anything), so ${open.length > 1 ? 'their levels are' : 'its level is'} undefined.`,
+        hint: 'A CMOS input must always be driven: add a pull-down resistor (e.g. 10 kΩ to GND) or a pull-up (to VDD), e.g. for a push button that is open when released.',
+        at: { components: [own.c.id], net: e.ins[e.ins.findIndex((n) => !anchored.has(cs.find(n)))] < nets.length ? e.ins[e.ins.findIndex((n) => !anchored.has(cs.find(n)))] : undefined },
+      });
+      bad.add(own.cluster);
+    });
+  }
   // A current source needs a closed path: through conducting parts at DC; in a transient
   // analysis a capacitor closes it too (the source charges it).
   const pathSets = rt.analysis === 'tran' ? cs : g;
@@ -1175,6 +1312,8 @@ function build(list: Part[], nets: Netlist['nets'], rt: SimRuntime, boards: Set<
     for (const p of Object.keys(pm.pinCurrent)) pm.pinCurrent[p] = pm.pinCurrent[p].filter((x) => remap.has(x.el)).map((x) => ({ el: remap.get(x.el)!, sign: x.sign }));
     if (pm.junction !== undefined) pm.junction = remap.get(pm.junction);
     if (pm.timerEl !== undefined) pm.timerEl = remap.get(pm.timerEl);
+    if (pm.logicEl !== undefined) pm.logicEl = remap.get(pm.logicEl);
+    if (pm.segments) for (const sg of Object.keys(pm.segments)) pm.segments[sg] = remap.get(pm.segments[sg])!;
     if (pm.inst) {
       for (const [k, el] of Object.entries(pm.inst.el)) {
         const r = remap.get(el);

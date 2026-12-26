@@ -3,6 +3,43 @@
 All notable changes to EIM Schematic Lite are documented here.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## [2.2.0] - 2026-12-25 — EEDraw V2.2.0: Digital Electronics Library
+
+### Added
+- **Digital ICs** (new Standard Library category): CD4017B decade counter, CD4026B counter with
+  seven-segment decoder, CD4013B dual D flip-flop, CD4093B quad Schmitt NAND and SN74HC595 8-bit
+  shift register with output latches. Each comes as a schematic symbol, a functional block and a
+  DIP breadboard package (Breadboard Library); Properties → Representation switches between them
+  and keeps the wires. Pin assignments, truth tables and electrical values come only from the TI
+  datasheets (SCHS027C, CD4026B, SCHS023E, CD4093B, SCLS041J). A Generic DIP-14 / DIP-16 with one
+  of these part numbers as its value gets the same model.
+- **Seven-segment display** (common cathode, SC56-11EWA): schematic symbol and breadboard part, the
+  lit segments glow during simulation.
+- **Digital simulation**: clocked counters, edge-triggered flip-flops with asynchronous set /
+  reset, clock inhibit, shift and storage registers, seven-segment decoding, Schmitt hysteresis
+  (CD4093B thresholds that depend on the supply voltage) and output drive that depends on the
+  supply voltage and the logic family (CD4000B and 74HC are modelled separately). Works in DC
+  (each button press or switch change advances the logic) and in Transient, together with NE555,
+  MEGO, MEGO Dual, VEGO and Zoolark. Warnings: floating inputs (error), supply outside the
+  operating range or above the absolute maximum, reversed supply, inputs beyond the rails,
+  overloaded outputs.
+- **Examples → Digital Circuits & Logic**: ten examples with a schematic and a breadboard build:
+  Three LED Sequencer, Ten LED Chaser, Traffic Light Controller, Push Button Digital Counter,
+  Automatic Digital Counter, Push Button Toggle, Clock Frequency Divider, Schmitt Trigger
+  Oscillator, 8-bit LED Shift Register and LED Memory Register. Each has an explanation with the
+  worked-out values, a guided experiment with the EIM instruments, and its model limitations.
+
+### Changed
+- Transient runs that start from zero leave capacitors open when they are joined only through
+  voltage sources (a decoupling capacitor straight across a supply), so they no longer cause a
+  spurious first step.
+- The NE555 power-on check now compares the trigger with its threshold within a small tolerance, so
+  a 555 whose trigger starts exactly at the threshold starts reliably.
+
+### Limitations (documented in the examples)
+- Logic is zero-delay: propagation delays, rise and fall times are not modelled. Push buttons do
+  not bounce. Counters, flip-flops and registers start at 0 at power-on. Inputs draw no current.
+
 ## [2.1.11] - 2026-12-24 — EEDraw V2.1.11: Connector-to-wire alignment
 
 ### Fixed

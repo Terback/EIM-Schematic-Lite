@@ -11,8 +11,8 @@ import type { SchematicDoc } from '../types';
 import { parseProject } from '../persistence/serialize';
 import { selectViews, type ViewSelection } from './exampleViews';
 
-export type ExampleCategory = 'Basics' | 'RC circuits' | 'RL and RLC' | 'Diodes' | 'Transistors' | 'Op-amps' | 'Timers' | 'EIM instruments';
-export const EXAMPLE_CATEGORIES: ExampleCategory[] = ['Basics', 'RC circuits', 'RL and RLC', 'Diodes', 'Transistors', 'Op-amps', 'Timers', 'EIM instruments'];
+export type ExampleCategory = 'Basics' | 'RC circuits' | 'RL and RLC' | 'Diodes' | 'Transistors' | 'Op-amps' | 'Timers' | 'Digital Circuits & Logic' | 'EIM instruments';
+export const EXAMPLE_CATEGORIES: ExampleCategory[] = ['Basics', 'RC circuits', 'RL and RLC', 'Diodes', 'Transistors', 'Op-amps', 'Timers', 'Digital Circuits & Logic', 'EIM instruments'];
 
 
 export interface ExampleEntry {
@@ -75,6 +75,16 @@ export const EXAMPLES: ExampleEntry[] = [
   { id: 'lm358-inverting-amplifier', title: 'LM358 Inverting Amplifier', summary: 'Single 9 V supply, buffered 4.5 V reference: a Zoolark sine amplified by −4.7 around mid-supply.', category: 'Op-amps', analysis: 'tran', views: { schematic: true, breadboard: true } },
   { id: 'lm358-non-inverting-amplifier', title: 'LM358 Non-Inverting Amplifier', summary: 'Gain 3.2 on a 1.0–2.0 V sine, next to a follower on the second amplifier.', category: 'Op-amps', analysis: 'tran', views: { schematic: true, breadboard: true } },
   { id: 'lm358-voltage-comparator', title: 'LM358 Voltage Comparator', summary: 'A triangle against 4.5 V: amplifier A lights a red LED above it, amplifier B a green LED below.', category: 'Op-amps', analysis: 'tran', views: { schematic: true, breadboard: true } },
+  { id: 'three-led-sequencer', title: 'Three LED Sequencer', summary: 'An NE555 clock (≈ 2.1 Hz) steps a CD4017B through red, yellow and green; Q3 resets the count, so the cycle has three steps.', category: 'Digital Circuits & Logic', analysis: 'tran', views: { schematic: true, breadboard: true } },
+  { id: 'ten-led-chaser', title: 'Ten LED Chaser', summary: 'An NE555 clock (≈ 4.5 Hz) runs a CD4017B decade counter: ten LEDs light one after another, CARRY OUT at f / 10.', category: 'Digital Circuits & Logic', analysis: 'tran', views: { schematic: true, breadboard: true } },
+  { id: 'traffic-light-controller', title: 'Traffic Light Controller', summary: 'A CD4017B counts NE555 clock pulses: red for 5 steps (CARRY OUT), green for 4 (Q5–Q8 through diodes), yellow for 1 (Q9).', category: 'Digital Circuits & Logic', analysis: 'tran', views: { schematic: true, breadboard: true } },
+  { id: 'push-button-digital-counter', title: 'Push Button Digital Counter', summary: 'A push button, debounced by an RC network and two CD4093B Schmitt gates, clocks a CD4026B that drives a seven-segment display.', category: 'Digital Circuits & Logic', analysis: 'dc', views: { schematic: true, breadboard: true } },
+  { id: 'automatic-digital-counter', title: 'Automatic Digital Counter', summary: 'An NE555 clock (≈ 4.5 Hz) drives a CD4026B and a seven-segment display through 0 … 9; CARRY OUT repeats at f / 10.', category: 'Digital Circuits & Logic', analysis: 'tran', views: { schematic: true, breadboard: true } },
+  { id: 'push-button-toggle', title: 'Push Button Toggle', summary: 'A debounced push button clocks a CD4013B flip-flop wired as a toggle (Q̄ → D): each press turns the LED on or off.', category: 'Digital Circuits & Logic', analysis: 'dc', views: { schematic: true, breadboard: true } },
+  { id: 'clock-frequency-divider', title: 'Clock Frequency Divider', summary: 'Two CD4013B toggle flip-flops divide a 1 kHz Zoolark square wave by 2 and by 4; the Zoolark scope shows 500 Hz and 250 Hz.', category: 'Digital Circuits & Logic', analysis: 'tran', views: { schematic: true, breadboard: true } },
+  { id: 'schmitt-trigger-oscillator', title: 'Schmitt Trigger Oscillator', summary: 'One CD4093B Schmitt NAND gate, 100 kΩ and 10 nF oscillate at about 1.15 kHz; the Zoolark scope shows the capacitor between the two thresholds.', category: 'Digital Circuits & Logic', analysis: 'tran', views: { schematic: true, breadboard: true } },
+  { id: 'shift-register-8-led', title: '8-bit LED Shift Register', summary: 'A 74HC595 with DATA, CLOCK and LATCH controls: clock bits in one by one, then latch them onto eight LEDs.', category: 'Digital Circuits & Logic', analysis: 'dc', views: { schematic: true, breadboard: true } },
+  { id: 'led-memory-register', title: 'LED Memory Register', summary: 'A 74HC595 keeps the LED pattern in its storage register while new bits shift in; LATCH updates it, OE blanks it, CLEAR empties the shift register.', category: 'Digital Circuits & Logic', analysis: 'dc', views: { schematic: true, breadboard: true } },
 ];
 
 export const EXAMPLE_NOTE = 'Practice examples of the application, not official EIM curriculum.';

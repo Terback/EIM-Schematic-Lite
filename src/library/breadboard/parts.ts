@@ -25,7 +25,9 @@
 import { BATTERY_LISTED } from './battery';
 import type { LeadDef, PinDef, PhysicalDef, Point, Rect, SymbolDef } from '../../types';
 import { breadboardArtwork, breadboardLayout, breadboardPins, UNITS_PER_MM, type BreadboardKind } from './geometry';
-import { IC_DEVICES, icSymbolIds, type IcDevice } from '../ics/devices';
+import { DIGITAL_DEVICES, IC_DEVICES, icSymbolIds, type IcDevice } from '../ics/devices';
+import { DIGITAL_CATEGORY } from '../ics/digital';
+import { seg7PartBody, seg7PartPins, SEG7_PART_ID } from '../builtin/seg7';
 
 export const BREADBOARD_CATEGORIES = ['Breadboards', 'Power', 'Passive Components', 'Semiconductors', 'Integrated Circuits', 'Switches & Controls', 'Audio'];
 
@@ -451,19 +453,24 @@ function dip(pins: number): SymbolDef {
  * seating and pin positions, with the device's datasheet pin names and its part number printed on
  * top. Pin 1 is next to the notch and the pin-1 dot.
  */
+/** A description with its optional tail when both fit the 500-character limit of symbol files. */
+const fit = (head: string, tail: string) => (head.length + 1 + tail.length <= 500 ? `${head} ${tail}` : head);
+
 function icPackage(d: IcDevice): SymbolDef {
-  const base = dip(8);
+  const pins = d.dip ?? 8;
+  const base = dip(pins);
   const pinList = Object.entries(d.pins).map(([n, nm]) => `${n} ${nm}`).join(', ');
   return {
     ...base,
     id: icSymbolIds(d).package,
-    name: `${d.title} (DIP-8, physical)`,
+    name: `${d.title} (DIP-${pins}, physical)`,
+    ...(d.family === 'logic' ? { category: DIGITAL_CATEGORY } : {}),
     defaultValue: d.part,
     pins: base.pins.map((p) => ({ ...p, name: d.pins[p.id] })),
     // The part number is already in the name: repeating it as a keyword would rank the package
     // above the schematic symbol when searching for the part number (the symbol comes first).
-    keywords: [...d.keywords.filter((k) => k.toLowerCase() !== d.part.toLowerCase()), 'dip-8', 'dip8', 'ic', 'chip', 'package', 'physical', 'breadboard'],
-    description: `${d.title} in a DIP-8 package (2.54 mm pitch, 7.62 mm rows): ${pinList}. Straddles the breadboard channel, pin 1 next to the notch. ${d.summary}`,
+    keywords: [...d.keywords.filter((k) => k.toLowerCase() !== d.part.toLowerCase()), `dip-${pins}`, `dip${pins}`, 'ic', 'chip', 'package', 'physical', 'breadboard'],
+    description: fit(`${d.title} in a DIP-${pins} package (2.54 mm pitch, 7.62 mm rows): ${pinList}. Straddles the breadboard channel, pin 1 next to the notch.`, d.summary),
   };
 }
 
@@ -618,6 +625,15 @@ export const BREADBOARD_SYMBOLS: SymbolDef[] = [
     keywords: ['zener', 'zener diode', 'diode', 'regulator', 'voltage reference', 'do-35', 'glass', 'physical', 'breadboard'],
     description: 'Glass (DO-35) Zener diode, leads bent at 10.16 mm (4 holes); the black band marks the cathode (pin 2). Set the Zener voltage as its value (e.g. 5V1, 3.3V, 12V). As a regulator the cathode goes to the positive side, through a series resistor.',
     physical: { leads: zenerLeads },
+  }),
+  // V2.2.0: digital IC packages (DIP-14 / DIP-16) and the seven-segment display.
+  ...DIGITAL_DEVICES.map(icPackage),
+  part({
+    id: SEG7_PART_ID, name: '7-Segment Display (physical)', category: 'Displays', refPrefix: 'DS', defaultValue: 'SC56-11EWA',
+    body: seg7PartBody(), pins: seg7PartPins(),
+    bounds: { x: -5, y: -67.5, w: 50, h: 75 }, refPos: { x: 20, y: -73 }, valuePos: { x: 20, y: 13 },
+    keywords: ['7-segment', 'seven segment', '7 segment', 'display', 'led display', 'digit', 'common cathode', 'sc56-11', 'physical', 'breadboard'],
+    description: '0.56″ single-digit seven-segment LED display, common cathode (Kingbright SC56-11EWA pinout: a 7, b 6, c 4, d 2, e 1, f 9, g 10, DP 5, cathode 3 and 8; pins 1–5 along the bottom). The two rows are 15.24 mm (6 holes) apart: seat it across the channel, e.g. pins 1–5 in row C and 10–6 in row G. Every segment needs its own series resistor (about 1.9 V at 10 mA).',
   }),
 ];
 

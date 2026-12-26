@@ -16,6 +16,8 @@ import { MEGO, MEGO_DUAL, VEGO, ZOOLARK } from '../testSymbols';
 import { settleMounts } from '../../editor/tools/breadboard';
 import { ZOOLARK_GROUND_PINS } from '../models/instruments';
 import { isBreadboard } from '../../library/breadboard';
+// Cycle-safe: digital.ts uses Sheet only inside functions, build.ts calls digitalParts only inside functions.
+import { digitalParts } from './digital';
 
 /** Official EIM instrument definitions (loaded from public/library like the app loads them). */
 const OFFICIAL: Record<string, SymbolDef> = { [MEGO.id]: MEGO, [MEGO_DUAL.id]: MEGO_DUAL, [VEGO.id]: VEGO, [ZOOLARK.id]: ZOOLARK };
@@ -1991,6 +1993,8 @@ export function buildExamples(): Example[] {
     tlInvertingBoard(),
     tlNonInvertingSchem(),
     tlNonInvertingBoard(),
+    // V2.2.0 Digital Circuits & Logic (files 45 … 54).
+    ...Object.values(digitalParts()).flatMap((p) => [p.schematic, p.breadboard]),
   ];
 }
 
@@ -2026,5 +2030,6 @@ export function libraryParts(): Record<string, { schematic: Example | null; brea
     lmInverting: { schematic: lmInvertingSchem(), breadboard: lmInvertingBoard() },
     lmNonInverting: { schematic: lmNonInvertingSchem(), breadboard: lmNonInvertingBoard() },
     lmComparator: { schematic: lmComparatorSchem(), breadboard: lmComparatorBoard() },
+    ...digitalParts(),
   };
 }

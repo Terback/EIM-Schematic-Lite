@@ -705,6 +705,27 @@ requires every export of the example / review / LTspice fixtures to be byte-iden
   (waveforms from `waveData.ts`, shared with the viewer; the viewer publishes `useSim.plotView`).
   Status from `resultsStatus` (`useSim.docOf` = document of the results); non-ok results are
   labelled. Read-only: never touches the document, history or view. CSV = `waveformCsv`.
+- Digital ICs (V2.2.0, `library/ics/digital.ts`, `digitalSymbols.ts`, engine `engine/logic.ts`):
+  CD4017B, CD4026B, CD4013B, CD4093B, SN74HC595 as `IcDevice` family 'logic' (symbol `<key>`,
+  block `<key>_block`, package `bb-<key>`; pin id = pin number; category 'Digital ICs', package in
+  the Breadboard Library). Pinouts / tables only from the TI datasheets in `source`; never add a
+  part without them. ONE element `G` per IC (model 'logic', `SimBinding.part`): state is an integer
+  held fixed per Newton solve and advanced between solves (`logicNext`, like the 555 latch);
+  between DC solves it travels in `SimResult.digital` (`simulateDc(…, { digital })`), so presses /
+  switch edits advance counters. Inputs: VDD/2 ± 1 %, CD4093B Schmitt VP / VN from
+  `CD4093_SCHMITT` (interpolated in VDD). Outputs: I = Isat·tanh(ΔV/(Ron·Isat)) from
+  `CMOS4000_SRC` / `HC_SRC` (separate families; never merge them); 74HC595 OE high = Z. Zero delay,
+  power-on state 0, inputs draw no current (documented limitations). Floating inputs =
+  `sim-logic-floating` error; supply / input / output limits in `logicRatings` (deviceReadings).
+  Seven-segment display `seg7_cc` / `bb-seg7-cc` (model 'seg7', one LED junction per segment,
+  `segment-glow`). Engine fixes from this release: `sourceLoopCaps` (zero start leaves caps joined
+  only through V sources open) and `POWER_ON_TOL` (555 power-on trigger tie).
+- Digital examples (`sim/examples/digital.ts` + `digitalText.ts`, files 45–54, category
+  'Digital Circuits & Logic'): both views, pinned readings; independent oracles in
+  `src/sim/digitalExamples.test.ts` (NE555 formulas, LED current from the driver tables, 7-segment
+  table, 595 shift model, RC Schmitt oscillator) and engine checks in `digital.test.ts`. With both
+  drawings opened only the schematic's probes are kept (`selectViews`). Browser check:
+  `e2e/digital.mjs`.
 - Tests: `src/sim/dc.test.ts` (accuracy), `tran.test.ts` (analytical transient solutions),
   `tranUi.test.ts`, `probes.test.ts`, `analog.test.ts` (devices: analytical + LTspice fixture),
   `instruments.test.ts` / `instrumentsUi.test.ts` (M5), `breadboard.test.ts` (M6),

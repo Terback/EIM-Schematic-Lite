@@ -14,8 +14,9 @@
 // simulator.
 
 import type { SimBinding } from '../../types';
+import { DIGITAL_DEVICES } from './digital';
 
-export type IcFamily = 'dual-opamp' | 'comparator' | 'timer';
+export type IcFamily = 'dual-opamp' | 'comparator' | 'timer' | 'logic';
 export type IcRepresentation = 'unit' | 'symbol' | 'block' | 'package';
 export type IcUnit = 'A' | 'B';
 export const IC_UNITS: IcUnit[] = ['A', 'B'];
@@ -28,7 +29,9 @@ export interface IcDevice {
   /** Library name stem, e.g. "LM358 Dual Op-Amp". */
   title: string;
   family: IcFamily;
-  /** Datasheet pin name by package pin number (DIP-8). */
+  /** Package pin count (DIP-8 when absent; V2.2.0 digital ICs: 14 or 16). */
+  dip?: number;
+  /** Datasheet pin name by package pin number. */
   pins: Record<string, string>;
   /** Short block-diagram pin names (fit inside the block). */
   blockNames: Record<string, string>;
@@ -126,13 +129,17 @@ export const IC_DEVICES: IcDevice[] = [
   },
 ];
 
-export const IC_BY_KEY: Record<string, IcDevice> = Object.fromEntries(IC_DEVICES.map((d) => [d.key, d]));
+/** Every dedicated IC: the analog ICs above and the V2.2.0 digital ICs (digital.ts). */
+export const ALL_IC_DEVICES: IcDevice[] = [...IC_DEVICES, ...DIGITAL_DEVICES];
+export { DIGITAL_DEVICES };
+
+export const IC_BY_KEY: Record<string, IcDevice> = Object.fromEntries(ALL_IC_DEVICES.map((d) => [d.key, d]));
 
 /** Symbol ids of a device's representations. The 555's schematic symbol IS its block (`ne555`). */
 export function icSymbolIds(d: IcDevice): { units?: Record<IcUnit, string>; symbol?: string; block: string; package: string } {
   const pkg = `bb-${d.key}`;
   if (d.family === 'dual-opamp') return { units: { A: `${d.key}_a`, B: `${d.key}_b` }, block: `${d.key}_block`, package: pkg };
-  if (d.family === 'comparator') return { symbol: d.key, block: `${d.key}_block`, package: pkg };
+  if (d.family === 'comparator' || d.family === 'logic') return { symbol: d.key, block: `${d.key}_block`, package: pkg };
   return { block: d.key, package: pkg };
 }
 
@@ -146,7 +153,7 @@ const baseId = (id: string) => id.replace(/--earlier(-\d+)?$/, '');
 
 const REF_BY_ID: Record<string, IcRef> = (() => {
   const out: Record<string, IcRef> = {};
-  for (const d of IC_DEVICES) {
+  for (const d of ALL_IC_DEVICES) {
     const ids = icSymbolIds(d);
     if (ids.units) for (const u of IC_UNITS) out[ids.units[u]] = { device: d, rep: 'unit', unit: u };
     if (ids.symbol) out[ids.symbol] = { device: d, rep: 'symbol' };
@@ -177,6 +184,6 @@ export function icRepresentations(d: IcDevice): { rep: IcRepresentation; id: str
   if (ids.units) out.push({ rep: 'unit', id: ids.units.A, label: 'Schematic symbol (one amplifier)' });
   if (ids.symbol) out.push({ rep: 'symbol', id: ids.symbol, label: 'Schematic symbol' });
   out.push({ rep: 'block', id: ids.block, label: d.family === 'timer' ? 'Schematic symbol / functional block' : 'Functional block (whole package)' });
-  out.push({ rep: 'package', id: ids.package, label: 'DIP-8 package (breadboard)' });
+  out.push({ rep: 'package', id: ids.package, label: `DIP-${d.dip ?? 8} package (breadboard)` });
   return out;
 }

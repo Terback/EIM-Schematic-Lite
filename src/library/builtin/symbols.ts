@@ -5,6 +5,8 @@ import { BREADBOARD_SYMBOLS, DIP_VARIANTS } from '../breadboard/parts';
 import { BATTERY_VARIANTS } from '../breadboard/battery';
 import { HEADER_DEFAULT_ID, HEADER_VARIANTS } from './pinHeader';
 import { IC_LISTED_SYMBOLS, IC_UNLISTED_SYMBOLS } from '../ics/symbols';
+import { DIGITAL_LISTED_SYMBOLS } from '../ics/digitalSymbols';
+import { seg7Schematic, SEG7_BINDING, SEG7_SCHEMATIC_ID } from './seg7';
 
 /**
  * Standard Library categories, in display order. Built-in and official (repository) symbols
@@ -14,6 +16,7 @@ export const CATEGORIES = [
   'Passive Components',
   'Semiconductors',
   'Integrated Circuits',
+  'Digital ICs',
   'Microcontrollers',
   'Development Boards',
   'Sensors & Modules',
@@ -284,6 +287,9 @@ const BEFORE_CONNECTORS: SymbolDef[] = [
   ...IC_LISTED_SYMBOLS,
   { ...ne555, category: 'Integrated Circuits', kind: 'builtin', keywords: ['555', 'timer', 'ne555', 'oscillator', 'block', 'functional block'] },
   { ...genericIc, category: 'Integrated Circuits', kind: 'builtin', keywords: ['ic', 'chip', 'generic', 'dip'] },
+  // V2.2.0: digital CMOS ICs (src/library/ics/digital.ts): per device its schematic symbol and its
+  // functional block; the DIP-14 / DIP-16 packages are in the Breadboard Library.
+  ...DIGITAL_LISTED_SYMBOLS,
 
   // ───────────── Switches & Connectors ─────────────
   def({
@@ -407,6 +413,8 @@ const AFTER_CONNECTORS: SymbolDef[] = [
     pins: V2, bounds: { x: -14, y: -30, w: 28, h: 60 }, refPos: { x: 20, y: -6 }, valuePos: { x: 20, y: 6 },
     keywords: ['motor', 'dc motor'],
   }),
+  // V2.2.0: seven-segment display (common cathode); the physical display is in the Breadboard Library.
+  seg7Schematic(),
 ];
 
 /**
@@ -457,6 +465,7 @@ const SIM_BINDINGS: Record<string, SimBinding> = {
   pmos: { model: 'pmos', pins: { d: 'D', g: 'G', s: 'S' } },
   opamp_supply: { model: 'opamp', pins: { inp: '3', inn: '2', out: '1', vp: '8', vn: '4' } },
   ne555: { model: 'timer', pins: { vcc: '8', gnd: '1', trig: '2', thr: '6', cv: '5', rst: '4', out: '3', dis: '7' } },
+  [SEG7_SCHEMATIC_ID]: SEG7_BINDING,
 };
 
 export const BUILTIN_SYMBOLS: SymbolDef[] = [...BEFORE_CONNECTORS, ...AFTER_CONNECTORS].map((s) => (SIM_BINDINGS[s.id] ? { ...s, sim: SIM_BINDINGS[s.id] } : s));

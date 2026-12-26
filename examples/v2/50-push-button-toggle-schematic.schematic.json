@@ -1,0 +1,1416 @@
+{
+  "format": "schematic-lite",
+  "version": 1,
+  "app": "EIM Schematic Lite",
+  "savedAt": "2026-12-26T02:16:42.679Z",
+  "settings": {
+    "theme": "monochrome",
+    "gridSize": 10,
+    "gridVisible": true,
+    "snap": true,
+    "gridStyle": "dots",
+    "gridOpacity": 1
+  },
+  "symbols": {
+    "eim-mego": {
+      "id": "eim-mego",
+      "name": "MEGO",
+      "category": "Instruments",
+      "refPrefix": "U",
+      "defaultValue": "MEGO",
+      "body": "<g fill=\"#000\" stroke=\"none\" stroke-width=\"1\" stroke-linecap=\"butt\" stroke-linejoin=\"miter\"><g transform=\"matrix(0.4 0 0 0.4 -164.8 -162.64)\"><path fill=\"white\" stroke=\"black\" stroke-width=\"5\" d=\"M104 143.3L686 143.8Q729.5 144 729.3 182L726.8 616Q727 656 686 656.2L111 657Q94 657 81 643Q70 630 70.5 610L72.8 178Q72 143 104 143.3Z\"/><path fill=\"#4c4c4c\" stroke=\"black\" stroke-width=\"3\" d=\"M186.5 205.5H386.5V331.5H186.5Z\"/><path d=\"M464 214H544V222H464ZM464 228H488V236H464ZM494 228H514V236H494ZM520 228H544V236H520ZM465 243H479L503 302L527 243H541L509.5 319H496.5Z\"/><g stroke=\"black\" stroke-width=\"2\"><circle cx=\"163\" cy=\"510\" r=\"31\" fill=\"#888\"/><circle cx=\"163\" cy=\"510.5\" r=\"26.8\" fill=\"white\"/><rect x=\"348\" y=\"496\" width=\"321\" height=\"79\" rx=\"10\" fill=\"none\" transform=\"rotate(.3 508 535)\"/></g><g fill=\"#232323\" fill-rule=\"evenodd\"><path id=\"O\" d=\"M106 563.8H119Q122.7 563.8 122.7 567.5V580.3Q122.7 584 119 584H106Q102.5 584 102.5 580.3V567.5Q102.5 563.8 106 563.8ZM106.3 567.6V580.2H118.9V567.6Z\"/><use href=\"#O\" x=\"61\"/><use href=\"#O\" x=\"430.5\" y=\"-22\"/><path d=\"M125.5 584V563.8H129.5L142 578V563.8H145.8V584H142L129.3 569.7V584ZM147.8 584V579.5L161.7 563.8V568.4ZM186.5 584V563.8H205.2V567.6H190.3V572H202.7V575.8H190.3V584ZM206.8 584V563.8H225.5V567.6H210.6V572H223V575.8H210.6V584Z\"/><path d=\"M462.5 562V541.8H466.5L473.8 550.5L481.2 541.8H485V562H481.2V547.8L473.8 556.4L466.3 547.8V562ZM488 562V541.8H506.8V545.6H491.8V550H504.5V553.8H491.8V558.2H506.8V562ZM526.2 548V545.6H513.5V558.2H526.2V554.6H521.8V550.8H530V558.3Q530 562 526.3 562H513.4Q509.7 562 509.7 558.3V545.5Q509.7 541.8 513.4 541.8H526.3Q530 541.8 530 545.5V548Z\"/></g><g stroke=\"#232323\" fill=\"none\" stroke-width=\"2.3\" stroke-linejoin=\"round\"><path id=\"P\" d=\"M367.4 527V512.4H379Q381 512.4 381 514.3V518Q381 520 379 520H367.4\"/><rect id=\"o\" x=\"384.5\" y=\"515.3\" width=\"10.7\" height=\"10.5\" rx=\"1.6\"/><path id=\"r\" d=\"M399.6 527V517Q399.6 515.3 401.4 515.3H408\"/><path d=\"M411 510V524Q411 525.8 413 525.8H417.4M411 515.3H417.4M419.3 515.3H429Q430.8 515.3 430.8 517V525.8H421.8Q420 525.8 420 524V522Q420 520.4 421.8 520.4H431M435.4 510V525.8H444.4Q446.2 525.8 446.2 524V517Q446.2 515.3 444.4 515.3H435.4M450.3 510V524Q450.3 525.8 452 525.8H454\"/><path id=\"e\" d=\"M468 525.8H458.5Q456.7 525.8 456.7 524V517Q456.7 515.3 458.5 515.3H465.4Q467.2 515.3 467.2 517V520.6H456.7\"/><g><use href=\"#P\" x=\"111\"/><use href=\"#o\" x=\"111\"/><use href=\"#e\" x=\"77.5\"/><use href=\"#r\" x=\"150.4\"/></g><path d=\"M510 514.3L515 526L520.3 515L525.5 526L530.5 514.3M580.5 515V514.2Q580.5 512.4 578.6 512.4H569Q567 512.4 567 514.4V517Q567 519 569 519H578.6Q580.5 519 580.5 521V524Q580.5 525.8 578.6 525.8H569Q567 525.8 567 524V523M585 514.2V524Q585 525.8 587 525.8H595.7V514.2M630 510V524Q630 525.8 632 525.8H634M636.2 514.2V524Q636.2 525.8 638 525.8H647M647 514.2V529Q647 530.8 645 530.8H637.3\"/><path id=\"p\" d=\"M600.4 532V515.3H609.2Q611 515.3 611 517V524Q611 525.8 609.2 525.8H600.4\"/><use href=\"#p\" x=\"14.7\"/></g></g></g>",
+      "pins": [
+        {
+          "id": "terminal-1",
+          "x": 90,
+          "y": 100,
+          "name": "Terminal 1 (+, red)"
+        },
+        {
+          "id": "terminal-2",
+          "x": 80,
+          "y": 100,
+          "name": "Terminal 2 (GND, black)"
+        },
+        {
+          "id": "terminal-3",
+          "x": -90,
+          "y": 100,
+          "name": "Terminal 3 (+, red)"
+        },
+        {
+          "id": "terminal-4",
+          "x": -100,
+          "y": 100,
+          "name": "Terminal 4 (GND, black)"
+        }
+      ],
+      "bounds": {
+        "x": -137.8,
+        "y": -106.44,
+        "w": 265.8,
+        "h": 210.74
+      },
+      "refPos": {
+        "x": -4.9,
+        "y": -116.44
+      },
+      "valuePos": {
+        "x": -4.9,
+        "y": 114.3
+      },
+      "texts": [],
+      "keywords": [
+        "MEGO",
+        "EIM",
+        "power supply",
+        "DC power supply",
+        "portable power supply",
+        "voltage source",
+        "instrument"
+      ],
+      "kind": "svg",
+      "hideValue": true,
+      "instrument": {
+        "type": "mego",
+        "display": {
+          "x": -89.6,
+          "y": -79.84,
+          "w": 78.8,
+          "h": 49.2
+        },
+        "terminals": "<circle cx=\"90\" cy=\"100\" r=\"3.5\" fill=\"#dc2626\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"80\" cy=\"100\" r=\"3.5\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-90\" cy=\"100\" r=\"3.5\" fill=\"#dc2626\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/><circle cx=\"-100\" cy=\"100\" r=\"3.5\" fill=\"#111111\" stroke=\"#f2f2f2\" stroke-width=\"0.8\"/>"
+      },
+      "representation": "illustration",
+      "description": "EIM MEGO portable DC power supply (product illustration) with two red (+) / black (GND) terminal pairs on its bottom edge. Turned 90° counter-clockwise, the terminals read red, black, red, black from top to bottom and the pairs match a breadboard’s two power-rail pairs. The output voltage shown on its display is set per instance and is illustrative only.",
+      "manufacturer": "EIM Technology",
+      "product": "MEGO",
+      "family": "EIM Instruments",
+      "version": "1.0"
+    }
+  },
+  "components": [
+    {
+      "id": "c-PS1-1",
+      "symbolId": "eim-mego",
+      "name": "MEGO",
+      "ref": "PS1",
+      "value": "MEGO",
+      "x": 60,
+      "y": 420,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": false,
+      "config": {
+        "outputVoltage": 9
+      }
+    },
+    {
+      "id": "c-PWR2-2",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR2",
+      "value": "GND",
+      "x": 140,
+      "y": 620,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-S1-3",
+      "symbolId": "pushbutton",
+      "name": "Push Button",
+      "ref": "S1",
+      "value": "",
+      "x": 340,
+      "y": 150,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-R6-4",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R6",
+      "value": "10k",
+      "x": 420,
+      "y": 150,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-C5-5",
+      "symbolId": "capacitor_pol",
+      "name": "Polarized Capacitor",
+      "ref": "C5",
+      "value": "1u",
+      "x": 480,
+      "y": 200,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-R7-6",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R7",
+      "value": "100k",
+      "x": 560,
+      "y": 200,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-U2-7",
+      "symbolId": "cd4093",
+      "name": "CD4093B Quad Schmitt NAND",
+      "ref": "U2",
+      "value": "CD4093B",
+      "x": 670,
+      "y": 220,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-PWR8-8",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR8",
+      "value": "GND",
+      "x": 480,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR9-9",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR9",
+      "value": "GND",
+      "x": 560,
+      "y": 250,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR10-10",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR10",
+      "value": "GND",
+      "x": 610,
+      "y": 320,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR11-11",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR11",
+      "value": "GND",
+      "x": 670,
+      "y": 340,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-U3-12",
+      "symbolId": "cd4013",
+      "name": "CD4013B Dual D Flip-Flop",
+      "ref": "U3",
+      "value": "CD4013B",
+      "x": 1040,
+      "y": 300,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-PWR13-13",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR13",
+      "value": "GND",
+      "x": 1040,
+      "y": 420,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWRS1-14",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWRS1",
+      "value": "GND",
+      "x": 960,
+      "y": 230,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWRS2-15",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWRS2",
+      "value": "GND",
+      "x": 960,
+      "y": 290,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-PWR16-16",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR16",
+      "value": "GND",
+      "x": 960,
+      "y": 400,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-R8-17",
+      "symbolId": "resistor_us",
+      "name": "Resistor (US)",
+      "ref": "R8",
+      "value": "1k",
+      "x": 1170,
+      "y": 240,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-D1-18",
+      "symbolId": "led",
+      "name": "LED",
+      "ref": "D1",
+      "value": "Red",
+      "x": 1250,
+      "y": 240,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-PWR19-19",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR19",
+      "value": "GND",
+      "x": 1280,
+      "y": 260,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-C4-20",
+      "symbolId": "capacitor",
+      "name": "Capacitor",
+      "ref": "C4",
+      "value": "100n",
+      "x": 560,
+      "y": 450,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-PWR21-21",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR21",
+      "value": "GND",
+      "x": 560,
+      "y": 500,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    },
+    {
+      "id": "c-C6-22",
+      "symbolId": "capacitor",
+      "name": "Capacitor",
+      "ref": "C6",
+      "value": "100n",
+      "x": 900,
+      "y": 130,
+      "rotation": 270,
+      "mirror": false,
+      "showRef": true,
+      "showValue": true
+    },
+    {
+      "id": "c-PWR23-23",
+      "symbolId": "gnd",
+      "name": "GND",
+      "ref": "#PWR23",
+      "value": "GND",
+      "x": 900,
+      "y": 180,
+      "rotation": 0,
+      "mirror": false,
+      "showRef": false,
+      "showValue": false
+    }
+  ],
+  "wires": [
+    {
+      "id": "w_my3sged3yf3t01iu",
+      "a": {
+        "x": 150,
+        "y": 520
+      },
+      "b": {
+        "x": 150,
+        "y": 550
+      },
+      "attach": {
+        "a": {
+          "component": "c-PS1-1",
+          "pin": "terminal-1"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged3sx7491iv",
+      "a": {
+        "x": 150,
+        "y": 550
+      },
+      "b": {
+        "x": 240,
+        "y": 550
+      }
+    },
+    {
+      "id": "w_my3sged3qoa761iw",
+      "a": {
+        "x": 140,
+        "y": 520
+      },
+      "b": {
+        "x": 140,
+        "y": 620
+      },
+      "attach": {
+        "a": {
+          "component": "c-PS1-1",
+          "pin": "terminal-2"
+        },
+        "b": {
+          "component": "c-PWR2-2",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged3fbr441j3",
+      "a": {
+        "x": 310,
+        "y": 150
+      },
+      "b": {
+        "x": 290,
+        "y": 150
+      },
+      "attach": {
+        "a": {
+          "component": "c-S1-3",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged3cdh9z1j4",
+      "a": {
+        "x": 370,
+        "y": 150
+      },
+      "b": {
+        "x": 390,
+        "y": 150
+      },
+      "attach": {
+        "a": {
+          "component": "c-S1-3",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-R6-4",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged3flx321j5",
+      "a": {
+        "x": 450,
+        "y": 150
+      },
+      "b": {
+        "x": 480,
+        "y": 150
+      },
+      "attach": {
+        "a": {
+          "component": "c-R6-4",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged3905cv1j6",
+      "a": {
+        "x": 480,
+        "y": 150
+      },
+      "b": {
+        "x": 480,
+        "y": 170
+      },
+      "attach": {
+        "b": {
+          "component": "c-C5-5",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged3vu9l41j7",
+      "a": {
+        "x": 480,
+        "y": 150
+      },
+      "b": {
+        "x": 560,
+        "y": 150
+      }
+    },
+    {
+      "id": "w_my3sged3qj2901j8",
+      "a": {
+        "x": 560,
+        "y": 150
+      },
+      "b": {
+        "x": 560,
+        "y": 170
+      },
+      "attach": {
+        "b": {
+          "component": "c-R7-6",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged36z33h1j9",
+      "a": {
+        "x": 480,
+        "y": 230
+      },
+      "b": {
+        "x": 480,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-C5-5",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-PWR8-8",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged3ar68r1jb",
+      "a": {
+        "x": 560,
+        "y": 230
+      },
+      "b": {
+        "x": 560,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-R7-6",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-PWR9-9",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged3rhcmg1jd",
+      "a": {
+        "x": 560,
+        "y": 150
+      },
+      "b": {
+        "x": 610,
+        "y": 150
+      }
+    },
+    {
+      "id": "w_my3sged32he1n1jg",
+      "a": {
+        "x": 610,
+        "y": 150
+      },
+      "b": {
+        "x": 630,
+        "y": 150
+      },
+      "attach": {
+        "b": {
+          "component": "c-U2-7",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged3r40i61je",
+      "a": {
+        "x": 630,
+        "y": 170
+      },
+      "b": {
+        "x": 610,
+        "y": 170
+      },
+      "attach": {
+        "a": {
+          "component": "c-U2-7",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged3sjjof1jf",
+      "a": {
+        "x": 610,
+        "y": 170
+      },
+      "b": {
+        "x": 610,
+        "y": 150
+      }
+    },
+    {
+      "id": "w_my3sged35rqo11jh",
+      "a": {
+        "x": 710,
+        "y": 160
+      },
+      "b": {
+        "x": 730,
+        "y": 160
+      },
+      "attach": {
+        "a": {
+          "component": "c-U2-7",
+          "pin": "3"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged39c5yn1ji",
+      "a": {
+        "x": 630,
+        "y": 190
+      },
+      "b": {
+        "x": 610,
+        "y": 190
+      },
+      "attach": {
+        "a": {
+          "component": "c-U2-7",
+          "pin": "5"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged3hziqu1jl",
+      "a": {
+        "x": 610,
+        "y": 190
+      },
+      "b": {
+        "x": 590,
+        "y": 190
+      }
+    },
+    {
+      "id": "w_my3sged3f43481jj",
+      "a": {
+        "x": 630,
+        "y": 210
+      },
+      "b": {
+        "x": 610,
+        "y": 210
+      },
+      "attach": {
+        "a": {
+          "component": "c-U2-7",
+          "pin": "6"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged3c39p81jk",
+      "a": {
+        "x": 610,
+        "y": 210
+      },
+      "b": {
+        "x": 610,
+        "y": 190
+      }
+    },
+    {
+      "id": "w_my3sged3h0b7y1jm",
+      "a": {
+        "x": 710,
+        "y": 200
+      },
+      "b": {
+        "x": 730,
+        "y": 200
+      },
+      "attach": {
+        "a": {
+          "component": "c-U2-7",
+          "pin": "4"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged3ke3931jn",
+      "a": {
+        "x": 630,
+        "y": 230
+      },
+      "b": {
+        "x": 610,
+        "y": 230
+      },
+      "attach": {
+        "a": {
+          "component": "c-U2-7",
+          "pin": "8"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged3fn7di1jo",
+      "a": {
+        "x": 630,
+        "y": 250
+      },
+      "b": {
+        "x": 610,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-U2-7",
+          "pin": "9"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged3nhctb1jp",
+      "a": {
+        "x": 630,
+        "y": 270
+      },
+      "b": {
+        "x": 610,
+        "y": 270
+      },
+      "attach": {
+        "a": {
+          "component": "c-U2-7",
+          "pin": "12"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged33sat01jq",
+      "a": {
+        "x": 630,
+        "y": 290
+      },
+      "b": {
+        "x": 610,
+        "y": 290
+      },
+      "attach": {
+        "a": {
+          "component": "c-U2-7",
+          "pin": "13"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged356wln1jr",
+      "a": {
+        "x": 610,
+        "y": 230
+      },
+      "b": {
+        "x": 610,
+        "y": 250
+      }
+    },
+    {
+      "id": "w_my3sged3uyw601js",
+      "a": {
+        "x": 610,
+        "y": 250
+      },
+      "b": {
+        "x": 610,
+        "y": 270
+      }
+    },
+    {
+      "id": "w_my3sged36ewkd1jt",
+      "a": {
+        "x": 610,
+        "y": 270
+      },
+      "b": {
+        "x": 610,
+        "y": 290
+      }
+    },
+    {
+      "id": "w_my3sged35gt3f1ju",
+      "a": {
+        "x": 610,
+        "y": 290
+      },
+      "b": {
+        "x": 610,
+        "y": 320
+      },
+      "attach": {
+        "b": {
+          "component": "c-PWR10-10",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged31bfr21jw",
+      "a": {
+        "x": 670,
+        "y": 120
+      },
+      "b": {
+        "x": 670,
+        "y": 100
+      },
+      "attach": {
+        "a": {
+          "component": "c-U2-7",
+          "pin": "14"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged3yt5rn1jx",
+      "a": {
+        "x": 670,
+        "y": 320
+      },
+      "b": {
+        "x": 670,
+        "y": 340
+      },
+      "attach": {
+        "a": {
+          "component": "c-U2-7",
+          "pin": "7"
+        },
+        "b": {
+          "component": "c-PWR11-11",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged3esfgc1k0",
+      "a": {
+        "x": 1040,
+        "y": 200
+      },
+      "b": {
+        "x": 1040,
+        "y": 180
+      },
+      "attach": {
+        "a": {
+          "component": "c-U3-12",
+          "pin": "14"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged3dk6hz1k1",
+      "a": {
+        "x": 1040,
+        "y": 400
+      },
+      "b": {
+        "x": 1040,
+        "y": 420
+      },
+      "attach": {
+        "a": {
+          "component": "c-U3-12",
+          "pin": "7"
+        },
+        "b": {
+          "component": "c-PWR13-13",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged3i9wi61k3",
+      "a": {
+        "x": 980,
+        "y": 230
+      },
+      "b": {
+        "x": 960,
+        "y": 230
+      },
+      "attach": {
+        "a": {
+          "component": "c-U3-12",
+          "pin": "6"
+        },
+        "b": {
+          "component": "c-PWRS1-14",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged3xamuy1k5",
+      "a": {
+        "x": 980,
+        "y": 250
+      },
+      "b": {
+        "x": 950,
+        "y": 250
+      },
+      "attach": {
+        "a": {
+          "component": "c-U3-12",
+          "pin": "5"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged3nn7xm1k6",
+      "a": {
+        "x": 980,
+        "y": 270
+      },
+      "b": {
+        "x": 950,
+        "y": 270
+      },
+      "attach": {
+        "a": {
+          "component": "c-U3-12",
+          "pin": "3"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged40fdux1k7",
+      "a": {
+        "x": 980,
+        "y": 290
+      },
+      "b": {
+        "x": 960,
+        "y": 290
+      },
+      "attach": {
+        "a": {
+          "component": "c-U3-12",
+          "pin": "4"
+        },
+        "b": {
+          "component": "c-PWRS2-15",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged4vf9071k9",
+      "a": {
+        "x": 980,
+        "y": 310
+      },
+      "b": {
+        "x": 960,
+        "y": 310
+      },
+      "attach": {
+        "a": {
+          "component": "c-U3-12",
+          "pin": "8"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged4yctf51ka",
+      "a": {
+        "x": 980,
+        "y": 330
+      },
+      "b": {
+        "x": 960,
+        "y": 330
+      },
+      "attach": {
+        "a": {
+          "component": "c-U3-12",
+          "pin": "9"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged4u67ek1kb",
+      "a": {
+        "x": 980,
+        "y": 350
+      },
+      "b": {
+        "x": 960,
+        "y": 350
+      },
+      "attach": {
+        "a": {
+          "component": "c-U3-12",
+          "pin": "11"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged4me0cl1kc",
+      "a": {
+        "x": 980,
+        "y": 370
+      },
+      "b": {
+        "x": 960,
+        "y": 370
+      },
+      "attach": {
+        "a": {
+          "component": "c-U3-12",
+          "pin": "10"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged4uhuye1kd",
+      "a": {
+        "x": 960,
+        "y": 310
+      },
+      "b": {
+        "x": 960,
+        "y": 330
+      }
+    },
+    {
+      "id": "w_my3sged4t9s5z1ke",
+      "a": {
+        "x": 960,
+        "y": 330
+      },
+      "b": {
+        "x": 960,
+        "y": 350
+      }
+    },
+    {
+      "id": "w_my3sged4cdtij1kf",
+      "a": {
+        "x": 960,
+        "y": 350
+      },
+      "b": {
+        "x": 960,
+        "y": 370
+      }
+    },
+    {
+      "id": "w_my3sged426b8h1kg",
+      "a": {
+        "x": 960,
+        "y": 370
+      },
+      "b": {
+        "x": 960,
+        "y": 400
+      },
+      "attach": {
+        "b": {
+          "component": "c-PWR16-16",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged4ock9b1ki",
+      "a": {
+        "x": 1100,
+        "y": 280
+      },
+      "b": {
+        "x": 1120,
+        "y": 280
+      },
+      "attach": {
+        "a": {
+          "component": "c-U3-12",
+          "pin": "2"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged42chlk1kj",
+      "a": {
+        "x": 1100,
+        "y": 240
+      },
+      "b": {
+        "x": 1140,
+        "y": 240
+      },
+      "attach": {
+        "a": {
+          "component": "c-U3-12",
+          "pin": "1"
+        },
+        "b": {
+          "component": "c-R8-17",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged46ib0h1km",
+      "a": {
+        "x": 1200,
+        "y": 240
+      },
+      "b": {
+        "x": 1220,
+        "y": 240
+      },
+      "attach": {
+        "a": {
+          "component": "c-R8-17",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-D1-18",
+          "pin": "A"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged4oqbu61kn",
+      "a": {
+        "x": 1280,
+        "y": 240
+      },
+      "b": {
+        "x": 1280,
+        "y": 260
+      },
+      "attach": {
+        "a": {
+          "component": "c-D1-18",
+          "pin": "K"
+        },
+        "b": {
+          "component": "c-PWR19-19",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged4iq29x1kq",
+      "a": {
+        "x": 560,
+        "y": 420
+      },
+      "b": {
+        "x": 560,
+        "y": 400
+      },
+      "attach": {
+        "a": {
+          "component": "c-C4-20",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged45cxnz1kr",
+      "a": {
+        "x": 560,
+        "y": 480
+      },
+      "b": {
+        "x": 560,
+        "y": 500
+      },
+      "attach": {
+        "a": {
+          "component": "c-C4-20",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-PWR21-21",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged4fb7f21ku",
+      "a": {
+        "x": 900,
+        "y": 100
+      },
+      "b": {
+        "x": 900,
+        "y": 80
+      },
+      "attach": {
+        "a": {
+          "component": "c-C6-22",
+          "pin": "1"
+        }
+      }
+    },
+    {
+      "id": "w_my3sged4rgw4y1kv",
+      "a": {
+        "x": 900,
+        "y": 160
+      },
+      "b": {
+        "x": 900,
+        "y": 180
+      },
+      "attach": {
+        "a": {
+          "component": "c-C6-22",
+          "pin": "2"
+        },
+        "b": {
+          "component": "c-PWR23-23",
+          "pin": "1"
+        }
+      }
+    }
+  ],
+  "junctions": [],
+  "texts": [
+    {
+      "id": "t1",
+      "kind": "label",
+      "x": 240,
+      "y": 550,
+      "text": "+9V",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t2",
+      "kind": "label",
+      "x": 290,
+      "y": 150,
+      "text": "+9V",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t3",
+      "kind": "label",
+      "x": 730,
+      "y": 160,
+      "text": "NX",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t4",
+      "kind": "label",
+      "x": 590,
+      "y": 190,
+      "text": "NX",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t5",
+      "kind": "label",
+      "x": 730,
+      "y": 200,
+      "text": "CLK",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t6",
+      "kind": "label",
+      "x": 670,
+      "y": 100,
+      "text": "+9V",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t7",
+      "kind": "label",
+      "x": 1040,
+      "y": 180,
+      "text": "+9V",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t8",
+      "kind": "label",
+      "x": 950,
+      "y": 250,
+      "text": "NQ",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t9",
+      "kind": "label",
+      "x": 950,
+      "y": 270,
+      "text": "CLK",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t10",
+      "kind": "label",
+      "x": 1120,
+      "y": 280,
+      "text": "NQ",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t11",
+      "kind": "label",
+      "x": 560,
+      "y": 400,
+      "text": "+9V",
+      "size": 10,
+      "rotation": 0
+    },
+    {
+      "id": "t12",
+      "kind": "label",
+      "x": 900,
+      "y": 80,
+      "text": "+9V",
+      "size": 10,
+      "rotation": 0
+    }
+  ],
+  "shapes": [],
+  "probes": [
+    {
+      "id": "probe-1",
+      "kind": "voltage",
+      "component": "c-U2-7",
+      "pin": "4",
+      "label": "V(CLK)",
+      "color": "#2563eb"
+    },
+    {
+      "id": "probe-2",
+      "kind": "voltage",
+      "component": "c-U3-12",
+      "pin": "2",
+      "label": "V(Q̄)",
+      "color": "#9333ea"
+    },
+    {
+      "id": "probe-3",
+      "kind": "current",
+      "component": "c-D1-18",
+      "label": "I(LED)",
+      "color": "#dc2626"
+    }
+  ]
+}

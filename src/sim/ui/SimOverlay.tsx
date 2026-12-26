@@ -19,6 +19,7 @@ import { useSim, type SimRun } from './simStore';
 import { simBindingOf } from '../models/compile';
 
 import { LED_GLOW } from '../export/results';
+import { segmentGlowSvg } from './simArtwork';
 import { placeTags, tagRect } from './tagLayout';
 import { useUiScale } from '../../ui/scale';
 
@@ -97,6 +98,8 @@ export function SimOverlay() {
           </g>,
         );
       }
+      const seg = segmentGlowSvg(c, sym, r.segments);
+      if (seg) out.push(<g key={`seg${c.id}`} data-testid="segment-glow" data-lit={Object.entries(r.segments ?? {}).filter(([, b]) => b > 0.002).map(([s]) => s).join('')} dangerouslySetInnerHTML={{ __html: seg }} />);
       if (r.state2 && r.model !== 'capacitor' && r.model !== 'inductor') {
         const on = r.state2 === 'closed' || r.state2 === 'pressed';
         const text = r.model === 'potentiometer' ? r.state2.replace('wiper ', '') : r.model === 'spdt' ? r.state2.replace('common ', '') : r.state2;

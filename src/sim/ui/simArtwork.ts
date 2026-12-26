@@ -13,6 +13,22 @@ import { readingText } from '../instrumentReadings';
 import { dualChannelKey, zoolarkWave } from '../models/instruments';
 import { megoDualDisplay } from '../../editor/renderer/instrumentRender';
 import { scopeNoData, scopeView, scopeScreen, type ScopeView } from './scopeScreen';
+import { seg7Segments } from '../../library/builtin/seg7';
+import { orientTransform } from '../../editor/geometry/orientation';
+
+/**
+ * Lit segments of a seven-segment display (V2.2.0) at their simulated brightness (0 … 1), drawn
+ * over the symbol in its own coordinates; null when nothing is lit or the symbol has no segment
+ * geometry. Editor overlay and results export only (never the document or a clean export).
+ */
+export function segmentGlowSvg(c: ComponentInstance, sym: SymbolDef, segments: Record<string, number> | undefined): string | null {
+  const geo = seg7Segments(sym.id);
+  if (!geo || !segments) return null;
+  const lit = Object.entries(segments).filter(([sg, b]) => b > 0.002 && geo[sg]);
+  if (!lit.length) return null;
+  const paths = lit.map(([sg, b]) => `<path d="${geo[sg]}" fill="#ff2a2a" fill-opacity="${(0.3 + 0.7 * b).toFixed(3)}" stroke="#ff6a5a" stroke-opacity="${(0.5 * b).toFixed(3)}" stroke-width="1.2" data-segment="${sg}"/>`).join('');
+  return `<g transform="${orientTransform(c)}" data-sim="segment-glow">${paths}</g>`;
+}
 
 /**
  * Replacement body for an instance in its simulated state, or null to draw the definition (the

@@ -15,9 +15,10 @@
 import { waveValue, type Wave } from '../models/waves';
 import { GMIN, VT } from './constants';
 import { deviceCurrents, deviceStamp, deviceTerms, isDevice, opampLimits, opampTarget, timerNext, timerTarget, type Device, type ElM, type ElOA, type ElP, type ElQ, type ElT } from './devices';
+import { logicDriveWindows, logicNext, type ElG } from './logic';
 
 export { GMIN, VT };
-export type { ElM, ElOA, ElP, ElQ, ElT };
+export type { ElG, ElM, ElOA, ElP, ElQ, ElT };
 
 /** Resistor a–b. Current reported from a to b. */
 export interface ElR { kind: 'R'; a: number; b: number; r: number }
@@ -39,7 +40,7 @@ export interface ElC { kind: 'C'; a: number; b: number; c: number }
 /** Inductor a–b (H), with DC resistance rdc (> 0) used at DC. Current reported from a to b. */
 export interface ElL { kind: 'L'; a: number; b: number; l: number; rdc: number }
 
-export type Element = ElR | ElV | ElI | ElD | ElC | ElL | ElQ | ElM | ElOA | ElT | ElP;
+export type Element = ElR | ElV | ElI | ElD | ElC | ElL | ElQ | ElM | ElOA | ElT | ElG | ElP;
 
 /** Source value of a voltage source at time t. */
 export const sourceValue = (e: ElV, t: number) => (e.wave ? waveValue(e.wave, t) : e.v);
@@ -59,7 +60,10 @@ export interface DcCircuit {
 }
 
 export interface DcOptions {
-  /** Initial logic states (555 timers), per element index. */
+  /**
+   * Logic states per element index (555 timers, logic ICs) to start from, e.g. the state of the
+   * previous interactive solve. Absent = power-on: logic ICs sample their inputs without edges.
+   */
   logic?: ArrayLike<number>;
   /** Initial node voltages (warm start); length nodeCount. */
   x0?: ArrayLike<number>;
@@ -78,9 +82,9 @@ export interface DcSolution {
   strategy: Strategy;
   /** Why it failed, in plain language (only when !ok). */
   error?: string;
-  /** Logic state per element (555 timers: 1 = output high), when the circuit has any. */
-  logic?: Int8Array;
-  /** A 555 latch has no steady state at DC (an astable oscillator): the values are one of its states. */
+  /** Logic state per element (555 timers: 1 = output high; logic ICs: logic.ts), when the circuit has any. */
+  logic?: Int32Array;
+  /** The logic has no steady state at DC (an astable 555, a Schmitt oscillator): the values are one of its states. */
   oscillating?: boolean;
 }
 
@@ -192,7 +196,7 @@ export interface NewtonOptions {
    * g·v(a,b) + ieq from a to b. Absent = DC (C open, L = rdc).
    */
   reactive?: Map<number, [number, number]>;
-  /** Logic state per element index (555 timers), held fixed during the solve. */
+  /** Logic state per element index (555 timers, logic ICs), held fixed during the solve. */
   logic?: ArrayLike<number>;
 }
 
@@ -233,6 +237,11 @@ export function newton(c: DcCircuit, x0: Float64Array, o: NewtonOptions): Attemp
     // Both start inside their linear window, where the linearisation has gain.
     else if (e.kind === 'OA') lim = [clampAbs(v[0] - v[1], e.p.imax / e.p.gm), clampAbs(opampTarget(e.p, v) - v[2], Math.min(...opampLimits(e.p, v[3] - v[4])) * e.p.rout)];
     else if (e.kind === 'T') lim = [clampAbs(timerTarget(e.p, v, o.logic?.[j] ?? 0) - v[6], e.p.ilim * Math.min(e.p.rHigh, e.p.rLow))];
+    // Logic IC outputs: the drop across each saturating driver, kept inside its linear window.
+    else if (e.kind === 'G') {
+      const ni = e.ins.length;
+      lim = logicDriveWindows(e.p, o.logic?.[j] ?? 0, v[0], v[1]).map((w, k) => (w ? clampAbs(w[0] - v[2 + ni + k], w[1]) : NaN));
+    }
     devs.push({ e, j, terms, lim, vcrit });
   });
   const linear = diodes.length === 0 && devs.length === 0;
@@ -297,6 +306,12 @@ export function newton(c: DcCircuit, x0: Float64Array, o: NewtonOptions): Attemp
         v[0] = v[1] + lim[0];
         v[2] = opampTarget(e.p, v) - lim[1];
       } else if (e.kind === 'T') v[6] = timerTarget(e.p, v, o.logic?.[dv.j] ?? 0) - lim[0];
+      else if (e.kind === 'G') {
+        const ni = e.ins.length;
+        logicDriveWindows(e.p, o.logic?.[dv.j] ?? 0, v[0], v[1]).forEach((w, k) => {
+          if (w && Number.isFinite(lim[k])) v[2 + ni + k] = w[0] - lim[k];
+        });
+      }
       const st = deviceStamp(e, v, o.logic?.[dv.j] ?? 0);
       const m = terms.length;
       for (let k = 0; k < m; k++) {
@@ -368,7 +383,19 @@ export function newton(c: DcCircuit, x0: Float64Array, o: NewtonOptions): Attemp
         if (step !== vgs - lim[0]) limited = true;
         if (Math.abs(step) > CTL_TOL) settled = false;
         lim[0] += step;
-      } else {
+      } else if (e.kind === 'G') {
+        const ni = e.ins.length;
+        logicDriveWindows(e.p, o.logic?.[dv.j] ?? 0, v[0], v[1]).forEach((w, k) => {
+          if (!w) return;
+          const want = w[0] - v[2 + ni + k];
+          if (!Number.isFinite(lim[k])) lim[k] = clampAbs(want, w[1]);
+          const max = Math.max(2 * w[1], Math.abs(lim[k]));
+          const step = Math.max(-max, Math.min(max, want - lim[k]));
+          if (step !== want - lim[k]) limited = true;
+          if (Math.abs(step) > CTL_TOL) settled = false;
+          lim[k] += step;
+        });
+      } else if (e.kind === 'OA' || e.kind === 'T') {
         const want = e.kind === 'OA' ? [v[0] - v[1], opampTarget(e.p, v) - v[2]] : [timerTarget(e.p, v, o.logic?.[dv.j] ?? 0) - v[6]];
         // Op-amp output drive: within its (supply-dependent) current limit, where tanh has gain.
         const span = e.kind === 'OA' ? [(2 * e.p.imax) / e.p.gm, 2 * Math.max(...opampLimits(e.p, v[3] - v[4])) * e.p.rout] : [2 * e.p.ilim * Math.min(e.p.rHigh, e.p.rLow)];
@@ -420,15 +447,26 @@ export function elementCurrents(c: DcCircuit, x: Float64Array, logic?: ArrayLike
 }
 const currents = (c: DcCircuit, x: Float64Array, logic?: ArrayLike<number>) => elementCurrents(c, x, logic);
 
-/** Element indices of the 555 timers. */
-export const timerIndices = (c: DcCircuit) => c.elements.flatMap((e, j) => (e.kind === 'T' ? [j] : []));
+/**
+ * Power-on settling tolerance of the 555 trigger comparator, as a fraction of its supply (0.9 mV at
+ * 9 V): covers the µV offsets of 1 mΩ ties (MEGO terminals, breadboard parts) between two
+ * discharged capacitors. See timerNext.
+ */
+const POWER_ON_TOL = 1e-4;
 
-/** Next logic state of every timer at node voltages x. */
-export function nextLogic(c: DcCircuit, x: ArrayLike<number>, logic: Int8Array): Int8Array {
-  const out = Int8Array.from(logic);
+/** Element indices with a logic state (555 timers and logic ICs). */
+export const timerIndices = (c: DcCircuit) => c.elements.flatMap((e, j) => (e.kind === 'T' || e.kind === 'G' ? [j] : []));
+
+/**
+ * Next logic state of every timer and logic IC at node voltages x. `init`: logic ICs sample their
+ * inputs without edges, and a 555 trigger at its threshold (within POWER_ON_TOL) sets the latch.
+ */
+export function nextLogic(c: DcCircuit, x: ArrayLike<number>, logic: Int32Array, init = false): Int32Array {
+  const out = Int32Array.from(logic);
   const nv = (k: number) => (k < 0 ? 0 : x[k]);
   c.elements.forEach((e, j) => {
-    if (e.kind === 'T') out[j] = timerNext(e, nv, logic[j]);
+    if (e.kind === 'T') out[j] = timerNext(e, nv, logic[j], init ? POWER_ON_TOL * Math.abs(nv(e.vcc) - nv(e.gnd)) : 0);
+    else if (e.kind === 'G') out[j] = logicNext(e, nv, logic[j], init);
   });
   return out;
 }
@@ -440,17 +478,19 @@ export function nextLogic(c: DcCircuit, x: ArrayLike<number>, logic: Int8Array):
 export function solveDc(c: DcCircuit, opts: DcOptions = {}): DcSolution {
   const timers = timerIndices(c);
   if (!timers.length) return solveCore(c, opts);
-  // 555 latches: fixed point of the logic state, starting with every output low.
-  let logic: Int8Array = new Int8Array(c.elements.length);
+  // 555 latches and logic ICs: fixed point of the logic state, starting with every output low (or
+  // from the given states). Without given states logic ICs only sample their inputs (power-on).
+  let logic: Int32Array = new Int32Array(c.elements.length);
   if (opts.logic) logic.set(opts.logic);
+  const init = !opts.logic;
   const seen = new Set<string>();
   let total = 0;
   let x0 = opts.x0;
-  for (let round = 0; round < 12; round++) {
+  for (let round = 0; round < 24; round++) {
     const sol = solveCore(c, { ...opts, x0 }, logic);
     total += sol.iterations;
     if (!sol.ok) return { ...sol, iterations: total, logic };
-    const next = nextLogic(c, sol.v, logic);
+    const next = nextLogic(c, sol.v, logic, init);
     const key = timers.map((j) => next[j]).join('');
     if (timers.every((j) => next[j] === logic[j])) return { ...sol, iterations: total, logic };
     if (seen.has(key)) return { ...sol, iterations: total, logic, oscillating: true };
@@ -462,7 +502,7 @@ export function solveDc(c: DcCircuit, opts: DcOptions = {}): DcSolution {
   return { ...sol, iterations: total + sol.iterations, logic, oscillating: true };
 }
 
-function solveCore(c: DcCircuit, opts: DcOptions, logic?: Int8Array): DcSolution {
+function solveCore(c: DcCircuit, opts: DcOptions, logic?: Int32Array): DcSolution {
   const nn = c.nodeCount;
   const nv = c.elements.filter((e) => e.kind === 'V').length;
   const n = nn + nv;
